@@ -40,7 +40,8 @@ Wymagania: Ableton Live 12 Suite (Max for Live + Node for Max, dołączone do Su
 2. Przeciągnij `CueSampler.amxd` na ścieżkę **MIDI** (to instrument).
 3. Przeciągnij WAV z markerami (`cue ` + `LIST(adtl)`) na pole **dropfile** w urządzeniu
    (albo z przeglądarki Live). Device parsuje chunki, ładuje audio do `buffer~ cueaudio 0 2`
-   i pokazuje listę cue. Jeśli w projekcie Live (stanie urządzenia) są zapisane atrybuty dla
+   i ładuje cue (pełna lista cue jest w oknie POP-OUT; na urządzeniu widać status/wybrany cue).
+   Jeśli w projekcie Live (stanie urządzenia) są zapisane atrybuty dla
    pliku o tej samej nazwie, są one automatycznie nakładane na cue (szczegóły: „Zapis atrybutów
    w projekcie”).
 4. Grasz nutami: **C3 = cue 1, C#3 = cue 2, D3 = cue 3, ...** (base note 60, kolejne półtony).
@@ -71,10 +72,17 @@ Cue pointy do WAV tworzy towarzyszące narzędzie `wavcues.py`
 - Wszystkie regiony są widoczne na waveformie zawsze (także bez odtwarzania), aktywny
   jest jaśniejszy, wybrany ma białą ramkę; playhead to żółta linia; brak siatki/linijki/ticków.
   Ustawione atrybuty cue są pokazywane jako badge na dole regionu (`GATE`, `REV`, `+3st`, `W4`).
+- **Wysokość device view w Live jest stała: 169 px.** Dlatego interfejs na urządzeniu jest
+  kompaktowy (tytuł + POP-OUT/CLOSE, dropfile + waveform, pasek statusu, wiersz inspektora;
+  wszystko w `y <= 168`). Pełny widok — większy waveform, nagłówek inspektora z nazwą cue
+  i lista cue — znajduje się w oknie **POP-OUT**.
 
 ## Inspektor cue (atrybuty per cue)
 
-Panel pod paskiem statusu edytuje **wybrany cue** (nagłówek `CUE n - label`, obok `x<rate>  <czas> s`).
+Inspektor edytuje **wybrany cue**. W device view to kompaktowy wiersz pod paskiem statusu
+(`MODE`, `REV`, `PITCH st`, `FADE IN ms`, `FADE OUT ms`, `WARP`, `BEATS`, `GAIN`); wybrany cue
+widać w pasku statusu jako `cue n/N  label  x<rate>  <czas> s`. W oknie POP-OUT jest dodatkowo
+nagłówek `CUE n - label` + odczyt `x<rate>  <czas> s` oraz pełna lista cue.
 Zmiana atrybutu nie przepisuje WAV — atrybuty trafiają do stanu urządzenia w projekcie Live
 (chunki `cue `/`labl`/`ltxt` przenoszą wyłącznie czasy i etykiety).
 
@@ -112,15 +120,18 @@ zmienia więc pitch cue wybranego w danej chwili; `Gain` działa niezależnie od
 W prawym górnym rogu urządzenia (obok tytułu) są przyciski **POP-OUT** i **CLOSE**:
 
 - **POP-OUT** otwiera subpatcher `p cuepop` w osobnym oknie pływającym
-  (`pcontrol` → `p cuepop`; wewnątrz `thispatcher` dostaje komunikat
-  `window flags float grow zoom, window size 120 120 1170 860, window exec, presentation 1, front`).
+  (`pcontrol` → `p cuepop`). Konfiguracja okna jest wysyłana **dopiero po kliknięciu POP-OUT**
+  (nie ma `loadbang` w popupie): `receive #0popsetup` → `delay 60` → `thispatcher`
+  `window flags float grow zoom, window size 120 120 1170 860, window exec, presentation 1, front`.
+  Dzięki temu przy starcie urządzenia nic się nie otwiera i nie konfiguruje.
   Flagi `float` (nie wyrywa Live z pełnego ekranu) oraz `grow zoom` pozwalają rozciągnąć okno
   myszą za krawędź — okno można powiększyć np. na cały drugi monitor.
 - **CLOSE** (na urządzeniu lub w oknie) albo zamknięcie okna krzyżykiem zamyka okno;
   ponowne **POP-OUT** otwiera je z powrotem. Po ponownym otwarciu projektu okno jest zamknięte.
 - Okno zawiera powiększony interfejs: waveform `jsui` 856×300, pasek pozycji, cały inspektor
-  cue, większą listę cue, pole dropfile (można wrzucić WAV również w oknie) oraz `CLOSE`.
-  Tytuł okna i etykiety są na ciemnym tle (`panel`).
+  cue z nagłówkiem/odczytem, listę cue, pole dropfile (można wrzucić WAV również w oknie) oraz
+  `CLOSE`. Tło to ciemny `panel` — w patcherze musi być **ostatnim** boksem listy, bo Max rysuje
+  boksy o wyższym indeksie z tyłu (panel na początku listy zasłoniłby całe okno).
 - **Synchronizacja obu widoków**: stan (lista cue, wybór, atrybuty, status, playhead) żyje
   w `node.script`, a obie kopie UI tylko go wyświetlają i wysyłają zdarzenia:
   - node → oba widoki: `send #0ui / #0wave / #0status / #0insp` → `receive ...` w popupie
@@ -177,7 +188,9 @@ dropfile -> prepend parse -> node.script cuesampler.js @autostart 1
 notein -> pack i i -> prepend note -> node.script     # vel 0 = note-off (Gate release)
 plugsync~ -> change -> prepend transport -> node.script       # transport 0/1
 plugsync~ (6. outlet, samples/beat) -> change 0.1 -> prepend samplesperbeat -> node.script
-samplerate~ -> snapshot~ 500 -> change -> prepend samplerate -> node.script
+sig~ 1000 -> mstosamps~ -> snapshot~ 500 -> change -> prepend samplerate -> node.script
+                                                      # 1000 ms = sample rate in Hz
+                                                      # (samplerate~ nie istnieje w Max runtime Live)
 midiin -> midiparse -> route 123 -> prepend cc123 -> node.script
 obj-wave (jsui cueview.js) -> node.script   # select <i>, click <i>, moved <i> <startMs> <endMs>
 live.* inspektor -> prepend setcue <param> -> node.script
@@ -189,7 +202,7 @@ pattrstorage cuesampler_attrs + pattr attrs_json:
                              -> prepend state -> node.script
 
 node.script -> route to_ui to_play to_rate to_env to_buf to_wave to_status to_insp to_state
-  to_ui     clear | append <line>           -> textedit (lista cue)
+  to_ui     clear | append <line>           -> send #0ui -> receive #0ui w popupie (lista cue)
   to_play   stop | <positionMs>             -> groove~ cueaudio 2 (lewy inlet)
   to_rate   <float>                         -> sig~ -> groove~ (rate / kierunek)
   to_env    <target> <ms> <target> <ms> ... -> line~ (obwiednia: fade in/hold/fade out, gate release)
@@ -197,7 +210,7 @@ node.script -> route to_ui to_play to_rate to_env to_buf to_wave to_status to_in
   to_wave   clear | attrsClear | bufferchanged | addcue <i> <startMs> <endMs> <label URL-encoded>
             | cueattrs <i> <mode> <rev> <pitch> <warpBeats> <fadeIn> <fadeOut>
             | select <i> | active <i> | playhead <ms>
-  to_status set <text>                      -> textedit (pozycja / status)
+  to_status set <text>                      -> textedit na urządzeniu + send #0status do popupu
   to_insp   label|info <text> | mode|reverse|pitch|fadein|fadeout|warp|warpbeats <value>
             -> route -> prepend set -> live.* (bez pętli zwrotnej)
   to_state  <URL-encoded JSON>              -> pattr attrs_json -> pattrstorage store 1
@@ -206,8 +219,10 @@ live.dial Gain -> line~ (gain) ─┐
 line~ (env) ────────────────────┴─ *~ ── *~ (L, R z groove~) ── plugout~
 
 POP-OUT / CLOSE -> message open/close -> pcontrol -> p cuepop   (okno pływające)
-p cuepop: loadbang / receive #0popsetup -> thispatcher (window flags float grow zoom,
-          window size 120 120 1170 860, window exec, presentation 1, front)
+POP-OUT dodatkowo -> send #0popsetup -> receive #0popsetup w popupie -> delay 60 -> thispatcher
+          (window flags float grow zoom, window size 120 120 1170 860,
+           window exec, presentation 1, front)
+          # brak loadbangu w popupie: nic nie startuje przy ładowaniu urządzenia
 root -> popup:  send #0ui / #0wave / #0status / #0insp -> receive w p cuepop
 popup -> root:  send #0waveevents / #0drop / #0setcue / #0popgain / #0popclose
 gain sync:      live.dial Gain <-> send/receive #0gainui <-> popup dial
@@ -221,8 +236,11 @@ Uwagi techniczne:
   (odczyt po granicy jest już niemy, więc spóźnienie ticka nie jest słyszalne).
 - `groove~` nie ma `stop`/`start` race jak `play~`: przy triggerze nie wysyłamy `stop`,
   tylko nową pozycję; `stop` wysyłany jest dopiero po zakończeniu (lub po release w Gate).
-- Tempo Live: `plugsync~` 6. outlet podaje samples/beat, `samplerate~` → `snapshot~ 500`
-  podaje sample rate; `bpm = 60 * sampleRate / samplesPerBeat`.
+- Tempo Live: `plugsync~` 6. outlet podaje samples/beat, a `sig~ 1000` → `mstosamps~` →
+  `snapshot~ 500` podaje sample rate w Hz (`samplerate~` nie istnieje w runtime Maxa w Live);
+  `bpm = 60 * sampleRate / samplesPerBeat`.
+- `cueview.js` działa w silniku JS Maksa (bez `String.padStart` i nowszych API) — formatowanie
+  czasu jest robione ręcznie, bez metod ES6+.
 - `node.script` i `jsui` ładują pliki JS przy tworzeniu device'a — po zmianie
   `cuesampler.js` / `cueview.js` przeładuj device w Live.
 - `pattr attrs_json` (@type symbol @thru 0 @autorestore 0) jest klientem `pattrstorage`

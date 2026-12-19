@@ -417,11 +417,24 @@ function sendInspector() {
     maxAPI.outlet('to_insp', 'warpbeats', c.warpBeats);
 }
 
+// Idle status line: shows the selected cue and its effective rate/duration, so the
+// compact docked device (169 px) still tells you which cue the inspector edits.
+function idleStatus() {
+    const c = (selectedIdx >= 0 && cues[selectedIdx]) ? cues[selectedIdx] : null;
+    if (!c) return cues.length ? ('ready - ' + cues.length + ' cues') : 'ready';
+    const pb = computePlayback(c, tempoBpm);
+    return 'cue ' + (selectedIdx + 1) + '/' + cues.length + '  ' + c.label
+        + '  x' + pb.absRate.toFixed(2) + (c.reverse ? ' rev' : '')
+        + '  ' + (pb.playDurMs / 1000).toFixed(2) + 's'
+        + (tempoBpm ? '' : ' (no tempo)');
+}
+
 function selectCue(idx) {
     const i = Number(idx);
     selectedIdx = (Number.isFinite(i) && i >= 0 && i < cues.length) ? i : -1;
     if (maxAPI) maxAPI.outlet('to_wave', 'select', selectedIdx);
     sendInspector();
+    if (!voice.playing) sendStatus(idleStatus());
 }
 
 function clearTimer() {
@@ -462,7 +475,7 @@ function finishPlayback() {
     if (maxAPI) {
         if (voice.playing && !voice.sourceStopped) maxAPI.outlet('to_play', 'stop');
         maxAPI.outlet('to_wave', 'playhead', -1);
-        sendStatus('ready');
+        sendStatus(idleStatus());
     }
     resetVoiceFlags();
 }
@@ -736,7 +749,7 @@ if (maxAPI) {
             sendDisplay();
             sendInspector();
             sendState();
-            sendStatus('ready - ' + cues.length + ' cues' + (restored > 0 ? ' (' + restored + ' attrs from project)' : ''));
+            sendStatus(idleStatus() + (restored > 0 ? ' (' + restored + ' attrs from project)' : ''));
         } catch (err) {
             cues = [];
             currentPath = null;
@@ -896,7 +909,7 @@ if (maxAPI) {
     maxAPI.addHandler('transport', (state) => {
         if (maxAPI.post) maxAPI.post('CueSampler: transport ' + state);
         if (Number(state) === 0) {
-            if (voice.playing) stopPlayback('ready');
+            if (voice.playing) stopPlayback(idleStatus());
         }
     });
 
@@ -904,7 +917,7 @@ if (maxAPI) {
     // was already stopped (no 1->0 transport change then), so this is a second trigger.
     maxAPI.addHandler('cc123', () => {
         if (maxAPI.post) maxAPI.post('CueSampler: CC123 (All Notes Off)');
-        if (voice.playing) stopPlayback('ready');
+        if (voice.playing) stopPlayback(idleStatus());
     });
 }
 

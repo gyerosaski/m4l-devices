@@ -88,7 +88,15 @@ więc wynikiem są `.amxd`/`.maxpat` w `devices/<Nazwa>/`.
    - na końcu sensowna walidacja wygenerowanego patchera (numery outletów/inletów,
      duplikaty id, zagnieżdżone subpatchery — jak w CueSampler),
    - `python build_device.py` ma działać z dowolnego katalogu.
-4. Unikaj kolizji nazw urządzeń/parametrów między device'ami; wewnątrz patchera
+4. **Device view w Live ma stałą wysokość 169 px** (nie skaluje się i nie przewija się) —
+   wszystko w prezentacji root patchera musi mieć `y + h <= 168`; większe UI umieszczaj
+   w oknie pływającym (POP-OUT) zamiast pod spodem.
+5. Pamiętaj o ograniczeniach runtime'u Maxa w Live:
+   - `jsui`/`js` nie mają `String.padStart` ani nowszych API (formatuj ręcznie),
+   - obiekt `samplerate~` nie istnieje (użyj np. `sig~ 1000` → `mstosamps~`),
+   - w `loadbang`/`live.thisdevice` nie wysyłaj `front` do `thispatcher`, jeśli nie chcesz
+     otwierać okna przy starcie urządzenia.
+6. Unikaj kolizji nazw urządzeń/parametrów między device'ami; wewnątrz patchera
    `s`/`r` z prefiksem `#0` są bezpieczne dla wielu instancji.
 5. Aktualizuj tabelę w tym README po dodaniu device'a.
 

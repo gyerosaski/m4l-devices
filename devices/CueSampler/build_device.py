@@ -166,8 +166,7 @@ def build_pop_patcher():
     boxes = []
     lines = []
 
-    # ---- background + header ----
-    boxes.append(panel_box("pop-panel", [0, 0, 1000, 660], [0.13, 0.13, 0.14, 1.0]))
+    # ---- header (background panel is appended LAST: higher box index = further back) ----
     boxes.append(live_comment("pop-title", [16, 10, 760, 18], "CueSampler - detached window",
                               fontsize=12.0, textcolor=[0.95, 0.9, 0.75, 1.0]))
     boxes.append(textbutton_box("pop-close", [900, 8, 84, 22], "CLOSE"))
@@ -218,13 +217,13 @@ def build_pop_patcher():
 
     boxes.append(live_ui(
         "pop-mode", "live.text", [16, 416, 72, 26], 2, ["", ""], None,
-        text="TRIG", texton="GATE",
+        text="TRIG", texton="GATE", mode=1,
     ))
-    boxes.append(live_ui("pop-reverse", "live.toggle", [96, 416, 30, 26], 2, ["", "float"], None))
+    boxes.append(live_ui("pop-reverse", "live.toggle", [96, 416, 30, 26], 1, [""], None))
     boxes.append(number_box("pop-pitch", [134, 416, 80, 26]))
     boxes.append(number_box("pop-fadein", [224, 416, 76, 26]))
     boxes.append(number_box("pop-fadeout", [310, 416, 76, 26]))
-    boxes.append(live_ui("pop-warp", "live.toggle", [396, 416, 30, 26], 2, ["", "float"], None))
+    boxes.append(live_ui("pop-warp", "live.toggle", [396, 416, 30, 26], 1, [""], None))
     boxes.append(number_box("pop-warpbeats", [434, 416, 66, 26]))
     boxes.append(box(
         "pop-gain", "dial", [520, 410, 48, 48],
@@ -249,7 +248,6 @@ def build_pop_patcher():
     boxes.append(box("pop-inlet", "inlet", [20, 700, 15, 15], numinlets=0, numoutlets=1, outlettype=[""]))
     boxes.append(newobj("pop-thispatcher", "thispatcher", [760, 700, 100, 22]))
     boxes.append(message("pop-winsetup", POP_WINDOW_MSG, [420, 700, 520, 22]))
-    boxes.append(newobj("pop-loadbang", "loadbang", [300, 700, 70, 22], 1, 1, ["bang"]))
     boxes.append(newobj("pop-rcv-setup", "receive #0popsetup", [380, 740, 130, 22], 1, 1, [""]))
     boxes.append(newobj("pop-setupdelay", "delay 60", [530, 740, 70, 22], 1, 1, ["bang"]))
 
@@ -274,8 +272,8 @@ def build_pop_patcher():
     boxes.append(newobj("pop-snd-popclose", "send #0popclose", [590, 1020, 140, 22], 1, 1, [""]))
 
     lines += [
-        # window setup / open (setup is delayed 60 ms when opening so it lands on the open window)
-        line("pop-loadbang", 0, "pop-winsetup", 0),
+        # window setup / open (ONLY on POP-OUT click; delayed 60 ms so it lands on the open window;
+        # nothing here runs at device startup)
         line("pop-rcv-setup", 0, "pop-setupdelay", 0),
         line("pop-setupdelay", 0, "pop-winsetup", 0),
         line("pop-winsetup", 0, "pop-thispatcher", 0),
@@ -300,6 +298,10 @@ def build_pop_patcher():
         line("pop-drop", 0, "pop-snd-drop", 0),
         line("pop-close", 0, "pop-snd-popclose", 0),
     ]
+
+    # Background panel MUST be last in the box list: Max draws higher-index boxes behind
+    # lower-index ones, so putting it first would cover the whole window (blank screen).
+    boxes.append(panel_box("pop-panel", [0, 0, 1000, 660], [0.13, 0.13, 0.14, 1.0]))
 
     return {
         "fileversion": 1,
@@ -342,105 +344,95 @@ def build_boxes():
     boxes = []
 
     # ---------------- UI (visible in the Live device panel) ----------------
+    # The Live device strip is FIXED at 169 px height - everything below y = 168 is
+    # clipped (and does not scroll in Live). Keep the docked UI inside y <= 168;
+    # the full-size view (bigger waveform, inspector header, cue list) is in POP-OUT.
     boxes.append(box(
-        "obj-title", "live.comment", [16, 16, 316, 18],
-        numinlets=1, numoutlets=0, text="CueSampler  -  drop WAV, click region to select + play",
-        textjustification=0, presentation=1, presentation_rect=[12, 8, 316, 18],
-        fontsize=11.0, parameter_enable=0,
+        "obj-title", "live.comment", [16, 8, 316, 18],
+        numinlets=1, numoutlets=0, text="CueSampler  -  click region to play, POP-OUT = full view",
+        textjustification=0, presentation=1, presentation_rect=[12, 4, 316, 18],
+        fontsize=10.0, parameter_enable=0,
     ))
-    boxes.append(textbutton_box("obj-btn-pop", [336, 6, 76, 20], "POP-OUT", fontsize=9.0))
-    boxes.append(textbutton_box("obj-btn-closepop", [418, 6, 50, 20], "CLOSE", fontsize=9.0))
+    boxes.append(textbutton_box("obj-btn-pop", [336, 3, 76, 20], "POP-OUT", fontsize=9.0))
+    boxes.append(textbutton_box("obj-btn-closepop", [418, 3, 50, 20], "CLOSE", fontsize=9.0))
     boxes.append(box(
-        "obj-drop", "dropfile", [16, 44, 92, 64],
+        "obj-drop", "dropfile", [12, 26, 84, 54],
         numinlets=1, numoutlets=2, outlettype=["", ""], types=[],
         rounded=4.0, bordercolor=[0.45, 0.45, 0.45, 1.0],
-        presentation=1, presentation_rect=[12, 34, 96, 64],
+        presentation=1, presentation_rect=[12, 26, 84, 54],
     ))
     boxes.append(box(
-        "obj-hint", "live.comment", [16, 114, 92, 70],
+        "obj-hint", "live.comment", [12, 84, 84, 28],
         numinlets=1, numoutlets=0,
-        text="Drop WAV here\n\nMIDI C3 = cue 1\nC#3 = cue 2\nD3 = cue 3 ...\nclick region = select + play",
-        textjustification=0, presentation=1, presentation_rect=[12, 104, 96, 70],
-        fontsize=9.0, parameter_enable=0,
+        text="Drop WAV\nMIDI C3=cue1 C#3=cue2",
+        textjustification=0, presentation=1, presentation_rect=[12, 84, 84, 28],
+        fontsize=8.0, parameter_enable=0,
     ))
     # custom jsui waveform view: waveform + ALL cue regions + active highlight + playhead
     # (no grid/ruler/ticks - see cueview.js)
     boxes.append(box(
-        "obj-wave", "jsui", [116, 34, 352, 100],
+        "obj-wave", "jsui", [104, 26, 364, 86],
         numinlets=1, numoutlets=1, outlettype=[""],
         filename="cueview.js", border=0, ignoreclick=0, parameter_enable=0,
-        presentation=1, presentation_rect=[116, 34, 352, 100],
+        presentation=1, presentation_rect=[104, 26, 364, 86],
     ))
-    # single-line playback position / active cue readout
+    # single-line playback position / selected cue readout
     boxes.append(box(
-        "obj-pos", "textedit", [116, 140, 352, 22],
+        "obj-pos", "textedit", [12, 116, 456, 18],
         numinlets=1, numoutlets=4, outlettype=["", "int", "", ""],
         text="ready",
-        readonly=1, fontname="Consolas", fontsize=11.0, wordwrap=0, autoscroll=1,
+        readonly=1, fontname="Consolas", fontsize=10.0, wordwrap=0, autoscroll=1,
         bgcolor=[0.07, 0.07, 0.07, 1.0], textcolor=[1.0, 0.85, 0.4, 1.0],
-        rounded=4.0, presentation=1, presentation_rect=[116, 140, 352, 22],
+        rounded=4.0, presentation=1, presentation_rect=[12, 116, 456, 18],
     ))
 
-    # ---- cue inspector (edits the selected cue; live.* controls = Live parameters) ----
-    boxes.append(live_comment("obj-insplabel", [12, 168, 300, 16], "No cue selected", fontsize=10.0,
-                              textcolor=[1.0, 0.9, 0.6, 1.0]))
-    boxes.append(live_comment("obj-inspinfo", [312, 168, 156, 16], "", fontsize=9.0, textjustification=2,
-                              textcolor=[0.72, 0.78, 0.85, 1.0]))
-    boxes.append(live_label("lbl-mode", [12, 185, 60, 11], "MODE"))
-    boxes.append(live_label("lbl-rev", [78, 185, 26, 11], "REV"))
-    boxes.append(live_label("lbl-pitch", [112, 185, 64, 11], "PITCH st"))
-    boxes.append(live_label("lbl-fadein", [184, 185, 62, 11], "FADE IN ms"))
-    boxes.append(live_label("lbl-fadeout", [254, 185, 62, 11], "FADE OUT ms"))
-    boxes.append(live_label("lbl-warp", [326, 185, 26, 11], "WARP"))
-    boxes.append(live_label("lbl-beats", [358, 185, 54, 11], "BEATS"))
-    boxes.append(live_label("lbl-gain", [420, 185, 48, 11], "GAIN"))
+    # ---- cue inspector (compact row inside the 169 px strip; live.* = Live parameters) ----
+    boxes.append(live_label("lbl-mode", [12, 137, 54, 10], "MODE"))
+    boxes.append(live_label("lbl-rev", [70, 137, 24, 10], "REV"))
+    boxes.append(live_label("lbl-pitch", [100, 137, 56, 10], "PITCH st"))
+    boxes.append(live_label("lbl-fadein", [160, 137, 56, 10], "FADE IN ms"))
+    boxes.append(live_label("lbl-fadeout", [220, 137, 56, 10], "FADE OUT ms"))
+    boxes.append(live_label("lbl-warp", [280, 137, 24, 10], "WARP"))
+    boxes.append(live_label("lbl-beats", [308, 137, 50, 10], "BEATS"))
+    boxes.append(live_label("lbl-gain", [404, 142, 36, 12], "GAIN"))
 
     boxes.append(live_ui(
-        "obj-mode", "live.text", [12, 198, 60, 22], 2, ["", ""],
+        "obj-mode", "live.text", [12, 147, 54, 20], 2, ["", ""],
         param_valueof("Cue Mode", "Mode", 0, 1, 0, ptype=2, enum=["trigger", "gate"]),
-        text="TRIG", texton="GATE",
+        text="TRIG", texton="GATE", mode=1, fontsize=9.0,
     ))
     boxes.append(live_ui(
-        "obj-reverse", "live.toggle", [78, 198, 26, 22], 2, ["", "float"],
-        param_valueof("Cue Reverse", "Reverse", 0, 1, 0),
+        "obj-reverse", "live.toggle", [70, 147, 24, 20], 1, [""],
+        param_valueof("Cue Reverse", "Reverse", 0, 1, 0, ptype=2, enum=["off", "on"]),
     ))
     boxes.append(live_ui(
-        "obj-pitch", "live.numbox", [112, 198, 64, 22], 2, ["", "float"],
+        "obj-pitch", "live.numbox", [100, 147, 56, 20], 2, ["", "float"],
         param_valueof("Cue Pitch", "Pitch", -48, 48, 0),
-        minimum=-48.0, maximum=48.0, unitstyle=0, fontsize=10.0,
+        fontsize=9.0,
     ))
     boxes.append(live_ui(
-        "obj-fadein", "live.numbox", [184, 198, 62, 22], 2, ["", "float"],
+        "obj-fadein", "live.numbox", [160, 147, 56, 20], 2, ["", "float"],
         param_valueof("Cue Fade In", "Fade In", 0, 5000, 0),
-        minimum=0.0, maximum=5000.0, unitstyle=0, fontsize=10.0,
+        fontsize=9.0,
     ))
     boxes.append(live_ui(
-        "obj-fadeout", "live.numbox", [254, 198, 62, 22], 2, ["", "float"],
+        "obj-fadeout", "live.numbox", [220, 147, 56, 20], 2, ["", "float"],
         param_valueof("Cue Fade Out", "Fade Out", 0, 5000, 0),
-        minimum=0.0, maximum=5000.0, unitstyle=0, fontsize=10.0,
+        fontsize=9.0,
     ))
     boxes.append(live_ui(
-        "obj-warp", "live.toggle", [326, 198, 26, 22], 2, ["", "float"],
-        param_valueof("Cue Warp", "Warp", 0, 1, 0),
+        "obj-warp", "live.toggle", [280, 147, 24, 20], 1, [""],
+        param_valueof("Cue Warp", "Warp", 0, 1, 0, ptype=2, enum=["off", "on"]),
     ))
     boxes.append(live_ui(
-        "obj-warpbeats", "live.numbox", [358, 198, 54, 22], 2, ["", "float"],
+        "obj-warpbeats", "live.numbox", [308, 147, 50, 20], 2, ["", "float"],
         param_valueof("Cue Warp Beats", "Warp Beats", 0, 64, 0),
-        minimum=0.0, maximum=64.0, unitstyle=0, fontsize=10.0,
+        fontsize=9.0,
     ))
     boxes.append(live_ui(
-        "obj-gain", "live.dial", [420, 194, 48, 46], 2, ["", "float"],
+        "obj-gain", "live.dial", [358, 128, 40, 40], 2, ["", "float"],
         param_valueof("Gain", "Gain", 0, 2, 1.0),
-        minimum=0.0, maximum=2.0, unitstyle=0, fontsize=10.0,
-    ))
-
-    boxes.append(box(
-        "obj-text", "textedit", [12, 232, 456, 160],
-        numinlets=1, numoutlets=4, outlettype=["", "int", "", ""],
-        text="Drop a WAV file with cue markers (cue + LIST/adtl) here",
-        readonly=1, fontname="Consolas", fontsize=11.0, wordwrap=0, autoscroll=1,
-        bgcolor=[0.10, 0.10, 0.10, 1.0], textcolor=[0.92, 0.92, 0.92, 1.0],
-        rounded=4.0, presentation=1, presentation_rect=[12, 232, 456, 160],
+        fontsize=9.0,
     ))
 
     # ---------------- patcher logic (hidden in Live, visible in Max editor) ----------------
@@ -456,14 +448,15 @@ def build_boxes():
     ))
 
     # --- inspector: node -> live.* controls (set without feedback) ---
+    # label/info go only to the POP-OUT window (see send #0insp further down)
     boxes.append(newobj(
-        "obj-insproute", "route mode reverse pitch fadein fadeout warp warpbeats label info",
-        [700, 300, 430, 22], 1, 10, [""] * 10,
+        "obj-insproute", "route mode reverse pitch fadein fadeout warp warpbeats",
+        [700, 300, 380, 22], 1, 8, [""] * 8,
     ))
     insp_targets = [
         ("mode", "obj-mode"), ("reverse", "obj-reverse"), ("pitch", "obj-pitch"),
         ("fadein", "obj-fadein"), ("fadeout", "obj-fadeout"), ("warp", "obj-warp"),
-        ("warpbeats", "obj-warpbeats"), ("label", "obj-insplabel"), ("info", "obj-inspinfo"),
+        ("warpbeats", "obj-warpbeats"),
     ]
     for k, (name, target) in enumerate(insp_targets):
         x = 700 + k * 62
@@ -504,7 +497,6 @@ def build_boxes():
         line("obj-parse", 0, "obj-node", 0),
         # node -> route -> targets
         line("obj-node", 0, "obj-route", 0),
-        line("obj-route", 0, "obj-text", 0),        # to_ui
         line("obj-route", 1, "obj-groove", 0),      # to_play: float position / stop
         line("obj-route", 2, "obj-sigrate", 0),     # to_rate: playback rate signal
         line("obj-route", 3, "obj-envline", 0),     # to_env: line~ breakpoints
@@ -549,10 +541,13 @@ def build_boxes():
     boxes.append(newobj("obj-transport", "prepend transport", [380, 560, 130, 22], 1, 1, [""]))
     boxes.append(newobj("obj-spbchange", "change 0.1", [290, 595, 80, 22], 1, 1, ["float"]))
     boxes.append(newobj("obj-spbpre", "prepend samplesperbeat", [390, 595, 140, 22], 1, 1, [""]))
-    boxes.append(newobj("obj-samplerate", "samplerate~", [180, 630, 90, 22], 0, 1, ["signal"]))
-    boxes.append(newobj("obj-srsnap", "snapshot~ 500", [290, 630, 90, 22], 1, 1, ["float"]))
-    boxes.append(newobj("obj-srchange", "change", [400, 630, 70, 22], 1, 1, ["float"]))
-    boxes.append(newobj("obj-srpre", "prepend samplerate", [490, 630, 130, 22], 1, 1, [""]))
+    # Live sample rate without "samplerate~" (not available in Live's Max runtime):
+    # mstosamps~ converts 1000 ms into samples -> equals the current sample rate in Hz.
+    boxes.append(newobj("obj-srateconst", "sig~ 1000", [160, 630, 70, 22], 1, 1, ["signal"]))
+    boxes.append(newobj("obj-mstosamps", "mstosamps~", [240, 630, 80, 22], 1, 1, ["signal"]))
+    boxes.append(newobj("obj-srsnap", "snapshot~ 500", [330, 630, 90, 22], 1, 1, ["float"]))
+    boxes.append(newobj("obj-srchange", "change", [430, 630, 70, 22], 1, 1, ["float"]))
+    boxes.append(newobj("obj-srpre", "prepend samplerate", [510, 630, 130, 22], 1, 1, [""]))
     lines += [
         line("obj-sync", 0, "obj-change", 0),      # left outlet: 1 = transport running, 0 = stopped/paused
         line("obj-change", 0, "obj-transport", 0),
@@ -560,7 +555,8 @@ def build_boxes():
         line("obj-sync", 5, "obj-spbchange", 0),   # 6th outlet: tempo in samples per beat
         line("obj-spbchange", 0, "obj-spbpre", 0),
         line("obj-spbpre", 0, "obj-node", 0),
-        line("obj-samplerate", 0, "obj-srsnap", 0),
+        line("obj-srateconst", 0, "obj-mstosamps", 0),
+        line("obj-mstosamps", 0, "obj-srsnap", 0),
         line("obj-srsnap", 0, "obj-srchange", 0),
         line("obj-srchange", 0, "obj-srpre", 0),
         line("obj-srpre", 0, "obj-node", 0),
@@ -722,6 +718,16 @@ def build_patcher():
             "title": "CueSampler",
             "boxes": boxes,
             "lines": lines,
+            "parameters": {
+                "obj-mode": ["Mode", "Cue Mode", 0],
+                "obj-reverse": ["Reverse", "Cue Reverse", 0],
+                "obj-pitch": ["Pitch", "Cue Pitch", 0],
+                "obj-fadein": ["Fade In", "Cue Fade In", 0],
+                "obj-fadeout": ["Fade Out", "Cue Fade Out", 0],
+                "obj-warp": ["Warp", "Cue Warp", 0],
+                "obj-warpbeats": ["Warp Beats", "Cue Warp Beats", 0],
+                "obj-gain": ["Gain", "Gain", 0],
+            },
             "dependency_cache": [],
             "latency": 0,
             "project": {

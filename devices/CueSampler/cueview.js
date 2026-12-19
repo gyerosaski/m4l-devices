@@ -154,7 +154,9 @@ function fmtTime(ms) {
     var s = Math.max(0, ms / 1000);
     var m = Math.floor(s / 60);
     var r = s - m * 60;
-    return m + ':' + r.toFixed(2).padStart(5, '0');
+    // Max jsui has no String.prototype.padStart - pad manually
+    var rs = ('00000' + r.toFixed(2)).slice(-5);
+    return m + ':' + rs;
 }
 
 function ensureBuffer() {
