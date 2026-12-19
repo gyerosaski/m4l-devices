@@ -1,0 +1,256 @@
+# CueSampler — Max for Live device
+
+> Folder device'a: `devices/CueSampler/`. Konwencje całego repo (nowe device'y, build/testy):
+> [`../../README.md`](../../README.md).
+
+Device Max for Live (instrument) do grania semantycznymi cue pointami zapisanymi
+w WAV w standardowych chunkach `cue ` + `LIST(adtl)` (`labl` + `ltxt`).
+Czyta markery bezpośrednio z pliku (bez plików sidecar), pokazuje waveform z regionami
+i pozwala grać regiony padami MIDI lub kliknięciem, przesuwać granice regionów
+(ze zapisem do WAV) i przybliżać waveform jak w Samplerze Abletona.
+
+Dodatkowo każdy cue ma atrybuty w stylu Simplera (Trigger/Gate, Fade In/Out,
+Reverse, Pitch) oraz Warp (dopasowanie długości cue do tempa Live), edytowane
+w panelu inspektora; kontrolki są parametrami Live (automatyzacja).
+Atrybuty cue są zapisywane **tylko w projekcie Live / presetach urządzenia**
+(`pattrstorage` w stanie device'a) — device nie tworzy ani nie czyta żadnych
+plików obok WAV.
+
+Device ma też przyciski **POP-OUT / CLOSE** otwierające powiększony interfejs
+w odłączonym, zmienialnym oknie (floating window).
+
+## Pliki
+
+```
+CueSampler.amxd      # device Max for Live (instrument)
+CueSampler.maxpat    # ten sam patcher do otwarcia w Max (debug)
+cuesampler.js        # Node for Max: parser cue chunków, playback, zapis WAV, transport, atrybuty cue
+cueview.js          # jsui/mgraphics: waveform + regiony + playhead + zoom + drag + zaznaczenie/badge
+build_device.py     # generuje CueSampler.amxd / CueSampler.maxpat z kodu (Python 3)
+test_cuesampler.js   # testy headless logiki Node (node test_cuesampler.js / python tools/test_all.py)
+```
+
+Wymagania: Ableton Live 12 Suite (Max for Live + Node for Max, dołączone do Suite).
+`CueSampler.amxd`, `cuesampler.js` i `cueview.js` muszą leżeć w tym samym folderze.
+
+## Instalacja i użycie
+
+1. W Live: **Places → Add Folder** i wskaż folder tego device'a
+   (`D:\repozytoria\m4l-devices\devices\CueSampler`).
+2. Przeciągnij `CueSampler.amxd` na ścieżkę **MIDI** (to instrument).
+3. Przeciągnij WAV z markerami (`cue ` + `LIST(adtl)`) na pole **dropfile** w urządzeniu
+   (albo z przeglądarki Live). Device parsuje chunki, ładuje audio do `buffer~ cueaudio 0 2`
+   i pokazuje listę cue. Jeśli w projekcie Live (stanie urządzenia) są zapisane atrybuty dla
+   pliku o tej samej nazwie, są one automatycznie nakładane na cue (szczegóły: „Zapis atrybutów
+   w projekcie”).
+4. Grasz nutami: **C3 = cue 1, C#3 = cue 2, D3 = cue 3, ...** (base note 60, kolejne półtony).
+   Każdy pad gra od początku cue do końca sekcji (`ltxt` / następny cue / koniec pliku).
+5. Kliknięcie regionu na waveformie **wybiera** cue (biała ramka) i odtwarza go.
+
+Cue pointy do WAV tworzy towarzyszące narzędzie `wavcues.py`
+(`D:\projekty audio\_tools\wavcues`): `prompt` → LLM → `apply`.
+
+## Zachowanie
+
+- **Klik w region** na waveformie zaznacza cue i odtwarza go (to samo co pad MIDI,
+  z pełną głośnością). **Kliknięcie krawędzi** bez ruchu zaznacza i odtwarza region po prawej stronie.
+- **Przeciąganie krawędzi regionu** przesuwa marker: wspólna granica dwóch cue przesuwa
+  oba (`A.end` i `B.start`), krawędź przy luce tylko jeden cue; minimalna długość regionu
+  100 ms. Po puszczeniu device zapisuje nowe `cue ` + `LIST(adtl)` do WAV (atomowo, bez
+  plików `.orig.wav`), aktualizuje stan projektu, odświeża listę i ustawia status
+  `saved`. Żadne pliki `.cues.json` nie są tworzone.
+- **Kursor** nad krawędzią zmienia się na `<->` (`setcursor(8)`), poza krawędzią strzałka.
+- **Ctrl + kółko** zoomuje waveform wokół kursora (krok ×1,25, do 60 ms widoku);
+  **kółko bez Ctrl** panoramuje w poziomie, gdy przyzoomowane; w rogu widać znacznik
+  `start - end  x<zoom>`.
+- **Stop w Abletonie** zatrzymuje odtwarzanie cue: `plugsync~` → `change` → `transport 0`
+  (transport play → stop) oraz `midiin` → `midiparse` → `route 123` → `cc123`
+  (CC123 All Notes Off, także gdy Stop jest wciskany przy zatrzymanym transporcie).
+  Zatrzymanie ma krótki fade antytrzaskowy (3 ms).
+- **Play w Abletonie** nie startuje cue.
+- Wszystkie regiony są widoczne na waveformie zawsze (także bez odtwarzania), aktywny
+  jest jaśniejszy, wybrany ma białą ramkę; playhead to żółta linia; brak siatki/linijki/ticków.
+  Ustawione atrybuty cue są pokazywane jako badge na dole regionu (`GATE`, `REV`, `+3st`, `W4`).
+
+## Inspektor cue (atrybuty per cue)
+
+Panel pod paskiem statusu edytuje **wybrany cue** (nagłówek `CUE n - label`, obok `x<rate>  <czas> s`).
+Zmiana atrybutu nie przepisuje WAV — atrybuty trafiają do stanu urządzenia w projekcie Live
+(chunki `cue `/`labl`/`ltxt` przenoszą wyłącznie czasy i etykiety).
+
+| Kontrolka | Atrybut | Działanie |
+|---|---|---|
+| **MODE** (`TRIG`/`GATE`) | `mode` | `TRIG` (Trigger, jak Simpler One-Shot): cue gra cały region do końca, note-off ignorowany. `GATE`: cue gra dopóki pad jest trzymany; puszczenie (note-off) uruchamia wybrzmienie `FADE OUT` i zatrzymuje głos. |
+| **REV** | `reverse` | Odtwarzanie regionu od końca do początku (ujemny rate `groove~`); playhead idzie w lewo. |
+| **PITCH st** | `pitch` | Przesunięcie wysokości cue w półtonach (może być ułamkowe, np. `0.5` = 50 centów), zakres −48…+48. Realizowane przez zmianę prędkości odtwarzania (varispeed), więc zmienia też czas trwania. |
+| **FADE IN ms** | `fadeIn` | Liniowy fade-in na początku odtwarzanego regionu (0…5000 ms, czas rzeczywisty). |
+| **FADE OUT ms** | `fadeOut` | Liniowy fade-out kończący się dokładnie na końcu regionu (0…5000 ms). W trybie Gate to również czas wybrzmienia po puszczeniu pada. |
+| **WARP** + **BEATS** | `warpBeats` | Gdy `BEATS > 0`: region jest odtwarzany tak, aby trwał `BEATS` ćwierćnut w aktualnym tempie Live (varispeed / Re-Pitch, rate clamp 0.25–4×). `WARP` off ustawia `BEATS = 0`; wpisanie `BEATS > 0` włącza Warp. Wymaga tempa z hosta (Live). |
+| **GAIN** (pokrętło) | — | Globalne wzmocnienie wyjścia (0…2, domyślnie 1), z wygładzaniem ~20 ms. Działa także na już grający głos. |
+
+Uwagi:
+- Jeśli `FADE IN + FADE OUT` przekracza czas odtwarzania, oba są proporcjonalnie skracane.
+- Zmiana atrybutów w trakcie gry działa od następnego zagrania cue (bez live-retune).
+- Kliknięcie regionu w trybie Gate traktowane jest jak pełne przytrzymanie (gra do końca regionu).
+- Pojedynczy głos (monofoniczny): nowy trigger przejmuje głos.
+- Wartości domyślne (`trigger`, bez reverse, pitch 0, fade 0, warp 0) dają zachowanie jak przed zmianami
+  (poza nowym silnikiem odtwarzania opartym o `groove~`).
+
+## Automatyzacja w Live
+
+Kontrolki inspektora oraz `GAIN` to obiekty `live.*` w prezentacji, więc są parametrami
+urządzenia widocznymi na liście automatyzacji i zapisywanymi w presecie Live:
+`Cue Mode`, `Cue Reverse`, `Cue Pitch`, `Cue Fade In`, `Cue Fade Out`, `Cue Warp`,
+`Cue Warp Beats`, `Gain`.
+
+Parametry inspektora są współdzielone przez urządzenie i dotyczą **aktualnie wybranego cue**
+(przy zmianie wyboru wartość jest przełączana na atrybuty tego cue). Automatyzacja np. `Cue Pitch`
+zmienia więc pitch cue wybranego w danej chwili; `Gain` działa niezależnie od wyboru.
+
+## Odłączone okno (POP-OUT / detached window)
+
+W prawym górnym rogu urządzenia (obok tytułu) są przyciski **POP-OUT** i **CLOSE**:
+
+- **POP-OUT** otwiera subpatcher `p cuepop` w osobnym oknie pływającym
+  (`pcontrol` → `p cuepop`; wewnątrz `thispatcher` dostaje komunikat
+  `window flags float grow zoom, window size 120 120 1170 860, window exec, presentation 1, front`).
+  Flagi `float` (nie wyrywa Live z pełnego ekranu) oraz `grow zoom` pozwalają rozciągnąć okno
+  myszą za krawędź — okno można powiększyć np. na cały drugi monitor.
+- **CLOSE** (na urządzeniu lub w oknie) albo zamknięcie okna krzyżykiem zamyka okno;
+  ponowne **POP-OUT** otwiera je z powrotem. Po ponownym otwarciu projektu okno jest zamknięte.
+- Okno zawiera powiększony interfejs: waveform `jsui` 856×300, pasek pozycji, cały inspektor
+  cue, większą listę cue, pole dropfile (można wrzucić WAV również w oknie) oraz `CLOSE`.
+  Tytuł okna i etykiety są na ciemnym tle (`panel`).
+- **Synchronizacja obu widoków**: stan (lista cue, wybór, atrybuty, status, playhead) żyje
+  w `node.script`, a obie kopie UI tylko go wyświetlają i wysyłają zdarzenia:
+  - node → oba widoki: `send #0ui / #0wave / #0status / #0insp` → `receive ...` w popupie
+    (docked dostaje te same komunikaty bezpośrednio),
+  - popup → node: `pop-wave` → `#0waveevents`, inspektor → `#0setcue`, dropfile → `#0drop`.
+  Dzięki temu clicked region, playhead, aktywny cue, lista, inspektor i status są identyczne
+  w obu oknach, niezależnie od tego, w którym edytujesz.
+- **Inspektor w oknie** to kopie kontrolek **bez `parameter_enable`** (żeby nie tworzyć
+  drugiego zestawu parametrów Live o tych samych nazwach). Automatyzacja Live nadal działa
+  przez kontrolki urządzenia; edycja w oknie zmienia te same atrybuty cue w node i od razu
+  odświeża kontrolki na urządzeniu (i odwrotnie).
+- **Gain**: w oknie jest zwykły pokrętło Maksa (`dial`, 0…2) zsynchronizowane z `live.dial Gain`
+  na urządzeniu (`#0gainui` w jedną stronę, `#0popgain` w drugą); parametrem Live pozostaje
+  tylko `Gain` na urządzeniu.
+- Komunikaty `s`/`r` używają nazw z `#0`, więc każda instancja urządzenia w projekcie ma
+  własny, izolowany kanał.
+
+## Zapis atrybutów w projekcie
+
+Atrybuty cue nie są zapisywane do żadnych plików obok WAV. Żyją w stanie urządzenia:
+
+```
+node.script --to_state <URL-encoded JSON--> pattr attrs_json (@type symbol @thru 0)
+                                          --delay 0--> pattrstorage cuesampler_attrs "store 1"
+
+Live set / preset (.als/.adv)  ==  parametr "CueSampler State" (blob) pattrstorage
+```
+
+- `pattrstorage cuesampler_attrs` ma włączony Parameter Mode (`@parameter_enable 1`),
+  Initial Enable (`@_parameter_initial_enable 1`) i Auto-update Initial Value
+  (`@paraminitmode 1`), `@savemode 0 @autorestore 0` — dzięki temu Live zapisuje cały stan
+  storage wewnątrz zestawu i presetów urządzenia, bez plików JSON/XML i bez okienek zapisu.
+- Stan to jeden symbol: URL-zakodowany JSON `{ v, source, cues: [...] }` z atrybutami
+  wszystkich cue (`mode`, `reverse`, `pitch`, `fade_in_ms`, `fade_out_ms`, `warp_beats`)
+  oraz nazwą pliku (`source`), etykietami i czasami `start_ms`/`end_ms` do dopasowania.
+- `pattr` ma `@thru 0`, więc zapis z node nie wraca do niego (brak pętli zwrotnej).
+- Po otwarciu projektu: `live.thisdevice`/`loadbang` → `delay 100` → `recall 1` do
+  `pattrstorage` (wpycha zapisane dane do `pattr`) → `delay 200` → `bang` do `pattr` →
+  `state <symbol>` → node. Node trzyma odebrany stan jako `projectState`.
+- `buffer~` nie jest zapisywany w projekcie, więc po ponownym otwarciu seta WAV trzeba
+  ponownie wrzucić na dropfile (ta sama nazwa pliku co przy zapisie). Przy `parse` atrybuty
+  ze stanu projektu są nakładane: po indeksie, gdy liczba cue jest zgodna, inaczej po
+  etykiecie lub czasie startu (±50 ms). Stan dla innej nazwy pliku jest ignorowany.
+- Po wczytaniu WAV (i po każdej edycji atrybutów / przesunięciu granic) node wysyła
+  aktualny stan do `pattrstorage` (`store 1`), więc zapis seta/przyciskiem Zapisz utrwala go.
+- Ten sam WAV użyty w innym projekcie Live startuje z wartościami domyślnymi (atrybuty są
+  przypisane do projektu/instancji urządzenia, nie do pliku). Skopiowanie urządzenia w obrębie
+  seta kopiuje jego stan.
+
+## Komunikaty (patch)
+
+```
+dropfile -> prepend parse -> node.script cuesampler.js @autostart 1
+notein -> pack i i -> prepend note -> node.script     # vel 0 = note-off (Gate release)
+plugsync~ -> change -> prepend transport -> node.script       # transport 0/1
+plugsync~ (6. outlet, samples/beat) -> change 0.1 -> prepend samplesperbeat -> node.script
+samplerate~ -> snapshot~ 500 -> change -> prepend samplerate -> node.script
+midiin -> midiparse -> route 123 -> prepend cc123 -> node.script
+obj-wave (jsui cueview.js) -> node.script   # select <i>, click <i>, moved <i> <startMs> <endMs>
+live.* inspektor -> prepend setcue <param> -> node.script
+
+pattrstorage cuesampler_attrs + pattr attrs_json:
+  to_state <symbol> -> pattr attrs_json -> delay 0 -> pattrstorage "store 1"
+  live.thisdevice / loadbang -> delay 100 -> pattrstorage "recall 1"
+                             -> delay 200 -> bang -> pattr attrs_json
+                             -> prepend state -> node.script
+
+node.script -> route to_ui to_play to_rate to_env to_buf to_wave to_status to_insp to_state
+  to_ui     clear | append <line>           -> textedit (lista cue)
+  to_play   stop | <positionMs>             -> groove~ cueaudio 2 (lewy inlet)
+  to_rate   <float>                         -> sig~ -> groove~ (rate / kierunek)
+  to_env    <target> <ms> <target> <ms> ... -> line~ (obwiednia: fade in/hold/fade out, gate release)
+  to_buf    read <path>                     -> buffer~ cueaudio 0 2
+  to_wave   clear | attrsClear | bufferchanged | addcue <i> <startMs> <endMs> <label URL-encoded>
+            | cueattrs <i> <mode> <rev> <pitch> <warpBeats> <fadeIn> <fadeOut>
+            | select <i> | active <i> | playhead <ms>
+  to_status set <text>                      -> textedit (pozycja / status)
+  to_insp   label|info <text> | mode|reverse|pitch|fadein|fadeout|warp|warpbeats <value>
+            -> route -> prepend set -> live.* (bez pętli zwrotnej)
+  to_state  <URL-encoded JSON>              -> pattr attrs_json -> pattrstorage store 1
+
+live.dial Gain -> line~ (gain) ─┐
+line~ (env) ────────────────────┴─ *~ ── *~ (L, R z groove~) ── plugout~
+
+POP-OUT / CLOSE -> message open/close -> pcontrol -> p cuepop   (okno pływające)
+p cuepop: loadbang / receive #0popsetup -> thispatcher (window flags float grow zoom,
+          window size 120 120 1170 860, window exec, presentation 1, front)
+root -> popup:  send #0ui / #0wave / #0status / #0insp -> receive w p cuepop
+popup -> root:  send #0waveevents / #0drop / #0setcue / #0popgain / #0popclose
+gain sync:      live.dial Gain <-> send/receive #0gainui <-> popup dial
+```
+
+Uwagi techniczne:
+
+- Silnikiem głosu jest `groove~ cueaudio 2` (`loop 0`): float na lewym inletcie ustawia pozycję
+  i startuje odtwarzanie; ujemny rate (`sig~`) gra wstecz. `line~` domyka obwiednię do 0
+  dokładnie na granicy regionu, a tick node (40 ms) wysyła wtedy `stop` do `groove~`
+  (odczyt po granicy jest już niemy, więc spóźnienie ticka nie jest słyszalne).
+- `groove~` nie ma `stop`/`start` race jak `play~`: przy triggerze nie wysyłamy `stop`,
+  tylko nową pozycję; `stop` wysyłany jest dopiero po zakończeniu (lub po release w Gate).
+- Tempo Live: `plugsync~` 6. outlet podaje samples/beat, `samplerate~` → `snapshot~ 500`
+  podaje sample rate; `bpm = 60 * sampleRate / samplesPerBeat`.
+- `node.script` i `jsui` ładują pliki JS przy tworzeniu device'a — po zmianie
+  `cuesampler.js` / `cueview.js` przeładuj device w Live.
+- `pattr attrs_json` (@type symbol @thru 0 @autorestore 0) jest klientem `pattrstorage`
+  i przechowuje pojedynczy, URL-zakodowany symbol JSON (bez spacji, bezpieczny dla pattr).
+  `recall 1` przywraca wartość do `pattr`, a `bang` wypycha ją do node jako `state <symbol>`;
+  niepoprawny lub obcy symbol jest po stronie node ignorowany.
+- Atrybuty w starych plikach `.cues.json` (jeśli takie zostały na dysku) nie są już czytane
+  ani nadpisywane — device ich nie używa.
+
+## Przebudowa device'a
+
+```powershell
+# z root repo (wszystkie device'y)
+python tools/build_all.py
+
+# tylko CueSampler (z root repo)
+python tools/build_all.py CueSampler
+
+# albo bezpośrednio w folderze device'a
+cd devices\CueSampler
+python build_device.py
+
+# testy logiki Node
+node test_cuesampler.js
+# lub z root repo:
+python tools/test_all.py CueSampler
+```
+
+Generator zapisuje `CueSampler.amxd` (kontener `ampf` + `meta` + `ptch` z JSON-em patchera)
+oraz `CueSampler.maxpat` (do otwarcia w Max 8 i debugowania) w folderze `devices/CueSampler/`,
+sprawdza spójność patchline'ów w root i w popupie oraz waliduje logikę w `test_cuesampler.js`.

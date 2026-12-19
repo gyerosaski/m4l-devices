@@ -1,85 +1,98 @@
-# CuePlayer — Max for Live device
+# m4l-devices — repozytorium device'ów Max for Live
 
-Device Max for Live (instrument) do grania semantycznymi cue pointami zapisanymi
-w WAV w standardowych chunkach `cue ` + `LIST(adtl)` (`labl` + `ltxt`).
-Czyta markery bezpośrednio z pliku (bez sidecara), pokazuje waveform z regionami
-i pozwala grać regiony padami MIDI lub kliknięciem, przesuwać granice regionów
-(ze zapisem do WAV) i przybliżać waveform jak w Samplerze Abletona.
+Kolekcja urządzeń Max for Live (Ableton Live 12 Suite). Każdy device to samodzielny,
+wersjonowany folder pod `devices/`, z własnym generatorem patchera, testami (jeśli jest
+logika Node) i dokumentacją.
 
-## Pliki
+## Struktura
 
 ```
-CuePlayer.amxd      # device Max for Live (instrument)
-CuePlayer.maxpat    # ten sam patcher do otwarcia w Max (debug)
-cueplayer.js        # Node for Max: parser cue chunków, playback, zapis WAV, transport
-cueview.js          # jsui/mgraphics: waveform + regiony + playhead + zoom + drag
-build_device.py     # generuje CuePlayer.amxd / CuePlayer.maxpat z kodu (Python 3)
+m4l-devices/
+├─ README.md                         # ten plik: konwencje i szybki start
+├─ .gitignore
+├─ devices/
+│  └─ CueSampler/                    # jeden device = jeden folder
+│     ├─ CueSampler.amxd             # urządzenie (produkt buildu)
+│     ├─ CueSampler.maxpat           # ten sam patcher do debugowania w Max (produkt buildu)
+│     ├─ build_device.py             # generator .amxd/.maxpat z kodu (Python 3)
+│     ├─ cuesampler.js               # Node for Max (logika, parsowanie, zapis WAV, stan)
+│     ├─ cueview.js                  # jsui/mgraphics (waveform, regiony, playhead)
+│     ├─ test_cuesampler.js          # testy headless logiki Node (node test_cuesampler.js)
+│     └─ README.md                   # dokumentacja device'a: funkcje, użycie, komunikaty
+└─ tools/
+   ├─ build_all.py                   # buduje wszystkie devices/*/build_device.py
+   └─ test_all.py                    # uruchamia wszystkie devices/*/test_*.js
 ```
 
-Wymagania: Ableton Live 12 Suite (Max for Live + Node for Max, dołączone do Suite).
-`CuePlayer.amxd`, `cueplayer.js` i `cueview.js` muszą leżeć w tym samym folderze.
+Przyszłe wspólne moduły (jeśli będą potrzebne) trafiają do `shared/python/` lub
+`shared/js/`. Pamiętaj: pliki `node.script`/`jsui` ładowane przez Live **muszą leżeć
+w tym samym folderze co `.amxd`** — więc device ma być samowystarczalny, a wspólny kod
+albo się importuje/dołącza przy buildzie, albo jest duplikowany świadomie.
 
-## Instalacja i użycie
+## Devices
 
-1. W Live: **Places → Add Folder** i wskaż folder z repo (`D:\repozytoria\m4l`).
-2. Przeciągnij `CuePlayer.amxd` na ścieżkę **MIDI** (to instrument).
-3. Przeciągnij WAV z markerami (`cue ` + `LIST(adtl)`) na pole **dropfile** w urządzeniu
-   (albo z przeglądarki Live). Device parsuje chunki, ładuje audio do `buffer~ cueaudio 0 2`
-   i pokazuje listę cue.
-4. Grasz nutami: **C3 = cue 1, C#3 = cue 2, D3 = cue 3, ...** (base note 60, kolejne półtony).
-   Każdy pad gra od początku cue do końca sekcji (`ltxt` / następny cue / koniec pliku).
+| Device | Opis | Dokumentacja |
+|---|---|---|
+| **CueSampler** | Instrument M4L: gra cue pointy z chunków `cue ` + `LIST(adtl)` WAV padami MIDI lub klikiem po waveformie; edycja granic z zapisem do WAV; inspektor cue (Trigger/Gate, Fade In/Out, Reverse, Pitch, Warp); parametry Live + okno POP-OUT. | [devices/CueSampler/README.md](devices/CueSampler/README.md) |
 
-Cue pointy do WAV tworzy towarzyszące narzędzie `wavcues.py`
-(`D:\projekty audio\_tools\wavcues`): `prompt` → LLM → `apply`.
+## Szybki start w Live
 
-## Zachowanie
+1. Live: **Places → Add Folder** i wskaż folder **konkretnego device'a**, np.
+   `D:\repozytoria\m4l-devices\devices\CueSampler`.
+   (Jeśli wcześniej dodałeś stary folder główny z plikami bezpośrednio w `m4l\`,
+   usuń go/wskaż nową ścieżkę.)
+2. Przeciągnij `CueSampler.amxd` z Browsera na ścieżkę **MIDI**.
+3. Dalej wg [devices/CueSampler/README.md](devices/CueSampler/README.md) (dropfile, pady, inspektor).
 
-- **Klik w region** na waveformie odtwarza ten cue (to samo co pad MIDI).
-- **Przeciąganie krawędzi regionu** przesuwa marker: wspólna granica dwóch cue przesuwa
-  oba (`A.end` i `B.start`), krawędź przy luce tylko jeden cue; minimalna długość regionu
-  100 ms. Po puszczeniu device zapisuje nowe `cue ` + `LIST(adtl)` do WAV (atomowo, bez
-  plików `.orig.wav`), aktualizuje sidecar `.cues.json`, odświeża listę i ustawia status
-  `saved`. Kliknięcie krawędzi bez ruchu odtwarza region po prawej stronie.
-- **Kursor** nad krawędzią zmienia się na `<->` (`setcursor(8)`), poza krawędzią strzałka.
-- **Ctrl + kółko** zoomuje waveform wokół kursora (krok ×1,25, do 60 ms widoku);
-  **kółko bez Ctrl** panoramuje w poziomie, gdy przyzoomowane; w rogu widać znacznik
-  `start - end  x<zoom>`.
-- **Stop w Abletonie** zatrzymuje odtwarzanie cue: `plugsync~` → `change` → `transport 0`
-  (transport play → stop) oraz `midiin` → `midiparse` → `route 123` → `cc123`
-  (CC123 All Notes Off, także gdy Stop jest wciskany przy zatrzymanym transporcie).
-- **Play w Abletonie** nie startuje cue.
-- Wszystkie regiony są widoczne na waveformie zawsze (także bez odtwarzania), aktywny
-  jest jaśniejszy, playhead to żółta linia; brak siatki/linijki/ticków.
+Po zmianie `build_device.py` przebuduj device i przeciągnij `.amxd` z Browsera ponownie.
+Po zmianie samego JS wystarczy nowa instancja device'a (np. duplikat Ctrl+D) lub reload
+(przycisk RELOAD / `script reload` — szczegóły w README device'a).
 
-## Komunikaty (patch)
+## Build i testy
 
-```
-dropfile -> prepend parse -> node.script cueplayer.js @autostart 1
-notein -> pack i i -> prepend note -> node.script
-obj-wave (jsui cueview.js) -> node.script           # click <i>, moved <i> <startMs> <endMs>
-plugsync~ -> change -> prepend transport -> node.script   # transport 0/1
-midiin -> midiparse -> route 123 -> prepend cc123 -> node.script
-node.script -> route to_ui to_play to_buf to_wave to_status
-  to_buf   read <path>                     -> buffer~ cueaudio 0 2
-  to_play  stop | start <startMs> <endMs>  -> play~ cueaudio 2 -> plugout~
-  to_wave  clear | bufferchanged | addcue <i> <startMs> <endMs> <label> | active <i> | playhead <ms>
-  to_ui    clear | append <line>           -> textedit (lista cue)
-  to_status set <text>                     -> textedit (pozycja / status)
-```
-
-Uwagi techniczne:
-
-- `play~` gubi `start` wysłany w krótkim odstępie po `stop` (quirk Maxa), dlatego
-  przełączanie cue nie wysyła `stop` przed `start`, a timer nie wysyła `stop` na końcu
-  sekcji (`play~` zatrzymuje się sam w `endMs`).
-- `node.script` i `jsui` ładują pliki JS przy tworzeniu device'a — po zmianie
-  `cueplayer.js` / `cueview.js` przeładuj device w Live.
-
-## Przebudowa device'a
+Wymagania: Python 3, Node.js (testy), Ableton Live 12 Suite (Max for Live + Node for Max).
 
 ```powershell
+# wszystkie device'y
+python tools/build_all.py
+
+# tylko wybrane (nazwa folderu z devices/)
+python tools/build_all.py CueSampler
+
+# pojedynczy device bezpośrednio
+cd devices\CueSampler
 python build_device.py
+
+# testy
+python tools/test_all.py
+python tools/test_all.py CueSampler
+node devices\CueSampler\test_cuesampler.js
 ```
 
-Generator zapisuje `CuePlayer.amxd` (kontener `ampf` + `meta` + `ptch` z JSON-em patchera)
-oraz `CuePlayer.maxpat` (do otwarcia w Max 8 i debugowania).
+`build_all.py` uruchamia `build_device.py` z katalogu roboczego ustawionego na folder
+device'a; generator zawsze pisze pliki obok siebie (`Path(__file__).resolve().parent`),
+więc wynikiem są `.amxd`/`.maxpat` w `devices/<Nazwa>/`.
+
+## Konwencja nowego device'a
+
+1. Utwórz `devices/<Nazwa>/` (PascalCase, np. `devices/GrainLooper/`).
+2. Pliki:
+   - `<Nazwa>.amxd` + `<Nazwa>.maxpat` — generowane przez `build_device.py`,
+   - `build_device.py` — źródło patchera (hardcoded JSON, pisze do `HERE`),
+   - pliki JS (`*.js`) używane przez `node.script` / `jsui` — **w tym samym folderze**,
+   - `test_<nazwa>.js` — testy headless, jeśli logika siedzi w Node (eksportuj czyste
+     funkcje z głównego JS, jak w `cuesampler.js`); test uruchamiany przez `node`,
+   - `README.md` — co robi, pliki, instalacja/użycie, komunikaty, znane ograniczenia.
+3. `build_device.py`:
+   - ścieżki tylko względem `Path(__file__).resolve().parent`, zero ścieżek absolutnych,
+   - na końcu sensowna walidacja wygenerowanego patchera (numery outletów/inletów,
+     duplikaty id, zagnieżdżone subpatchery — jak w CueSampler),
+   - `python build_device.py` ma działać z dowolnego katalogu.
+4. Unikaj kolizji nazw urządzeń/parametrów między device'ami; wewnątrz patchera
+   `s`/`r` z prefiksem `#0` są bezpieczne dla wielu instancji.
+5. Aktualizuj tabelę w tym README po dodaniu device'a.
+
+## .gitignore
+
+Ignorowane: `*.tmp`, `__pycache__/`, `*.pyc`, `.idea/`, `*.cues.json` (stary format
+sidecara, już nieużywany przez CueSampler).

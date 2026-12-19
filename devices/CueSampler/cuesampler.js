@@ -1,0 +1,932 @@
+/*
+ * cuesampler.js - Node for Max script for the CueSampler Max for Live device.
+ *
+ * Reads standard WAV cue chunks (`cue ` + `LIST(adtl)` labl/ltxt) and drives
+ * a stereo `groove~ cueaudio 2` voice whose output is shaped by a `line~`
+ * amplitude envelope and a smoothed master gain stage in the patcher.
+ *
+ * Messages from Max (inlet):
+ *   parse <path>            - parse cue markers from WAV, load it into buffer~, refresh display
+ *   note <pitch> <velocity> - MIDI note: velocity 0 = note-off (Gate release), >0 triggers cue
+ *   base <midi>             - set MIDI note of first cue (default 60 = C3 in Ableton)
+ *   stop                    - stop playback
+ *   select <index>          - select cue for the inspector
+ *   moved <i> <start> <end> - cue boundary dragged on the waveform (ms)
+ *   click <index>           - click on a region in the waveform view
+ *   setcue <param> <value>  - inspector edit for the selected cue:
+ *                             mode gate|trigger, reverse 0/1, pitch <st>,
+ *                             fadein <ms>, fadeout <ms>, warp 0/1, warpbeats <beats>
+ *   transport <0|1>         - Live transport state (0 = stop -> stop playback)
+ *   cc123                   - All Notes Off from Live Stop
+ *   samplesperbeat <float>  - Live host samples per beat (plugsync~ 6th outlet)
+ *   samplerate <float>      - Live host sample rate (samplerate~ -> snapshot~)
+ *
+ * Per-cue attributes (stored ONLY in the Live project / device presets, via
+ * pattrstorage + pattr in the patcher - no sidecar files are read or written):
+ *   mode      'trigger' (play whole region, note-off ignored) | 'gate' (play while held)
+ *   reverse   play the region backwards
+ *   pitch     semitones (float, -48..+48)
+ *   fadeIn    fade-in time in ms (wall clock)
+ *   fadeOut   fade-out time in ms; in Gate mode also the release time on note-off
+ *   warpBeats 0 = off; >0 = region is played so it lasts warpBeats quarter notes at Live tempo
+ *
+ * Messages to Max (outlet, split by [route to_ui to_play to_rate to_env to_buf to_wave to_status to_insp to_state]):
+ *   to_buf     read <path>
+ *   to_play    stop | <positionMs>                     (groove~ left inlet)
+ *   to_rate    <float>                                 (sig~ -> groove~ rate)
+ *   to_env     <target> <ms> <target> <ms> ...         (line~ envelope)
+ *   to_wave    clear | attrsClear | bufferchanged | addcue ... | cueattrs <i> <mode> <rev> <pitch> <warp> <fin> <fout>
+ *              | select <i> | active <i> | playhead <ms>
+ *   to_ui      clear | append <line>
+ *   to_status  set <text>
+ *   to_insp    label|info <text> | mode|reverse|pitch|fadein|fadeout|warp|warpbeats <value>
+ *   to_state   <url-encoded JSON>                      (pattr attrs_json -> pattrstorage store 1)
+ *
+ * Message from Max (inlet):
+ *   state <url-encoded JSON> - attributes restored from pattrstorage (project/preset state)
+ */
+
+const fs = require('fs');
+
+let maxAPI = null;
+try {
+    maxAPI = require('max-api');
+} catch (e) {
+    // running outside Max (plain node) for tests
+}
+
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+function noteName(midi) {
+    const n = ((midi % 12) + 12) % 12;
+    return NOTE_NAMES[n] + (Math.floor(midi / 12) - 2); // 60 = C3 (Ableton convention)
+}
+
+function fmtTime(ms) {
+    const s = Math.max(0, ms / 1000);
+    const m = Math.floor(s / 60);
+    const r = s - m * 60;
+    return m + ':' + r.toFixed(2).padStart(5, '0');
+}
+
+function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+}
+
+function round2(v) {
+    return Math.round(v * 100) / 100;
+}
+
+function parseWavCues(filePath) {
+    const buf = fs.readFileSync(filePath);
+    if (buf.length < 12 || buf.toString('ascii', 0, 4) !== 'RIFF' || buf.toString('ascii', 8, 12) !== 'WAVE') {
+        throw new Error('Not a RIFF/WAVE file (RF64 not supported)');
+    }
+    let pos = 12;
+    let fmt = null;
+    let dataBytes = null;
+    const raw = [];
+    const labels = {};
+    const regions = {};
+
+    while (pos + 8 <= buf.length) {
+        const id = buf.toString('ascii', pos, pos + 4);
+        const size = buf.readUInt32LE(pos + 4);
+        const start = pos + 8;
+        const end = Math.min(buf.length, start + size);
+
+        if (id === 'fmt ' && size >= 16) {
+            fmt = {
+                format: buf.readUInt16LE(start),
+                channels: buf.readUInt16LE(start + 2),
+                sampleRate: buf.readUInt32LE(start + 4),
+                blockAlign: buf.readUInt16LE(start + 12),
+                bits: buf.readUInt16LE(start + 14),
+            };
+        } else if (id === 'data') {
+            dataBytes = size;
+        } else if (id === 'cue ' && size >= 4) {
+            const count = buf.readUInt32LE(start);
+            for (let i = 0; i < count; i++) {
+                const o = start + 4 + i * 24;
+                if (o + 24 > end) break;
+                const dwName = buf.readUInt32LE(o);
+                const dwPosition = buf.readUInt32LE(o + 4);
+                const fcc = buf.toString('ascii', o + 8, o + 12);
+                const chunkStart = buf.readUInt32LE(o + 12);
+                const blockStart = buf.readUInt32LE(o + 16);
+                const sampleOffset = buf.readUInt32LE(o + 20);
+                let sample;
+                if (fcc === 'data' && chunkStart === 0 && blockStart === 0) {
+                    sample = (sampleOffset || !dwPosition) ? sampleOffset : dwPosition;
+                } else {
+                    sample = dwPosition;
+                }
+                raw.push({ id: dwName, sample: sample });
+            }
+        } else if (id === 'LIST' && size >= 4 && buf.toString('ascii', start, start + 4) === 'adtl') {
+            let q = start + 4;
+            while (q + 8 <= end) {
+                const sid = buf.toString('ascii', q, q + 4);
+                const ssize = buf.readUInt32LE(q + 4);
+                const sstart = q + 8;
+                const send = Math.min(end, sstart + ssize);
+                if (sid === 'labl' && ssize >= 4) {
+                    const nm = buf.readUInt32LE(sstart);
+                    labels[nm] = buf.toString('utf8', sstart + 4, send).replace(/\0+$/g, '').trim();
+                } else if (sid === 'ltxt' && ssize >= 20) {
+                    const nm = buf.readUInt32LE(sstart);
+                    regions[nm] = buf.readUInt32LE(sstart + 4);
+                }
+                q = sstart + ssize + (ssize & 1);
+            }
+        }
+        pos = start + size + (size & 1);
+    }
+
+    if (!fmt || !fmt.sampleRate) throw new Error('WAV has no fmt chunk');
+    const sr = fmt.sampleRate;
+    const totalFrames = (dataBytes !== null && fmt.blockAlign) ? Math.floor(dataBytes / fmt.blockAlign) : 0;
+    raw.sort((a, b) => a.sample - b.sample);
+
+    const cues = raw.map((c, i) => {
+        const startSample = Math.max(0, totalFrames ? Math.min(totalFrames, c.sample) : c.sample);
+        let endSample;
+        if (regions[c.id] !== undefined) {
+            endSample = startSample + regions[c.id];
+        } else if (i + 1 < raw.length) {
+            endSample = raw[i + 1].sample;
+        } else {
+            endSample = totalFrames || startSample;
+        }
+        if (totalFrames) endSample = Math.min(totalFrames, endSample);
+        return {
+            index: i + 1,
+            id: c.id,
+            label: labels[c.id] || ('cue ' + (i + 1)),
+            startSample: startSample,
+            endSample: Math.max(startSample, endSample),
+            startMs: startSample / sr * 1000,
+            endMs: Math.max(startSample, endSample) / sr * 1000,
+            note: 0,
+            noteName: '',
+        };
+    });
+    if (cues.length === 0) throw new Error('No cue markers found (cue + LIST/adtl) in this WAV');
+    return { sampleRate: sr, channels: fmt.channels, totalFrames: totalFrames, cues: cues };
+}
+
+// ---------------------------------------------------------------------------
+// Per-cue playback attributes (stored only in Live project / device presets)
+// ---------------------------------------------------------------------------
+
+function defaultCueAttrs() {
+    return { mode: 'trigger', reverse: false, pitch: 0, fadeIn: 0, fadeOut: 0, warpBeats: 0 };
+}
+
+function sanitizeAttrs(src) {
+    const d = defaultCueAttrs();
+    if (!src || typeof src !== 'object') return d;
+    d.mode = (src.mode === 'gate') ? 'gate' : 'trigger';
+    d.reverse = !!src.reverse;
+    const p = Number(src.pitch_semitones);
+    if (Number.isFinite(p)) d.pitch = round2(clamp(p, -48, 48));
+    const fi = Number(src.fade_in_ms);
+    if (Number.isFinite(fi)) d.fadeIn = Math.round(clamp(fi, 0, 5000));
+    const fo = Number(src.fade_out_ms);
+    if (Number.isFinite(fo)) d.fadeOut = Math.round(clamp(fo, 0, 5000));
+    const wb = Number(src.warp_beats);
+    if (Number.isFinite(wb)) d.warpBeats = round2(clamp(wb, 0, 64));
+    return d;
+}
+
+function baseName(filePath) {
+    return String(filePath).split(/[\\/]/).pop();
+}
+
+// Snapshot of the attributes for pattrstorage (stored as one symbol in the Live set).
+function buildProjectState(filePath, cueList) {
+    return {
+        v: 1,
+        source: baseName(filePath),
+        cues: cueList.map((c, i) => ({
+            i: i + 1,
+            label: c.label,
+            start_ms: round2(c.startMs),
+            end_ms: round2(c.endMs),
+            mode: c.mode === 'gate' ? 'gate' : 'trigger',
+            reverse: !!c.reverse,
+            pitch: Number(c.pitch) || 0,
+            fade_in_ms: Math.max(0, Number(c.fadeIn) || 0),
+            fade_out_ms: Math.max(0, Number(c.fadeOut) || 0),
+            warp_beats: Math.max(0, Number(c.warpBeats) || 0),
+        })),
+    };
+}
+
+// JSON -> single URL-encoded Max symbol (no spaces, safe for pattr).
+function encodeProjectState(state) {
+    return encodeURIComponent(JSON.stringify(state));
+}
+
+function decodeProjectState(symbol) {
+    try {
+        const s = JSON.parse(decodeURIComponent(String(symbol)));
+        if (s && s.v === 1 && Array.isArray(s.cues)) return s;
+    } catch (e) {}
+    return null;
+}
+
+// Merge project state attributes into cueList. Only applies when the state was saved
+// for a file with the same basename. Returns number of cues that got attributes applied.
+function applyProjectStateToCues(filePath, cueList, state) {
+    if (!state || !Array.isArray(state.cues)) return 0;
+    if (state.source && String(state.source).toLowerCase() !== baseName(filePath).toLowerCase()) return 0;
+    const entries = state.cues;
+    const sameLayout = entries.length === cueList.length;
+    let applied = 0;
+    cueList.forEach((c, i) => {
+        let m = null;
+        if (sameLayout && entries[i]) {
+            m = entries[i];
+        } else {
+            m = entries.find((x) => x && (
+                (x.label !== undefined && String(x.label) === String(c.label)) ||
+                (Number.isFinite(Number(x.start_ms)) && Math.abs(Number(x.start_ms) - c.startMs) <= 50)
+            )) || null;
+        }
+        if (m) {
+            Object.assign(c, sanitizeAttrs({
+                mode: m.mode,
+                reverse: m.reverse,
+                pitch_semitones: m.pitch,
+                fade_in_ms: m.fade_in_ms,
+                fade_out_ms: m.fade_out_ms,
+                warp_beats: m.warp_beats,
+            }));
+            applied++;
+        }
+    });
+    return applied;
+}
+
+// ---------------------------------------------------------------------------
+// Playback math (pure helpers - unit-testable outside Max)
+// ---------------------------------------------------------------------------
+
+// Rate / direction / real-time duration for a cue given host tempo (BPM, may be null).
+function computePlayback(c, bpm) {
+    const sourceDurMs = Math.max(1, c.endMs - c.startMs);
+    const pitch = Number(c.pitch) || 0;
+    const pitchFactor = Math.pow(2, pitch / 12);
+    let warpRate = 1;
+    const wb = Number(c.warpBeats) || 0;
+    const bpmN = Number(bpm);
+    if (wb > 0 && Number.isFinite(bpmN) && bpmN > 0) {
+        const targetMs = wb * 60000 / bpmN;
+        // varispeed (Re-Pitch style): region fills wb beats at Live tempo; clamp 0.25..4x
+        warpRate = clamp(sourceDurMs / targetMs, 0.25, 4);
+    }
+    const absRate = clamp(warpRate * pitchFactor, 0.125, 8);
+    const dirSign = c.reverse ? -1 : 1;
+    const playDurMs = sourceDurMs / absRate;
+    return { sourceDurMs: sourceDurMs, pitchFactor: pitchFactor, warpRate: warpRate, absRate: absRate, dirSign: dirSign, playDurMs: playDurMs };
+}
+
+// Envelope breakpoints for line~: flat list [target, ms, target, ms, ...].
+// Starts from current value (0 after stop): ramp to level over fadeIn, hold, ramp to 0 over fadeOut
+// so the envelope reaches 0 exactly at the region end (playDurMs).
+function buildEnvelope(level, playDurMs, fadeInMs, fadeOutMs) {
+    const lvl = Math.max(0, Number(level) || 0);
+    const dur = Math.max(0, Number(playDurMs) || 0);
+    let fin = Math.max(0, Number(fadeInMs) || 0);
+    let fout = Math.max(0, Number(fadeOutMs) || 0);
+    if (fin + fout > dur && fin + fout > 0) {
+        const s = dur / (fin + fout);
+        fin *= s;
+        fout *= s;
+    }
+    const hold = Math.max(0, dur - fin - fout);
+    const out = [];
+    out.push(lvl, Math.round(fin * 1000) / 1000);
+    if (hold > 0) out.push(lvl, Math.round(hold * 1000) / 1000);
+    out.push(0, Math.round(fout * 1000) / 1000);
+    return out;
+}
+
+// ---------------------------------------------------------------------------
+// Max integration
+// ---------------------------------------------------------------------------
+
+let cues = [];
+let baseNote = 60;
+let currentPath = null;
+let selectedIdx = -1;
+
+let tempoBpm = null;
+let liveSampleRate = null;
+let liveSamplesPerBeat = null;
+
+let playTimer = null;
+let playGeneration = 0;
+const voice = {
+    playing: false,
+    cueIdx: -1,
+    label: '',
+    dirSign: 1,
+    absRate: 1,
+    playDurMs: 0,
+    wallStart: 0,
+    startMs: 0,
+    endMs: 0,
+    releasing: false,
+    releaseWall: 0,
+    releaseMs: 0,
+    gateHeld: false,
+    notePitch: null,
+    sourceStopped: true,
+};
+
+function assignNotes() {
+    cues.forEach((c, i) => {
+        c.note = baseNote + i;
+        c.noteName = noteName(c.note);
+    });
+}
+
+function cueFlags(c) {
+    const f = [];
+    if (c.mode === 'gate') f.push('GATE');
+    if (c.reverse) f.push('REV');
+    if (c.pitch) f.push((c.pitch > 0 ? '+' : '') + c.pitch + 'st');
+    if (c.warpBeats > 0) f.push('W' + c.warpBeats + 'b');
+    return f.length ? '  [' + f.join(' ') + ']' : '';
+}
+
+function sendDisplay() {
+    if (!maxAPI) return;
+    maxAPI.outlet('to_ui', 'clear');
+    if (!cues.length) {
+        maxAPI.outlet('to_ui', 'append', 'Drop a WAV file with cue markers here');
+        return;
+    }
+    const name = currentPath ? currentPath.split(/[\\/]/).pop() : '';
+    maxAPI.outlet('to_ui', 'append', name + '  (' + cues.length + ' cues)');
+    cues.forEach((c) => {
+        const line = c.noteName.padEnd(4) + ' ' + c.label.padEnd(18) + ' ' + fmtTime(c.startMs) + ' - ' + fmtTime(c.endMs) + cueFlags(c);
+        maxAPI.outlet('to_ui', 'append', line);
+    });
+}
+
+function sendStatus(text) {
+    if (maxAPI) maxAPI.outlet('to_status', 'set', text);
+}
+
+function sendCueAttrs(i) {
+    const c = cues[i];
+    if (!c || !maxAPI) return;
+    maxAPI.outlet('to_wave', 'cueattrs', i, c.mode, c.reverse ? 1 : 0, c.pitch, c.warpBeats, c.fadeIn, c.fadeOut);
+}
+
+function sendInspector() {
+    if (!maxAPI) return;
+    const c = (selectedIdx >= 0 && cues[selectedIdx]) ? cues[selectedIdx] : null;
+    if (!c) {
+        maxAPI.outlet('to_insp', 'label', 'No cue selected');
+        maxAPI.outlet('to_insp', 'info', '');
+        maxAPI.outlet('to_insp', 'mode', 0);
+        maxAPI.outlet('to_insp', 'reverse', 0);
+        maxAPI.outlet('to_insp', 'pitch', 0);
+        maxAPI.outlet('to_insp', 'fadein', 0);
+        maxAPI.outlet('to_insp', 'fadeout', 0);
+        maxAPI.outlet('to_insp', 'warp', 0);
+        maxAPI.outlet('to_insp', 'warpbeats', 0);
+        return;
+    }
+    const pb = computePlayback(c, tempoBpm);
+    const info = 'x' + pb.absRate.toFixed(2) + (c.reverse ? ' rev' : '') + '  ' + (pb.playDurMs / 1000).toFixed(2) + ' s'
+        + (tempoBpm ? '' : '  (no tempo)');
+    maxAPI.outlet('to_insp', 'label', 'CUE ' + (selectedIdx + 1) + ' - ' + c.label);
+    maxAPI.outlet('to_insp', 'info', info);
+    maxAPI.outlet('to_insp', 'mode', c.mode === 'gate' ? 1 : 0);
+    maxAPI.outlet('to_insp', 'reverse', c.reverse ? 1 : 0);
+    maxAPI.outlet('to_insp', 'pitch', c.pitch);
+    maxAPI.outlet('to_insp', 'fadein', c.fadeIn);
+    maxAPI.outlet('to_insp', 'fadeout', c.fadeOut);
+    maxAPI.outlet('to_insp', 'warp', c.warpBeats > 0 ? 1 : 0);
+    maxAPI.outlet('to_insp', 'warpbeats', c.warpBeats);
+}
+
+function selectCue(idx) {
+    const i = Number(idx);
+    selectedIdx = (Number.isFinite(i) && i >= 0 && i < cues.length) ? i : -1;
+    if (maxAPI) maxAPI.outlet('to_wave', 'select', selectedIdx);
+    sendInspector();
+}
+
+function clearTimer() {
+    if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+    }
+}
+
+function resetVoiceFlags() {
+    voice.playing = false;
+    voice.releasing = false;
+    voice.gateHeld = false;
+    voice.sourceStopped = true;
+}
+
+// Stop playback, optionally with a short anti-click fade on the envelope.
+function stopPlayback(statusText) {
+    clearTimer();
+    playGeneration++;
+    const wasPlaying = voice.playing;
+    if (maxAPI) {
+        if (wasPlaying) {
+            maxAPI.outlet('to_env', 0, 3);
+            const gen = playGeneration;
+            setTimeout(() => {
+                if (gen === playGeneration && !voice.playing && maxAPI) maxAPI.outlet('to_play', 'stop');
+            }, 12);
+        }
+        maxAPI.outlet('to_wave', 'playhead', -1);
+        if (statusText !== undefined) sendStatus(statusText);
+    }
+    resetVoiceFlags();
+}
+
+function finishPlayback() {
+    clearTimer();
+    if (maxAPI) {
+        if (voice.playing && !voice.sourceStopped) maxAPI.outlet('to_play', 'stop');
+        maxAPI.outlet('to_wave', 'playhead', -1);
+        sendStatus('ready');
+    }
+    resetVoiceFlags();
+}
+
+function playTick() {
+    if (!maxAPI) {
+        clearTimer();
+        return;
+    }
+    if (!voice.playing) {
+        clearTimer();
+        return;
+    }
+    const now = Date.now();
+    const elapsed = now - voice.wallStart;
+    if (!voice.sourceStopped) {
+        if (elapsed >= voice.playDurMs) {
+            // The envelope reached 0 exactly at the region end (line~); the reader
+            // may still be running silently, so stop it now (up to one tick late).
+            maxAPI.outlet('to_play', 'stop');
+            voice.sourceStopped = true;
+            maxAPI.outlet('to_wave', 'playhead', -1);
+            if (!voice.releasing) {
+                finishPlayback();
+                return;
+            }
+        } else {
+            const raw = voice.dirSign > 0
+                ? voice.startMs + voice.absRate * elapsed
+                : voice.endMs - voice.absRate * elapsed;
+            const pos = clamp(raw, voice.startMs, voice.endMs);
+            maxAPI.outlet('to_wave', 'playhead', pos);
+            if (!voice.releasing) {
+                sendStatus('> ' + fmtTime(pos) + '  ' + voice.label + (voice.gateHeld ? ' [GATE]' : ''));
+            }
+        }
+    }
+    if (voice.releasing) {
+        if (now >= voice.releaseWall + voice.releaseMs) finishPlayback();
+    }
+}
+
+function triggerCue(idx, velocity, opts) {
+    const i = Number(idx);
+    const c = cues[i];
+    if (!c || !maxAPI) return;
+    opts = opts || {};
+    const vel = clamp(Number(velocity) || 0, 0, 127);
+    const pb = computePlayback(c, tempoBpm);
+    const level = opts.fromNote ? Math.max(0.02, vel / 127) : 1;
+    const fill = c.reverse ? c.endMs : c.startMs;
+
+    clearTimer();
+    playGeneration++;
+    selectCue(i);
+
+    voice.playing = true;
+    voice.cueIdx = i;
+    voice.label = c.label;
+    voice.dirSign = pb.dirSign;
+    voice.absRate = pb.absRate;
+    voice.playDurMs = pb.playDurMs;
+    voice.wallStart = Date.now();
+    voice.startMs = c.startMs;
+    voice.endMs = c.endMs;
+    voice.releasing = false;
+    voice.releaseMs = 0;
+    voice.releaseWall = 0;
+    voice.sourceStopped = false;
+    voice.gateHeld = !!(c.mode === 'gate' && opts.fromNote);
+    voice.notePitch = opts.fromNote ? Number(opts.notePitch) : null;
+
+    maxAPI.outlet('to_wave', 'active', i);
+    maxAPI.outlet('to_wave', 'playhead', fill);
+    maxAPI.outlet('to_rate', pb.dirSign * pb.absRate);
+    maxAPI.outlet('to_env', ...buildEnvelope(level, pb.playDurMs, c.fadeIn, c.fadeOut));
+    maxAPI.outlet('to_play', fill);
+    sendStatus('> ' + fmtTime(fill) + '  ' + c.label + (voice.gateHeld ? ' [GATE]' : ''));
+    playTimer = setInterval(playTick, 40);
+}
+
+// MIDI note-off: in Gate mode start the release fade (fadeOut time), silence after release.
+function noteOff(pitch) {
+    const p = Number(pitch);
+    if (!voice.playing || voice.releasing) return;
+    if (!voice.gateHeld || voice.notePitch !== p) return;
+    const c = cues[voice.cueIdx];
+    const rel = c ? Math.max(0, Number(c.fadeOut) || 0) : 0;
+    voice.gateHeld = false;
+    if (!maxAPI) return;
+    if (rel <= 0) {
+        finishPlayback();
+        return;
+    }
+    maxAPI.outlet('to_env', 0, rel);
+    voice.releasing = true;
+    voice.releaseWall = Date.now();
+    voice.releaseMs = rel;
+    sendStatus('> ' + voice.label + '  release ' + rel + ' ms');
+}
+
+// ---------------------------------------------------------------------------
+// WAV writing (cue + LIST/adtl) - used when markers are dragged
+// ---------------------------------------------------------------------------
+
+let loadedInfo = null;   // { sampleRate, totalFrames, duration }
+let pendingSave = null;
+let pendingStateSave = null;
+let lastSaveError = null;
+let projectState = null; // last state restored from pattrstorage (Live project / preset)
+
+function chunkBuf(id, payload) {
+    const pad = (payload.length & 1) ? Buffer.from([0]) : Buffer.alloc(0);
+    const head = Buffer.alloc(8);
+    head.write(id, 0, 4, 'ascii');
+    head.writeUInt32LE(payload.length, 4);
+    return Buffer.concat([head, payload, pad]);
+}
+
+function writeWavCues(filePath, cueList) {
+    const buf = fs.readFileSync(filePath);
+    if (buf.length < 12 || buf.toString('ascii', 0, 4) !== 'RIFF' || buf.toString('ascii', 8, 12) !== 'WAVE') {
+        throw new Error('Not a RIFF/WAVE file');
+    }
+    // cue chunk payload
+    const cueData = Buffer.alloc(4 + cueList.length * 24);
+    cueData.writeUInt32LE(cueList.length, 0);
+    const adtlParts = [Buffer.from('adtl', 'ascii')];
+    cueList.forEach((c, i) => {
+        const nameId = i + 1;
+        const start = Math.max(0, Math.round(c.startSample));
+        const end = Math.max(start, Math.round(c.endSample));
+        const o = 4 + i * 24;
+        cueData.writeUInt32LE(nameId, o);
+        cueData.writeUInt32LE(start, o + 4);
+        cueData.write('data', o + 8, 4, 'ascii');
+        cueData.writeUInt32LE(0, o + 12);
+        cueData.writeUInt32LE(0, o + 16);
+        cueData.writeUInt32LE(start, o + 20);
+
+        const label = String(c.label || ('cue ' + nameId)).replace(/\0/g, ' ').trim() || ('cue ' + nameId);
+        const labelBuf = Buffer.from(label + '\0', 'utf8');
+
+        const lablId = Buffer.alloc(4);
+        lablId.writeUInt32LE(nameId, 0);
+        adtlParts.push(chunkBuf('labl', Buffer.concat([lablId, labelBuf])));
+
+        const ltxt = Buffer.alloc(20);
+        ltxt.writeUInt32LE(nameId, 0);
+        ltxt.writeUInt32LE(Math.max(0, end - start), 4);
+        ltxt.writeUInt32LE(0, 8);   // purpose (4 bytes, 0)
+        ltxt.writeUInt16LE(0, 12);  // country
+        ltxt.writeUInt16LE(0, 14);  // language
+        ltxt.writeUInt16LE(0, 16);  // dialect
+        ltxt.writeUInt16LE(0, 18);  // codepage
+        adtlParts.push(chunkBuf('ltxt', Buffer.concat([ltxt, labelBuf])));
+    });
+    const cueChunk = chunkBuf('cue ', cueData);
+    const adtlChunk = chunkBuf('LIST', Buffer.concat(adtlParts));
+
+    // rebuild file: keep all chunks, drop old cue/plst/adtl, insert new after data
+    const kept = [];
+    let pos = 12;
+    let inserted = false;
+    while (pos + 8 <= buf.length) {
+        const id = buf.toString('ascii', pos, pos + 4);
+        const size = buf.readUInt32LE(pos + 4);
+        const start = pos + 8;
+        const end = start + size;
+        if (end > buf.length) throw new Error('truncated WAV chunk ' + id);
+        const next = end + (size & 1);
+        const payload = buf.subarray(start, end);
+        const isAdtl = (id === 'LIST' && size >= 4 && payload.toString('ascii', 0, 4) === 'adtl');
+        if (id !== 'cue ' && id !== 'plst' && !isAdtl) {
+            kept.push(chunkBuf(id, payload));
+            if (id === 'data' && !inserted) {
+                kept.push(cueChunk);
+                kept.push(adtlChunk);
+                inserted = true;
+            }
+        }
+        pos = next;
+    }
+    if (!inserted) {
+        kept.push(cueChunk);
+        kept.push(adtlChunk);
+    }
+    const body = Buffer.concat(kept);
+    const out = Buffer.alloc(12 + body.length);
+    out.write('RIFF', 0, 4, 'ascii');
+    out.writeUInt32LE(8 + body.length, 4);
+    out.write('WAVE', 8, 4, 'ascii');
+    body.copy(out, 12);
+
+    // atomic replace via temp file in the same folder (no .orig backup files)
+    const tmp = filePath + '.tmp';
+    fs.writeFileSync(tmp, out);
+    try {
+        fs.renameSync(tmp, filePath);
+    } catch (e) {
+        try { fs.unlinkSync(tmp); } catch (e2) {}
+        throw e;
+    }
+    return out.length;
+}
+
+// Push the current attributes to Max: route to_state -> pattr attrs_json -> pattrstorage store 1.
+// pattrstorage is in Parameter Mode, so Live stores its state inside the .als / device presets.
+function sendState() {
+    if (!maxAPI || !currentPath || !cues.length) return;
+    maxAPI.outlet('to_state', encodeProjectState(buildProjectState(currentPath, cues)));
+}
+
+function scheduleStateSave() {
+    if (pendingStateSave) clearTimeout(pendingStateSave);
+    pendingStateSave = setTimeout(() => {
+        pendingStateSave = null;
+        sendState();
+    }, 80);
+}
+
+function scheduleSave() {
+    if (pendingSave) clearTimeout(pendingSave);
+    pendingSave = setTimeout(() => {
+        pendingSave = null;
+        if (!currentPath || !cues.length) return;
+        try {
+            writeWavCues(currentPath, cues);
+            lastSaveError = null;
+            sendState();
+            sendDisplay();
+            sendStatus('saved');
+            if (maxAPI && maxAPI.post) maxAPI.post('CueSampler: cues saved to ' + currentPath);
+        } catch (err) {
+            lastSaveError = err.message;
+            if (maxAPI && maxAPI.post) maxAPI.post('CueSampler: SAVE ERROR ' + err.message);
+            sendStatus('save error: ' + err.message);
+        }
+    }, 80);
+}
+
+if (maxAPI) {
+    maxAPI.addHandler('parse', (filePath) => {
+        try {
+            stopPlayback();
+            if (pendingSave) { clearTimeout(pendingSave); pendingSave = null; }
+            if (pendingStateSave) { clearTimeout(pendingStateSave); pendingStateSave = null; }
+            const res = parseWavCues(String(filePath));
+            cues = res.cues;
+            cues.forEach((c) => Object.assign(c, defaultCueAttrs()));
+            // attributes from the Live project / device preset (pattrstorage -> pattr -> state)
+            const restored = applyProjectStateToCues(String(filePath), cues, projectState);
+            currentPath = String(filePath);
+            loadedInfo = {
+                sampleRate: res.sampleRate,
+                totalFrames: res.totalFrames,
+                duration: res.totalFrames > 0 ? res.totalFrames / res.sampleRate : (cues.length ? cues[cues.length - 1].endMs / 1000 : 0),
+            };
+            assignNotes();
+            selectedIdx = -1;
+            maxAPI.outlet('to_wave', 'clear');
+            maxAPI.outlet('to_buf', 'read', currentPath);
+            maxAPI.outlet('to_wave', 'bufferchanged');
+            cues.forEach((c, i) => {
+                maxAPI.outlet('to_wave', 'addcue', i, c.startMs, c.endMs, encodeURIComponent(c.label));
+                sendCueAttrs(i);
+            });
+            maxAPI.outlet('to_wave', 'active', -1);
+            maxAPI.outlet('to_wave', 'playhead', -1);
+            maxAPI.outlet('to_wave', 'select', -1);
+            sendDisplay();
+            sendInspector();
+            sendState();
+            sendStatus('ready - ' + cues.length + ' cues' + (restored > 0 ? ' (' + restored + ' attrs from project)' : ''));
+        } catch (err) {
+            cues = [];
+            currentPath = null;
+            loadedInfo = null;
+            selectedIdx = -1;
+            stopPlayback();
+            maxAPI.outlet('to_wave', 'clear');
+            maxAPI.outlet('to_wave', 'attrsClear');
+            maxAPI.outlet('to_ui', 'clear');
+            maxAPI.outlet('to_ui', 'append', 'ERROR: ' + err.message);
+            sendInspector();
+            sendStatus('error: ' + err.message);
+        }
+    });
+
+    // marker dragged on the waveform: update cue times and save the WAV
+    // args: <index> <startMs> <endMs>
+    maxAPI.addHandler('moved', (idx, startMs, endMs) => {
+        const i = Number(idx);
+        if (!cues[i] || !loadedInfo) return;
+        const sr = loadedInfo.sampleRate;
+        const tf = loadedInfo.totalFrames;
+        let ss = Math.round(Number(startMs) / 1000 * sr);
+        let es = Math.round(Number(endMs) / 1000 * sr);
+        if (!Number.isFinite(ss) || !Number.isFinite(es)) return;
+        if (tf > 0) {
+            ss = Math.max(0, Math.min(tf, ss));
+            es = Math.max(0, Math.min(tf, es));
+        } else {
+            ss = Math.max(0, ss);
+            es = Math.max(ss, es);
+        }
+        if (es < ss) es = ss;
+        cues[i].startSample = ss;
+        cues[i].endSample = es;
+        cues[i].startMs = ss / sr * 1000;
+        cues[i].endMs = es / sr * 1000;
+        scheduleSave();
+    });
+
+    maxAPI.addHandler('note', (pitch, velocity) => {
+        const p = Number(pitch);
+        const vel = Number(velocity);
+        if (!vel) { // note-off: Gate release (other modes ignore it)
+            noteOff(p);
+            return;
+        }
+        const c = cues.find((x) => x.note === p);
+        if (!c) return;
+        triggerCue(cues.indexOf(c), vel, { fromNote: true, notePitch: p });
+    });
+
+    // click on a region in the jsui waveform view
+    maxAPI.addHandler('click', (idx) => {
+        const i = Number(idx);
+        if (Number.isFinite(i) && i >= 0 && i < cues.length) triggerCue(i, 127, { fromNote: false });
+    });
+
+    // selection from the jsui waveform view (no playback)
+    maxAPI.addHandler('select', (idx) => {
+        selectCue(idx);
+    });
+
+    // inspector edits: <param> <value> apply to the selected cue
+    maxAPI.addHandler('setcue', (param, value) => {
+        const c = cues[selectedIdx];
+        if (!c) return;
+        const p = String(param);
+        const v = Number(value);
+        let changed = true;
+        switch (p) {
+            case 'mode': {
+                const s = String(value).toLowerCase();
+                c.mode = (v || s === 'gate' || s === 'true') ? 'gate' : 'trigger';
+                break;
+            }
+            case 'reverse':
+                c.reverse = !!v;
+                break;
+            case 'pitch':
+                if (!Number.isFinite(v)) return;
+                c.pitch = round2(clamp(v, -48, 48));
+                break;
+            case 'fadein':
+                if (!Number.isFinite(v)) return;
+                c.fadeIn = Math.round(clamp(v, 0, 5000));
+                break;
+            case 'fadeout':
+                if (!Number.isFinite(v)) return;
+                c.fadeOut = Math.round(clamp(v, 0, 5000));
+                break;
+            case 'warp':
+                if (v) {
+                    if (!(c.warpBeats > 0)) c.warpBeats = 4;
+                } else {
+                    c.warpBeats = 0;
+                }
+                break;
+            case 'warpbeats':
+                if (!Number.isFinite(v)) return;
+                c.warpBeats = round2(clamp(v, 0, 64));
+                break;
+            default:
+                changed = false;
+        }
+        if (!changed) return;
+        sendCueAttrs(selectedIdx);
+        sendInspector();
+        scheduleStateSave();
+    });
+
+    // attributes restored from pattrstorage (Live project / device preset): url-encoded JSON
+    maxAPI.addHandler('state', (encoded) => {
+        const st = decodeProjectState(encoded);
+        if (!st) return;
+        projectState = st;
+        if (currentPath && cues.length) {
+            const applied = applyProjectStateToCues(currentPath, cues, projectState);
+            if (applied > 0) {
+                cues.forEach((c, i) => sendCueAttrs(i));
+                sendInspector();
+                if (maxAPI.post) maxAPI.post('CueSampler: restored attributes from project state');
+            }
+        }
+    });
+
+    maxAPI.addHandler('base', (n) => {
+        const v = Number(n);
+        if (Number.isFinite(v)) {
+            baseNote = Math.round(v);
+            assignNotes();
+            sendDisplay();
+        }
+    });
+
+    maxAPI.addHandler('stop', () => {
+        stopPlayback('ready');
+    });
+
+    // Live host tempo: plugsync~ 6th outlet = samples per beat; samplerate~ gives Live sample rate.
+    maxAPI.addHandler('samplesperbeat', (v) => {
+        const n = Number(v);
+        if (!Number.isFinite(n) || n <= 0) return;
+        liveSamplesPerBeat = n;
+        updateTempo();
+    });
+
+    maxAPI.addHandler('samplerate', (v) => {
+        const n = Number(v);
+        if (!Number.isFinite(n) || n <= 0) return;
+        liveSampleRate = n;
+        updateTempo();
+    });
+
+    // Live transport state from [plugsync~] -> [change] -> "transport <0|1>"
+    // 0 = host transport stopped/paused -> stop cue playback
+    maxAPI.addHandler('transport', (state) => {
+        if (maxAPI.post) maxAPI.post('CueSampler: transport ' + state);
+        if (Number(state) === 0) {
+            if (voice.playing) stopPlayback('ready');
+        }
+    });
+
+    // Live sends CC123 (All Notes Off) when Stop is pressed - also when the transport
+    // was already stopped (no 1->0 transport change then), so this is a second trigger.
+    maxAPI.addHandler('cc123', () => {
+        if (maxAPI.post) maxAPI.post('CueSampler: CC123 (All Notes Off)');
+        if (voice.playing) stopPlayback('ready');
+    });
+}
+
+function updateTempo() {
+    if (liveSampleRate && liveSamplesPerBeat && liveSamplesPerBeat > 0) {
+        tempoBpm = 60 * liveSampleRate / liveSamplesPerBeat;
+    } else {
+        tempoBpm = null;
+    }
+    if (maxAPI) sendInspector();
+}
+
+module.exports = {
+    parseWavCues,
+    noteName,
+    writeWavCues,
+    defaultCueAttrs,
+    sanitizeAttrs,
+    computePlayback,
+    buildEnvelope,
+    buildProjectState,
+    encodeProjectState,
+    decodeProjectState,
+    applyProjectStateToCues,
+};

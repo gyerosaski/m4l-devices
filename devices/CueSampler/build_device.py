@@ -1,0 +1,801 @@
+#!/usr/bin/env python3
+"""
+Build the CueSampler Max for Live device (CueSampler.amxd) and CueSampler.maxpat
+from an embedded patcher description.
+
+Usage:  python build_device.py         (or: python tools/build_all.py CueSampler from repo root)
+Output: CueSampler.amxd, CueSampler.maxpat (next to this script, devices/CueSampler/)
+
+The .amxd is a simple container: 'ampf' + version + 'iiii' (instrument) +
+'meta' chunk + 'ptch' chunk (length + JSON patcher + NUL).
+
+Signal path (single voice):
+    groove~ cueaudio 2 -> *~ (L) ┐
+                       -> *~ (R) ├─ envelope(line~) * master gain(line~) -> plugout~
+    node.script -> to_rate -> sig~ -> groove~ rate
+    node.script -> to_env  -> line~ -> envelope
+    live.dial Gain -> line~ -> master gain
+"""
+
+from __future__ import annotations
+
+import json
+import struct
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+DEVICE_WIDTH = 480.0
+
+
+def box(bid, maxclass, rect, **kw):
+    b = {"id": bid, "maxclass": maxclass, "patching_rect": [float(v) for v in rect]}
+    b.update(kw)
+    return {"box": b}
+
+
+def newobj(bid, text, rect, numinlets=1, numoutlets=1, outlettype=None, **kw):
+    d = dict(
+        numinlets=numinlets,
+        numoutlets=numoutlets,
+        outlettype=outlettype or [""] * numoutlets,
+        text=text,
+        fontname="Arial Bold",
+        fontsize=10.0,
+    )
+    d.update(kw)
+    return box(bid, "newobj", rect, **d)
+
+
+def message(bid, text, rect, **kw):
+    return box(
+        bid, "message", rect, numinlets=2, numoutlets=1, outlettype=[""],
+        text=text, fontname="Arial", fontsize=10.0, **kw
+    )
+
+
+def line(src, outlet, dst, inlet):
+    return {"patchline": {"source": [src, outlet], "destination": [dst, inlet]}}
+
+
+def param_valueof(longname, shortname, mmin, mmax, initial, unitstyle=0.0, ptype=0, enum=None):
+    """saved_attribute_attributes.valueOf payload for automatable live.* controls."""
+    v = {
+        "parameter_longname": longname,
+        "parameter_shortname": shortname,
+        "parameter_type": ptype,
+        "parameter_mmin": float(mmin),
+        "parameter_mmax": float(mmax),
+        "parameter_initial_enable": 1,
+        "parameter_initial": [initial],
+        "parameter_unitstyle": float(unitstyle),
+    }
+    if enum is not None:
+        v["parameter_enum"] = list(enum)
+    return v
+
+
+def live_ui(bid, maxclass, prect, numoutlets, outlettype, valueof=None, **kw):
+    """Presentation UI object (visible in Live). With valueof -> automatable parameter."""
+    d = dict(
+        numinlets=1,
+        numoutlets=numoutlets,
+        outlettype=outlettype,
+        presentation=1,
+        presentation_rect=[float(v) for v in prect],
+    )
+    if valueof is not None:
+        d["parameter_enable"] = 1
+        d["saved_attribute_attributes"] = {"valueof": valueof}
+        d["varname"] = valueof["parameter_longname"].replace(" ", "_")
+    else:
+        d["parameter_enable"] = 0
+    d.update(kw)
+    return box(bid, maxclass, prect, **d)
+
+
+def live_comment(bid, prect, text, fontsize=10.0, **kw):
+    kw.setdefault("textcolor", [0.72, 0.75, 0.80, 1.0])
+    kw.setdefault("textjustification", 0)
+    return live_ui(
+        bid, "live.comment", prect, 0, [], None,
+        text=text, fontsize=fontsize, fontname="Arial", **kw
+    )
+
+
+def live_label(bid, prect, text):
+    return live_comment(bid, prect, text, fontsize=8.0,
+                        textcolor=[0.58, 0.60, 0.64, 1.0])
+
+
+def textbutton_box(bid, prect, text, fontsize=10.0, bgcolor=None, textcolor=None, **kw):
+    return box(
+        bid, "textbutton", prect,
+        numinlets=1, numoutlets=3, outlettype=["", "", "int"],
+        parameter_enable=0, presentation=1, presentation_rect=[float(v) for v in prect],
+        text=text, fontname="Arial Bold", fontsize=fontsize, rounded=4.0,
+        bgcolor=bgcolor or [0.22, 0.24, 0.28, 1.0],
+        textcolor=textcolor or [0.95, 0.95, 0.95, 1.0], **kw
+    )
+
+
+def panel_box(bid, prect, bgcolor):
+    return box(
+        bid, "panel", prect, numinlets=1, numoutlets=0, mode=0,
+        bgcolor=[float(v) for v in bgcolor],
+        presentation=1, presentation_rect=[float(v) for v in prect],
+    )
+
+
+def number_box(bid, prect, **kw):
+    # standard Max number box (non-parameter): works in the detached window without
+    # creating duplicate Live parameters; range is clamped by node.script
+    return box(
+        bid, "number", prect, numinlets=1, numoutlets=2, outlettype=["", "bang"],
+        parameter_enable=0, presentation=1, presentation_rect=[float(v) for v in prect],
+        fontname="Arial", fontsize=11.0,
+        bgcolor=[0.16, 0.16, 0.19, 1.0], textcolor=[0.95, 0.95, 0.95, 1.0],
+        tricolor=[0.55, 0.55, 0.55, 1.0], **kw
+    )
+
+
+POP_WINDOW_MSG = (
+    "window flags float grow zoom, window size 120 120 1170 860, "
+    "window exec, presentation 1, front"
+)
+
+POP_INSP = [
+    ("mode", "pop-mode"), ("reverse", "pop-reverse"), ("pitch", "pop-pitch"),
+    ("fadein", "pop-fadein"), ("fadeout", "pop-fadeout"), ("warp", "pop-warp"),
+    ("warpbeats", "pop-warpbeats"), ("label", "pop-insplabel"), ("info", "pop-inspinfo"),
+]
+POP_CTRL = [
+    ("pop-mode", "mode"), ("pop-reverse", "reverse"), ("pop-pitch", "pitch"),
+    ("pop-fadein", "fadein"), ("pop-fadeout", "fadeout"), ("pop-warp", "warp"),
+    ("pop-warpbeats", "warpbeats"),
+]
+
+
+def build_pop_patcher():
+    """Subpatcher `p cuepop`: bigger UI shown in a detached floating window via pcontrol.
+
+    All communication with the root patcher / node.script goes through s/r objects
+    named #0... (shared per device instance), so both views stay in sync (state lives
+    in node.script). Controls here are non-parameter UI (no duplicate Live parameters);
+    Gain dial is a plain Max dial synced with the docked live.dial Gain.
+    """
+    boxes = []
+    lines = []
+
+    # ---- background + header ----
+    boxes.append(panel_box("pop-panel", [0, 0, 1000, 660], [0.13, 0.13, 0.14, 1.0]))
+    boxes.append(live_comment("pop-title", [16, 10, 760, 18], "CueSampler - detached window",
+                              fontsize=12.0, textcolor=[0.95, 0.9, 0.75, 1.0]))
+    boxes.append(textbutton_box("pop-close", [900, 8, 84, 22], "CLOSE"))
+
+    # ---- file / waveform / status ----
+    boxes.append(box(
+        "pop-drop", "dropfile", [16, 38, 96, 64],
+        numinlets=1, numoutlets=2, outlettype=["", ""], types=[],
+        rounded=4.0, bordercolor=[0.45, 0.45, 0.45, 1.0],
+        presentation=1, presentation_rect=[16, 38, 96, 64],
+    ))
+    boxes.append(live_comment(
+        "pop-hint", [16, 108, 96, 130],
+        "Drop WAV here\n\nMIDI C3 = cue 1\nC#3 = cue 2\nD3 = cue 3 ...\nclick region = select + play",
+        fontsize=9.0,
+    ))
+    boxes.append(box(
+        "pop-wave", "jsui", [128, 38, 856, 300],
+        numinlets=1, numoutlets=1, outlettype=[""],
+        filename="cueview.js", border=0, ignoreclick=0, parameter_enable=0,
+        presentation=1, presentation_rect=[128, 38, 856, 300],
+    ))
+    boxes.append(box(
+        "pop-pos", "textedit", [128, 344, 856, 24],
+        numinlets=1, numoutlets=4, outlettype=["", "int", "", ""],
+        text="ready", readonly=1, fontname="Consolas", fontsize=12.0,
+        wordwrap=0, autoscroll=1, bgcolor=[0.07, 0.07, 0.07, 1.0],
+        textcolor=[1.0, 0.85, 0.4, 1.0], rounded=4.0,
+        presentation=1, presentation_rect=[128, 344, 856, 24],
+    ))
+
+    # ---- inspector row ----
+    boxes.append(live_comment("pop-insplabel", [16, 378, 620, 18], "No cue selected",
+                              fontsize=11.0, textcolor=[1.0, 0.9, 0.6, 1.0]))
+    boxes.append(live_comment("pop-inspinfo", [660, 378, 324, 18], "", fontsize=10.0,
+                              textjustification=2, textcolor=[0.72, 0.78, 0.85, 1.0]))
+    for bid, rect, text in [
+        ("pop-lbl-mode", [16, 400, 72, 12], "MODE"),
+        ("pop-lbl-rev", [96, 400, 30, 12], "REV"),
+        ("pop-lbl-pitch", [134, 400, 80, 12], "PITCH st"),
+        ("pop-lbl-fadein", [224, 400, 76, 12], "FADE IN ms"),
+        ("pop-lbl-fadeout", [310, 400, 76, 12], "FADE OUT ms"),
+        ("pop-lbl-warp", [396, 400, 30, 12], "WARP"),
+        ("pop-lbl-beats", [434, 400, 66, 12], "BEATS"),
+        ("pop-lbl-gain", [520, 400, 60, 12], "GAIN"),
+    ]:
+        boxes.append(live_label(bid, rect, text))
+
+    boxes.append(live_ui(
+        "pop-mode", "live.text", [16, 416, 72, 26], 2, ["", ""], None,
+        text="TRIG", texton="GATE",
+    ))
+    boxes.append(live_ui("pop-reverse", "live.toggle", [96, 416, 30, 26], 2, ["", "float"], None))
+    boxes.append(number_box("pop-pitch", [134, 416, 80, 26]))
+    boxes.append(number_box("pop-fadein", [224, 416, 76, 26]))
+    boxes.append(number_box("pop-fadeout", [310, 416, 76, 26]))
+    boxes.append(live_ui("pop-warp", "live.toggle", [396, 416, 30, 26], 2, ["", "float"], None))
+    boxes.append(number_box("pop-warpbeats", [434, 416, 66, 26]))
+    boxes.append(box(
+        "pop-gain", "dial", [520, 410, 48, 48],
+        numinlets=1, numoutlets=1, outlettype=["float"], parameter_enable=0,
+        min=0.0, max=2.0, size=256.0,
+        bgcolor=[0.2, 0.2, 0.22, 1.0], needlecolor=[1.0, 0.85, 0.4, 1.0],
+        outlinecolor=[0.6, 0.6, 0.6, 1.0],
+        presentation=1, presentation_rect=[520, 410, 48, 48],
+    ))
+
+    # ---- cue list ----
+    boxes.append(box(
+        "pop-text", "textedit", [16, 470, 968, 174],
+        numinlets=1, numoutlets=4, outlettype=["", "int", "", ""],
+        text="Drop a WAV file with cue markers (cue + LIST/adtl) here",
+        readonly=1, fontname="Consolas", fontsize=11.0, wordwrap=0, autoscroll=1,
+        bgcolor=[0.10, 0.10, 0.10, 1.0], textcolor=[0.92, 0.92, 0.92, 1.0],
+        rounded=4.0, presentation=1, presentation_rect=[16, 470, 968, 174],
+    ))
+
+    # ---- hidden plumbing (patching coordinates) ----
+    boxes.append(box("pop-inlet", "inlet", [20, 700, 15, 15], numinlets=0, numoutlets=1, outlettype=[""]))
+    boxes.append(newobj("pop-thispatcher", "thispatcher", [760, 700, 100, 22]))
+    boxes.append(message("pop-winsetup", POP_WINDOW_MSG, [420, 700, 520, 22]))
+    boxes.append(newobj("pop-loadbang", "loadbang", [300, 700, 70, 22], 1, 1, ["bang"]))
+    boxes.append(newobj("pop-rcv-setup", "receive #0popsetup", [380, 740, 130, 22], 1, 1, [""]))
+    boxes.append(newobj("pop-setupdelay", "delay 60", [530, 740, 70, 22], 1, 1, ["bang"]))
+
+    boxes.append(newobj("pop-rcv-ui", "receive #0ui", [40, 820, 110, 22], 1, 1, [""]))
+    boxes.append(newobj("pop-rcv-status", "receive #0status", [160, 820, 130, 22], 1, 1, [""]))
+    boxes.append(newobj("pop-rcv-wave", "receive #0wave", [300, 820, 120, 22], 1, 1, [""]))
+    boxes.append(newobj("pop-rcv-insp", "receive #0insp", [430, 820, 120, 22], 1, 1, [""]))
+    boxes.append(newobj("pop-rcv-gainui", "receive #0gainui", [560, 820, 130, 22], 1, 1, [""]))
+    boxes.append(newobj(
+        "pop-insproute", "route mode reverse pitch fadein fadeout warp warpbeats label info",
+        [430, 860, 430, 22], 1, 10, [""] * 10,
+    ))
+    for k, (name, target) in enumerate(POP_INSP):
+        boxes.append(newobj("pop-set-" + name, "prepend set", [430 + k * 62, 900, 64, 22]))
+    boxes.append(newobj("pop-prep-gain", "prepend set", [560, 940, 80, 22]))
+    for k, (src, pname) in enumerate(POP_CTRL):
+        boxes.append(newobj("pop-setcue-" + pname, "prepend setcue " + pname, [16 + k * 130, 980, 126, 22]))
+    boxes.append(newobj("pop-snd-setcue", "send #0setcue", [16, 1020, 130, 22], 1, 1, [""]))
+    boxes.append(newobj("pop-snd-waveev", "send #0waveevents", [160, 1020, 150, 22], 1, 1, [""]))
+    boxes.append(newobj("pop-snd-popgain", "send #0popgain", [320, 1020, 130, 22], 1, 1, [""]))
+    boxes.append(newobj("pop-snd-drop", "send #0drop", [460, 1020, 120, 22], 1, 1, [""]))
+    boxes.append(newobj("pop-snd-popclose", "send #0popclose", [590, 1020, 140, 22], 1, 1, [""]))
+
+    lines += [
+        # window setup / open (setup is delayed 60 ms when opening so it lands on the open window)
+        line("pop-loadbang", 0, "pop-winsetup", 0),
+        line("pop-rcv-setup", 0, "pop-setupdelay", 0),
+        line("pop-setupdelay", 0, "pop-winsetup", 0),
+        line("pop-winsetup", 0, "pop-thispatcher", 0),
+        # node broadcasts -> popup UI
+        line("pop-rcv-ui", 0, "pop-text", 0),
+        line("pop-rcv-status", 0, "pop-pos", 0),
+        line("pop-rcv-wave", 0, "pop-wave", 0),
+        line("pop-rcv-insp", 0, "pop-insproute", 0),
+        line("pop-rcv-gainui", 0, "pop-prep-gain", 0),
+        line("pop-prep-gain", 0, "pop-gain", 0),
+    ]
+    for k, (name, target) in enumerate(POP_INSP):
+        lines.append(line("pop-insproute", k, "pop-set-" + name, 0))
+        lines.append(line("pop-set-" + name, 0, target, 0))
+    # popup inspector -> node (via root setcue)
+    for src, pname in POP_CTRL:
+        lines.append(line(src, 0, "pop-setcue-" + pname, 0))
+        lines.append(line("pop-setcue-" + pname, 0, "pop-snd-setcue", 0))
+    lines += [
+        line("pop-wave", 0, "pop-snd-waveev", 0),
+        line("pop-gain", 0, "pop-snd-popgain", 0),
+        line("pop-drop", 0, "pop-snd-drop", 0),
+        line("pop-close", 0, "pop-snd-popclose", 0),
+    ]
+
+    return {
+        "fileversion": 1,
+        "appversion": {"major": 8, "minor": 1, "revision": 2, "architecture": "x64", "modernui": 1},
+        "classnamespace": "box",
+        "rect": [40.0, 40.0, 1080.0, 740.0],
+        "openrect": [0.0, 0.0, 0.0, 240.0],
+        "bglocked": 0,
+        "openinpresentation": 1,
+        "default_fontsize": 10.0,
+        "default_fontface": 0,
+        "default_fontname": "Arial Bold",
+        "gridonopen": 0,
+        "gridsize": [8.0, 8.0],
+        "gridsnaponopen": 0,
+        "objectsnaponopen": 0,
+        "statusbarvisible": 2,
+        "toolbarvisible": 1,
+        "lefttoolbarpinned": 0,
+        "toptoolbarpinned": 0,
+        "righttoolbarpinned": 0,
+        "bottomtoolbarpinned": 0,
+        "toolbars_unpinned_last_save": 0,
+        "tallnewobj": 0,
+        "boxanimatetime": 500,
+        "enablehscroll": 1,
+        "enablevscroll": 1,
+        "devicewidth": 0.0,
+        "description": "CueSampler detached window",
+        "digest": "",
+        "tags": "",
+        "style": "",
+        "subpatcher_template": "",
+        "boxes": boxes,
+        "lines": lines,
+    }
+
+
+def build_boxes():
+    boxes = []
+
+    # ---------------- UI (visible in the Live device panel) ----------------
+    boxes.append(box(
+        "obj-title", "live.comment", [16, 16, 316, 18],
+        numinlets=1, numoutlets=0, text="CueSampler  -  drop WAV, click region to select + play",
+        textjustification=0, presentation=1, presentation_rect=[12, 8, 316, 18],
+        fontsize=11.0, parameter_enable=0,
+    ))
+    boxes.append(textbutton_box("obj-btn-pop", [336, 6, 76, 20], "POP-OUT", fontsize=9.0))
+    boxes.append(textbutton_box("obj-btn-closepop", [418, 6, 50, 20], "CLOSE", fontsize=9.0))
+    boxes.append(box(
+        "obj-drop", "dropfile", [16, 44, 92, 64],
+        numinlets=1, numoutlets=2, outlettype=["", ""], types=[],
+        rounded=4.0, bordercolor=[0.45, 0.45, 0.45, 1.0],
+        presentation=1, presentation_rect=[12, 34, 96, 64],
+    ))
+    boxes.append(box(
+        "obj-hint", "live.comment", [16, 114, 92, 70],
+        numinlets=1, numoutlets=0,
+        text="Drop WAV here\n\nMIDI C3 = cue 1\nC#3 = cue 2\nD3 = cue 3 ...\nclick region = select + play",
+        textjustification=0, presentation=1, presentation_rect=[12, 104, 96, 70],
+        fontsize=9.0, parameter_enable=0,
+    ))
+    # custom jsui waveform view: waveform + ALL cue regions + active highlight + playhead
+    # (no grid/ruler/ticks - see cueview.js)
+    boxes.append(box(
+        "obj-wave", "jsui", [116, 34, 352, 100],
+        numinlets=1, numoutlets=1, outlettype=[""],
+        filename="cueview.js", border=0, ignoreclick=0, parameter_enable=0,
+        presentation=1, presentation_rect=[116, 34, 352, 100],
+    ))
+    # single-line playback position / active cue readout
+    boxes.append(box(
+        "obj-pos", "textedit", [116, 140, 352, 22],
+        numinlets=1, numoutlets=4, outlettype=["", "int", "", ""],
+        text="ready",
+        readonly=1, fontname="Consolas", fontsize=11.0, wordwrap=0, autoscroll=1,
+        bgcolor=[0.07, 0.07, 0.07, 1.0], textcolor=[1.0, 0.85, 0.4, 1.0],
+        rounded=4.0, presentation=1, presentation_rect=[116, 140, 352, 22],
+    ))
+
+    # ---- cue inspector (edits the selected cue; live.* controls = Live parameters) ----
+    boxes.append(live_comment("obj-insplabel", [12, 168, 300, 16], "No cue selected", fontsize=10.0,
+                              textcolor=[1.0, 0.9, 0.6, 1.0]))
+    boxes.append(live_comment("obj-inspinfo", [312, 168, 156, 16], "", fontsize=9.0, textjustification=2,
+                              textcolor=[0.72, 0.78, 0.85, 1.0]))
+    boxes.append(live_label("lbl-mode", [12, 185, 60, 11], "MODE"))
+    boxes.append(live_label("lbl-rev", [78, 185, 26, 11], "REV"))
+    boxes.append(live_label("lbl-pitch", [112, 185, 64, 11], "PITCH st"))
+    boxes.append(live_label("lbl-fadein", [184, 185, 62, 11], "FADE IN ms"))
+    boxes.append(live_label("lbl-fadeout", [254, 185, 62, 11], "FADE OUT ms"))
+    boxes.append(live_label("lbl-warp", [326, 185, 26, 11], "WARP"))
+    boxes.append(live_label("lbl-beats", [358, 185, 54, 11], "BEATS"))
+    boxes.append(live_label("lbl-gain", [420, 185, 48, 11], "GAIN"))
+
+    boxes.append(live_ui(
+        "obj-mode", "live.text", [12, 198, 60, 22], 2, ["", ""],
+        param_valueof("Cue Mode", "Mode", 0, 1, 0, ptype=2, enum=["trigger", "gate"]),
+        text="TRIG", texton="GATE",
+    ))
+    boxes.append(live_ui(
+        "obj-reverse", "live.toggle", [78, 198, 26, 22], 2, ["", "float"],
+        param_valueof("Cue Reverse", "Reverse", 0, 1, 0),
+    ))
+    boxes.append(live_ui(
+        "obj-pitch", "live.numbox", [112, 198, 64, 22], 2, ["", "float"],
+        param_valueof("Cue Pitch", "Pitch", -48, 48, 0),
+        minimum=-48.0, maximum=48.0, unitstyle=0, fontsize=10.0,
+    ))
+    boxes.append(live_ui(
+        "obj-fadein", "live.numbox", [184, 198, 62, 22], 2, ["", "float"],
+        param_valueof("Cue Fade In", "Fade In", 0, 5000, 0),
+        minimum=0.0, maximum=5000.0, unitstyle=0, fontsize=10.0,
+    ))
+    boxes.append(live_ui(
+        "obj-fadeout", "live.numbox", [254, 198, 62, 22], 2, ["", "float"],
+        param_valueof("Cue Fade Out", "Fade Out", 0, 5000, 0),
+        minimum=0.0, maximum=5000.0, unitstyle=0, fontsize=10.0,
+    ))
+    boxes.append(live_ui(
+        "obj-warp", "live.toggle", [326, 198, 26, 22], 2, ["", "float"],
+        param_valueof("Cue Warp", "Warp", 0, 1, 0),
+    ))
+    boxes.append(live_ui(
+        "obj-warpbeats", "live.numbox", [358, 198, 54, 22], 2, ["", "float"],
+        param_valueof("Cue Warp Beats", "Warp Beats", 0, 64, 0),
+        minimum=0.0, maximum=64.0, unitstyle=0, fontsize=10.0,
+    ))
+    boxes.append(live_ui(
+        "obj-gain", "live.dial", [420, 194, 48, 46], 2, ["", "float"],
+        param_valueof("Gain", "Gain", 0, 2, 1.0),
+        minimum=0.0, maximum=2.0, unitstyle=0, fontsize=10.0,
+    ))
+
+    boxes.append(box(
+        "obj-text", "textedit", [12, 232, 456, 160],
+        numinlets=1, numoutlets=4, outlettype=["", "int", "", ""],
+        text="Drop a WAV file with cue markers (cue + LIST/adtl) here",
+        readonly=1, fontname="Consolas", fontsize=11.0, wordwrap=0, autoscroll=1,
+        bgcolor=[0.10, 0.10, 0.10, 1.0], textcolor=[0.92, 0.92, 0.92, 1.0],
+        rounded=4.0, presentation=1, presentation_rect=[12, 232, 456, 160],
+    ))
+
+    # ---------------- patcher logic (hidden in Live, visible in Max editor) ----------------
+    # --- node.script + routers ---
+    boxes.append(newobj("obj-parse", "prepend parse", [40, 300, 100, 22]))
+    boxes.append(newobj(
+        "obj-node", "node.script cuesampler.js @autostart 1", [180, 300, 230, 22], 1, 2, ["", ""],
+        saved_object_attributes={"autostart": 1, "defer": 0, "watch": 0},
+    ))
+    boxes.append(newobj(
+        "obj-route", "route to_ui to_play to_rate to_env to_buf to_wave to_status to_insp to_state",
+        [180, 340, 460, 22], 1, 10, [""] * 10,
+    ))
+
+    # --- inspector: node -> live.* controls (set without feedback) ---
+    boxes.append(newobj(
+        "obj-insproute", "route mode reverse pitch fadein fadeout warp warpbeats label info",
+        [700, 300, 430, 22], 1, 10, [""] * 10,
+    ))
+    insp_targets = [
+        ("mode", "obj-mode"), ("reverse", "obj-reverse"), ("pitch", "obj-pitch"),
+        ("fadein", "obj-fadein"), ("fadeout", "obj-fadeout"), ("warp", "obj-warp"),
+        ("warpbeats", "obj-warpbeats"), ("label", "obj-insplabel"), ("info", "obj-inspinfo"),
+    ]
+    for k, (name, target) in enumerate(insp_targets):
+        x = 700 + k * 62
+        boxes.append(newobj("obj-set-" + name, "prepend set", [x, 340, 64, 22]))
+    lines = []
+    for k, (name, target) in enumerate(insp_targets):
+        lines.append(line("obj-insproute", k, "obj-set-" + name, 0))
+        lines.append(line("obj-set-" + name, 0, target, 0))
+
+    # --- inspector controls -> node.script ---
+    ctrl_params = [
+        ("obj-mode", "mode"), ("obj-reverse", "reverse"), ("obj-pitch", "pitch"),
+        ("obj-fadein", "fadein"), ("obj-fadeout", "fadeout"), ("obj-warp", "warp"),
+        ("obj-warpbeats", "warpbeats"),
+    ]
+    for k, (src, pname) in enumerate(ctrl_params):
+        boxes.append(newobj("obj-setcue-" + pname, "prepend setcue " + pname, [40 + k * 128, 680, 124, 22]))
+        lines.append(line(src, 0, "obj-setcue-" + pname, 0))
+        lines.append(line("obj-setcue-" + pname, 0, "obj-node", 0))
+
+    # --- audio voice: groove~ + envelope + master gain ---
+    boxes.append(newobj("obj-buffer", "buffer~ cueaudio 0 2", [40, 420, 150, 22], 1, 2, ["float", "bang"]))
+    boxes.append(newobj("obj-groove", "groove~ cueaudio 2", [240, 420, 150, 22], 3, 3, ["signal", "signal", "signal"]))
+    boxes.append(newobj("obj-sigrate", "sig~ 1", [240, 380, 60, 22], 1, 1, ["signal"]))
+    boxes.append(newobj("obj-envline", "line~", [430, 420, 50, 22], 1, 1, ["signal"]))
+    boxes.append(newobj("obj-gainline", "line~", [490, 420, 50, 22], 1, 1, ["signal"]))
+    boxes.append(newobj("obj-envgain", "*~", [560, 420, 40, 22], 2, 1, ["signal"]))
+    boxes.append(newobj("obj-mulL", "*~", [620, 420, 40, 22], 2, 1, ["signal"]))
+    boxes.append(newobj("obj-mulR", "*~", [670, 420, 40, 22], 2, 1, ["signal"]))
+    boxes.append(newobj("obj-plugout", "plugout~", [730, 420, 60, 22], 2, 2, ["signal", "signal"]))
+    boxes.append(newobj("obj-loadbang", "loadbang", [430, 340, 70, 22], 1, 1, ["bang"]))
+    boxes.append(message("obj-env0", "0", [520, 340, 30, 22]))
+    boxes.append(message("obj-gain1", "1", [560, 340, 30, 22]))
+
+    lines += [
+        # dropfile -> parse -> node
+        line("obj-drop", 0, "obj-parse", 0),
+        line("obj-parse", 0, "obj-node", 0),
+        # node -> route -> targets
+        line("obj-node", 0, "obj-route", 0),
+        line("obj-route", 0, "obj-text", 0),        # to_ui
+        line("obj-route", 1, "obj-groove", 0),      # to_play: float position / stop
+        line("obj-route", 2, "obj-sigrate", 0),     # to_rate: playback rate signal
+        line("obj-route", 3, "obj-envline", 0),     # to_env: line~ breakpoints
+        line("obj-route", 4, "obj-buffer", 0),      # to_buf: read
+        line("obj-route", 5, "obj-wave", 0),        # to_wave: jsui messages
+        line("obj-route", 6, "obj-pos", 0),         # to_status
+        line("obj-route", 7, "obj-insproute", 0),   # to_insp
+        # rate signal + envelope/gain chain
+        line("obj-sigrate", 0, "obj-groove", 0),
+        line("obj-loadbang", 0, "obj-env0", 0),
+        line("obj-loadbang", 0, "obj-gain1", 0),
+        line("obj-env0", 0, "obj-envline", 0),
+        line("obj-gain1", 0, "obj-gainline", 0),
+        line("obj-envline", 0, "obj-envgain", 0),
+        line("obj-gainline", 0, "obj-envgain", 1),
+        line("obj-gain", 0, "obj-gainline", 0),
+        line("obj-groove", 0, "obj-mulL", 0),
+        line("obj-groove", 1, "obj-mulR", 0),
+        line("obj-envgain", 0, "obj-mulL", 1),
+        line("obj-envgain", 0, "obj-mulR", 1),
+        line("obj-mulL", 0, "obj-plugout", 0),
+        line("obj-mulR", 0, "obj-plugout", 1),
+    ]
+
+    # --- MIDI notes ---
+    boxes.append(newobj("obj-notein", "notein", [20, 520, 60, 22], 1, 3, ["int", "int", "int"]))
+    boxes.append(newobj("obj-pack", "pack i i", [100, 520, 70, 22], 2, 1, ["int"]))
+    boxes.append(newobj("obj-note", "prepend note", [190, 520, 100, 22]))
+    lines += [
+        line("obj-notein", 0, "obj-pack", 0),
+        line("obj-notein", 1, "obj-pack", 1),
+        line("obj-pack", 0, "obj-note", 0),
+        line("obj-note", 0, "obj-node", 0),
+    ]
+
+    # --- host transport + tempo (plugsync~) ---
+    boxes.append(newobj(
+        "obj-sync", "plugsync~", [180, 560, 90, 22], 1, 9,
+        ["int", "int", "int", "float", "list", "float", "float", "int", "int"],
+    ))
+    boxes.append(newobj("obj-change", "change", [290, 560, 70, 22], 1, 1, ["int"]))
+    boxes.append(newobj("obj-transport", "prepend transport", [380, 560, 130, 22], 1, 1, [""]))
+    boxes.append(newobj("obj-spbchange", "change 0.1", [290, 595, 80, 22], 1, 1, ["float"]))
+    boxes.append(newobj("obj-spbpre", "prepend samplesperbeat", [390, 595, 140, 22], 1, 1, [""]))
+    boxes.append(newobj("obj-samplerate", "samplerate~", [180, 630, 90, 22], 0, 1, ["signal"]))
+    boxes.append(newobj("obj-srsnap", "snapshot~ 500", [290, 630, 90, 22], 1, 1, ["float"]))
+    boxes.append(newobj("obj-srchange", "change", [400, 630, 70, 22], 1, 1, ["float"]))
+    boxes.append(newobj("obj-srpre", "prepend samplerate", [490, 630, 130, 22], 1, 1, [""]))
+    lines += [
+        line("obj-sync", 0, "obj-change", 0),      # left outlet: 1 = transport running, 0 = stopped/paused
+        line("obj-change", 0, "obj-transport", 0),
+        line("obj-transport", 0, "obj-node", 0),   # transport 0 -> stop cue playback
+        line("obj-sync", 5, "obj-spbchange", 0),   # 6th outlet: tempo in samples per beat
+        line("obj-spbchange", 0, "obj-spbpre", 0),
+        line("obj-spbpre", 0, "obj-node", 0),
+        line("obj-samplerate", 0, "obj-srsnap", 0),
+        line("obj-srsnap", 0, "obj-srchange", 0),
+        line("obj-srchange", 0, "obj-srpre", 0),
+        line("obj-srpre", 0, "obj-node", 0),
+    ]
+
+    # --- CC123 (All Notes Off) from Live Stop ---
+    boxes.append(newobj("obj-midiin", "midiin", [20, 760, 70, 22], 1, 1, ["int"]))
+    boxes.append(newobj(
+        "obj-midiparse", "midiparse", [110, 760, 90, 22], 1, 7,
+        ["", "", "", "int", "int", "int", "int"],
+    ))
+    boxes.append(newobj("obj-ccroute", "route 123", [220, 760, 90, 22], 1, 2, ["", ""]))
+    boxes.append(newobj("obj-cc123", "prepend cc123", [330, 760, 110, 22], 1, 1, [""]))
+    lines += [
+        line("obj-midiin", 0, "obj-midiparse", 0),
+        line("obj-midiparse", 2, "obj-ccroute", 0),  # CC number/value
+        line("obj-ccroute", 0, "obj-cc123", 0),      # CC 123 (All Notes Off) -> node.script
+        line("obj-cc123", 0, "obj-node", 0),
+    ]
+
+    # --- project state: cue attributes stored in the Live set / device presets ---
+    # node.script -> to_state (URL-encoded JSON) -> pattr attrs_json (thru 0: no echo)
+    #   -> delay 0 -> pattrstorage "store 1"
+    # pattrstorage is in Parameter Mode with Initial Enable + Auto-update Initial Value,
+    # so Live keeps its whole storage state inside the .als / preset (no files on disk).
+    # On device init: "recall 1" pushes the stored value into pattr, then "bang" makes
+    # pattr output it -> "state <symbol>" -> node.script.
+    boxes.append(newobj(
+        "obj-statepattr", "pattr attrs_json @type symbol @thru 0 @autorestore 0",
+        [900, 560, 320, 22], 1, 1, [""],
+    ))
+    boxes.append(newobj("obj-storedelay", "delay 0", [900, 600, 60, 22], 1, 1, ["bang"]))
+    boxes.append(message("obj-storemsg", "store 1", [980, 600, 60, 22]))
+    boxes.append(newobj(
+        "obj-pattrstorage",
+        "pattrstorage cuesampler_attrs @parameter_enable 1 @paraminitmode 1 @_parameter_initial_enable 1 @savemode 0 @autorestore 0",
+        [900, 640, 520, 22], 1, 1, [""],
+        parameter_enable=1,
+        saved_attribute_attributes={"valueof": {
+            "parameter_longname": "CueSampler State",
+            "parameter_shortname": "State",
+            "parameter_type": 3,
+            "parameter_linknames": 1,
+        }},
+        saved_object_attributes={
+            "client_rect": [100, 100, 500, 600],
+            "storage_rect": [200, 200, 800, 500],
+            "parameter_enable": 1,
+        },
+        varname="cuesampler_attrs",
+    ))
+    boxes.append(newobj("obj-ltdev", "live.thisdevice", [900, 690, 110, 22], 1, 3, ["bang", "bang", ""]))
+    boxes.append(newobj("obj-loadbang-state", "loadbang", [1020, 690, 70, 22], 1, 1, ["bang"]))
+    boxes.append(newobj("obj-recalldelay", "delay 100", [900, 720, 70, 22], 1, 1, ["bang"]))
+    boxes.append(message("obj-recallmsg", "recall 1", [980, 720, 60, 22]))
+    boxes.append(newobj("obj-bangdelay", "delay 200", [1050, 720, 70, 22], 1, 1, ["bang"]))
+    boxes.append(message("obj-bangmsg", "bang", [1130, 720, 40, 22]))
+    boxes.append(newobj("obj-statepre", "prepend state", [900, 770, 100, 22], 1, 1, [""]))
+    lines += [
+        line("obj-route", 8, "obj-statepattr", 0),      # to_state -> pattr (thru 0)
+        line("obj-route", 8, "obj-storedelay", 0),
+        line("obj-storedelay", 0, "obj-storemsg", 0),
+        line("obj-storemsg", 0, "obj-pattrstorage", 0),
+        line("obj-ltdev", 0, "obj-recalldelay", 0),
+        line("obj-loadbang-state", 0, "obj-recalldelay", 0),
+        line("obj-recalldelay", 0, "obj-recallmsg", 0),
+        line("obj-recallmsg", 0, "obj-pattrstorage", 0),
+        line("obj-ltdev", 0, "obj-bangdelay", 0),
+        line("obj-loadbang-state", 0, "obj-bangdelay", 0),
+        line("obj-bangdelay", 0, "obj-bangmsg", 0),
+        line("obj-bangmsg", 0, "obj-statepattr", 0),
+        line("obj-statepattr", 0, "obj-statepre", 0),
+        line("obj-statepre", 0, "obj-node", 0),
+    ]
+
+    # --- detached window: pcontrol + subpatcher p cuepop (inline patcher) ---
+    # Docked buttons open/close the floating window; all state stays in node.script,
+    # popup UI talks to the root via s/r objects named #0... (unique per device instance).
+    pop_patcher = build_pop_patcher()
+    boxes.append(newobj("obj-pcontrol", "pcontrol", [900, 900, 70, 22], 1, 1, [""]))
+    boxes.append(newobj("obj-popsub", "p cuepop", [1000, 900, 150, 22], 1, 0, [], patcher=pop_patcher))
+    boxes.append(message("obj-msg-open", "open", [900, 940, 50, 22]))
+    boxes.append(message("obj-msg-close", "close", [900, 970, 50, 22]))
+    boxes.append(newobj("obj-snd-popsetup", "send #0popsetup", [900, 1000, 130, 22], 1, 1, [""]))
+    boxes.append(newobj("obj-snd-ui", "send #0ui", [500, 880, 100, 22], 1, 1, [""]))
+    boxes.append(newobj("obj-snd-wave", "send #0wave", [510, 910, 110, 22], 1, 1, [""]))
+    boxes.append(newobj("obj-snd-status", "send #0status", [530, 940, 120, 22], 1, 1, [""]))
+    boxes.append(newobj("obj-snd-insp", "send #0insp", [560, 970, 110, 22], 1, 1, [""]))
+    boxes.append(newobj("obj-rcv-waveev", "receive #0waveevents", [680, 880, 150, 22], 1, 1, [""]))
+    boxes.append(newobj("obj-rcv-drop", "receive #0drop", [680, 910, 120, 22], 1, 1, [""]))
+    boxes.append(newobj("obj-rcv-setcue", "receive #0setcue", [680, 940, 130, 22], 1, 1, [""]))
+    boxes.append(newobj("obj-rcv-popgain", "receive #0popgain", [680, 970, 130, 22], 1, 1, [""]))
+    boxes.append(newobj("obj-prep-gain", "prepend set", [830, 970, 80, 22], 1, 1, [""]))
+    boxes.append(newobj("obj-rcv-popclose", "receive #0popclose", [820, 1000, 140, 22], 1, 1, [""]))
+    boxes.append(newobj("obj-snd-gainui", "send #0gainui", [510, 1000, 110, 22], 1, 1, [""]))
+    lines += [
+        line("obj-btn-pop", 0, "obj-msg-open", 0),
+        line("obj-btn-pop", 0, "obj-snd-popsetup", 0),
+        line("obj-btn-closepop", 0, "obj-msg-close", 0),
+        line("obj-rcv-popclose", 0, "obj-msg-close", 0),
+        line("obj-msg-open", 0, "obj-pcontrol", 0),
+        line("obj-msg-close", 0, "obj-pcontrol", 0),
+        line("obj-pcontrol", 0, "obj-popsub", 0),
+        # node broadcasts mirrored to the popup
+        line("obj-route", 0, "obj-snd-ui", 0),
+        line("obj-route", 5, "obj-snd-wave", 0),
+        line("obj-route", 6, "obj-snd-status", 0),
+        line("obj-route", 7, "obj-snd-insp", 0),
+        # popup events -> root -> node.script
+        line("obj-rcv-waveev", 0, "obj-node", 0),
+        line("obj-rcv-drop", 0, "obj-parse", 0),
+        line("obj-rcv-setcue", 0, "obj-node", 0),
+        # Gain sync: popup dial -> gain line + docked live.dial; docked live.dial -> popup dial
+        line("obj-rcv-popgain", 0, "obj-gainline", 0),
+        line("obj-rcv-popgain", 0, "obj-prep-gain", 0),
+        line("obj-prep-gain", 0, "obj-gain", 0),
+        line("obj-gain", 0, "obj-snd-gainui", 0),
+        line("obj-gain1", 0, "obj-snd-gainui", 0),
+    ]
+
+    return boxes, lines
+
+
+def build_patcher():
+    boxes, lines = build_boxes()
+    return {
+        "patcher": {
+            "fileversion": 1,
+            "appversion": {"major": 8, "minor": 1, "revision": 2, "architecture": "x64", "modernui": 1},
+            "classnamespace": "box",
+            "rect": [120.0, 120.0, 1180.0, 860.0],
+            "openrect": [0.0, 0.0, 0.0, 240.0],
+            "bglocked": 0,
+            "openinpresentation": 1,
+            "default_fontsize": 10.0,
+            "default_fontface": 0,
+            "default_fontname": "Arial Bold",
+            "gridonopen": 1,
+            "gridsize": [8.0, 8.0],
+            "gridsnaponopen": 1,
+            "objectsnaponopen": 1,
+            "statusbarvisible": 2,
+            "toolbarvisible": 1,
+            "lefttoolbarpinned": 0,
+            "toptoolbarpinned": 0,
+            "righttoolbarpinned": 0,
+            "bottomtoolbarpinned": 0,
+            "toolbars_unpinned_last_save": 0,
+            "tallnewobj": 0,
+            "boxanimatetime": 500,
+            "enablehscroll": 1,
+            "enablevscroll": 1,
+            "devicewidth": DEVICE_WIDTH,
+            "description": "Play semantic cue points stored in WAV cue chunks via MIDI notes; per-cue Gate/Fade/Reverse/Pitch/Warp inspector.",
+            "digest": "",
+            "tags": "",
+            "style": "",
+            "subpatcher_template": "",
+            "title": "CueSampler",
+            "boxes": boxes,
+            "lines": lines,
+            "dependency_cache": [],
+            "latency": 0,
+            "project": {
+                "version": 1,
+                "creationdate": 3590052838,
+                "modificationdate": 3590052838,
+                "viewrect": [0.0, 0.0, 300.0, 500.0],
+                "autoorganize": 1,
+                "hideprojectwindow": 1,
+                "showdependencies": 1,
+                "autolocalize": 0,
+                "contents": {"patchers": {}},
+                "layout": {},
+                "searchpath": {},
+                "detailsvisible": 0,
+                "amxdtype": 0x69696969,
+                "readonly": 0,
+                "devpathtype": 0,
+                "devpath": ".",
+                "sortmode": 0,
+                "viewmode": 0,
+            },
+            "autosave": 0,
+        }
+    }
+
+
+def wrap_amxd(patcher: dict) -> bytes:
+    ptch = json.dumps(patcher, ensure_ascii=False, indent="\t").encode("utf-8") + b"\x00"
+    out = bytearray()
+    out += b"ampf" + struct.pack("<I", 4) + b"iiii"
+    out += b"meta" + struct.pack("<I", 4) + b"\x00\x00\x00\x00"
+    out += b"ptch" + struct.pack("<I", len(ptch)) + ptch
+    return bytes(out)
+
+
+def main():
+    patcher = build_patcher()
+    maxpat = json.dumps(patcher, ensure_ascii=False, indent="\t")
+    (HERE / "CueSampler.maxpat").write_text(maxpat, encoding="utf-8")
+    amxd = wrap_amxd(patcher)
+    (HERE / "CueSampler.amxd").write_bytes(amxd)
+    print(f"wrote {HERE / 'CueSampler.amxd'} ({len(amxd)} bytes)")
+    print(f"wrote {HERE / 'CueSampler.maxpat'} ({len(maxpat)} bytes)")
+    # sanity: parse back + validate every patchline references an existing box/outlet
+    b = (HERE / "CueSampler.amxd").read_bytes()
+    assert b[:4] == b"ampf"
+    i = b.find(b"ptch")
+    n = struct.unpack("<I", b[i + 4:i + 8])[0]
+    d = json.loads(b[i + 8:i + 8 + n].decode("utf-8").rstrip("\x00"))
+    p = d["patcher"]
+
+    def validate_patcher(pat, label="root"):
+        by_id = {bx["box"]["id"]: bx["box"] for bx in pat["boxes"]}
+        ids = [bx["box"]["id"] for bx in pat["boxes"]]
+        assert len(ids) == len(set(ids)), f"{label}: duplicate box ids"
+        for pl in pat["lines"]:
+            src, so = pl["patchline"]["source"]
+            dst, di = pl["patchline"]["destination"]
+            assert src in by_id, f"{label}: missing source box {src}"
+            assert dst in by_id, f"{label}: missing destination box {dst}"
+            assert so < by_id[src]["numoutlets"], f"{label}: {src} outlet {so} out of range ({by_id[src]['numoutlets']})"
+            assert di < by_id[dst]["numinlets"], f"{label}: {dst} inlet {di} out of range ({by_id[dst]['numinlets']})"
+        for bx in pat["boxes"]:
+            b = bx["box"]
+            if "patcher" in b:
+                validate_patcher(b["patcher"], label + "/" + b["id"])
+
+    validate_patcher(p)
+    print("boxes:", len(p["boxes"]), "lines:", len(p["lines"]), "title:", p["title"])
+    pop = [bx["box"] for bx in p["boxes"] if bx["box"]["id"] == "obj-popsub"][0]["patcher"]
+    print("popup boxes:", len(pop["boxes"]), "lines:", len(pop["lines"]))
+    print("sanity: all patchlines (root + pop-up subpatcher) reference valid boxes/outlets")
+
+
+if __name__ == "__main__":
+    main()

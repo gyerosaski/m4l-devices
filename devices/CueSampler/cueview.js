@@ -1,5 +1,5 @@
 /*
- * cueview.js - jsui / mgraphics waveform view for CuePlayer.
+ * cueview.js - jsui / mgraphics waveform view for CueSampler.
  *
  * Draws:
  *   - waveform of `buffer~ cueaudio` (overview peaks cached per file; detail peaks
@@ -20,8 +20,11 @@
  *
  * Messages (from node.script via [route to_wave ...]):
  *   clear
+ *   attrsClear
  *   bufferchanged
  *   addcue <index> <startMs> <endMs> <url-encoded label>
+ *   cueattrs <index> <mode> <reverse> <pitch> <warpBeats> <fadeIn> <fadeOut>
+ *   select <index>          (-1 = none) white frame around the inspected cue
  *   active <index>          (-1 = none)
  *   playhead <ms>           (< 0 = hide)
  */
@@ -31,7 +34,9 @@ mgraphics.relative_coords = 0;
 mgraphics.autofill = 0;
 
 var cues = [];
+var attrs = [];            // per-cue inspector attributes for badges
 var activeIdx = -1;
+var selectedIdx = -1;
 var playheadMs = -1;
 
 var buf = null;
@@ -75,7 +80,9 @@ var hoverEdge = false;
 
 function clear() {
     cues = [];
+    attrs = [];
     activeIdx = -1;
+    selectedIdx = -1;
     playheadMs = -1;
     drag = null;
     hoverEdge = false;
@@ -103,6 +110,29 @@ function addcue(idx, startMs, endMs, label) {
         viewStart = 0;
         viewEnd = durationMs();
     }
+    mgraphics.redraw();
+}
+
+function attrsClear() {
+    attrs = [];
+    mgraphics.redraw();
+}
+
+function cueattrs(idx, mode, reverse, pitch, warpbeats, fadein, fadeout) {
+    var i = Number(idx);
+    attrs[i] = {
+        mode: String(mode || 'trigger'),
+        reverse: !!Number(reverse),
+        pitch: Number(pitch) || 0,
+        warpBeats: Number(warpbeats) || 0,
+        fadeIn: Number(fadein) || 0,
+        fadeOut: Number(fadeout) || 0
+    };
+    mgraphics.redraw();
+}
+
+function select(idx) {
+    selectedIdx = Number(idx);
     mgraphics.redraw();
 }
 
@@ -342,9 +372,12 @@ function finalizeDrag() {
             outlet(0, 'moved', d.rightIdx, cues[d.rightIdx].start, cues[d.rightIdx].end);
         }
     } else {
-        // simple click on a boundary (no drag): play the region on the right, else on the left
+        // simple click on a boundary (no drag): select + play the region on the right, else on the left
         var ci = d.rightIdx >= 0 ? d.rightIdx : d.leftIdx;
-        if (ci >= 0 && cues[ci]) outlet(0, 'click', ci);
+        if (ci >= 0 && cues[ci]) {
+            outlet(0, 'select', ci);
+            outlet(0, 'click', ci);
+        }
     }
 }
 
@@ -358,6 +391,8 @@ function onclick(x, y, button, mod1) {
         if (drag) {
             hoverEdge = true;
             applyCursor(this, CURSOR_RESIZE_LR);
+            var si = drag.rightIdx >= 0 ? drag.rightIdx : drag.leftIdx;
+            if (si >= 0 && cues[si]) outlet(0, 'select', si);
             mgraphics.redraw();
             return;
         }
@@ -373,6 +408,7 @@ function onclick(x, y, button, mod1) {
         var c = cues[i];
         if (!c) continue;
         if (t >= c.start && t < c.end) {
+            outlet(0, 'select', i);
             outlet(0, 'click', i);
             return;
         }
@@ -555,6 +591,34 @@ function paint() {
             mgraphics.set_source_rgba(1.0, 1.0, 1.0, isActive ? 1.0 : 0.85);
             mgraphics.move_to(x0 + 4, 11);
             mgraphics.show_text(c.label);
+        }
+
+        // selection frame (cue shown in the inspector)
+        if (i === selectedIdx) {
+            mgraphics.set_source_rgba(1.0, 1.0, 1.0, 0.92);
+            mgraphics.set_line_width(2.0);
+            mgraphics.rectangle(x0 + 1.5, 1.5, Math.max(1.0, rw - 3.0), Math.max(1.0, h - 3.0));
+            mgraphics.stroke();
+        }
+
+        // attribute badges (bottom-left inside the region)
+        var at = attrs[i];
+        if (at && rw > 26) {
+            mgraphics.select_font_face("Arial", "bold");
+            mgraphics.set_font_size(8.0);
+            var parts = [];
+            if (at.mode === 'gate') parts.push('GATE');
+            if (at.reverse) parts.push('REV');
+            if (at.pitch) parts.push((at.pitch > 0 ? '+' : '') + at.pitch + 'st');
+            if (at.warpBeats > 0) parts.push('W' + at.warpBeats);
+            if (parts.length) {
+                var btxt = parts.join(' ');
+                mgraphics.set_source_rgba(1.0, 0.88, 0.45, 0.95);
+                mgraphics.move_to(x0 + 4, h - 4);
+                mgraphics.show_text(btxt);
+            }
+            mgraphics.select_font_face("Arial", "bold");
+            mgraphics.set_font_size(9.0);
         }
     }
 
