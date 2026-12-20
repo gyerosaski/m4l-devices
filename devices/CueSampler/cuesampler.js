@@ -13,6 +13,10 @@
  *   select <index>          - select cue for the inspector
  *   moved <i> <start> <end> - cue boundary dragged on the waveform (ms)
  *   click <index>           - click on a region in the waveform view
+ *   addregion <ms>          - double-click on waveform: split region at ms or create in gap
+ *   delboundary <ms>        - double-click on shared edge: merge adjacent regions
+ *   delregion <index>       - Alt+double-click on region: remove whole region
+ *   delselected             - DEL button: remove currently selected region
  *   setcue <param> <value>  - inspector edit for the selected cue:
  *                             mode gate|trigger, reverse 0/1, pitch <st>,
  *                             fadein <ms>, fadeout <ms>, warp 0/1, warpbeats <beats>
@@ -35,7 +39,7 @@
  *   to_play    stop | <positionMs>                     (groove~ left inlet)
  *   to_rate    <float>                                 (sig~ -> groove~ rate)
  *   to_env     <target> <ms> <target> <ms> ...         (line~ envelope)
- *   to_wave    clear | attrsClear | bufferchanged | addcue ... | cueattrs <i> <mode> <rev> <pitch> <warp> <fin> <fout>
+ *   to_wave    clear | attrsClear | clearcues | bufferchanged | addcue ... | cueattrs ...
  *              | select <i> | active <i> | playhead <ms>
  *   to_ui      clear | append <line>
  *   to_status  set <text>
@@ -47,6 +51,7 @@
  */
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const dgram = require('dgram');
 
@@ -273,6 +278,184 @@ function applyProjectStateToCues(filePath, cueList, state) {
 }
 
 // ---------------------------------------------------------------------------
+// Region structural edits (add/split, merge, delete) - pure, unit-testable.
+// Times stored on cues are snapped to samples so the rewritten WAV stays exact.
+// ---------------------------------------------------------------------------
+
+const MIN_REGION_MS = 100;
+const MAX_CUES = 64;
+
+function makeCue(label, startSample, endSample, sr) {
+    const c = {
+        index: 0,
+        id: 0,
+        label: String(label),
+        startSample: startSample,
+        endSample: endSample,
+        startMs: startSample / sr * 1000,
+        endMs: Math.max(startSample, endSample) / sr * 1000,
+        note: 0,
+        noteName: '',
+    };
+    return Object.assign(c, defaultCueAttrs());
+}
+
+function setCueRange(c, startSample, endSample, sr) {
+    c.startSample = startSample;
+    c.endSample = endSample;
+    c.startMs = startSample / sr * 1000;
+    c.endMs = endSample / sr * 1000;
+}
+
+function assignNotesList(cueList, base) {
+    cueList.forEach((c, i) => {
+        c.note = base + i;
+        c.noteName = noteName(base + i);
+    });
+}
+
+// Sort by start time, renumber cues/ids and reassign MIDI notes (C3 + index).
+function reindexCues(cueList, baseNoteValue) {
+    cueList.sort((a, b) => (a.startSample - b.startSample) || (a.endSample - b.endSample));
+    const b = Number(baseNoteValue);
+    const base = Number.isFinite(b) ? Math.round(b) : 60;
+    cueList.forEach((c, i) => {
+        c.index = i + 1;
+        c.id = i + 1;
+    });
+    assignNotesList(cueList, base);
+    return cueList;
+}
+
+function uniqueLabel(cueList, base, startAt) {
+    const used = {};
+    for (let i = 0; i < cueList.length; i++) used[String(cueList[i].label)] = true;
+    const b = String(base || 'cue').replace(/\s+$/, '') || 'cue';
+    let n = Math.max(1, Math.round(Number(startAt) || 1));
+    while (used[b + ' ' + n]) n++;
+    return b + ' ' + n;
+}
+
+// Double-click on waveform:
+//   - inside a region at timeMs -> split into [start, t] (keeps label + attrs) and
+//     [t, end] (new cue, default attrs, unique label);
+//   - in a gap -> new region [t, next region start or EOF] with default attrs.
+// Returns { ok, kind, index, label, startMs, endMs } or { ok:false, reason }.
+function addRegionAt(cueList, timeMs, opts) {
+    opts = opts || {};
+    const sr = Number(opts.sampleRate);
+    const t = Number(timeMs);
+    const b = Number(opts.baseNote);
+    const base = Number.isFinite(b) ? Math.round(b) : 60;
+    const maxCues = Number.isFinite(Number(opts.maxCues)) ? Number(opts.maxCues) : MAX_CUES;
+    const minMs = Number.isFinite(Number(opts.minDurationMs)) ? Number(opts.minDurationMs) : MIN_REGION_MS;
+    if (!(sr > 0) || !Number.isFinite(t)) return { ok: false, reason: 'bad input' };
+    if (cueList.length >= maxCues) return { ok: false, reason: 'max' };
+
+    let totalFrames = Number(opts.totalFrames);
+    if (!Number.isFinite(totalFrames) || totalFrames <= 0) {
+        totalFrames = 0;
+        cueList.forEach((c) => { if (c.endSample > totalFrames) totalFrames = c.endSample; });
+    }
+    if (totalFrames <= 0) return { ok: false, reason: 'empty' };
+
+    const minSamples = Math.round(minMs / 1000 * sr);
+    let tSample = Math.round(t / 1000 * sr);
+    if (tSample < 0) tSample = 0;
+    if (tSample > totalFrames) tSample = totalFrames;
+
+    let host = null;
+    for (let i = 0; i < cueList.length; i++) {
+        const c = cueList[i];
+        if (tSample >= c.startSample && tSample < c.endSample) { host = c; break; }
+    }
+
+    if (host) {
+        if (tSample - host.startSample < minSamples || host.endSample - tSample < minSamples) {
+            return { ok: false, reason: 'too short' };
+        }
+        const oldEnd = host.endSample;
+        const newLabel = uniqueLabel(cueList, host.label, 2);
+        const right = makeCue(newLabel, tSample, oldEnd, sr);
+        setCueRange(host, host.startSample, tSample, sr);
+        const at = cueList.indexOf(host);
+        cueList.splice(at + 1, 0, right);
+        reindexCues(cueList, base);
+        return {
+            ok: true, kind: 'split', index: cueList.indexOf(right), label: newLabel,
+            startMs: right.startMs, endMs: right.endMs,
+        };
+    }
+
+    let nextStart = totalFrames;
+    for (let i = 0; i < cueList.length; i++) {
+        const s = cueList[i].startSample;
+        if (s > tSample && s < nextStart) nextStart = s;
+    }
+    if (nextStart - tSample < minSamples) return { ok: false, reason: 'too short' };
+
+    const label = uniqueLabel(cueList, 'cue', 1);
+    const created = makeCue(label, tSample, nextStart, sr);
+    cueList.push(created);
+    reindexCues(cueList, base);
+    return {
+        ok: true, kind: 'new', index: cueList.indexOf(created), label: label,
+        startMs: created.startMs, endMs: created.endMs,
+    };
+}
+
+// Remove a whole region (leaves a gap; the last region cannot be removed because
+// parseWavCues requires at least one cue marker).
+function removeRegionAt(cueList, index, opts) {
+    opts = opts || {};
+    const b = Number(opts.baseNote);
+    const base = Number.isFinite(b) ? Math.round(b) : 60;
+    const i = Number(index);
+    if (!Number.isInteger(i) || i < 0 || i >= cueList.length) return { ok: false, reason: 'bad index' };
+    if (cueList.length <= 1) return { ok: false, reason: 'last' };
+    const removed = cueList.splice(i, 1)[0];
+    reindexCues(cueList, base);
+    return { ok: true, removed: removed, index: Math.min(i, cueList.length - 1) };
+}
+
+// Double-click on a shared boundary: merge right region into left (left keeps its
+// label and attributes, end becomes right.end), like deleting a slice marker in Simpler.
+function mergeBoundaryAt(cueList, timeMs, opts) {
+    opts = opts || {};
+    const b = Number(opts.baseNote);
+    const base = Number.isFinite(b) ? Math.round(b) : 60;
+    const t = Number(timeMs);
+    const tol = Number.isFinite(Number(opts.toleranceMs)) ? Number(opts.toleranceMs) : 0.5;
+    if (!Number.isFinite(t)) return { ok: false, reason: 'bad input' };
+
+    let leftIdx = -1;
+    let rightIdx = -1;
+    let bestL = tol + 1e-9;
+    let bestR = tol + 1e-9;
+    for (let i = 0; i < cueList.length; i++) {
+        const c = cueList[i];
+        const dl = Math.abs(c.endMs - t);
+        if (dl <= tol && dl < bestL) { bestL = dl; leftIdx = i; }
+        const dr = Math.abs(c.startMs - t);
+        if (dr <= tol && dr < bestR) { bestR = dr; rightIdx = i; }
+    }
+    if (leftIdx < 0 || rightIdx < 0 || leftIdx === rightIdx) return { ok: false, reason: 'no shared boundary' };
+    const left = cueList[leftIdx];
+    const right = cueList[rightIdx];
+    if (Math.abs(left.endMs - right.startMs) > tol) return { ok: false, reason: 'no shared boundary' };
+    if (rightIdx < leftIdx) return { ok: false, reason: 'no shared boundary' };
+
+    left.endSample = right.endSample;
+    left.endMs = right.endMs;
+    cueList.splice(rightIdx, 1);
+    reindexCues(cueList, base);
+    return {
+        ok: true, kind: 'merge', index: cueList.indexOf(left), removedIndex: rightIdx,
+        label: left.label, endMs: left.endMs,
+    };
+}
+
+// ---------------------------------------------------------------------------
 // Playback math (pure helpers - unit-testable outside Max)
 // ---------------------------------------------------------------------------
 
@@ -350,10 +533,7 @@ const voice = {
 };
 
 function assignNotes() {
-    cues.forEach((c, i) => {
-        c.note = baseNote + i;
-        c.noteName = noteName(c.note);
-    });
+    assignNotesList(cues, baseNote);
 }
 
 function cueFlags(c) {
@@ -388,6 +568,7 @@ function sendDisplay() {
 
 const DEV_FIXTURES = { 1: 'tones.wav', 2: 'two-tones.wav', 3: 'ramp.wav' };
 const FIXTURES_DIR = path.join(__dirname, 'tests', 'live', 'fixtures');
+const FIXTURES_TMP = path.join(os.tmpdir(), 'cuesampler-dev-fixtures');
 let devMode = false;
 let hookSocket = null;
 
@@ -450,6 +631,19 @@ function sendCueAttrs(i) {
     const c = cues[i];
     if (!c || !maxAPI) return;
     maxAPI.outlet('to_wave', 'cueattrs', i, c.mode, c.reverse ? 1 : 0, c.pitch, c.warpBeats, c.fadeIn, c.fadeOut);
+}
+
+// Full waveform refresh after structural cue edits: rebuild all regions in both
+// views (docked + pop-up) while cueview keeps its current zoom / peak cache.
+function sendAllCuesToWave() {
+    if (!maxAPI) return;
+    maxAPI.outlet('to_wave', 'clearcues');
+    cues.forEach((c, i) => {
+        maxAPI.outlet('to_wave', 'addcue', i, c.startMs, c.endMs, encodeURIComponent(c.label));
+        sendCueAttrs(i);
+    });
+    maxAPI.outlet('to_wave', 'active', -1);
+    maxAPI.outlet('to_wave', 'playhead', -1);
 }
 
 function sendInspector() {
@@ -843,7 +1037,16 @@ if (maxAPI) {
         const n = Math.round(Number(v));
         const name = DEV_FIXTURES[n];
         if (!name) { hookReport('status', 'fixture: none'); return; }
-        const file = path.join(FIXTURES_DIR, name);
+        let file = path.join(FIXTURES_DIR, name);
+        // Dev builds work on a temp copy so region edit tests never modify the repo fixtures.
+        try {
+            fs.mkdirSync(FIXTURES_TMP, { recursive: true });
+            const copy = path.join(FIXTURES_TMP, name);
+            fs.copyFileSync(file, copy);
+            file = copy;
+        } catch (e) {
+            if (maxAPI.post) maxAPI.post('CueSampler dev: fixture copy failed, using original: ' + e.message);
+        }
         if (maxAPI.post) maxAPI.post('CueSampler dev: loading fixture ' + file);
         loadWavFile(file);
     });
@@ -879,6 +1082,102 @@ if (maxAPI) {
         cues[i].startMs = ss / sr * 1000;
         cues[i].endMs = es / sr * 1000;
         scheduleSave();
+    });
+
+    // --- region structural edits: add/split, merge boundary, delete region ---
+    function regionEditStatus(reason) {
+        let msg = 'edit ignored';
+        if (reason === 'too short') msg += ': region too short (min ' + MIN_REGION_MS + ' ms)';
+        else if (reason === 'max') msg += ': max ' + MAX_CUES + ' regions';
+        else if (reason === 'last') msg += ': cannot delete the last region';
+        else if (reason === 'no shared boundary') msg += ': no shared boundary (adjacent regions only)';
+        else if (reason === 'no selection') msg += ': no region selected';
+        else if (reason) msg += ': ' + reason;
+        sendStatus(msg);
+    }
+
+    function finishRegionEdit() {
+        sendAllCuesToWave();
+        selectCue(selectedIdx);
+        sendDisplay();
+        scheduleSave();
+    }
+
+    // double-click on waveform: split region at timeMs or create a new region in a gap
+    function addRegionAndRefresh(timeMs) {
+        if (!currentPath || !cues.length || !loadedInfo) return false;
+        const r = addRegionAt(cues, Number(timeMs), {
+            sampleRate: loadedInfo.sampleRate,
+            totalFrames: loadedInfo.totalFrames,
+            baseNote: baseNote,
+        });
+        if (!r.ok) { regionEditStatus(r.reason); return false; }
+        stopPlayback();
+        selectedIdx = r.index;
+        finishRegionEdit();
+        return true;
+    }
+    maxAPI.addHandler('addregion', (timeMs) => addRegionAndRefresh(timeMs));
+
+    // double-click on shared edge: merge the two adjacent regions (left keeps label/attrs)
+    function mergeBoundaryAndRefresh(timeMs) {
+        if (!currentPath || !cues.length || !loadedInfo) return false;
+        const r = mergeBoundaryAt(cues, Number(timeMs), { baseNote: baseNote });
+        if (!r.ok) { regionEditStatus(r.reason); return false; }
+        stopPlayback();
+        if (selectedIdx === r.removedIndex) selectedIdx = r.index;
+        else if (selectedIdx > r.removedIndex) selectedIdx--;
+        if (selectedIdx >= cues.length) selectedIdx = cues.length - 1;
+        finishRegionEdit();
+        return true;
+    }
+    maxAPI.addHandler('delboundary', (timeMs) => mergeBoundaryAndRefresh(timeMs));
+
+    function deleteRegionAndRefresh(idx) {
+        if (!currentPath || !cues.length || !loadedInfo) return false;
+        const r = removeRegionAt(cues, idx, { baseNote: baseNote });
+        if (!r.ok) { regionEditStatus(r.reason); return false; }
+        stopPlayback();
+        if (selectedIdx === Number(idx)) selectedIdx = Math.min(Number(idx), cues.length - 1);
+        else if (selectedIdx > Number(idx)) selectedIdx--;
+        if (selectedIdx >= cues.length) selectedIdx = cues.length - 1;
+        if (selectedIdx < 0) selectedIdx = -1;
+        finishRegionEdit();
+        return true;
+    }
+
+    // Alt+double-click on a region: remove the whole region (leaves a gap)
+    maxAPI.addHandler('delregion', (idx) => {
+        const i = Number(idx);
+        if (!Number.isInteger(i) || i < 0 || i >= cues.length) return;
+        deleteRegionAndRefresh(i);
+    });
+
+    // DEL button: remove the selected region
+    maxAPI.addHandler('delselected', () => {
+        if (selectedIdx < 0 || !cues[selectedIdx]) { regionEditStatus('no selection'); return; }
+        deleteRegionAndRefresh(selectedIdx);
+    });
+
+    // dev-only test command (hidden Test Edit parameter, dev build only):
+    //   1 = split selected cue at its midpoint
+    //   2 = delete selected cue
+    //   3 = merge at the boundary after cue 1 (tests only)
+    maxAPI.addHandler('testedit', (v) => {
+        enableDevMode();
+        const cmd = Math.round(Number(v));
+        if (!(cmd > 0)) return;
+        if (!currentPath || !cues.length || !loadedInfo) { hookReport('status', 'testedit: no file'); return; }
+        if (cmd === 1) {
+            const c = cues[selectedIdx >= 0 && selectedIdx < cues.length ? selectedIdx : 0];
+            if (c) addRegionAndRefresh((c.startMs + c.endMs) / 2);
+        } else if (cmd === 2) {
+            if (selectedIdx >= 0 && selectedIdx < cues.length) deleteRegionAndRefresh(selectedIdx);
+            else hookReport('status', 'testedit: no selection');
+        } else if (cmd === 3) {
+            if (cues.length > 1) mergeBoundaryAndRefresh(cues[0].endMs);
+            else hookReport('status', 'testedit: no boundary');
+        }
     });
 
     maxAPI.addHandler('note', (pitch, velocity) => {
@@ -1044,4 +1343,14 @@ module.exports = {
     encodeProjectState,
     decodeProjectState,
     applyProjectStateToCues,
+    makeCue,
+    setCueRange,
+    assignNotesList,
+    reindexCues,
+    uniqueLabel,
+    addRegionAt,
+    removeRegionAt,
+    mergeBoundaryAt,
+    MIN_REGION_MS,
+    MAX_CUES,
 };

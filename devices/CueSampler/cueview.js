@@ -12,6 +12,9 @@
  *
  * Mouse:
  *   click on region            -> outlet "click <index>" (node.script plays that cue)
+ *   double-click on waveform   -> outlet "addregion <ms>" (split region / new region in gap)
+ *   double-click on shared edge-> outlet "delboundary <ms>" (merge adjacent regions)
+ *   Alt/Option + double-click  -> outlet "delregion <index>" (remove whole region)
  *   drag a region edge         -> moves that boundary (and the neighbour's shared edge);
  *                                 on release -> outlet "moved <index> <startMs> <endMs>"
  *   hover over a region edge   -> cursor <-> (this.setcursor)
@@ -20,6 +23,7 @@
  *
  * Messages (from node.script via [route to_wave ...]):
  *   clear
+ *   clearcues               (like clear, but keeps zoom / peak cache for region edits)
  *   attrsClear
  *   bufferchanged
  *   addcue <index> <startMs> <endMs> <url-encoded label>
@@ -90,6 +94,19 @@ function clear() {
     viewEnd = 0;
     peaksDetail = null;
     detailKey = '';
+    mgraphics.redraw();
+}
+
+// Region list refresh after an edit in node.script: clears regions/attributes/selection
+// but keeps the current zoom range and cached peaks (unlike clear() on a new file).
+function clearcues() {
+    cues = [];
+    attrs = [];
+    activeIdx = -1;
+    selectedIdx = -1;
+    playheadMs = -1;
+    drag = null;
+    hoverEdge = false;
     mgraphics.redraw();
 }
 
@@ -415,6 +432,40 @@ function onclick(x, y, button, mod1) {
             return;
         }
     }
+}
+
+// double-click: Simpler-style region editing directly on the waveform.
+// jsui signature: ondblclick(x, y, button, cmd, shift, capslock, option, ctrl)
+function ondblclick(x, y, button, cmd, shift, capslock, option, ctrl) {
+    var w = mgraphics.size[0];
+    if (w < 2) return;
+    var dur = durationMs();
+    if (dur <= 0) return;
+    ensureView(dur);
+    var xf = Number(x);
+    if (!(xf >= 0)) xf = 0; // also handles NaN
+    if (xf > w) xf = w;
+    drag = null;
+    var t = xToMs(xf);
+    var hitIdx = -1;
+    for (var i = 0; i < cues.length; i++) {
+        var c = cues[i];
+        if (!c) continue;
+        if (t >= c.start && t < c.end) { hitIdx = i; break; }
+    }
+    // Alt/Option + double-click inside a region: delete the whole region
+    if (Number(option)) {
+        if (hitIdx >= 0 && cues[hitIdx]) outlet(0, 'delregion', hitIdx);
+        return;
+    }
+    // double-click on an existing edge: merge adjacent regions (node verifies adjacency)
+    var b = findBoundaryAt(xf);
+    if (b !== null) {
+        outlet(0, 'delboundary', b);
+        return;
+    }
+    // double-click inside a region or in a gap: split / create region at this time
+    outlet(0, 'addregion', t);
 }
 
 // mouse drag / release: jsui calls ondrag with button=1 while dragging, button=0 on release

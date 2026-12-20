@@ -111,7 +111,7 @@ const dominant = (samples, sr, onset, t0, t1, fa, fb) => {
 // Live's LOM exposes the long names set in build_device.py param_valueof (Cue Mode, Cue Pitch, ...).
 const ALL_PARAMS = {
   "Cue Mode": 0, "Cue Reverse": 0, "Cue Pitch": 0, "Cue Fade In": 0, "Cue Fade Out": 0,
-  "Cue Warp": 0, "Cue Warp Beats": 0, Gain: 1,
+  "Cue Warp": 0, "Cue Warp Beats": 0, Gain: 1, "Test Edit": 0,
 };
 
 const CASES = [
@@ -212,6 +212,36 @@ const CASES = [
       return { ok: early > 0.05 && late < 0.55 * early, detail: `early=${early.toFixed(3)} late=${late.toFixed(3)} ratio=${(late / early).toFixed(2)}` };
     },
   },
+  {
+    // two-tones.wav -> split at 500 ms (new right region), select left (cue 1), delete it:
+    // the right region [500,1000] becomes cue 1 (note 60) and plays only 880 Hz for 0.5 s.
+    name: "Split then delete left region: remaining 880 Hz region becomes cue 1 (note 60)",
+    fixture: 2,
+    steps: [{ edit: 1 }, { select: 1 }, { edit: 2 }],
+    expect(a) {
+      const tone = dominant(a.ch0, a.sr, a.onset, 0.05, 0.30, 880, 440);
+      const late = rms(a.ch0, a.sr, a.onset, 0.62, 0.85);
+      return {
+        ok: tone.ok && late < 0.01,
+        detail: `880/440=${tone.a.toFixed(3)}/${tone.b.toFixed(3)} late=${late.toFixed(3)}`,
+      };
+    },
+  },
+  {
+    // two-tones.wav -> split at 500 ms, then merge at the shared boundary: one full
+    // 1 s region again (440 Hz then 880 Hz) on note 60.
+    name: "Split then merge at shared boundary restores full 440->880 Hz cue",
+    fixture: 2,
+    steps: [{ edit: 1 }, { edit: 3 }],
+    expect(a) {
+      const first = dominant(a.ch0, a.sr, a.onset, 0.08, 0.32, 440, 880);
+      const second = dominant(a.ch0, a.sr, a.onset, 0.62, 0.90, 880, 440);
+      return {
+        ok: first.ok && second.ok,
+        detail: `early 440/880=${first.a.toFixed(3)}/${first.b.toFixed(3)} late 880/440=${second.a.toFixed(3)}/${second.b.toFixed(3)}`,
+      };
+    },
+  },
 ];
 
 // ---- Live driving ----
@@ -235,6 +265,35 @@ async function main() {
     return i;
   };
   const set = (name, value) => live.setParameter(deviceTrack, device, indexOf(name), float(value));
+
+  async function selectCue(n) {
+    // reset to 0 first: setting a parameter to its current value emits nothing
+    set("Test Select", 0);
+    await live.sync();
+    await sleep(30);
+    const sinceSelect = Date.now();
+    set("Test Select", n);
+    await live.sync();
+    await live.waitForHook("status", {
+      since: sinceSelect, timeoutMs: 4000,
+      match: (h) => String(h.args[0]).startsWith(`cue ${n}/`),
+    });
+  }
+
+  // dev-only Test Edit command (see cuesampler.js): 1 split, 2 delete selected, 3 merge
+  async function runEdit(value) {
+    set("Test Edit", 0);
+    await live.sync();
+    await sleep(30);
+    const sinceEdit = Date.now();
+    set("Test Edit", value);
+    await live.sync();
+    await live.waitForHook("status", {
+      since: sinceEdit, timeoutMs: 6000,
+      match: (h) => String(h.args[0]) === "saved",
+    });
+    await sleep(50);
+  }
 
   let setupError = null;
   try {
@@ -288,18 +347,14 @@ async function main() {
         if (!/^ready -/.test(fixtureText)) throw new Error(`fixture load failed: ${fixtureText}`);
 
         // reset selection to 0 first: setting Test Select to its current value emits nothing
-        set("Test Select", 0);
-        await live.sync();
-        await sleep(30);
-        const sinceSelect = Date.now();
-        set("Test Select", 1);
-        await live.sync();
-        await live.waitForHook("status", {
-          since: sinceSelect, timeoutMs: 4000,
-          match: (h) => String(h.args[0]).startsWith("cue 1/"),
-        });
+        await selectCue(1);
 
-        for (const [name, value] of Object.entries(testCase.settings)) set(name, value);
+        for (const step of (testCase.steps || [])) {
+          if (step.select !== undefined) await selectCue(step.select);
+          if (step.edit !== undefined) await runEdit(step.edit);
+        }
+
+        for (const [name, value] of Object.entries(testCase.settings || {})) set(name, value);
         await live.sync();
         await sleep(100);
 

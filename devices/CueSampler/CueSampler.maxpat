@@ -59,22 +59,65 @@
 					"patching_rect": [
 						16.0,
 						8.0,
-						316.0,
+						250.0,
 						18.0
 					],
 					"numinlets": 1,
 					"numoutlets": 0,
-					"text": "CueSampler  -  click region to play, POP-OUT = full view",
+					"text": "CueSampler - click=play dbl-click=split",
 					"textjustification": 0,
 					"presentation": 1,
 					"presentation_rect": [
 						12,
 						4,
-						316,
+						250,
 						18
 					],
 					"fontsize": 10.0,
 					"parameter_enable": 0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-btn-del",
+					"maxclass": "textbutton",
+					"patching_rect": [
+						268.0,
+						3.0,
+						58.0,
+						20.0
+					],
+					"numinlets": 1,
+					"numoutlets": 3,
+					"outlettype": [
+						"",
+						"",
+						"int"
+					],
+					"parameter_enable": 0,
+					"presentation": 1,
+					"presentation_rect": [
+						268.0,
+						3.0,
+						58.0,
+						20.0
+					],
+					"text": "DEL",
+					"fontname": "Arial Bold",
+					"fontsize": 9.0,
+					"rounded": 4.0,
+					"bgcolor": [
+						0.38,
+						0.18,
+						0.18,
+						1.0
+					],
+					"textcolor": [
+						0.95,
+						0.95,
+						0.95,
+						1.0
+					]
 				}
 			},
 			{
@@ -204,20 +247,20 @@
 						12.0,
 						84.0,
 						84.0,
-						28.0
+						30.0
 					],
 					"numinlets": 1,
 					"numoutlets": 0,
-					"text": "Drop WAV\nMIDI C3=cue1 C#3=cue2",
+					"text": "Drop WAV\nclick = play\ndbl-click = edit",
 					"textjustification": 0,
 					"presentation": 1,
 					"presentation_rect": [
 						12,
 						84,
 						84,
-						28
+						30
 					],
-					"fontsize": 8.0,
+					"fontsize": 7.0,
 					"parameter_enable": 0
 				}
 			},
@@ -1290,6 +1333,26 @@
 			},
 			{
 				"box": {
+					"id": "obj-msg-delsel",
+					"maxclass": "message",
+					"patching_rect": [
+						40.0,
+						1140.0,
+						120.0,
+						22.0
+					],
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"text": "delselected",
+					"fontname": "Arial",
+					"fontsize": 10.0
+				}
+			},
+			{
+				"box": {
 					"id": "obj-buffer",
 					"maxclass": "newobj",
 					"patching_rect": [
@@ -2239,6 +2302,49 @@
 							},
 							{
 								"box": {
+									"id": "pop-del",
+									"maxclass": "textbutton",
+									"patching_rect": [
+										780.0,
+										8.0,
+										110.0,
+										22.0
+									],
+									"numinlets": 1,
+									"numoutlets": 3,
+									"outlettype": [
+										"",
+										"",
+										"int"
+									],
+									"parameter_enable": 0,
+									"presentation": 1,
+									"presentation_rect": [
+										780.0,
+										8.0,
+										110.0,
+										22.0
+									],
+									"text": "DELETE CUE",
+									"fontname": "Arial Bold",
+									"fontsize": 9.0,
+									"rounded": 4.0,
+									"bgcolor": [
+										0.38,
+										0.18,
+										0.18,
+										1.0
+									],
+									"textcolor": [
+										0.95,
+										0.95,
+										0.95,
+										1.0
+									]
+								}
+							},
+							{
+								"box": {
 									"id": "pop-close",
 									"maxclass": "textbutton",
 									"patching_rect": [
@@ -2334,8 +2440,8 @@
 										130.0
 									],
 									"parameter_enable": 0,
-									"text": "Drop WAV here\n\nMIDI C3 = cue 1\nC#3 = cue 2\nD3 = cue 3 ...\nclick region = select + play",
-									"fontsize": 9.0,
+									"text": "Drop WAV here\n\nMIDI C3 = cue 1\nC#3 = cue 2 ...\nclick = play\ndbl-click = add/split\ndbl-click edge = merge\nAlt+dbl = delete",
+									"fontsize": 8.0,
 									"fontname": "Arial",
 									"textcolor": [
 										0.72,
@@ -3713,6 +3819,26 @@
 							},
 							{
 								"box": {
+									"id": "pop-msg-del",
+									"maxclass": "message",
+									"patching_rect": [
+										320.0,
+										1060.0,
+										110.0,
+										22.0
+									],
+									"numinlets": 2,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "delselected",
+									"fontname": "Arial",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
 									"id": "pop-snd-popgain",
 									"maxclass": "newobj",
 									"patching_rect": [
@@ -4340,6 +4466,30 @@
 										0
 									]
 								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-del",
+										0
+									],
+									"destination": [
+										"pop-msg-del",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-msg-del",
+										0
+									],
+									"destination": [
+										"pop-snd-waveev",
+										0
+									]
+								}
 							}
 						]
 					}
@@ -4955,6 +5105,30 @@
 				"patchline": {
 					"source": [
 						"obj-setcue-warpbeats",
+						0
+					],
+					"destination": [
+						"obj-node",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-btn-del",
+						0
+					],
+					"destination": [
+						"obj-msg-delsel",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-msg-delsel",
 						0
 					],
 					"destination": [

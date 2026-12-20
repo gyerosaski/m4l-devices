@@ -24,8 +24,8 @@ see its `docs/windows.md`).
    node D:\repozytoria\ableton-live-test-harness\harness\add-place.js D:\repozytoria\m4l-devices\devices\CueSampler
    ```
 
-3. Build the dev variant (adds hidden Live parameters `TestFixture`, `TestSelect` and the
-   UDP test hook; release `CueSampler.amxd` stays untouched):
+3. Build the dev variant (adds hidden Live parameters `TestFixture`, `TestSelect`, `TestEdit`
+   and the UDP test hook; release `CueSampler.amxd` stays untouched):
 
    ```powershell
    python devices\CueSampler\build_device.py --dev
@@ -65,6 +65,9 @@ Uwagi Windows (zweryfikowane na Live 12.4.17):
 - `plugsync~` 6. outlet w Live 12.4.17 zwraca BPM bezpośrednio (nie samples/beat jak w
   referencji) — `cuesampler.js` wykrywa oba warianty; tempo jest cyklicznie odświeżane
   (`speedlim 1000`), niezależnie od tego czy transport gra.
+- Dev build kopiuje fixture'y do `%TEMP%\cuesampler-dev-fixtures` przed załadowaniem, żeby
+  edycje regionów w testach (`Test Edit`: 1 = split, 2 = delete selected, 3 = merge) nie
+  modyfikowały plików w repo.
 
 ## Cases
 
@@ -78,6 +81,8 @@ Uwagi Windows (zweryfikowane na Live 12.4.17):
 | Warp, 1 beat @ 120 BPM | 1 s cue squeezed to 0.5 s (varispeed 2×: 440→880, 880→1760 Hz) |
 | Fade In 300 ms | first 100 ms clearly quieter than body |
 | Fade Out 300 ms | last part clearly quieter than body |
+| Split + delete left (`two-tones.wav`) | after split at 500 ms and deleting cue 1, the remaining right region becomes cue 1 (note 60) and plays only 880 Hz for 0.5 s |
+| Split + merge boundary (`two-tones.wav`) | merging at the shared 500 ms boundary restores one 1 s cue (440 Hz then 880 Hz) on note 60 |
 | Log guard | no new `error` Max messages mentioning jsui/cuesampler/cueview/mfl_device |
 
 ## Not covered here
@@ -86,4 +91,9 @@ Uwagi Windows (zweryfikowane na Live 12.4.17):
   is macOS-only in the upstream harness.
 - POP-OUT window / inspector clicks / visual layout — needs GUI automation (macOS-only
   `device-ui.js` upstream). The test hook calls `selectCue()` directly instead of clicking
-  the waveform.
+  the waveform, and `Test Edit` calls the same core helpers as double-click add/split/merge
+  and DEL (it does not exercise jsui `ondblclick`, the `DEL`/`DELETE CUE` buttons or the
+  cursor hit-testing).
+
+Strukturę edycji regionów (split, scalanie, usuwanie, limity, roundtrip WAV i stanu projektu)
+sprawdza też `test_cuesampler.js` (headless).

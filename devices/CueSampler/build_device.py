@@ -172,6 +172,8 @@ def build_pop_patcher():
     # ---- header (background panel is appended LAST: higher box index = further back) ----
     boxes.append(live_comment("pop-title", [16, 10, 760, 18], "CueSampler - detached window",
                               fontsize=12.0, textcolor=[0.95, 0.9, 0.75, 1.0]))
+    boxes.append(textbutton_box("pop-del", [780, 8, 110, 22], "DELETE CUE", fontsize=9.0,
+                                bgcolor=[0.38, 0.18, 0.18, 1.0]))
     boxes.append(textbutton_box("pop-close", [900, 8, 84, 22], "CLOSE"))
 
     # ---- file / waveform / status ----
@@ -183,8 +185,9 @@ def build_pop_patcher():
     ))
     boxes.append(live_comment(
         "pop-hint", [16, 108, 96, 130],
-        "Drop WAV here\n\nMIDI C3 = cue 1\nC#3 = cue 2\nD3 = cue 3 ...\nclick region = select + play",
-        fontsize=9.0,
+        "Drop WAV here\n\nMIDI C3 = cue 1\nC#3 = cue 2 ...\n"
+        "click = play\ndbl-click = add/split\ndbl-click edge = merge\nAlt+dbl = delete",
+        fontsize=8.0,
     ))
     boxes.append(box(
         "pop-wave", "jsui", [128, 38, 856, 300],
@@ -270,6 +273,7 @@ def build_pop_patcher():
         boxes.append(newobj("pop-setcue-" + pname, "prepend setcue " + pname, [16 + k * 130, 980, 126, 22]))
     boxes.append(newobj("pop-snd-setcue", "send #0setcue", [16, 1020, 130, 22], 1, 1, [""]))
     boxes.append(newobj("pop-snd-waveev", "send #0waveevents", [160, 1020, 150, 22], 1, 1, [""]))
+    boxes.append(message("pop-msg-del", "delselected", [320, 1060, 110, 22]))
     boxes.append(newobj("pop-snd-popgain", "send #0popgain", [320, 1020, 130, 22], 1, 1, [""]))
     boxes.append(newobj("pop-snd-drop", "send #0drop", [460, 1020, 120, 22], 1, 1, [""]))
     boxes.append(newobj("pop-snd-popclose", "send #0popclose", [590, 1020, 140, 22], 1, 1, [""]))
@@ -300,6 +304,8 @@ def build_pop_patcher():
         line("pop-gain", 0, "pop-snd-popgain", 0),
         line("pop-drop", 0, "pop-snd-drop", 0),
         line("pop-close", 0, "pop-snd-popclose", 0),
+        line("pop-del", 0, "pop-msg-del", 0),
+        line("pop-msg-del", 0, "pop-snd-waveev", 0),
     ]
 
     # Background panel MUST be last in the box list: Max draws higher-index boxes behind
@@ -351,11 +357,13 @@ def build_boxes(dev=False):
     # clipped (and does not scroll in Live). Keep the docked UI inside y <= 168;
     # the full-size view (bigger waveform, inspector header, cue list) is in POP-OUT.
     boxes.append(box(
-        "obj-title", "live.comment", [16, 8, 316, 18],
-        numinlets=1, numoutlets=0, text="CueSampler  -  click region to play, POP-OUT = full view",
-        textjustification=0, presentation=1, presentation_rect=[12, 4, 316, 18],
+        "obj-title", "live.comment", [16, 8, 250, 18],
+        numinlets=1, numoutlets=0, text="CueSampler - click=play dbl-click=split",
+        textjustification=0, presentation=1, presentation_rect=[12, 4, 250, 18],
         fontsize=10.0, parameter_enable=0,
     ))
+    boxes.append(textbutton_box("obj-btn-del", [268, 3, 58, 20], "DEL", fontsize=9.0,
+                                bgcolor=[0.38, 0.18, 0.18, 1.0]))
     boxes.append(textbutton_box("obj-btn-pop", [336, 3, 76, 20], "POP-OUT", fontsize=9.0))
     boxes.append(textbutton_box("obj-btn-closepop", [418, 3, 50, 20], "CLOSE", fontsize=9.0))
     boxes.append(box(
@@ -365,11 +373,11 @@ def build_boxes(dev=False):
         presentation=1, presentation_rect=[12, 26, 84, 54],
     ))
     boxes.append(box(
-        "obj-hint", "live.comment", [12, 84, 84, 28],
+        "obj-hint", "live.comment", [12, 84, 84, 30],
         numinlets=1, numoutlets=0,
-        text="Drop WAV\nMIDI C3=cue1 C#3=cue2",
-        textjustification=0, presentation=1, presentation_rect=[12, 84, 84, 28],
-        fontsize=8.0, parameter_enable=0,
+        text="Drop WAV\nclick = play\ndbl-click = edit",
+        textjustification=0, presentation=1, presentation_rect=[12, 84, 84, 30],
+        fontsize=7.0, parameter_enable=0,
     ))
     # custom jsui waveform view: waveform + ALL cue regions + active highlight + playhead
     # (no grid/ruler/ticks - see cueview.js)
@@ -479,6 +487,10 @@ def build_boxes(dev=False):
         boxes.append(newobj("obj-setcue-" + pname, "prepend setcue " + pname, [40 + k * 128, 680, 124, 22]))
         lines.append(line(src, 0, "obj-setcue-" + pname, 0))
         lines.append(line("obj-setcue-" + pname, 0, "obj-node", 0))
+
+    boxes.append(message("obj-msg-delsel", "delselected", [40, 1140, 120, 22]))
+    lines.append(line("obj-btn-del", 0, "obj-msg-delsel", 0))
+    lines.append(line("obj-msg-delsel", 0, "obj-node", 0))
 
     # --- audio voice: groove~ + envelope + master gain ---
     boxes.append(newobj("obj-buffer", "buffer~ cueaudio 0 2", [40, 420, 150, 22], 1, 2, ["float", "bang"]))
@@ -710,6 +722,17 @@ def build_boxes(dev=False):
             line("obj-dev-select-pre", 0, "obj-node", 0),
         ]
 
+        boxes.append(live_ui(
+            "obj-dev-edit", "live.dial", [900, 1240, 50, 40], 2, ["", "float"],
+            param_valueof("Test Edit", "TestEdit", 0, 10, 0, unitstyle=1),
+            presentation=0, prect_hidden=True,
+        ))
+        boxes.append(newobj("obj-dev-edit-pre", "prepend testedit", [970, 1240, 130, 22]))
+        lines += [
+            line("obj-dev-edit", 0, "obj-dev-edit-pre", 0),
+            line("obj-dev-edit-pre", 0, "obj-node", 0),
+        ]
+
     return boxes, lines
 
 
@@ -729,6 +752,7 @@ def build_patcher(dev=False):
         parameters.update({
             "obj-dev-fixture": ["TestFixture", "Test Fixture", 0],
             "obj-dev-select": ["TestSelect", "Test Select", 0],
+            "obj-dev-edit": ["TestEdit", "Test Edit", 0],
         })
     return {
         "patcher": {

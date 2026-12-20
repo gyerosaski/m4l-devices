@@ -147,6 +147,163 @@ assert.strictEqual(cp.applyProjectStateToCues(wav, res2.cues, st3), 2);
 assert.strictEqual(res2.cues[1].fadeOut, 33);
 assert.strictEqual(res2.cues[2].warpBeats, 4);
 
+// ---- region structural edits: add/split, merge boundary, remove ----
+const SR2 = 48000;
+
+// split inside a region: left keeps label + attrs, right gets defaults + unique label
+let editCues = cp.parseWavCues(wav).cues;
+editCues.forEach((x) => Object.assign(x, cp.defaultCueAttrs()));
+editCues[1].mode = 'gate'; editCues[1].reverse = true; editCues[1].pitch = 7;
+editCues[1].fadeIn = 20; editCues[1].fadeOut = 30; editCues[1].warpBeats = 2;
+let addRes = cp.addRegionAt(editCues, 750, { sampleRate: SR2, totalFrames: SR2 * 2, baseNote: 60 });
+assert.strictEqual(addRes.ok, true);
+assert.strictEqual(addRes.kind, 'split');
+assert.strictEqual(addRes.index, 2);
+assert.strictEqual(addRes.label, 'snare 2 + fx 2');
+assert.strictEqual(editCues.length, 4);
+assert.strictEqual(editCues[1].label, 'snare 2 + fx');
+assert.strictEqual(editCues[1].startSample, 24000);
+assert.strictEqual(editCues[1].endSample, 36000);
+assert.strictEqual(Math.round(editCues[1].endMs), 750);
+assert.strictEqual(editCues[1].mode, 'gate');
+assert.strictEqual(editCues[1].reverse, true);
+assert.strictEqual(editCues[1].pitch, 7);
+assert.strictEqual(editCues[1].fadeIn, 20);
+assert.strictEqual(editCues[1].warpBeats, 2);
+assert.strictEqual(editCues[2].startSample, 36000);
+assert.strictEqual(editCues[2].endSample, 48000);
+assert.strictEqual(editCues[2].mode, 'trigger');
+assert.strictEqual(editCues[2].reverse, false);
+assert.strictEqual(editCues[2].pitch, 0);
+assert.strictEqual(editCues[2].fadeIn, 0);
+assert.strictEqual(editCues[2].warpBeats, 0);
+assert.deepStrictEqual(editCues.map((x) => x.note), [60, 61, 62, 63]);
+assert.deepStrictEqual(editCues.map((x) => x.index), [1, 2, 3, 4]);
+assert.strictEqual(editCues[3].label, 'hat / żółć');
+
+// split too close to an edge is rejected and leaves cues unchanged
+let beforeCues = JSON.stringify(editCues);
+let shortRes = cp.addRegionAt(editCues, 40, { sampleRate: SR2, totalFrames: SR2 * 2, baseNote: 60 });
+assert.strictEqual(shortRes.ok, false);
+assert.strictEqual(shortRes.reason, 'too short');
+assert.strictEqual(JSON.stringify(editCues), beforeCues);
+shortRes = cp.addRegionAt(editCues, 940, { sampleRate: SR2, totalFrames: SR2 * 2, baseNote: 60 }); // 5 ms before cue3 end at 1000? inside cue at 500-750 now
+assert.strictEqual(shortRes.ok, false);
+
+// new region in a gap: [t, next region start], default attrs, unique 'cue N' label
+let gapCues = cp.parseWavCues(wav).cues; // kick 0-500, snare 500-1000, hat 1250-2000 (gap 1000-1250)
+gapCues.forEach((x) => Object.assign(x, cp.defaultCueAttrs()));
+let gapRes = cp.addRegionAt(gapCues, 1050, { sampleRate: SR2, totalFrames: SR2 * 2, baseNote: 60 });
+assert.strictEqual(gapRes.ok, true);
+assert.strictEqual(gapRes.kind, 'new');
+assert.strictEqual(gapRes.label, 'cue 1');
+assert.strictEqual(gapRes.startMs, 1050);
+assert.strictEqual(gapRes.endMs, 1250);
+assert.strictEqual(gapCues.length, 4);
+assert.strictEqual(gapCues[gapRes.index].mode, 'trigger');
+assert.deepStrictEqual(gapCues.map((x) => x.note), [60, 61, 62, 63]);
+
+// gap too short (to next region / EOF) is rejected
+let gapShortCues = cp.parseWavCues(wav).cues;
+let gapShort = cp.addRegionAt(gapShortCues, 1180, { sampleRate: SR2, totalFrames: SR2 * 2, baseNote: 60 });
+assert.strictEqual(gapShort.ok, false);
+assert.strictEqual(gapShort.reason, 'too short');
+assert.strictEqual(gapShortCues.length, 3);
+
+// gap after the last region extends to EOF
+let eofCues = [cp.makeCue('first', 0, 48000, SR2), cp.makeCue('second', 72000, 84000, SR2)];
+let eofRes = cp.addRegionAt(eofCues, 1800, { sampleRate: SR2, totalFrames: SR2 * 2, baseNote: 60 });
+assert.strictEqual(eofRes.ok, true);
+assert.strictEqual(eofRes.startMs, 1800);
+assert.strictEqual(eofRes.endMs, 2000);
+assert.strictEqual(eofCues.length, 3);
+
+// max region cap (64 total, like Simpler) can be exercised with a custom limit
+assert.strictEqual(cp.MAX_CUES, 64);
+let capped = cp.parseWavCues(wav).cues;
+let capRes = cp.addRegionAt(capped, 750, { sampleRate: SR2, totalFrames: SR2 * 2, maxCues: 3 });
+assert.strictEqual(capRes.ok, false);
+assert.strictEqual(capRes.reason, 'max');
+assert.strictEqual(capped.length, 3);
+
+// remove region leaves a gap, reindexes and reassigns notes
+let delCues = cp.parseWavCues(wav).cues;
+delCues.forEach((x) => Object.assign(x, cp.defaultCueAttrs()));
+let delRes = cp.removeRegionAt(delCues, 1, { baseNote: 60 });
+assert.strictEqual(delRes.ok, true);
+assert.strictEqual(delRes.removed.label, 'snare 2 + fx');
+assert.strictEqual(delCues.length, 2);
+assert.strictEqual(delCues[0].label, 'kick');
+assert.strictEqual(delCues[1].label, 'hat / żółć');
+assert.strictEqual(delCues[0].endSample, 24000);
+assert.strictEqual(delCues[1].startSample, 60000);
+assert.deepStrictEqual(delCues.map((x) => x.note), [60, 61]);
+assert.strictEqual(cp.removeRegionAt(delCues, 5).ok, false);
+const oneCue = [cp.makeCue('only', 0, 48000, SR2)];
+let lastRes = cp.removeRegionAt(oneCue, 0, { baseNote: 60 });
+assert.strictEqual(lastRes.ok, false);
+assert.strictEqual(lastRes.reason, 'last');
+assert.strictEqual(oneCue.length, 1);
+
+// merge at a shared boundary: right region is absorbed by left (label + attrs kept)
+let mergeCues = cp.parseWavCues(wav).cues;
+mergeCues.forEach((x) => Object.assign(x, cp.defaultCueAttrs()));
+mergeCues[0].mode = 'gate'; mergeCues[0].pitch = -3;
+mergeCues[1].reverse = true;
+let mergeRes = cp.mergeBoundaryAt(mergeCues, 500, { baseNote: 60 });
+assert.strictEqual(mergeRes.ok, true);
+assert.strictEqual(mergeRes.kind, 'merge');
+assert.strictEqual(mergeRes.index, 0);
+assert.strictEqual(mergeRes.removedIndex, 1);
+assert.strictEqual(mergeCues.length, 2);
+assert.strictEqual(mergeCues[0].label, 'kick');
+assert.strictEqual(mergeCues[0].startSample, 0);
+assert.strictEqual(mergeCues[0].endSample, 48000);
+assert.strictEqual(Math.round(mergeCues[0].endMs), 1000);
+assert.strictEqual(mergeCues[0].mode, 'gate');
+assert.strictEqual(mergeCues[0].pitch, -3);
+assert.strictEqual(mergeCues[0].reverse, false); // right region's attrs are not inherited
+assert.strictEqual(mergeCues[1].label, 'hat / żółć');
+assert.deepStrictEqual(mergeCues.map((x) => x.note), [60, 61]);
+
+// merge tolerates a sub-0.5 ms difference from pixel->ms but rejects an unshared edge
+let mergeCues2 = cp.parseWavCues(wav).cues;
+assert.strictEqual(cp.mergeBoundaryAt(mergeCues2, 500.4, { baseNote: 60 }).ok, true);
+let mergeCues3 = cp.parseWavCues(wav).cues;
+let noMerge = cp.mergeBoundaryAt(mergeCues3, 1000, { baseNote: 60 }); // cue2 end, next cue starts at 1250
+assert.strictEqual(noMerge.ok, false);
+assert.strictEqual(noMerge.reason, 'no shared boundary');
+assert.strictEqual(mergeCues3.length, 3);
+
+// uniqueLabel helper
+assert.strictEqual(cp.uniqueLabel([{ label: 'a' }, { label: 'a 2' }], 'a', 2), 'a 3');
+assert.strictEqual(cp.uniqueLabel([{ label: 'cue 1' }], 'cue', 1), 'cue 2');
+
+// WAV roundtrip after edits: new labels / lengths / gap are written and parsed back
+const editedWav = path.join(tmp, 'edited.wav');
+fs.copyFileSync(wav, editedWav);
+let writeCues = cp.parseWavCues(editedWav).cues;
+writeCues.forEach((x) => Object.assign(x, cp.defaultCueAttrs()));
+const splitWrite = cp.addRegionAt(writeCues, 750, { sampleRate: SR2, totalFrames: SR2 * 2, baseNote: 60 });
+assert.strictEqual(splitWrite.ok, true);
+writeCues[2].pitch = 4; writeCues[2].fadeOut = 55;
+assert.strictEqual(cp.removeRegionAt(writeCues, 3, { baseNote: 60 }).ok, true); // drop 'hat'
+cp.writeWavCues(editedWav, writeCues);
+let reparsed = cp.parseWavCues(editedWav);
+assert.strictEqual(reparsed.cues.length, 3);
+assert.deepStrictEqual(reparsed.cues.map((x) => x.label), ['kick', 'snare 2 + fx', 'snare 2 + fx 2']);
+assert.strictEqual(reparsed.cues[1].endSample, 36000);
+assert.strictEqual(reparsed.cues[2].startSample, 36000);
+assert.strictEqual(reparsed.cues[2].endSample, 48000);
+
+// project state roundtrip after split/remove: attributes follow the edited layout
+const editedState = cp.encodeProjectState(cp.buildProjectState(editedWav, writeCues));
+reparsed.cues.forEach((x) => Object.assign(x, cp.defaultCueAttrs()));
+assert.strictEqual(cp.applyProjectStateToCues(editedWav, reparsed.cues, cp.decodeProjectState(editedState)), 3);
+assert.strictEqual(reparsed.cues[2].pitch, 4);
+assert.strictEqual(reparsed.cues[2].fadeOut, 55);
+assert.strictEqual(reparsed.cues[0].pitch, 0);
+
 // no sidecar files are produced by the module logic under test
 assert(!fs.existsSync(path.join(tmp, 'test.cues.json')), 'no .cues.json may exist');
 

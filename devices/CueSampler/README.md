@@ -6,8 +6,8 @@
 Device Max for Live (instrument) do grania semantycznymi cue pointami zapisanymi
 w WAV w standardowych chunkach `cue ` + `LIST(adtl)` (`labl` + `ltxt`).
 Czyta markery bezpośrednio z pliku (bez plików sidecar), pokazuje waveform z regionami
-i pozwala grać regiony padami MIDI lub kliknięciem, przesuwać granice regionów
-(ze zapisem do WAV) i przybliżać waveform jak w Samplerze Abletona.
+i pozwala grać regiony padami MIDI lub kliknięciem, dodawać/dzielić i usuwać regiony,
+przesuwać granice regionów (ze zapisem do WAV) i przybliżać waveform jak w Samplerze Abletona.
 
 Dodatkowo każdy cue ma atrybuty w stylu Simplera (Trigger/Gate, Fade In/Out,
 Reverse, Pitch) oraz Warp (dopasowanie długości cue do tempa Live), edytowane
@@ -55,6 +55,23 @@ Cue pointy do WAV tworzy towarzyszące narzędzie `wavcues.py`
 
 - **Klik w region** na waveformie zaznacza cue i odtwarza go (to samo co pad MIDI,
   z pełną głośnością). **Kliknięcie krawędzi** bez ruchu zaznacza i odtwarza region po prawej stronie.
+- **Dwuklik na waveformie** (poza krawędzią) dodaje region, wzorem Simplera:
+  - wewnątrz regionu w punkcie `T` (min. 100 ms od obu krawędzi) dzieli go na
+    `[start, T]` i `[T, end]`; lewy zachowuje etykietę i atrybuty, prawy dostaje
+    domyślne atrybuty i unikalną etykietę (`<etykieta> 2`, ...),
+  - w luce tworzy nowy region `[T, następny region]` (albo `[T, koniec pliku]`),
+    z domyślnymi atrybutami i etykietą `cue N`.
+  Zbyt krótki fragment (< 100 ms) jest ignorowany ze statusem `edit ignored: ...`;
+  limit to **64 regiony** (jak w Simplerze).
+- **Dwuklik na wspólnej krawędzi** dwóch regionów usuwa granicę i scala je w jeden
+  region (lewy zachowuje etykietę i atrybuty, `end` przejmuje koniec prawego) —
+  odpowiednik usunięcia cięcia w Simplerze. Krawędź bez sąsiada jest ignorowana.
+- **Alt/Option + dwuklik na regionie** albo przycisk **DEL** (device) / **DELETE CUE**
+  (POP-OUT) usuwa cały wybrany region, zostawiając w WAV lukę (regiony się nie przesuwają
+  ani nie wydłużają). Nie można usunąć ostatniego regionu. Każda zmiana struktury zatrzymuje
+  odtwarzanie, odświeża oba widoki, zapisuje nowe `cue ` + `LIST(adtl)` do WAV i stan projektu.
+  Uwaga: nuty są przypisane pozycyjnie (`C3 + indeks`), więc po dodaniu/usunięciu regionu
+  kolejne regiony dostają przesunięte nuty (jak pady po zmianie liczby slice'ów w Simplerze).
 - **Przeciąganie krawędzi regionu** przesuwa marker: wspólna granica dwóch cue przesuwa
   oba (`A.end` i `B.start`), krawędź przy luce tylko jeden cue; minimalna długość regionu
   100 ms. Po puszczeniu device zapisuje nowe `cue ` + `LIST(adtl)` do WAV (atomowo, bez
@@ -129,8 +146,8 @@ W prawym górnym rogu urządzenia (obok tytułu) są przyciski **POP-OUT** i **C
 - **CLOSE** (na urządzeniu lub w oknie) albo zamknięcie okna krzyżykiem zamyka okno;
   ponowne **POP-OUT** otwiera je z powrotem. Po ponownym otwarciu projektu okno jest zamknięte.
 - Okno zawiera powiększony interfejs: waveform `jsui` 856×300, pasek pozycji, cały inspektor
-  cue z nagłówkiem/odczytem, listę cue, pole dropfile (można wrzucić WAV również w oknie) oraz
-  `CLOSE`. Tło to ciemny `panel` — w patcherze musi być **ostatnim** boksem listy, bo Max rysuje
+  cue z nagłówkiem/odczytem, listę cue, pole dropfile (można wrzucić WAV również w oknie),
+  `DELETE CUE` (usuwa wybrany region) oraz `CLOSE`. Tło to ciemny `panel` — w patcherze musi być **ostatnim** boksem listy, bo Max rysuje
   boksy o wyższym indeksie z tyłu (panel na początku listy zasłoniłby całe okno).
 - **Synchronizacja obu widoków**: stan (lista cue, wybór, atrybuty, status, playhead) żyje
   w `node.script`, a obie kopie UI tylko go wyświetlają i wysyłają zdarzenia:
@@ -193,6 +210,9 @@ sig~ 1000 -> mstosamps~ -> snapshot~ 500 -> change -> prepend samplerate -> node
                                                       # (samplerate~ nie istnieje w Max runtime Live)
 midiin -> midiparse -> route 123 -> prepend cc123 -> node.script
 obj-wave (jsui cueview.js) -> node.script   # select <i>, click <i>, moved <i> <startMs> <endMs>
+                                           # addregion <ms>, delboundary <ms>, delregion <i>
+obj-btn-del -> message delselected -> node.script          # DEL (docked)
+pop-del -> message delselected -> #0waveevents -> node.script  # DELETE CUE (POP-OUT)
 live.* inspektor -> prepend setcue <param> -> node.script
 
 pattrstorage cuesampler_attrs + pattr attrs_json:
@@ -207,9 +227,11 @@ node.script -> route to_ui to_play to_rate to_env to_buf to_wave to_status to_in
   to_rate   <float>                         -> sig~ -> groove~ (rate / kierunek)
   to_env    <target> <ms> <target> <ms> ... -> line~ (obwiednia: fade in/hold/fade out, gate release)
   to_buf    read <path>                     -> buffer~ cueaudio 0 2
-  to_wave   clear | attrsClear | bufferchanged | addcue <i> <startMs> <endMs> <label URL-encoded>
+  to_wave   clear | clearcues | attrsClear | bufferchanged | addcue <i> <startMs> <endMs> <label URL-encoded>
             | cueattrs <i> <mode> <rev> <pitch> <warpBeats> <fadeIn> <fadeOut>
             | select <i> | active <i> | playhead <ms>
+            (clearcues czyści regiony/atrybuty/selekcję bez resetowania zoomu i cache peaks;
+             używane po dodaniu/scaleniu/usunięciu regionu — potem lecą addcue + cueattrs)
   to_status set <text>                      -> textedit na urządzeniu + send #0status do popupu
   to_insp   label|info <text> | mode|reverse|pitch|fadein|fadeout|warp|warpbeats <value>
             -> route -> prepend set -> live.* (bez pętli zwrotnej)
@@ -255,18 +277,22 @@ Uwagi techniczne:
 Oprócz testów headless (`test_cuesampler.js`) device ma test akceptacyjny w prawdziwym Live:
 `tests/live/cuesampler-check.js`. Nagrywa audio z toru CueSamplera (Post FX) przez
 AbletonOSC z forka harnessu (`https://github.com/gyerosaski/ableton-live-test-harness`,
-`docs/windows.md`) i sprawdza Trigger/Gate, Fade In/Out, Reverse, Pitch +12, Warp oraz brak
-błędów w `Log.txt`.
+`docs/windows.md`) i sprawdza Trigger/Gate, Fade In/Out, Reverse, Pitch +12, Warp,
+edycję regionów (split + usunięcie, split + scalenie) oraz brak błędów w `Log.txt`.
 
 - Dev build: `python devices\CueSampler\build_device.py --dev` → `CueSampler YYYY.MM.DD.N.amxd`
-  obok JS (dodaje ukryte parametry Live `TestFixture`, `TestSelect` i hook UDP na 11002;
-  release `CueSampler.amxd` pozostaje bez nich; dev buildy są w `.gitignore`).
+  obok JS (dodaje ukryte parametry Live `TestFixture`, `TestSelect`, `TestEdit` i hook UDP na 11002;
+  release `CueSampler.amxd` pozostaje bez nich; dev buildy są w `.gitignore`). `TestEdit`
+  (1 = split zaznaczonego, 2 = usuń zaznaczony, 3 = scal granicę) ćwiczy edycję regionów
+  w testach in-Live na kopii fixture'a w `%TEMP%\cuesampler-dev-fixtures`.
 - Fixture WAV: `tests/live/fixtures/` (`tones.wav`, `two-tones.wav`, `ramp.wav`), generator
   `make_fixtures.js`.
 - Uruchomienie: `python tools\test_live.py CueSampler` (szczegóły i jednorazowa konfiguracja:
   `devices/CueSampler/tests/live/README.md`).
-- Nieobjęte: zapis/odtworzenie projektu (`pattrstorage`) i klikanie w POP-OUT/inspektor —
-  wymagają automatyzacji macOS-only z harnessu.
+- Nieobjęte automatyzmem w testach in-Live: klikanie/dwukliki na waveformie, przyciski POP-OUT/inspektor
+  oraz zapis/odtworzenie projektu (`pattrstorage`) — wymagają automatyzacji GUI (macOS-only w harnessie).
+  Logika dodawania/dzielenia, scalania i usuwania regionów oraz roundtrip WAV + stanu projektu są
+  sprawdzane w testach headless (`test_cuesampler.js`).
 
 ## Przebudowa device'a
 
