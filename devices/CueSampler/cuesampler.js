@@ -393,7 +393,8 @@ let hookSocket = null;
 
 function oscStr(s) {
     const b = Buffer.from(String(s), 'utf8');
-    const out = Buffer.alloc(4 + Math.ceil((b.length + 1) / 4) * 4);
+    // OSC string: bytes + NUL, padded to a multiple of 4 (total includes the NUL).
+    const out = Buffer.alloc(Math.ceil((b.length + 1) / 4) * 4);
     b.copy(out, 0);
     return out;
 }
@@ -1013,9 +1014,20 @@ if (maxAPI) {
 
 function updateTempo() {
     if (liveSampleRate && liveSamplesPerBeat && liveSamplesPerBeat > 0) {
-        tempoBpm = 60 * liveSampleRate / liveSamplesPerBeat;
+        // Measured on Live 12.4.17 (Win, M4L plugsync~ 6th outlet): the value is already BPM
+        // (e.g. 97 at 97 BPM), although the Max reference describes samples per beat. Older /
+        // other hosts may send samples per beat (>= ~1000 at real audio rates); detect both.
+        if (liveSamplesPerBeat < 1000) {
+            tempoBpm = liveSamplesPerBeat;
+        } else {
+            tempoBpm = 60 * liveSampleRate / liveSamplesPerBeat;
+        }
     } else {
         tempoBpm = null;
+    }
+    if (devMode) {
+        hookReport('tempo', Number(liveSampleRate) || 0, Number(liveSamplesPerBeat) || 0,
+            tempoBpm ? Number(tempoBpm) : 0);
     }
     if (maxAPI) sendInspector();
 }

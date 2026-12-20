@@ -53,7 +53,18 @@ $env:LIVE_HARNESS="D:\repozytoria\ableton-live-test-harness\harness"
 node devices\CueSampler\tests\live\cuesampler-check.js
 ```
 
-Flags: `--keep` keeps the two test tracks and recordings for inspection.
+Flags: `--keep` kopiuje nagrania do `%TEMP%\cuesampler-live-recordings` do wglądu.
+
+Uwagi Windows (zweryfikowane na Live 12.4.17):
+
+- Załadowanie instrumentu M4L automatycznie uzbraja jego track MIDI — check rozbraja go
+  przed `recordArrangement`.
+- Live blokuje plik nagrania (`EBUSY`) aż do usunięcia tracku nagrywającego, dlatego check
+  najpierw nagrywa wszystkie przypadki, potem usuwa tracki i dopiero czyta/analizuje WAV-y.
+- LOM zwraca **long names** parametrów (`Cue Mode`, `Test Fixture`, ...), nie krótkie nazwy.
+- `plugsync~` 6. outlet w Live 12.4.17 zwraca BPM bezpośrednio (nie samples/beat jak w
+  referencji) — `cuesampler.js` wykrywa oba warianty; tempo jest cyklicznie odświeżane
+  (`speedlim 1000`), niezależnie od tego czy transport gra.
 
 ## Cases
 

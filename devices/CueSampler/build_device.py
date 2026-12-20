@@ -542,15 +542,17 @@ def build_boxes(dev=False):
     ))
     boxes.append(newobj("obj-change", "change", [290, 560, 70, 22], 1, 1, ["int"]))
     boxes.append(newobj("obj-transport", "prepend transport", [380, 560, 130, 22], 1, 1, [""]))
-    boxes.append(newobj("obj-spbchange", "change 0.1", [290, 595, 80, 22], 1, 1, ["float"]))
+    # speedlim (not change): node.script starts asynchronously, so the single "changed"
+    # value could be emitted before its handlers exist and be lost forever. With speedlim
+    # and a continuous source the value is re-sent roughly once per second.
+    boxes.append(newobj("obj-spbchange", "speedlim 1000", [290, 595, 80, 22], 1, 1, ["float"]))
     boxes.append(newobj("obj-spbpre", "prepend samplesperbeat", [390, 595, 140, 22], 1, 1, [""]))
     # Live sample rate without "samplerate~" (not available in Live's Max runtime):
     # mstosamps~ converts 1000 ms into samples -> equals the current sample rate in Hz.
     boxes.append(newobj("obj-srateconst", "sig~ 1000", [160, 630, 70, 22], 1, 1, ["signal"]))
     boxes.append(newobj("obj-mstosamps", "mstosamps~", [240, 630, 80, 22], 1, 1, ["signal"]))
     boxes.append(newobj("obj-srsnap", "snapshot~ 500", [330, 630, 90, 22], 1, 1, ["float"]))
-    boxes.append(newobj("obj-srchange", "change", [430, 630, 70, 22], 1, 1, ["float"]))
-    boxes.append(newobj("obj-srpre", "prepend samplerate", [510, 630, 130, 22], 1, 1, [""]))
+    boxes.append(newobj("obj-srpre", "prepend samplerate", [430, 630, 130, 22], 1, 1, [""]))
     lines += [
         line("obj-sync", 0, "obj-change", 0),      # left outlet: 1 = transport running, 0 = stopped/paused
         line("obj-change", 0, "obj-transport", 0),
@@ -560,8 +562,7 @@ def build_boxes(dev=False):
         line("obj-spbpre", 0, "obj-node", 0),
         line("obj-srateconst", 0, "obj-mstosamps", 0),
         line("obj-mstosamps", 0, "obj-srsnap", 0),
-        line("obj-srsnap", 0, "obj-srchange", 0),
-        line("obj-srchange", 0, "obj-srpre", 0),
+        line("obj-srsnap", 0, "obj-srpre", 0),     # polls every 500 ms, so it survives async node startup
         line("obj-srpre", 0, "obj-node", 0),
     ]
 

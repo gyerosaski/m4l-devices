@@ -14,12 +14,14 @@
 // Env: LIVE_HARNESS = path to the harness folder (default: ..\..\..\..\..\ableton-live-test-harness\harness)
 
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const HARNESS = process.env.LIVE_HARNESS
   || path.resolve(__dirname, "../../../../../ableton-live-test-harness/harness");
 const { connect } = require(path.join(HARNESS, "live.js"));
 const { float } = require(path.join(HARNESS, "osc.js"));
 const { readWav } = require(path.join(HARNESS, "wav.js"));
+const { settledFile } = require(path.join(HARNESS, "audio.js"));
 const { maxMessages } = require(path.join(HARNESS, "log.js"));
 
 const DEVICE_DIR = path.resolve(__dirname, "../..");
@@ -31,6 +33,25 @@ const BEATS = 4;
 const TEMPO = 120;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// On Windows Live keeps the recorded WAV locked (EBUSY on read) until the Arrangement clip
+// is removed; settle, then retry reads briefly in case the lock is released asynchronously.
+async function readWavWithRetry(file, timeoutMs = 8000) {
+  const deadline = Date.now() + timeoutMs;
+  let lastError = null;
+  while (Date.now() < deadline) {
+    try {
+      await settledFile(file, { timeoutMs: 1000, stableMs: 150 });
+      return readWav(file);
+    } catch (error) {
+      lastError = error;
+      const code = error.code || (error.cause && error.cause.code);
+      if (code !== "EBUSY" && code !== "EPERM" && !/busy|locked/i.test(error.message)) throw error;
+      await sleep(150);
+    }
+  }
+  throw lastError || new Error(`could not read ${file}`);
+}
 
 function latestDevBuild(dir) {
   const builds = fs.readdirSync(dir)
@@ -87,8 +108,10 @@ const dominant = (samples, sr, onset, t0, t1, fa, fb) => {
 
 // ---- cases ----
 
+// Live's LOM exposes the long names set in build_device.py param_valueof (Cue Mode, Cue Pitch, ...).
 const ALL_PARAMS = {
-  Mode: 0, Reverse: 0, Pitch: 0, "Fade In": 0, "Fade Out": 0, Warp: 0, "Warp Beats": 0, Gain: 1,
+  "Cue Mode": 0, "Cue Reverse": 0, "Cue Pitch": 0, "Cue Fade In": 0, "Cue Fade Out": 0,
+  "Cue Warp": 0, "Cue Warp Beats": 0, Gain: 1,
 };
 
 const CASES = [
@@ -107,7 +130,7 @@ const CASES = [
   {
     name: "Gate stops on note-off (Fade Out 0)",
     fixture: 1,
-    settings: { Mode: 1, "Fade Out": 0 },
+    settings: { "Cue Mode": 1, "Cue Fade Out": 0 },
     expect(a) {
       const early = rms(a.ch0, a.sr, a.onset, 0.02, 0.10);
       const late = rms(a.ch0, a.sr, a.onset, 0.38, 0.80);
@@ -117,7 +140,7 @@ const CASES = [
   {
     name: "Gate release uses Fade Out as release time (400 ms)",
     fixture: 1,
-    settings: { Mode: 1, "Fade Out": 400 },
+    settings: { "Cue Mode": 1, "Cue Fade Out": 400 },
     expect(a) {
       const early = rms(a.ch0, a.sr, a.onset, 0.02, 0.10);
       const releasing = rms(a.ch0, a.sr, a.onset, 0.25, 0.38);
@@ -131,7 +154,7 @@ const CASES = [
   {
     name: "Pitch +12 st doubles frequency (440 -> 880 Hz) and halves duration",
     fixture: 1,
-    settings: { Pitch: 12 },
+    settings: { "Cue Pitch": 12 },
     expect(a) {
       const tone = dominant(a.ch0, a.sr, a.onset, 0.08, 0.32, 880, 440);
       const late = rms(a.ch0, a.sr, a.onset, 0.68, 0.90);
@@ -144,7 +167,7 @@ const CASES = [
   {
     name: "Reverse plays two_tones backwards (880 Hz then 440 Hz)",
     fixture: 2,
-    settings: { Reverse: 1 },
+    settings: { "Cue Reverse": 1 },
     expect(a) {
       const first = dominant(a.ch0, a.sr, a.onset, 0.08, 0.36, 880, 440);
       const second = dominant(a.ch0, a.sr, a.onset, 0.62, 0.90, 440, 880);
@@ -157,7 +180,7 @@ const CASES = [
   {
     name: "Warp 1 beat at 120 BPM squeezes 1 s cue into 0.5 s (varispeed 2x)",
     fixture: 2,
-    settings: { Warp: 1, "Warp Beats": 1 },
+    settings: { "Cue Warp": 1, "Cue Warp Beats": 1 },
     expect(a) {
       // rate 2: 440 -> 880 Hz for the first half (0..0.25 s), 880 -> 1760 Hz for the second
       const first = dominant(a.ch0, a.sr, a.onset, 0.05, 0.19, 880, 440);
@@ -172,7 +195,7 @@ const CASES = [
   {
     name: "Fade In 300 ms makes the start quieter than the body",
     fixture: 1,
-    settings: { "Fade In": 300 },
+    settings: { "Cue Fade In": 300 },
     expect(a) {
       const early = rms(a.ch0, a.sr, a.onset, 0.02, 0.10);
       const late = rms(a.ch0, a.sr, a.onset, 0.45, 0.62);
@@ -182,7 +205,7 @@ const CASES = [
   {
     name: "Fade Out 300 ms ramps the end down",
     fixture: 1,
-    settings: { "Fade Out": 300 },
+    settings: { "Cue Fade Out": 300 },
     expect(a) {
       const early = rms(a.ch0, a.sr, a.onset, 0.22, 0.42);
       const late = rms(a.ch0, a.sr, a.onset, 0.82, 0.96);
@@ -202,6 +225,7 @@ async function main() {
   let oldTempo = null;
   let device, params;
   let paramList = [];
+  const recordings = []; // { testCase, file } | { testCase, error }
 
   const indexOf = (name) => {
     const i = params.get(name);
@@ -212,6 +236,7 @@ async function main() {
   };
   const set = (name, value) => live.setParameter(deviceTrack, device, indexOf(name), float(value));
 
+  let setupError = null;
   try {
     // Must have the dev build visible in exactly one Places folder.
     const places = await live.query("/live/browser/get/places_with", build);
@@ -229,6 +254,10 @@ async function main() {
     deviceTrack = await live.createMidiTrack(DEVICE_TRACK);
     recordTrack = await live.createAudioTrack(RECORD_TRACK);
     device = await live.loadDevice(deviceTrack, "*", build);
+    // Loading an instrument auto-arms its MIDI track in Live; recordArrangement refuses
+    // when a track outside `tracks` is armed, so disarm the device track explicitly.
+    live.set("track", "arm", deviceTrack, 0);
+    await live.sync();
     params = await live.parameterIndices(deviceTrack, device);
     paramList = [...params.keys()];
     console.log(`Loaded ${build} on track ${deviceTrack}`);
@@ -237,6 +266,7 @@ async function main() {
     await live.placeClip(deviceTrack, [{ pitch: 60, start: 0, duration: 0.25, velocity: 100, mute: false }], BEATS);
     await live.sync();
 
+    // Phase 1: record one take per case (files can't be read yet: see readWavWithRetry note).
     for (const testCase of CASES) {
       try {
         // Reset selected cue attributes, load fixture, select cue 1.
@@ -244,11 +274,11 @@ async function main() {
         await live.sync();
         await sleep(40);
 
-        set("TestFixture", 0);
+        set("Test Fixture", 0);
         await live.sync();
         await sleep(30);
         const sinceFixture = Date.now();
-        set("TestFixture", testCase.fixture);
+        set("Test Fixture", testCase.fixture);
         await live.sync();
         const fixtureHook = await live.waitForHook("status", {
           since: sinceFixture, timeoutMs: 8000,
@@ -257,8 +287,12 @@ async function main() {
         const fixtureText = String(fixtureHook.args[0]);
         if (!/^ready -/.test(fixtureText)) throw new Error(`fixture load failed: ${fixtureText}`);
 
+        // reset selection to 0 first: setting Test Select to its current value emits nothing
+        set("Test Select", 0);
+        await live.sync();
+        await sleep(30);
         const sinceSelect = Date.now();
-        set("TestSelect", 1);
+        set("Test Select", 1);
         await live.sync();
         await live.waitForHook("status", {
           since: sinceSelect, timeoutMs: 4000,
@@ -270,6 +304,7 @@ async function main() {
         await sleep(100);
 
         await live.deleteArrangementClips(recordTrack);
+        live.set("track", "arm", deviceTrack, 0);
         live.set("track", "arm", recordTrack, 1);
         await live.sync();
         await live.recordArrangement({ start: 0, length: BEATS, tracks: [recordTrack] });
@@ -278,47 +313,69 @@ async function main() {
 
         const files = await live.arrangementAudioFiles(recordTrack);
         if (!files.length) throw new Error("no recorded audio clip on record track");
-        const wav = readWav(files[files.length - 1].file);
-        const ch0 = wav.channels[0];
-        const onset = findOnset(ch0, wav.sampleRate);
-        if (onset < 0) throw new Error("no audio onset detected in recording");
-
-        const verdict = testCase.expect({ ch0, sr: wav.sampleRate, onset });
-        console.log(`${verdict.ok ? "PASS" : "FAIL"} ${testCase.name}  [${verdict.detail}]`);
-        if (!verdict.ok) {
-          failed++;
-          if (KEEP) console.log(`     recording kept: ${files[files.length - 1].file}`);
-        }
-        await live.deleteArrangementClips(recordTrack);
+        recordings.push({ testCase, file: files[files.length - 1].file });
       } catch (error) {
-        failed++;
-        console.log(`FAIL ${testCase.name}: ${error.message}`);
+        recordings.push({ testCase, error });
       }
     }
-
-    // Guard against Max/jsui/node errors logged by Live during the run.
-    await sleep(200);
-    const messages = await maxMessages({ since: startedAt });
-    const bad = messages.filter((m) => m.level === "error"
-      && /mfl_device|jsui|cuesampler|cueview|CueSampler/i.test(m.text));
-    if (bad.length) {
-      failed++;
-      console.log(`FAIL Max log has ${bad.length} CueSampler-related errors since the run started:`);
-      for (const m of bad.slice(0, 10)) console.log(`     ${m.at} ${m.text}`);
-    } else {
-      console.log(`PASS Max log has no CueSampler-related errors (${messages.length} Max messages checked)`);
-    }
+  } catch (error) {
+    setupError = error;
   } finally {
     try {
       if (oldTempo !== null) live.set("song", "tempo", float(oldTempo));
       if (recordTrack !== undefined) live.set("track", "arm", recordTrack, 0);
       await live.sync();
-      if (firstTrack !== undefined && !KEEP) await live.deleteTracks([DEVICE_TRACK, RECORD_TRACK], firstTrack);
-      else await live.sync();
+      // Deleting the record track makes Live close the take's WAV handle on Windows
+      // (before that every read fails with EBUSY, even after deleting the Arrangement clip).
+      if (firstTrack !== undefined) await live.deleteTracks([DEVICE_TRACK, RECORD_TRACK], firstTrack);
+      await live.sync();
     } finally {
       live.close();
     }
   }
+  if (setupError) throw setupError;
+
+  // Phase 2: now the takes are unlocked; settle and analyse them.
+  for (const rec of recordings) {
+    if (rec.error) {
+      failed++;
+      console.log(`FAIL ${rec.testCase.name}: ${rec.error.message}`);
+      continue;
+    }
+    try {
+      const wav = await readWavWithRetry(rec.file);
+      const ch0 = wav.channels[0];
+      const onset = findOnset(ch0, wav.sampleRate);
+      if (onset < 0) throw new Error("no audio onset detected in recording");
+      const verdict = rec.testCase.expect({ ch0, sr: wav.sampleRate, onset });
+      console.log(`${verdict.ok ? "PASS" : "FAIL"} ${rec.testCase.name}  [${verdict.detail}]`);
+      if (!verdict.ok) failed++;
+      if (KEEP) {
+        const dir = path.join(os.tmpdir(), "cuesampler-live-recordings");
+        fs.mkdirSync(dir, { recursive: true });
+        const dest = path.join(dir, rec.testCase.name.replace(/\W+/g, "-").toLowerCase() + ".wav");
+        fs.copyFileSync(rec.file, dest);
+        console.log(`     recording: ${dest}`);
+      }
+    } catch (error) {
+      failed++;
+      console.log(`FAIL ${rec.testCase.name}: ${error.message}`);
+    }
+  }
+
+  // Guard against Max/jsui/node errors logged by Live during the run.
+  await sleep(200);
+  const messages = await maxMessages({ since: startedAt });
+  const bad = messages.filter((m) => m.level === "error"
+    && /mfl_device|jsui|cuesampler|cueview|CueSampler/i.test(m.text));
+  if (bad.length) {
+    failed++;
+    console.log(`FAIL Max log has ${bad.length} CueSampler-related errors since the run started:`);
+    for (const m of bad.slice(0, 10)) console.log(`     ${m.at} ${m.text}`);
+  } else {
+    console.log(`PASS Max log has no CueSampler-related errors (${messages.length} Max messages checked)`);
+  }
+
   console.log(`\n${failed === 0 ? "ALL CASES PASSED" : `${failed} CASE(S) FAILED`}`);
   if (failed) process.exitCode = 1;
 }

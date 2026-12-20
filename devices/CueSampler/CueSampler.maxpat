@@ -1677,7 +1677,7 @@
 					"outlettype": [
 						"float"
 					],
-					"text": "change 0.1",
+					"text": "speedlim 1000",
 					"fontname": "Arial Bold",
 					"fontsize": 10.0
 				}
@@ -1764,30 +1764,10 @@
 			},
 			{
 				"box": {
-					"id": "obj-srchange",
-					"maxclass": "newobj",
-					"patching_rect": [
-						430.0,
-						630.0,
-						70.0,
-						22.0
-					],
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						"float"
-					],
-					"text": "change",
-					"fontname": "Arial Bold",
-					"fontsize": 10.0
-				}
-			},
-			{
-				"box": {
 					"id": "obj-srpre",
 					"maxclass": "newobj",
 					"patching_rect": [
-						510.0,
+						430.0,
 						630.0,
 						130.0,
 						22.0
@@ -5419,18 +5399,6 @@
 				"patchline": {
 					"source": [
 						"obj-srsnap",
-						0
-					],
-					"destination": [
-						"obj-srchange",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-srchange",
 						0
 					],
 					"destination": [
