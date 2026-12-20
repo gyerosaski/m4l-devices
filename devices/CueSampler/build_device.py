@@ -507,6 +507,8 @@ def build_boxes(dev=False):
         line("obj-route", 5, "obj-wave", 0),        # to_wave: jsui messages
         line("obj-route", 6, "obj-pos", 0),         # to_status
         line("obj-route", 7, "obj-insproute", 0),   # to_insp
+        # waveform events (jsui): select <i>, click <i> (play cue), moved <i> <start> <end>
+        line("obj-wave", 0, "obj-node", 0),
         # rate signal + envelope/gain chain
         line("obj-sigrate", 0, "obj-groove", 0),
         line("obj-loadbang", 0, "obj-env0", 0),
@@ -855,6 +857,12 @@ def main(argv=None):
                 validate_patcher(b["patcher"], label + "/" + b["id"])
 
     validate_patcher(p)
+    # Regression guard: both waveform views must reach node.script (click/select/moved).
+    root_lines = {(pl["patchline"]["source"][0], pl["patchline"]["source"][1],
+                   pl["patchline"]["destination"][0], pl["patchline"]["destination"][1])
+                  for pl in p["lines"]}
+    for required in [("obj-wave", 0, "obj-node", 0), ("obj-rcv-waveev", 0, "obj-node", 0)]:
+        assert required in root_lines, f"missing required waveform event line {required}"
     print("boxes:", len(p["boxes"]), "lines:", len(p["lines"]), "title:", p["title"])
     pop = [bx["box"] for bx in p["boxes"] if bx["box"]["id"] == "obj-popsub"][0]["patcher"]
     print("popup boxes:", len(pop["boxes"]), "lines:", len(pop["lines"]))

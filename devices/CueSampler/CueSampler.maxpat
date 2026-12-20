@@ -5086,6 +5086,18 @@
 			{
 				"patchline": {
 					"source": [
+						"obj-wave",
+						0
+					],
+					"destination": [
+						"obj-node",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"obj-sigrate",
 						0
 					],
