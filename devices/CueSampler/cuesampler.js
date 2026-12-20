@@ -47,6 +47,8 @@
  */
 
 const fs = require('fs');
+const path = require('path');
+const dgram = require('dgram');
 
 let maxAPI = null;
 try {
@@ -378,8 +380,69 @@ function sendDisplay() {
     });
 }
 
+// ---------------------------------------------------------------------------
+// Dev-build test hook (ADR-0002 of ableton-live-test-harness, Windows variant).
+// Enabled only when the dev patcher sends `testmode 1` at load. Reports go out as OSC
+// /hook/<topic> -1 -1 <payload> to 127.0.0.1:11002 (Node dgram, no v8 needed).
+// ---------------------------------------------------------------------------
+
+const DEV_FIXTURES = { 1: 'tones.wav', 2: 'two-tones.wav', 3: 'ramp.wav' };
+const FIXTURES_DIR = path.join(__dirname, 'tests', 'live', 'fixtures');
+let devMode = false;
+let hookSocket = null;
+
+function oscStr(s) {
+    const b = Buffer.from(String(s), 'utf8');
+    const out = Buffer.alloc(4 + Math.ceil((b.length + 1) / 4) * 4);
+    b.copy(out, 0);
+    return out;
+}
+
+function oscInt(n) {
+    const b = Buffer.alloc(4);
+    b.writeInt32BE(n | 0, 0);
+    return b;
+}
+
+function hookReport(topic, ...args) {
+    if (!devMode || !hookSocket) return;
+    let tags = ',ii';
+    const parts = [oscInt(-1), oscInt(-1)];
+    for (const a of args) {
+        if (typeof a === 'number' && Number.isInteger(a)) {
+            tags += 'i';
+            parts.push(oscInt(a));
+        } else if (typeof a === 'number') {
+            tags += 'f';
+            const b = Buffer.alloc(4);
+            b.writeFloatBE(a, 0);
+            parts.push(b);
+        } else {
+            tags += 's';
+            parts.push(oscStr(a));
+        }
+    }
+    const packet = Buffer.concat([oscStr('/hook/' + topic), oscStr(tags), ...parts]);
+    try {
+        hookSocket.send(packet, 11002, '127.0.0.1', () => {});
+    } catch (e) {}
+}
+
+function enableDevMode() {
+    if (devMode) return;
+    devMode = true;
+    try {
+        hookSocket = dgram.createSocket('udp4');
+        if (hookSocket.unref) hookSocket.unref();
+    } catch (e) {
+        hookSocket = null;
+    }
+    hookReport('status', 'dev mode');
+}
+
 function sendStatus(text) {
     if (maxAPI) maxAPI.outlet('to_status', 'set', text);
+    if (devMode && String(text).indexOf('> ') !== 0) hookReport('status', text);
 }
 
 function sendCueAttrs(i) {
@@ -718,7 +781,7 @@ function scheduleSave() {
 }
 
 if (maxAPI) {
-    maxAPI.addHandler('parse', (filePath) => {
+    function loadWavFile(filePath) {
         try {
             stopPlayback();
             if (pendingSave) { clearTimeout(pendingSave); pendingSave = null; }
@@ -763,6 +826,33 @@ if (maxAPI) {
             sendInspector();
             sendStatus('error: ' + err.message);
         }
+    }
+
+    maxAPI.addHandler('parse', (filePath) => loadWavFile(String(filePath)));
+
+    // dev-only test commands (never triggered by release builds - no testmode message there)
+    maxAPI.addHandler('testmode', (v) => {
+        if (Number(v)) enableDevMode();
+    });
+
+    maxAPI.addHandler('testfixture', (v) => {
+        // dev builds only have the Test Fixture parameter; receiving this message enables
+        // hook reporting (no startup-order dependency on the patcher's testmode message)
+        enableDevMode();
+        const n = Math.round(Number(v));
+        const name = DEV_FIXTURES[n];
+        if (!name) { hookReport('status', 'fixture: none'); return; }
+        const file = path.join(FIXTURES_DIR, name);
+        if (maxAPI.post) maxAPI.post('CueSampler dev: loading fixture ' + file);
+        loadWavFile(file);
+    });
+
+    maxAPI.addHandler('testselect', (v) => {
+        enableDevMode();
+        const n = Math.round(Number(v));
+        if (n <= 0) { selectCue(-1); return; }
+        if (n > cues.length) { hookReport('status', 'testselect: out of range ' + n); return; }
+        selectCue(n - 1);
     });
 
     // marker dragged on the waveform: update cue times and save the WAV

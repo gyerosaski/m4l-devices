@@ -1,0 +1,78 @@
+# CueSampler — in-Live checks (Windows)
+
+`cuesampler-check.js` records CueSampler's audio (Post FX) in Ableton Live and asserts
+frequency / timing / level behaviour through the real device. It uses the Windows-portable
+fork of the harness:
+`D:\repozytoria\ableton-live-test-harness` (https://github.com/gyerosaski/ableton-live-test-harness,
+see its `docs/windows.md`).
+
+## One-time setup
+
+1. Install the Remote Script and enable it in Live (quit Live first):
+
+   ```powershell
+   cd D:\repozytoria\ableton-live-test-harness
+   node harness/install-remote-win32.js
+   ```
+
+   Start Live → **Settings → Link, Tempo & MIDI** → one Control Surface slot = **AbletonOSC**,
+   Input/Output = None. Check: `node harness/doctor.js` (or at least `cli.js ping`).
+
+2. Add the CueSampler folder to Live Places (with Live quit):
+
+   ```powershell
+   node D:\repozytoria\ableton-live-test-harness\harness\add-place.js D:\repozytoria\m4l-devices\devices\CueSampler
+   ```
+
+3. Build the dev variant (adds hidden Live parameters `TestFixture`, `TestSelect` and the
+   UDP test hook; release `CueSampler.amxd` stays untouched):
+
+   ```powershell
+   python devices\CueSampler\build_device.py --dev
+   ```
+
+   It writes `CueSampler YYYY.MM.DD.N.amxd` next to `cuesampler.js` (needed so Max finds the
+   JS); dev builds are gitignored.
+
+4. Fixtures (`tones.wav`, `two-tones.wav`, `ramp.wav`) are committed; regenerate with:
+
+   ```powershell
+   node devices\CueSampler\tests\live\fixtures\make_fixtures.js
+   ```
+
+## Run
+
+Live open on any disposable set (the check creates `cuesampler-under-test` +
+`cuesampler-record`, records Post FX into the audio track for 4 beats at 120 BPM, then
+deletes them; no audio is monitored — Main is irrelevant).
+
+```powershell
+python tools\test_live.py CueSampler
+# or
+$env:LIVE_HARNESS="D:\repozytoria\ableton-live-test-harness\harness"
+node devices\CueSampler\tests\live\cuesampler-check.js
+```
+
+Flags: `--keep` keeps the two test tracks and recordings for inspection.
+
+## Cases
+
+| Case | Assertion (recording, channel 0) |
+|---|---|
+| Trigger | short note still plays whole cue1 (440 Hz, energy at 0.7 s) |
+| Gate, Fade Out 0 | energy stops right after note-off (125 ms) |
+| Gate, Fade Out 400 | release tail audible during release; silent after ~525 ms + tolerance |
+| Pitch +12 st | frequency doubles (440→880 Hz) and duration halves (0.5 s) |
+| Reverse (`two-tones.wav`) | 880 Hz first, then 440 Hz |
+| Warp, 1 beat @ 120 BPM | 1 s cue squeezed to 0.5 s (varispeed 2×: 440→880, 880→1760 Hz) |
+| Fade In 300 ms | first 100 ms clearly quieter than body |
+| Fade Out 300 ms | last part clearly quieter than body |
+| Log guard | no new `error` Max messages mentioning jsui/cuesampler/cueview/mfl_device |
+
+## Not covered here
+
+- Saving/reopening the project (`pattrstorage` state) — needs save/reopen automation, which
+  is macOS-only in the upstream harness.
+- POP-OUT window / inspector clicks / visual layout — needs GUI automation (macOS-only
+  `device-ui.js` upstream). The test hook calls `selectCue()` directly instead of clicking
+  the waveform.

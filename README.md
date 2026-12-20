@@ -18,11 +18,21 @@ m4l-devices/
 │     ├─ cuesampler.js               # Node for Max (logika, parsowanie, zapis WAV, stan)
 │     ├─ cueview.js                  # jsui/mgraphics (waveform, regiony, playhead)
 │     ├─ test_cuesampler.js          # testy headless logiki Node (node test_cuesampler.js)
+│     ├─ tests/live/                 # testy w Ableton Live (harness fork na Windows)
+│     │  ├─ cuesampler-check.js      # nagrywa audio Post FX i sprawdza Trigger/Gate/Fade/Reverse/Pitch/Warp
+│     │  ├─ README.md                # wymagania, instalacja Remote Script, uruchomienie
+│     │  └─ fixtures/                # deterministiczne WAV + make_fixtures.js
 │     └─ README.md                   # dokumentacja device'a: funkcje, użycie, komunikaty
-└─ tools/
-   ├─ build_all.py                   # buduje wszystkie devices/*/build_device.py
-   └─ test_all.py                    # uruchamia wszystkie devices/*/test_*.js
+├─ tools/
+│  ├─ build_all.py                   # buduje wszystkie devices/*/build_device.py
+│  ├─ test_all.py                    # uruchamia wszystkie devices/*/test_*.js
+│  └─ test_live.py                   # uruchamia devices/*/tests/live/*-check.js w działającym Live
 ```
+
+Testy w Live korzystają z forka harnessu:
+`D:\repozytoria\ableton-live-test-harness` → https://github.com/gyerosaski/ableton-live-test-harness
+(patrz `docs/windows.md` w forku). Dev buildy: `python devices\CueSampler\build_device.py --dev`
+(`CueSampler YYYY.MM.DD.N.amxd`, ignorowane w gicie).
 
 Przyszłe wspólne moduły (jeśli będą potrzebne) trafiają do `shared/python/` lub
 `shared/js/`. Pamiętaj: pliki `node.script`/`jsui` ładowane przez Live **muszą leżeć

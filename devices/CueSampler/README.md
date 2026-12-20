@@ -250,6 +250,24 @@ Uwagi techniczne:
 - Atrybuty w starych plikach `.cues.json` (jeśli takie zostały na dysku) nie są już czytane
   ani nadpisywane — device ich nie używa.
 
+## Testy w Live (Windows)
+
+Oprócz testów headless (`test_cuesampler.js`) device ma test akceptacyjny w prawdziwym Live:
+`tests/live/cuesampler-check.js`. Nagrywa audio z toru CueSamplera (Post FX) przez
+AbletonOSC z forka harnessu (`https://github.com/gyerosaski/ableton-live-test-harness`,
+`docs/windows.md`) i sprawdza Trigger/Gate, Fade In/Out, Reverse, Pitch +12, Warp oraz brak
+błędów w `Log.txt`.
+
+- Dev build: `python devices\CueSampler\build_device.py --dev` → `CueSampler YYYY.MM.DD.N.amxd`
+  obok JS (dodaje ukryte parametry Live `TestFixture`, `TestSelect` i hook UDP na 11002;
+  release `CueSampler.amxd` pozostaje bez nich; dev buildy są w `.gitignore`).
+- Fixture WAV: `tests/live/fixtures/` (`tones.wav`, `two-tones.wav`, `ramp.wav`), generator
+  `make_fixtures.js`.
+- Uruchomienie: `python tools\test_live.py CueSampler` (szczegóły i jednorazowa konfiguracja:
+  `devices/CueSampler/tests/live/README.md`).
+- Nieobjęte: zapis/odtworzenie projektu (`pattrstorage`) i klikanie w POP-OUT/inspektor —
+  wymagają automatyzacji macOS-only z harnessu.
+
 ## Przebudowa device'a
 
 ```powershell
@@ -267,6 +285,10 @@ python build_device.py
 node test_cuesampler.js
 # lub z root repo:
 python tools/test_all.py CueSampler
+
+# dev build + test w działającym Live (Windows):
+python build_device.py --dev
+python ..\..\tools\test_live.py CueSampler
 ```
 
 Generator zapisuje `CueSampler.amxd` (kontener `ampf` + `meta` + `ptch` z JSON-em patchera)

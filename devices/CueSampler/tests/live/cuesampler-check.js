@@ -1,0 +1,329 @@
+#!/usr/bin/env node
+"use strict";
+
+// In-Live audio acceptance check for CueSampler (Windows-portable harness, no GUI).
+//
+// Requires:
+//   - Live 12 running with an empty/disposable set, AbletonOSC selected as Control Surface
+//     (see D:\repozytoria\ableton-live-test-harness\docs\windows.md),
+//   - a dev build:  python devices\CueSampler\build_device.py --dev
+//   - devices\CueSampler added to Live Places (node harness/add-place.js <dir> with Live quit),
+//   - fixtures: node devices\CueSampler\tests\live\fixtures\make_fixtures.js
+//
+// Run: node devices\CueSampler\tests\live\cuesampler-check.js [--keep]
+// Env: LIVE_HARNESS = path to the harness folder (default: ..\..\..\..\..\ableton-live-test-harness\harness)
+
+const fs = require("node:fs");
+const path = require("node:path");
+const HARNESS = process.env.LIVE_HARNESS
+  || path.resolve(__dirname, "../../../../../ableton-live-test-harness/harness");
+const { connect } = require(path.join(HARNESS, "live.js"));
+const { float } = require(path.join(HARNESS, "osc.js"));
+const { readWav } = require(path.join(HARNESS, "wav.js"));
+const { maxMessages } = require(path.join(HARNESS, "log.js"));
+
+const DEVICE_DIR = path.resolve(__dirname, "../..");
+const KEEP = process.argv.includes("--keep");
+const DEVICE_NAME = "CueSampler";
+const DEVICE_TRACK = "cuesampler-under-test";
+const RECORD_TRACK = "cuesampler-record";
+const BEATS = 4;
+const TEMPO = 120;
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function latestDevBuild(dir) {
+  const builds = fs.readdirSync(dir)
+    .filter((name) => /^CueSampler \d+\.\d+\.\d+\.\d+\.amxd$/.test(name))
+    .sort((a, b) => {
+      const ka = a.match(/\d+/g).map(Number), kb = b.match(/\d+/g).map(Number);
+      return ka.map((v, i) => v - kb[i]).find((d) => d !== 0) || 0;
+    });
+  if (!builds.length) throw new Error(`No dev build in ${dir}: run "python devices\\CueSampler\\build_device.py --dev" first`);
+  return builds[builds.length - 1];
+}
+
+// ---- audio helpers (channel 0, times in seconds relative to detected onset) ----
+
+function rms(samples, sr, onset, t0, t1) {
+  const a = Math.max(0, Math.round((onset + t0) * sr));
+  const b = Math.min(samples.length, Math.round((onset + t1) * sr));
+  if (b <= a) return 0;
+  let sum = 0;
+  for (let i = a; i < b; i++) sum += samples[i] * samples[i];
+  return Math.sqrt(sum / (b - a));
+}
+
+function findOnset(samples, sr, threshold = 0.002) {
+  const win = Math.max(1, Math.round(sr * 0.002));
+  for (let i = 0; i + win <= samples.length; i += win) {
+    let sum = 0;
+    for (let j = i; j < i + win; j++) sum += samples[j] * samples[j];
+    if (Math.sqrt(sum / win) > threshold) return i / sr;
+  }
+  return -1;
+}
+
+function goertzel(samples, sr, onset, t0, t1, freq) {
+  const a = Math.max(0, Math.round((onset + t0) * sr));
+  const b = Math.min(samples.length, Math.round((onset + t1) * sr));
+  const n = b - a;
+  if (n <= 0) return 0;
+  const w = 2 * Math.PI * freq / sr;
+  const c = 2 * Math.cos(w);
+  let s1 = 0, s2 = 0;
+  for (let i = a; i < b; i++) {
+    const s = samples[i] + c * s1 - s2;
+    s2 = s1; s1 = s;
+  }
+  return Math.sqrt(Math.max(0, s1 * s1 + s2 * s2 - c * s1 * s2)) / n;
+}
+
+const dominant = (samples, sr, onset, t0, t1, fa, fb) => {
+  const a = goertzel(samples, sr, onset, t0, t1, fa);
+  const b = goertzel(samples, sr, onset, t0, t1, fb);
+  return { a, b, ok: a > 2 * b && a > 0.002 };
+};
+
+// ---- cases ----
+
+const ALL_PARAMS = {
+  Mode: 0, Reverse: 0, Pitch: 0, "Fade In": 0, "Fade Out": 0, Warp: 0, "Warp Beats": 0, Gain: 1,
+};
+
+const CASES = [
+  {
+    name: "Trigger plays whole cue1 at 440 Hz despite short note",
+    fixture: 1,
+    settings: {},
+    expect(a) {
+      const tone = dominant(a.ch0, a.sr, a.onset, 0.20, 0.45, 440, 880);
+      return {
+        ok: tone.ok && rms(a.ch0, a.sr, a.onset, 0.62, 0.85) > 0.05,
+        detail: `rms(mid)=${rms(a.ch0, a.sr, a.onset, 0.2, 0.45).toFixed(3)} rms(0.7s)=${rms(a.ch0, a.sr, a.onset, 0.62, 0.85).toFixed(3)} 440/880=${tone.a.toFixed(3)}/${tone.b.toFixed(3)}`,
+      };
+    },
+  },
+  {
+    name: "Gate stops on note-off (Fade Out 0)",
+    fixture: 1,
+    settings: { Mode: 1, "Fade Out": 0 },
+    expect(a) {
+      const early = rms(a.ch0, a.sr, a.onset, 0.02, 0.10);
+      const late = rms(a.ch0, a.sr, a.onset, 0.38, 0.80);
+      return { ok: early > 0.05 && late < 0.01, detail: `early=${early.toFixed(3)} late=${late.toFixed(3)}` };
+    },
+  },
+  {
+    name: "Gate release uses Fade Out as release time (400 ms)",
+    fixture: 1,
+    settings: { Mode: 1, "Fade Out": 400 },
+    expect(a) {
+      const early = rms(a.ch0, a.sr, a.onset, 0.02, 0.10);
+      const releasing = rms(a.ch0, a.sr, a.onset, 0.25, 0.38);
+      const late = rms(a.ch0, a.sr, a.onset, 0.72, 0.95);
+      return {
+        ok: early > 0.05 && releasing > 0.02 && late < 0.01,
+        detail: `early=${early.toFixed(3)} releasing=${releasing.toFixed(3)} late=${late.toFixed(3)}`,
+      };
+    },
+  },
+  {
+    name: "Pitch +12 st doubles frequency (440 -> 880 Hz) and halves duration",
+    fixture: 1,
+    settings: { Pitch: 12 },
+    expect(a) {
+      const tone = dominant(a.ch0, a.sr, a.onset, 0.08, 0.32, 880, 440);
+      const late = rms(a.ch0, a.sr, a.onset, 0.68, 0.90);
+      return {
+        ok: tone.ok && tone.a > 0.05 && late < 0.01,
+        detail: `880/440=${tone.a.toFixed(3)}/${tone.b.toFixed(3)} late=${late.toFixed(3)}`,
+      };
+    },
+  },
+  {
+    name: "Reverse plays two_tones backwards (880 Hz then 440 Hz)",
+    fixture: 2,
+    settings: { Reverse: 1 },
+    expect(a) {
+      const first = dominant(a.ch0, a.sr, a.onset, 0.08, 0.36, 880, 440);
+      const second = dominant(a.ch0, a.sr, a.onset, 0.62, 0.90, 440, 880);
+      return {
+        ok: first.ok && second.ok,
+        detail: `early 880/440=${first.a.toFixed(3)}/${first.b.toFixed(3)} late 440/880=${second.a.toFixed(3)}/${second.b.toFixed(3)}`,
+      };
+    },
+  },
+  {
+    name: "Warp 1 beat at 120 BPM squeezes 1 s cue into 0.5 s (varispeed 2x)",
+    fixture: 2,
+    settings: { Warp: 1, "Warp Beats": 1 },
+    expect(a) {
+      // rate 2: 440 -> 880 Hz for the first half (0..0.25 s), 880 -> 1760 Hz for the second
+      const first = dominant(a.ch0, a.sr, a.onset, 0.05, 0.19, 880, 440);
+      const second = dominant(a.ch0, a.sr, a.onset, 0.29, 0.43, 1760, 880);
+      const late = rms(a.ch0, a.sr, a.onset, 0.68, 0.90);
+      return {
+        ok: first.ok && second.ok && late < 0.01,
+        detail: `first 880/440=${first.a.toFixed(3)}/${first.b.toFixed(3)} second 1760/880=${second.a.toFixed(3)}/${second.b.toFixed(3)} late=${late.toFixed(3)}`,
+      };
+    },
+  },
+  {
+    name: "Fade In 300 ms makes the start quieter than the body",
+    fixture: 1,
+    settings: { "Fade In": 300 },
+    expect(a) {
+      const early = rms(a.ch0, a.sr, a.onset, 0.02, 0.10);
+      const late = rms(a.ch0, a.sr, a.onset, 0.45, 0.62);
+      return { ok: late > 0.05 && early < 0.55 * late, detail: `early=${early.toFixed(3)} late=${late.toFixed(3)} ratio=${(early / late).toFixed(2)}` };
+    },
+  },
+  {
+    name: "Fade Out 300 ms ramps the end down",
+    fixture: 1,
+    settings: { "Fade Out": 300 },
+    expect(a) {
+      const early = rms(a.ch0, a.sr, a.onset, 0.22, 0.42);
+      const late = rms(a.ch0, a.sr, a.onset, 0.82, 0.96);
+      return { ok: early > 0.05 && late < 0.55 * early, detail: `early=${early.toFixed(3)} late=${late.toFixed(3)} ratio=${(late / early).toFixed(2)}` };
+    },
+  },
+];
+
+// ---- Live driving ----
+
+async function main() {
+  const build = latestDevBuild(DEVICE_DIR);
+  const live = await connect({ timeout: 5000 });
+  const startedAt = Date.now();
+  let failed = 0;
+  let deviceTrack, recordTrack, firstTrack;
+  let oldTempo = null;
+  let device, params;
+  let paramList = [];
+
+  const indexOf = (name) => {
+    const i = params.get(name);
+    if (i === undefined) {
+      throw new Error(`${DEVICE_NAME} has no parameter "${name}". Parameters: ${paramList.join(", ")}`);
+    }
+    return i;
+  };
+  const set = (name, value) => live.setParameter(deviceTrack, device, indexOf(name), float(value));
+
+  try {
+    // Must have the dev build visible in exactly one Places folder.
+    const places = await live.query("/live/browser/get/places_with", build);
+    if (!places.length) {
+      throw new Error(`${build} isn't in Live Places: add "${DEVICE_DIR}" with Live quit: node "${path.join(HARNESS, "add-place.js")}" "${DEVICE_DIR}"`);
+    }
+    if (places.length > 1) throw new Error(`${build} is in several Places folders: ${places.join(", ")}`);
+
+    await live.openHooks();
+    oldTempo = await live.get("song", "tempo");
+    live.set("song", "tempo", float(TEMPO));
+    await live.deleteTracks([DEVICE_TRACK, RECORD_TRACK], 0);
+    await live.sync();
+    firstTrack = await live.get("song", "num_tracks");
+    deviceTrack = await live.createMidiTrack(DEVICE_TRACK);
+    recordTrack = await live.createAudioTrack(RECORD_TRACK);
+    device = await live.loadDevice(deviceTrack, "*", build);
+    params = await live.parameterIndices(deviceTrack, device);
+    paramList = [...params.keys()];
+    console.log(`Loaded ${build} on track ${deviceTrack}`);
+
+    await live.setInputRouting(recordTrack, DEVICE_TRACK, "Post FX");
+    await live.placeClip(deviceTrack, [{ pitch: 60, start: 0, duration: 0.25, velocity: 100, mute: false }], BEATS);
+    await live.sync();
+
+    for (const testCase of CASES) {
+      try {
+        // Reset selected cue attributes, load fixture, select cue 1.
+        for (const [name, value] of Object.entries(ALL_PARAMS)) set(name, value);
+        await live.sync();
+        await sleep(40);
+
+        set("TestFixture", 0);
+        await live.sync();
+        await sleep(30);
+        const sinceFixture = Date.now();
+        set("TestFixture", testCase.fixture);
+        await live.sync();
+        const fixtureHook = await live.waitForHook("status", {
+          since: sinceFixture, timeoutMs: 8000,
+          match: (h) => /^(ready -|error:)/.test(String(h.args[0])),
+        });
+        const fixtureText = String(fixtureHook.args[0]);
+        if (!/^ready -/.test(fixtureText)) throw new Error(`fixture load failed: ${fixtureText}`);
+
+        const sinceSelect = Date.now();
+        set("TestSelect", 1);
+        await live.sync();
+        await live.waitForHook("status", {
+          since: sinceSelect, timeoutMs: 4000,
+          match: (h) => String(h.args[0]).startsWith("cue 1/"),
+        });
+
+        for (const [name, value] of Object.entries(testCase.settings)) set(name, value);
+        await live.sync();
+        await sleep(100);
+
+        await live.deleteArrangementClips(recordTrack);
+        live.set("track", "arm", recordTrack, 1);
+        await live.sync();
+        await live.recordArrangement({ start: 0, length: BEATS, tracks: [recordTrack] });
+        live.set("track", "arm", recordTrack, 0);
+        await live.sync();
+
+        const files = await live.arrangementAudioFiles(recordTrack);
+        if (!files.length) throw new Error("no recorded audio clip on record track");
+        const wav = readWav(files[files.length - 1].file);
+        const ch0 = wav.channels[0];
+        const onset = findOnset(ch0, wav.sampleRate);
+        if (onset < 0) throw new Error("no audio onset detected in recording");
+
+        const verdict = testCase.expect({ ch0, sr: wav.sampleRate, onset });
+        console.log(`${verdict.ok ? "PASS" : "FAIL"} ${testCase.name}  [${verdict.detail}]`);
+        if (!verdict.ok) {
+          failed++;
+          if (KEEP) console.log(`     recording kept: ${files[files.length - 1].file}`);
+        }
+        await live.deleteArrangementClips(recordTrack);
+      } catch (error) {
+        failed++;
+        console.log(`FAIL ${testCase.name}: ${error.message}`);
+      }
+    }
+
+    // Guard against Max/jsui/node errors logged by Live during the run.
+    await sleep(200);
+    const messages = await maxMessages({ since: startedAt });
+    const bad = messages.filter((m) => m.level === "error"
+      && /mfl_device|jsui|cuesampler|cueview|CueSampler/i.test(m.text));
+    if (bad.length) {
+      failed++;
+      console.log(`FAIL Max log has ${bad.length} CueSampler-related errors since the run started:`);
+      for (const m of bad.slice(0, 10)) console.log(`     ${m.at} ${m.text}`);
+    } else {
+      console.log(`PASS Max log has no CueSampler-related errors (${messages.length} Max messages checked)`);
+    }
+  } finally {
+    try {
+      if (oldTempo !== null) live.set("song", "tempo", float(oldTempo));
+      if (recordTrack !== undefined) live.set("track", "arm", recordTrack, 0);
+      await live.sync();
+      if (firstTrack !== undefined && !KEEP) await live.deleteTracks([DEVICE_TRACK, RECORD_TRACK], firstTrack);
+      else await live.sync();
+    } finally {
+      live.close();
+    }
+  }
+  console.log(`\n${failed === 0 ? "ALL CASES PASSED" : `${failed} CASE(S) FAILED`}`);
+  if (failed) process.exitCode = 1;
+}
+
+main().catch((error) => {
+  console.error(error.stack || error.message);
+  process.exitCode = 1;
+});

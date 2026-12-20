@@ -74,7 +74,7 @@ def param_valueof(longname, shortname, mmin, mmax, initial, unitstyle=0.0, ptype
     return v
 
 
-def live_ui(bid, maxclass, prect, numoutlets, outlettype, valueof=None, **kw):
+def live_ui(bid, maxclass, prect, numoutlets, outlettype, valueof=None, prect_hidden=False, **kw):
     """Presentation UI object (visible in Live). With valueof -> automatable parameter."""
     d = dict(
         numinlets=1,
@@ -83,6 +83,9 @@ def live_ui(bid, maxclass, prect, numoutlets, outlettype, valueof=None, **kw):
         presentation=1,
         presentation_rect=[float(v) for v in prect],
     )
+    if prect_hidden:
+        d.pop("presentation")
+        d.pop("presentation_rect")
     if valueof is not None:
         d["parameter_enable"] = 1
         d["saved_attribute_attributes"] = {"valueof": valueof}
@@ -340,7 +343,7 @@ def build_pop_patcher():
     }
 
 
-def build_boxes():
+def build_boxes(dev=False):
     boxes = []
 
     # ---------------- UI (visible in the Live device panel) ----------------
@@ -677,11 +680,53 @@ def build_boxes():
         line("obj-gain1", 0, "obj-snd-gainui", 0),
     ]
 
+    # --- dev/test build only: enables harness test hook and fixture / selection params ---
+    # Never present in the release build. The test parameters are Live parameters (visible
+    # to OSC/LOM) but not in presentation. Invoking --dev also requires cuesampler.js to be
+    # in the same folder as the dev .amxd (it is: builds are written next to it).
+    if dev:
+        boxes.append(live_ui(
+            "obj-dev-fixture", "live.dial", [900, 1140, 50, 40], 2, ["", "float"],
+            param_valueof("Test Fixture", "TestFixture", 0, 10, 0, unitstyle=1),
+            presentation=0, prect_hidden=True,
+        ))
+        boxes.append(newobj("obj-dev-fixture-pre", "prepend testfixture", [970, 1140, 130, 22]))
+        lines += [
+            line("obj-dev-fixture", 0, "obj-dev-fixture-pre", 0),
+            line("obj-dev-fixture-pre", 0, "obj-node", 0),
+        ]
+
+        boxes.append(live_ui(
+            "obj-dev-select", "live.dial", [900, 1190, 50, 40], 2, ["", "float"],
+            param_valueof("Test Select", "TestSelect", 0, 32, 0, unitstyle=1),
+            presentation=0, prect_hidden=True,
+        ))
+        boxes.append(newobj("obj-dev-select-pre", "prepend testselect", [970, 1190, 130, 22]))
+        lines += [
+            line("obj-dev-select", 0, "obj-dev-select-pre", 0),
+            line("obj-dev-select-pre", 0, "obj-node", 0),
+        ]
+
     return boxes, lines
 
 
-def build_patcher():
-    boxes, lines = build_boxes()
+def build_patcher(dev=False):
+    boxes, lines = build_boxes(dev=dev)
+    parameters = {
+        "obj-mode": ["Mode", "Cue Mode", 0],
+        "obj-reverse": ["Reverse", "Cue Reverse", 0],
+        "obj-pitch": ["Pitch", "Cue Pitch", 0],
+        "obj-fadein": ["Fade In", "Cue Fade In", 0],
+        "obj-fadeout": ["Fade Out", "Cue Fade Out", 0],
+        "obj-warp": ["Warp", "Cue Warp", 0],
+        "obj-warpbeats": ["Warp Beats", "Cue Warp Beats", 0],
+        "obj-gain": ["Gain", "Gain", 0],
+    }
+    if dev:
+        parameters.update({
+            "obj-dev-fixture": ["TestFixture", "Test Fixture", 0],
+            "obj-dev-select": ["TestSelect", "Test Select", 0],
+        })
     return {
         "patcher": {
             "fileversion": 1,
@@ -718,16 +763,7 @@ def build_patcher():
             "title": "CueSampler",
             "boxes": boxes,
             "lines": lines,
-            "parameters": {
-                "obj-mode": ["Mode", "Cue Mode", 0],
-                "obj-reverse": ["Reverse", "Cue Reverse", 0],
-                "obj-pitch": ["Pitch", "Cue Pitch", 0],
-                "obj-fadein": ["Fade In", "Cue Fade In", 0],
-                "obj-fadeout": ["Fade Out", "Cue Fade Out", 0],
-                "obj-warp": ["Warp", "Cue Warp", 0],
-                "obj-warpbeats": ["Warp Beats", "Cue Warp Beats", 0],
-                "obj-gain": ["Gain", "Gain", 0],
-            },
+            "parameters": parameters,
             "dependency_cache": [],
             "latency": 0,
             "project": {
@@ -764,16 +800,37 @@ def wrap_amxd(patcher: dict) -> bytes:
     return bytes(out)
 
 
-def main():
-    patcher = build_patcher()
+def main(argv=None):
+    import sys
+    from datetime import date
+
+    args = list(sys.argv[1:] if argv is None else argv)
+    unknown = [a for a in args if a != "--dev"]
+    if unknown:
+        raise SystemExit(f"usage: build_device.py [--dev] (unknown arguments: {' '.join(unknown)})")
+    dev = "--dev" in args
+    patcher = build_patcher(dev=dev)
     maxpat = json.dumps(patcher, ensure_ascii=False, indent="\t")
-    (HERE / "CueSampler.maxpat").write_text(maxpat, encoding="utf-8")
     amxd = wrap_amxd(patcher)
-    (HERE / "CueSampler.amxd").write_bytes(amxd)
-    print(f"wrote {HERE / 'CueSampler.amxd'} ({len(amxd)} bytes)")
-    print(f"wrote {HERE / 'CueSampler.maxpat'} ({len(maxpat)} bytes)")
+    if dev:
+        # Dev builds are named "CueSampler YYYY.MM.DD.N.amxd" (harness latestBuild convention)
+        # and written NEXT TO cuesampler.js / cueview.js so Max resolves the external files.
+        base = f"CueSampler {date.today():%Y.%m.%d}"
+        n = 1
+        while (HERE / f"{base}.{n}.amxd").exists():
+            n += 1
+        amxd_path = HERE / f"{base}.{n}.amxd"
+        maxpat_path = HERE / f"{base}.{n}.maxpat"
+        print("DEV BUILD (includes Test Fixture / Test Select params and UDP hook)")
+    else:
+        amxd_path = HERE / "CueSampler.amxd"
+        maxpat_path = HERE / "CueSampler.maxpat"
+    maxpat_path.write_text(maxpat, encoding="utf-8")
+    amxd_path.write_bytes(amxd)
+    print(f"wrote {amxd_path} ({len(amxd)} bytes)")
+    print(f"wrote {maxpat_path} ({len(maxpat)} bytes)")
     # sanity: parse back + validate every patchline references an existing box/outlet
-    b = (HERE / "CueSampler.amxd").read_bytes()
+    b = amxd_path.read_bytes()
     assert b[:4] == b"ampf"
     i = b.find(b"ptch")
     n = struct.unpack("<I", b[i + 4:i + 8])[0]
