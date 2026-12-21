@@ -23,8 +23,8 @@ plików obok WAV. Globalny wybór algorytmu pitch shiftu (`Pitch Algorithm`:
 `basic` / `good` / `better` / `best`) również jest zapisywany w stanie projektu
 i dotyczy wszystkich regionów.
 
-Device ma też przycisk **POP-OUT** otwierający powiększony interfejs
-w odłączonym, zmienialnym oknie (floating window); okno zamyka się jego `X`.
+Device ma też przycisk **POP-OUT** (ikona `⧉` na końcu wiersza tytułu) otwierający
+powiększony interfejs w odłączonym, zmienialnym oknie (floating window); okno zamyka się jego `X`.
 
 ## Pliki
 
@@ -152,7 +152,8 @@ Cue pointy do WAV tworzy towarzyszące narzędzie `wavcues.py`
     (crossfade dry/wet 5 ms) obowiązuje od następnego zagrania; wybór algorytmu i jakości jest
     zapisywany w stanie projektu (także przed wczytaniem WAV).
 - **Wysokość device view w Live jest stała: 169 px.** Dlatego interfejs na urządzeniu jest
-  kompaktowy (tytuł + POP-OUT, dropfile + waveform, pasek statusu, wiersz inspektora;
+  kompaktowy (tytuł + pole nazwy z SET/DEL i ikoną POP-OUT `⧉`, dropfile + waveform,
+  pasek statusu, wiersz inspektora;
   wszystko w `y <= 168`). Pełny widok — większy waveform, nagłówek inspektora z nazwą cue
   i lista cue — znajduje się w oknie **POP-OUT**.
 
@@ -210,7 +211,9 @@ który wariant jest aktualnie wybrany). `Pitch Algorithm` i `Pitch Quality` są 
 
 ## Odłączone okno (POP-OUT / detached window)
 
-W prawym górnym rogu urządzenia (obok tytułu) jest przycisk **POP-OUT**:
+W prawym górnym rogu urządzenia (obok tytułu) jest przycisk **POP-OUT** — mała ikona `⧉`
+(28×20 px; glif z fontu Segoe UI Symbol, bo Arial go nie ma; podpowiedź po najechaniu:
+`POP-OUT (detached window)`). Dzięki temu pole nazwy cue ma 252 px zamiast 150 px:
 
 - **POP-OUT** otwiera subpatcher `p cuepop` w osobnym oknie pływającym
   (`pcontrol` → `p cuepop`). Konfiguracja okna jest wysyłana **dopiero po kliknięciu POP-OUT**

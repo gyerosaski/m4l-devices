@@ -84,7 +84,7 @@
 					"patching_rect": [
 						78.0,
 						3.0,
-						150.0,
+						252.0,
 						20.0
 					],
 					"numinlets": 1,
@@ -119,7 +119,7 @@
 					"presentation_rect": [
 						78.0,
 						3.0,
-						150.0,
+						252.0,
 						20.0
 					],
 					"parameter_enable": 0
@@ -130,7 +130,7 @@
 					"id": "obj-btn-setname",
 					"maxclass": "textbutton",
 					"patching_rect": [
-						232.0,
+						334.0,
 						3.0,
 						38.0,
 						20.0
@@ -145,7 +145,7 @@
 					"parameter_enable": 0,
 					"presentation": 1,
 					"presentation_rect": [
-						232.0,
+						334.0,
 						3.0,
 						38.0,
 						20.0
@@ -173,7 +173,7 @@
 					"id": "obj-btn-del",
 					"maxclass": "textbutton",
 					"patching_rect": [
-						274.0,
+						376.0,
 						3.0,
 						46.0,
 						20.0
@@ -188,7 +188,7 @@
 					"parameter_enable": 0,
 					"presentation": 1,
 					"presentation_rect": [
-						274.0,
+						376.0,
 						3.0,
 						46.0,
 						20.0
@@ -216,9 +216,9 @@
 					"id": "obj-btn-pop",
 					"maxclass": "textbutton",
 					"patching_rect": [
-						324.0,
+						426.0,
 						3.0,
-						130.0,
+						28.0,
 						20.0
 					],
 					"numinlets": 1,
@@ -231,14 +231,14 @@
 					"parameter_enable": 0,
 					"presentation": 1,
 					"presentation_rect": [
-						324.0,
+						426.0,
 						3.0,
-						130.0,
+						28.0,
 						20.0
 					],
-					"text": "POP-OUT",
-					"fontname": "Arial Bold",
-					"fontsize": 8.5,
+					"text": "⧉",
+					"fontname": "Segoe UI Symbol",
+					"fontsize": 10.0,
 					"rounded": 4.0,
 					"bgcolor": [
 						0.22,
@@ -251,7 +251,8 @@
 						0.95,
 						0.95,
 						1.0
-					]
+					],
+					"annotation": "POP-OUT (detached window)"
 				}
 			},
 			{

@@ -110,12 +110,13 @@ def live_label(bid, prect, text):
                         textcolor=[0.58, 0.60, 0.64, 1.0])
 
 
-def textbutton_box(bid, prect, text, fontsize=10.0, bgcolor=None, textcolor=None, **kw):
+def textbutton_box(bid, prect, text, fontsize=10.0, bgcolor=None, textcolor=None,
+                   fontname="Arial Bold", **kw):
     return box(
         bid, "textbutton", prect,
         numinlets=1, numoutlets=3, outlettype=["", "", "int"],
         parameter_enable=0, presentation=1, presentation_rect=[float(v) for v in prect],
-        text=text, fontname="Arial Bold", fontsize=fontsize, rounded=4.0,
+        text=text, fontname=fontname, fontsize=fontsize, rounded=4.0,
         bgcolor=bgcolor or [0.22, 0.24, 0.28, 1.0],
         textcolor=textcolor or [0.95, 0.95, 0.95, 1.0], **kw
     )
@@ -496,11 +497,14 @@ def build_boxes(dev=False):
         textjustification=0, presentation=1, presentation_rect=[12, 4, 62, 18],
         fontsize=10.0, parameter_enable=0,
     ))
-    boxes.append(text_field_box("obj-name", [78, 3, 150, 20], fontsize=10.0))
-    boxes.append(textbutton_box("obj-btn-setname", [232, 3, 38, 20], "SET", fontsize=8.5))
-    boxes.append(textbutton_box("obj-btn-del", [274, 3, 46, 20], "DEL", fontsize=8.5,
+    boxes.append(text_field_box("obj-name", [78, 3, 252, 20], fontsize=10.0))
+    boxes.append(textbutton_box("obj-btn-setname", [334, 3, 38, 20], "SET", fontsize=8.5))
+    boxes.append(textbutton_box("obj-btn-del", [376, 3, 46, 20], "DEL", fontsize=8.5,
                                 bgcolor=[0.38, 0.18, 0.18, 1.0]))
-    boxes.append(textbutton_box("obj-btn-pop", [324, 3, 130, 20], "POP-OUT", fontsize=8.5))
+    # POP-OUT icon (two joined squares). Arial lacks U+29C9; Segoe UI Symbol ships it on Windows.
+    boxes.append(textbutton_box("obj-btn-pop", [426, 3, 28, 20], "⧉", fontsize=10.0,
+                                fontname="Segoe UI Symbol",
+                                annotation="POP-OUT (detached window)"))
     boxes.append(box(
         "obj-drop", "dropfile", [12, 26, 84, 54],
         numinlets=1, numoutlets=2, outlettype=["", ""], types=[],
