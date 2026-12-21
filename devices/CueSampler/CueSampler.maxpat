@@ -436,7 +436,7 @@
 					"patching_rect": [
 						12.0,
 						137.0,
-						48.0,
+						44.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -446,7 +446,7 @@
 					"presentation_rect": [
 						12.0,
 						137.0,
-						48.0,
+						44.0,
 						10.0
 					],
 					"parameter_enable": 0,
@@ -467,7 +467,7 @@
 					"id": "lbl-rev",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						64.0,
+						60.0,
 						137.0,
 						22.0,
 						10.0
@@ -477,7 +477,7 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						64.0,
+						60.0,
 						137.0,
 						22.0,
 						10.0
@@ -500,9 +500,9 @@
 					"id": "lbl-pitch",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						90.0,
+						86.0,
 						137.0,
-						48.0,
+						44.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -510,9 +510,9 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						90.0,
+						86.0,
 						137.0,
-						48.0,
+						44.0,
 						10.0
 					],
 					"parameter_enable": 0,
@@ -533,9 +533,9 @@
 					"id": "lbl-fadein",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						142.0,
+						134.0,
 						137.0,
-						48.0,
+						44.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -543,9 +543,9 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						142.0,
+						134.0,
 						137.0,
-						48.0,
+						44.0,
 						10.0
 					],
 					"parameter_enable": 0,
@@ -566,9 +566,9 @@
 					"id": "lbl-fadeout",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						194.0,
+						182.0,
 						137.0,
-						48.0,
+						44.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -576,9 +576,9 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						194.0,
+						182.0,
 						137.0,
-						48.0,
+						44.0,
 						10.0
 					],
 					"parameter_enable": 0,
@@ -599,7 +599,7 @@
 					"id": "lbl-warp",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						246.0,
+						230.0,
 						137.0,
 						24.0,
 						10.0
@@ -609,7 +609,7 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						246.0,
+						230.0,
 						137.0,
 						24.0,
 						10.0
@@ -632,9 +632,9 @@
 					"id": "lbl-beats",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						274.0,
+						258.0,
 						137.0,
-						42.0,
+						36.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -642,9 +642,9 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						274.0,
+						258.0,
 						137.0,
-						42.0,
+						36.0,
 						10.0
 					],
 					"parameter_enable": 0,
@@ -665,9 +665,9 @@
 					"id": "lbl-gain",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						364.0,
+						338.0,
 						142.0,
-						24.0,
+						28.0,
 						12.0
 					],
 					"numinlets": 1,
@@ -675,9 +675,9 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						364.0,
+						338.0,
 						142.0,
-						24.0,
+						28.0,
 						12.0
 					],
 					"parameter_enable": 0,
@@ -698,9 +698,9 @@
 					"id": "lbl-pitchalg",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						392.0,
+						368.0,
 						137.0,
-						74.0,
+						52.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -708,13 +708,46 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						392.0,
+						368.0,
 						137.0,
-						74.0,
+						52.0,
 						10.0
 					],
 					"parameter_enable": 0,
 					"text": "PITCH ALG",
+					"fontsize": 8.0,
+					"fontname": "Arial",
+					"textcolor": [
+						0.58,
+						0.6,
+						0.64,
+						1.0
+					],
+					"textjustification": 0
+				}
+			},
+			{
+				"box": {
+					"id": "lbl-pitchqual",
+					"maxclass": "live.comment",
+					"patching_rect": [
+						424.0,
+						137.0,
+						42.0,
+						10.0
+					],
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"presentation": 1,
+					"presentation_rect": [
+						424.0,
+						137.0,
+						42.0,
+						10.0
+					],
+					"parameter_enable": 0,
+					"text": "QUALITY",
 					"fontsize": 8.0,
 					"fontname": "Arial",
 					"textcolor": [
@@ -733,7 +766,7 @@
 					"patching_rect": [
 						12.0,
 						147.0,
-						48.0,
+						44.0,
 						20.0
 					],
 					"numinlets": 1,
@@ -746,7 +779,7 @@
 					"presentation_rect": [
 						12.0,
 						147.0,
-						48.0,
+						44.0,
 						20.0
 					],
 					"parameter_enable": 1,
@@ -772,7 +805,7 @@
 					"text": "TRIG",
 					"texton": "GATE",
 					"mode": 1,
-					"fontsize": 9.0
+					"fontsize": 8.5
 				}
 			},
 			{
@@ -780,7 +813,7 @@
 					"id": "obj-reverse",
 					"maxclass": "live.toggle",
 					"patching_rect": [
-						64.0,
+						60.0,
 						147.0,
 						22.0,
 						20.0
@@ -792,7 +825,7 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						64.0,
+						60.0,
 						147.0,
 						22.0,
 						20.0
@@ -824,9 +857,9 @@
 					"id": "obj-pitch",
 					"maxclass": "live.numbox",
 					"patching_rect": [
-						90.0,
+						86.0,
 						147.0,
-						48.0,
+						44.0,
 						20.0
 					],
 					"numinlets": 1,
@@ -837,9 +870,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						90.0,
+						86.0,
 						147.0,
-						48.0,
+						44.0,
 						20.0
 					],
 					"parameter_enable": 1,
@@ -858,7 +891,7 @@
 						}
 					},
 					"varname": "Cue_Pitch",
-					"fontsize": 9.0
+					"fontsize": 8.5
 				}
 			},
 			{
@@ -866,9 +899,9 @@
 					"id": "obj-fadein",
 					"maxclass": "live.numbox",
 					"patching_rect": [
-						142.0,
+						134.0,
 						147.0,
-						48.0,
+						44.0,
 						20.0
 					],
 					"numinlets": 1,
@@ -879,9 +912,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						142.0,
+						134.0,
 						147.0,
-						48.0,
+						44.0,
 						20.0
 					],
 					"parameter_enable": 1,
@@ -900,7 +933,7 @@
 						}
 					},
 					"varname": "Cue_Fade_In",
-					"fontsize": 9.0
+					"fontsize": 8.5
 				}
 			},
 			{
@@ -908,9 +941,9 @@
 					"id": "obj-fadeout",
 					"maxclass": "live.numbox",
 					"patching_rect": [
-						194.0,
+						182.0,
 						147.0,
-						48.0,
+						44.0,
 						20.0
 					],
 					"numinlets": 1,
@@ -921,9 +954,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						194.0,
+						182.0,
 						147.0,
-						48.0,
+						44.0,
 						20.0
 					],
 					"parameter_enable": 1,
@@ -942,7 +975,7 @@
 						}
 					},
 					"varname": "Cue_Fade_Out",
-					"fontsize": 9.0
+					"fontsize": 8.5
 				}
 			},
 			{
@@ -950,7 +983,7 @@
 					"id": "obj-warp",
 					"maxclass": "live.toggle",
 					"patching_rect": [
-						246.0,
+						230.0,
 						147.0,
 						24.0,
 						20.0
@@ -962,7 +995,7 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						246.0,
+						230.0,
 						147.0,
 						24.0,
 						20.0
@@ -994,9 +1027,9 @@
 					"id": "obj-warpbeats",
 					"maxclass": "live.numbox",
 					"patching_rect": [
-						274.0,
+						258.0,
 						147.0,
-						42.0,
+						36.0,
 						20.0
 					],
 					"numinlets": 1,
@@ -1007,9 +1040,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						274.0,
+						258.0,
 						147.0,
-						42.0,
+						36.0,
 						20.0
 					],
 					"parameter_enable": 1,
@@ -1028,7 +1061,7 @@
 						}
 					},
 					"varname": "Cue_Warp_Beats",
-					"fontsize": 9.0
+					"fontsize": 8.5
 				}
 			},
 			{
@@ -1036,10 +1069,10 @@
 					"id": "obj-gain",
 					"maxclass": "live.dial",
 					"patching_rect": [
-						320.0,
-						128.0,
-						40.0,
-						40.0
+						298.0,
+						132.0,
+						36.0,
+						36.0
 					],
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -1049,10 +1082,10 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						320.0,
-						128.0,
-						40.0,
-						40.0
+						298.0,
+						132.0,
+						36.0,
+						36.0
 					],
 					"parameter_enable": 1,
 					"saved_attribute_attributes": {
@@ -1070,7 +1103,7 @@
 						}
 					},
 					"varname": "Gain",
-					"fontsize": 9.0
+					"fontsize": 8.0
 				}
 			},
 			{
@@ -1078,9 +1111,9 @@
 					"id": "obj-pitchmode",
 					"maxclass": "live.text",
 					"patching_rect": [
-						392.0,
+						368.0,
 						147.0,
-						74.0,
+						52.0,
 						20.0
 					],
 					"numinlets": 1,
@@ -1091,9 +1124,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						392.0,
+						368.0,
 						147.0,
-						74.0,
+						52.0,
 						20.0
 					],
 					"parameter_enable": 1,
@@ -1119,6 +1152,55 @@
 					"text": "VARISPEED",
 					"texton": "PITCHSHIFT~",
 					"mode": 1,
+					"fontsize": 7.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-pitchquality",
+					"maxclass": "live.menu",
+					"patching_rect": [
+						424.0,
+						147.0,
+						42.0,
+						20.0
+					],
+					"numinlets": 1,
+					"numoutlets": 3,
+					"outlettype": [
+						"",
+						"",
+						"float"
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						424.0,
+						147.0,
+						42.0,
+						20.0
+					],
+					"parameter_enable": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "Pitch Quality",
+							"parameter_shortname": "Pitch Quality",
+							"parameter_type": 2,
+							"parameter_mmin": 0.0,
+							"parameter_mmax": 3.0,
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								0
+							],
+							"parameter_unitstyle": 0.0,
+							"parameter_enum": [
+								"basic",
+								"good",
+								"better",
+								"best"
+							]
+						}
+					},
+					"varname": "Pitch_Quality",
 					"fontsize": 7.5
 				}
 			},
@@ -1205,12 +1287,13 @@
 					"patching_rect": [
 						700.0,
 						300.0,
-						520.0,
+						560.0,
 						22.0
 					],
 					"numinlets": 1,
-					"numoutlets": 11,
+					"numoutlets": 12,
 					"outlettype": [
+						"",
 						"",
 						"",
 						"",
@@ -1223,7 +1306,7 @@
 						"",
 						""
 					],
-					"text": "route mode reverse pitch fadein fadeout warp warpbeats name pitchmode nameclear",
+					"text": "route mode reverse pitch fadein fadeout warp warpbeats name pitchmode pitchquality nameclear",
 					"fontname": "Arial Bold",
 					"fontsize": 10.0
 				}
@@ -1410,10 +1493,30 @@
 			},
 			{
 				"box": {
+					"id": "obj-set-pitchquality",
+					"maxclass": "newobj",
+					"patching_rect": [
+						824.0,
+						374.0,
+						64.0,
+						22.0
+					],
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"text": "prepend set",
+					"fontname": "Arial Bold",
+					"fontsize": 10.0
+				}
+			},
+			{
+				"box": {
 					"id": "obj-msg-nameclear",
 					"maxclass": "message",
 					"patching_rect": [
-						1258.0,
+						1320.0,
 						340.0,
 						70.0,
 						22.0
@@ -1625,6 +1728,26 @@
 						""
 					],
 					"text": "prepend setpitchmode",
+					"fontname": "Arial Bold",
+					"fontsize": 10.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-prep-pitchquality",
+					"maxclass": "newobj",
+					"patching_rect": [
+						200.0,
+						720.0,
+						150.0,
+						22.0
+					],
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"text": "prepend setpitchquality",
 					"fontname": "Arial Bold",
 					"fontsize": 10.0
 				}
@@ -1900,18 +2023,39 @@
 					"patching_rect": [
 						40.0,
 						1180.0,
-						160.0,
+						180.0,
 						22.0
 					],
 					"numinlets": 1,
-					"numoutlets": 4,
+					"numoutlets": 5,
 					"outlettype": [
+						"",
 						"",
 						"",
 						"",
 						""
 					],
-					"text": "route pitch dry wet",
+					"text": "route pitch dry wet quality",
+					"fontname": "Arial Bold",
+					"fontsize": 10.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-qualpre",
+					"maxclass": "newobj",
+					"patching_rect": [
+						240.0,
+						1300.0,
+						120.0,
+						22.0
+					],
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"text": "prepend quality",
 					"fontname": "Arial Bold",
 					"fontsize": 10.0
 				}
@@ -3565,6 +3709,39 @@
 							},
 							{
 								"box": {
+									"id": "pop-lbl-pitchqual",
+									"maxclass": "live.comment",
+									"patching_rect": [
+										780.0,
+										400.0,
+										150.0,
+										12.0
+									],
+									"numinlets": 1,
+									"numoutlets": 0,
+									"outlettype": [],
+									"presentation": 1,
+									"presentation_rect": [
+										780.0,
+										400.0,
+										150.0,
+										12.0
+									],
+									"parameter_enable": 0,
+									"text": "PITCH QUALITY",
+									"fontsize": 8.0,
+									"fontname": "Arial",
+									"textcolor": [
+										0.58,
+										0.6,
+										0.64,
+										1.0
+									],
+									"textjustification": 0
+								}
+							},
+							{
+								"box": {
 									"id": "pop-mode",
 									"maxclass": "live.text",
 									"patching_rect": [
@@ -3904,6 +4081,55 @@
 							},
 							{
 								"box": {
+									"id": "pop-pitchquality",
+									"maxclass": "umenu",
+									"patching_rect": [
+										780.0,
+										416.0,
+										120.0,
+										26.0
+									],
+									"numinlets": 1,
+									"numoutlets": 3,
+									"outlettype": [
+										"int",
+										"",
+										""
+									],
+									"items": [
+										"basic",
+										",",
+										"good",
+										",",
+										"better",
+										",",
+										"best"
+									],
+									"parameter_enable": 0,
+									"fontsize": 9.0,
+									"bgcolor": [
+										0.16,
+										0.16,
+										0.19,
+										1.0
+									],
+									"textcolor": [
+										0.96,
+										0.96,
+										0.96,
+										1.0
+									],
+									"presentation": 1,
+									"presentation_rect": [
+										780,
+										416,
+										120,
+										26
+									]
+								}
+							},
+							{
+								"box": {
 									"id": "pop-text",
 									"maxclass": "textedit",
 									"patching_rect": [
@@ -4152,12 +4378,13 @@
 									"patching_rect": [
 										430.0,
 										860.0,
-										560.0,
+										600.0,
 										22.0
 									],
 									"numinlets": 1,
-									"numoutlets": 13,
+									"numoutlets": 14,
 									"outlettype": [
+										"",
 										"",
 										"",
 										"",
@@ -4172,7 +4399,7 @@
 										"",
 										""
 									],
-									"text": "route mode reverse pitch fadein fadeout warp warpbeats title name info pitchmode nameclear",
+									"text": "route mode reverse pitch fadein fadeout warp warpbeats title name info pitchmode pitchquality nameclear",
 									"fontname": "Arial Bold",
 									"fontsize": 10.0
 								}
@@ -4399,6 +4626,26 @@
 							},
 							{
 								"box": {
+									"id": "pop-set-pitchquality",
+									"maxclass": "newobj",
+									"patching_rect": [
+										1112.0,
+										900.0,
+										64.0,
+										22.0
+									],
+									"numinlets": 1,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "prepend set",
+									"fontname": "Arial Bold",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
 									"id": "pop-msg-nameclear",
 									"maxclass": "message",
 									"patching_rect": [
@@ -4494,6 +4741,26 @@
 										""
 									],
 									"text": "prepend setpitchmode",
+									"fontname": "Arial Bold",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-prep-pitchquality",
+									"maxclass": "newobj",
+									"patching_rect": [
+										760.0,
+										1140.0,
+										150.0,
+										22.0
+									],
+									"numinlets": 1,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "prepend setpitchquality",
 									"fontname": "Arial Bold",
 									"fontsize": 10.0
 								}
@@ -5167,6 +5434,30 @@
 										11
 									],
 									"destination": [
+										"pop-set-pitchquality",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-set-pitchquality",
+										0
+									],
+									"destination": [
+										"pop-pitchquality",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-insproute",
+										12
+									],
+									"destination": [
 										"pop-msg-nameclear",
 										0
 									]
@@ -5260,6 +5551,30 @@
 								"patchline": {
 									"source": [
 										"pop-prep-pitchmode",
+										0
+									],
+									"destination": [
+										"pop-snd-setcue",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-pitchquality",
+										0
+									],
+									"destination": [
+										"pop-prep-pitchquality",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-prep-pitchquality",
 										0
 									],
 									"destination": [
@@ -6017,6 +6332,30 @@
 						9
 					],
 					"destination": [
+						"obj-set-pitchquality",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-set-pitchquality",
+						0
+					],
+					"destination": [
+						"obj-pitchquality",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-insproute",
+						10
+					],
+					"destination": [
 						"obj-msg-nameclear",
 						0
 					]
@@ -6278,6 +6617,30 @@
 				"patchline": {
 					"source": [
 						"obj-prep-pitchmode",
+						0
+					],
+					"destination": [
+						"obj-node",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-pitchquality",
+						0
+					],
+					"destination": [
+						"obj-prep-pitchquality",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-prep-pitchquality",
 						0
 					],
 					"destination": [
@@ -6630,6 +6993,42 @@
 					],
 					"destination": [
 						"obj-wetline",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-dsproute",
+						3
+					],
+					"destination": [
+						"obj-qualpre",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-qualpre",
+						0
+					],
+					"destination": [
+						"obj-pitchL",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-qualpre",
+						0
+					],
+					"destination": [
+						"obj-pitchR",
 						0
 					]
 				}
@@ -7555,6 +7954,11 @@
 			"obj-pitchmode": [
 				"Pitch Algorithm",
 				"Pitch Algorithm",
+				0
+			],
+			"obj-pitchquality": [
+				"Pitch Quality",
+				"Pitch Quality",
 				0
 			]
 		},

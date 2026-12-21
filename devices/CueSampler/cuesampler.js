@@ -39,13 +39,15 @@
  *   to_buf     read <path>
  *   to_play    stop | <positionMs>                     (groove~ left inlet)
  *   to_rate    <float>                                 (sig~ -> groove~ rate)
- *   to_dsp     pitch <factor> | dry <gain> <ms> | wet <gain> <ms>  (pitchshift~ factor + dry/wet crossfade)
+ *   to_dsp     pitch <factor> | dry <gain> <ms> | wet <gain> <ms> | quality <name>
+ *              (pitchshift~ factor + dry/wet crossfade + quality)
  *   to_env     <target> <ms> <target> <ms> ...         (line~ envelope)
  *   to_wave    clear | attrsClear | clearcues | bufferchanged | addcue ... | cueattrs ...
  *              | select <i> | active <i> | playhead <ms>
  *   to_ui      clear | append <line>
  *   to_status  set <text>
- *   to_insp    title <text> | nameclear 1 | name <text> | pitchmode <0|1> | mode|reverse|pitch|fadein|fadeout|warp|warpbeats <value> | info <text>
+ *   to_insp    title <text> | nameclear 1 | name <text> | pitchmode <0|1> | pitchquality <0..3>
+ *              | mode|reverse|pitch|fadein|fadeout|warp|warpbeats <value> | info <text>
  *   to_state   <url-encoded JSON>                      (pattr attrs_json -> pattrstorage store 1)
  *
  * Message from Max (inlet):
@@ -232,6 +234,29 @@ function pitchModeName(mode) {
     return parsePitchMode(mode) === 1 ? 'pitchshift' : 'varispeed';
 }
 
+const PITCH_QUALITIES = ['basic', 'good', 'better', 'best'];
+
+// 0..3 or name ('basic'/'good'/'better'/'best') -> index, otherwise null.
+function parsePitchQuality(raw) {
+    if (raw === undefined || raw === null || raw === '') return null;
+    if (typeof raw === 'string') {
+        const s = raw.trim().toLowerCase();
+        const idx = PITCH_QUALITIES.indexOf(s);
+        if (idx >= 0) return idx;
+        const n = Number(s);
+        if (!Number.isFinite(n)) return null;
+        return clamp(Math.round(n), 0, PITCH_QUALITIES.length - 1);
+    }
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return null;
+    return clamp(Math.round(n), 0, PITCH_QUALITIES.length - 1);
+}
+
+function pitchQualityName(q) {
+    const idx = parsePitchQuality(q);
+    return PITCH_QUALITIES[idx === null ? 0 : idx];
+}
+
 // Snapshot of the attributes for pattrstorage (stored as one symbol in the Live set).
 function buildProjectState(filePath, cueList, opts) {
     opts = opts || {};
@@ -239,6 +264,7 @@ function buildProjectState(filePath, cueList, opts) {
         v: 1,
         source: baseName(filePath),
         pitch_mode: pitchModeName(opts.pitchMode),
+        pitch_quality: pitchQualityName(opts.pitchQuality),
         cues: cueList.map((c, i) => ({
             i: i + 1,
             label: c.label,
@@ -584,6 +610,7 @@ let baseNote = 60;
 let currentPath = null;
 let selectedIdx = -1;
 let pitchMode = 0; // 0 = varispeed, 1 = pitchshift~ (global, all regions)
+let pitchQuality = 0; // 0 basic, 1 good, 2 better, 3 best (pitchshift~ quality)
 
 let tempoBpm = null;
 let liveSampleRate = null;
@@ -731,6 +758,7 @@ function sendInspector() {
         maxAPI.outlet('to_insp', 'title', 'No cue selected');
         maxAPI.outlet('to_insp', 'nameclear', 1);
         maxAPI.outlet('to_insp', 'pitchmode', pitchMode);
+        maxAPI.outlet('to_insp', 'pitchquality', pitchQuality);
         maxAPI.outlet('to_insp', 'info', '');
         maxAPI.outlet('to_insp', 'mode', 0);
         maxAPI.outlet('to_insp', 'reverse', 0);
@@ -747,6 +775,7 @@ function sendInspector() {
     maxAPI.outlet('to_insp', 'title', 'CUE ' + (selectedIdx + 1));
     maxAPI.outlet('to_insp', 'name', c.label);
     maxAPI.outlet('to_insp', 'pitchmode', pitchMode);
+    maxAPI.outlet('to_insp', 'pitchquality', pitchQuality);
     maxAPI.outlet('to_insp', 'info', info);
     maxAPI.outlet('to_insp', 'mode', c.mode === 'gate' ? 1 : 0);
     maxAPI.outlet('to_insp', 'reverse', c.reverse ? 1 : 0);
@@ -1036,12 +1065,15 @@ function sendState() {
     if (!maxAPI) return;
     let state;
     if (currentPath && cues.length) {
-        state = buildProjectState(currentPath, cues, { pitchMode: pitchMode });
+        state = buildProjectState(currentPath, cues, {
+            pitchMode: pitchMode, pitchQuality: pitchQuality,
+        });
     } else {
         state = {
             v: 1,
             source: (projectState && projectState.source) || '',
             pitch_mode: pitchModeName(pitchMode),
+            pitch_quality: pitchQualityName(pitchQuality),
             cues: (projectState && Array.isArray(projectState.cues)) ? projectState.cues : [],
         };
     }
@@ -1410,16 +1442,46 @@ if (maxAPI) {
         if (maxAPI.post) maxAPI.post('CueSampler: pitch algorithm ' + pitchModeName(m));
     });
 
+    function sendDspQuality() {
+        if (maxAPI) maxAPI.outlet('to_dsp', 'quality', pitchQualityName(pitchQuality));
+    }
+
+    // global pitchshift~ quality (0 basic, 1 good, 2 better, 3 best); applies to both
+    // pitchshift~ objects immediately and is stored in the project state.
+    maxAPI.addHandler('setpitchquality', (v) => {
+        const q = parsePitchQuality(v);
+        if (q === null) return;
+        if (q === pitchQuality) {
+            sendDspQuality();
+            sendInspector();
+            return;
+        }
+        pitchQuality = q;
+        sendDspQuality();
+        sendInspector();
+        if (!voice.playing) sendStatus(idleStatus());
+        scheduleStateSave(300);
+        if (maxAPI.post) maxAPI.post('CueSampler: pitch quality ' + pitchQualityName(q));
+    });
+
     // attributes restored from pattrstorage (Live project / device preset): url-encoded JSON
     maxAPI.addHandler('state', (encoded) => {
         const st = decodeProjectState(encoded);
         if (!st) return;
         projectState = st;
+        let uiChanged = false;
         const restoredMode = parsePitchMode(st.pitch_mode);
         if (restoredMode !== null && restoredMode !== pitchMode) {
             pitchMode = restoredMode;
-            sendInspector();
+            uiChanged = true;
         }
+        const restoredQuality = parsePitchQuality(st.pitch_quality);
+        if (restoredQuality !== null && restoredQuality !== pitchQuality) {
+            pitchQuality = restoredQuality;
+            sendDspQuality();
+            uiChanged = true;
+        }
+        if (uiChanged) sendInspector();
         if (currentPath && cues.length) {
             const applied = applyProjectStateToCues(currentPath, cues, projectState);
             if (applied > 0) {
@@ -1519,6 +1581,9 @@ module.exports = {
     renameRegion,
     parsePitchMode,
     pitchModeName,
+    parsePitchQuality,
+    pitchQualityName,
+    PITCH_QUALITIES,
     MIN_REGION_MS,
     MAX_CUES,
     MAX_LABEL_LEN,

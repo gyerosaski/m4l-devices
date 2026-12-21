@@ -41,6 +41,20 @@ assert.strictEqual(cp.parsePitchMode(undefined), null);
 assert.strictEqual(cp.parsePitchMode('bogus'), null);
 assert.strictEqual(cp.pitchModeName(1), 'pitchshift');
 assert.strictEqual(cp.pitchModeName(0), 'varispeed');
+assert.strictEqual(cp.parsePitchQuality(0), 0);
+assert.strictEqual(cp.parsePitchQuality(3), 3);
+assert.strictEqual(cp.parsePitchQuality('basic'), 0);
+assert.strictEqual(cp.parsePitchQuality('GOOD'), 1);
+assert.strictEqual(cp.parsePitchQuality('better'), 2);
+assert.strictEqual(cp.parsePitchQuality('best'), 3);
+assert.strictEqual(cp.parsePitchQuality('2'), 2);
+assert.strictEqual(cp.parsePitchQuality(99), 3);
+assert.strictEqual(cp.parsePitchQuality(-5), 0);
+assert.strictEqual(cp.parsePitchQuality(undefined), null);
+assert.strictEqual(cp.parsePitchQuality('bogus'), null);
+assert.strictEqual(cp.pitchQualityName(2), 'better');
+assert.strictEqual(cp.pitchQualityName('best'), 'best');
+assert.strictEqual(cp.pitchQualityName(null), 'basic');
 
 let psCue = { startMs: 1000, endMs: 2000, pitch: 12, reverse: false, warpBeats: 0 };
 let psPb = cp.computePlayback(psCue, 120, 1);
@@ -132,6 +146,7 @@ const st = cp.buildProjectState(wav, res.cues);
 assert.strictEqual(st.v, 1);
 assert.strictEqual(st.source, 'test.wav');
 assert.strictEqual(st.pitch_mode, 'varispeed');
+assert.strictEqual(st.pitch_quality, 'basic');
 assert.strictEqual(st.cues.length, 3);
 assert.strictEqual(st.cues[1].mode, 'gate');
 assert.strictEqual(st.cues[1].reverse, true);
@@ -171,14 +186,17 @@ assert.strictEqual(cp.applyProjectStateToCues(wav, res2.cues, otherSt), 0);
 assert.strictEqual(res2.cues[1].mode, 'trigger');
 assert.strictEqual(res2.cues[1].pitch, 0);
 
-// global pitch mode in state (including empty-cue state before any WAV is loaded)
-const psState = cp.buildProjectState(wav, res.cues, { pitchMode: 1 });
+// global pitch mode/quality in state (including empty-cue state before any WAV is loaded)
+const psState = cp.buildProjectState(wav, res.cues, { pitchMode: 1, pitchQuality: 2 });
 assert.strictEqual(psState.pitch_mode, 'pitchshift');
+assert.strictEqual(psState.pitch_quality, 'better');
 const psDecoded = cp.decodeProjectState(cp.encodeProjectState(psState));
 assert.strictEqual(psDecoded.pitch_mode, 'pitchshift');
-const emptyPsState = { v: 1, source: '', pitch_mode: 'pitchshift', cues: [] };
+assert.strictEqual(psDecoded.pitch_quality, 'better');
+const emptyPsState = { v: 1, source: '', pitch_mode: 'pitchshift', pitch_quality: 'best', cues: [] };
 const emptyDecoded = cp.decodeProjectState(cp.encodeProjectState(emptyPsState));
 assert.strictEqual(emptyDecoded.pitch_mode, 'pitchshift');
+assert.strictEqual(emptyDecoded.pitch_quality, 'best');
 assert.strictEqual(emptyDecoded.cues.length, 0);
 assert.strictEqual(cp.applyProjectStateToCues(wav, res2.cues, emptyDecoded), 0);
 

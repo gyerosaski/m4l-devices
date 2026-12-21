@@ -112,7 +112,8 @@ const dominant = (samples, sr, onset, t0, t1, fa, fb) => {
 // Live's LOM exposes the long names set in build_device.py param_valueof (Cue Mode, Cue Pitch, ...).
 const ALL_PARAMS = {
   "Cue Mode": 0, "Cue Reverse": 0, "Cue Pitch": 0, "Cue Fade In": 0, "Cue Fade Out": 0,
-  "Cue Warp": 0, "Cue Warp Beats": 0, Gain: 1, "Test Edit": 0, "Pitch Algorithm": 0,
+  "Cue Warp": 0, "Cue Warp Beats": 0, Gain: 1, "Test Edit": 0,
+  "Pitch Algorithm": 0, "Pitch Quality": 0,
 };
 
 const CASES = [
@@ -268,9 +269,9 @@ const CASES = [
   {
     // Global pitch algorithm = pitchshift~ (1): +12 st doubles the frequency of the
     // whole 1 s cue (440->880, 880->1760) without halving its duration (unlike varispeed).
-    name: "Pitchshift~ +12 st doubles frequency without shortening the 1 s cue",
+    name: "Pitchshift~ +12 st doubles frequency without shortening the 1 s cue (quality best)",
     fixture: 2,
-    settings: { "Pitch Algorithm": 1, "Cue Pitch": 12 },
+    settings: { "Pitch Algorithm": 1, "Cue Pitch": 12, "Pitch Quality": 3 },
     expect(a) {
       const first = dominant(a.ch0, a.sr, a.onset, 0.08, 0.32, 880, 440);
       const second = dominant(a.ch0, a.sr, a.onset, 0.62, 0.90, 1760, 880);

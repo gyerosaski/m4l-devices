@@ -77,7 +77,7 @@ Uwagi Windows (zweryfikowane na Live 12.4.17):
 | Gate, Fade Out 0 | energy stops right after note-off (125 ms) |
 | Gate, Fade Out 400 | release tail audible during release; silent after ~525 ms + tolerance |
 | Pitch +12 st | frequency doubles (440→880 Hz) and duration halves (0.5 s) — varispeed |
-| Pitchshift~ +12 st (`Pitch Algorithm` = 1) | frequency doubles for the whole 1 s cue (440→880 then 880→1760 Hz), no shortening; energy still present late |
+| Pitchshift~ +12 st (`Pitch Algorithm` = 1, `Pitch Quality` = best) | frequency doubles for the whole 1 s cue (440→880 then 880→1760 Hz), no shortening; energy still present late; `quality best` message accepted without Max errors |
 | Reverse (`two-tones.wav`) | 880 Hz first, then 440 Hz |
 | Warp, 1 beat @ 120 BPM | 1 s cue squeezed to 0.5 s (varispeed 2×: 440→880, 880→1760 Hz) |
 | Fade In 300 ms | first 100 ms clearly quieter than body |
