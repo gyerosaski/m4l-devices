@@ -23,8 +23,8 @@ plików obok WAV. Globalny wybór algorytmu pitch shiftu (`Pitch Algorithm`:
 `basic` / `good` / `better` / `best`) również jest zapisywany w stanie projektu
 i dotyczy wszystkich regionów.
 
-Device ma też przyciski **POP-OUT / CLOSE** otwierające powiększony interfejs
-w odłączonym, zmienialnym oknie (floating window).
+Device ma też przycisk **POP-OUT** otwierający powiększony interfejs
+w odłączonym, zmienialnym oknie (floating window); okno zamyka się jego `X`.
 
 ## Pliki
 
@@ -152,7 +152,7 @@ Cue pointy do WAV tworzy towarzyszące narzędzie `wavcues.py`
     (crossfade dry/wet 5 ms) obowiązuje od następnego zagrania; wybór algorytmu i jakości jest
     zapisywany w stanie projektu (także przed wczytaniem WAV).
 - **Wysokość device view w Live jest stała: 169 px.** Dlatego interfejs na urządzeniu jest
-  kompaktowy (tytuł + POP-OUT/CLOSE, dropfile + waveform, pasek statusu, wiersz inspektora;
+  kompaktowy (tytuł + POP-OUT, dropfile + waveform, pasek statusu, wiersz inspektora;
   wszystko w `y <= 168`). Pełny widok — większy waveform, nagłówek inspektora z nazwą cue
   i lista cue — znajduje się w oknie **POP-OUT**.
 
@@ -210,7 +210,7 @@ który wariant jest aktualnie wybrany). `Pitch Algorithm` i `Pitch Quality` są 
 
 ## Odłączone okno (POP-OUT / detached window)
 
-W prawym górnym rogu urządzenia (obok tytułu) są przyciski **POP-OUT** i **CLOSE**:
+W prawym górnym rogu urządzenia (obok tytułu) jest przycisk **POP-OUT**:
 
 - **POP-OUT** otwiera subpatcher `p cuepop` w osobnym oknie pływającym
   (`pcontrol` → `p cuepop`). Konfiguracja okna jest wysyłana **dopiero po kliknięciu POP-OUT**
@@ -219,15 +219,16 @@ W prawym górnym rogu urządzenia (obok tytułu) są przyciski **POP-OUT** i **C
   Dzięki temu przy starcie urządzenia nic się nie otwiera i nie konfiguruje.
   Flagi `float` (nie wyrywa Live z pełnego ekranu) oraz `grow zoom` pozwalają rozciągnąć okno
   myszą za krawędź — okno można powiększyć np. na cały drugi monitor.
-- **CLOSE** (na urządzeniu lub w oknie) albo zamknięcie okna krzyżykiem zamyka okno;
-  ponowne **POP-OUT** otwiera je z powrotem. Po ponownym otwarciu projektu okno jest zamknięte.
+- **Zamknięcie okna** następuje przyciskiem `X` na pasku tytułu odłączonego okna (nie ma
+  osobnego przycisku `CLOSE` ani na urządzeniu, ani w oknie); ponowne **POP-OUT** otwiera je
+  z powrotem. Po ponownym otwarciu projektu okno jest zamknięte.
 - Okno zawiera powiększony interfejs: waveform `jsui` 856×300, pasek pozycji, cały inspektor
   cue z nagłówkiem/nazwą (`SET NAME`) i odczytem, `DELETE CUE` (usuwa wybrany region),
   listę cue, panel `PITCH PADS` (po prawej liście: `<`/`>` wybór wariantu, odczyt
   `Pk/M pad +Nst klawisz`, `+ PITCH` = dodaj wariant, `REMOVE` = usuń wariant, `-12/-1/+1/+12`
   = szybka korekta wybranego wariantu, linia `var keys ... | pads ...` oraz podpowiedź),
   pole dropfile (można wrzucić WAV również w oknie), przełącznik
-  `PITCH ALGORITHM` (`VARISPEED`/`PITCHSHIFT~`), menu `PITCH QUALITY` (`basic`/`good`/`better`/`best`) oraz `CLOSE`. Tło to ciemny `panel` — w patcherze musi być **ostatnim** boksem listy, bo Max rysuje
+  `PITCH ALGORITHM` (`VARISPEED`/`PITCHSHIFT~`), menu `PITCH QUALITY` (`basic`/`good`/`better`/`best`). Tło to ciemny `panel` — w patcherze musi być **ostatnim** boksem listy, bo Max rysuje
   boksy o wyższym indeksie z tyłu (panel na początku listy zasłoniłby całe okno).
 - **Synchronizacja obu widoków**: stan (lista cue, wybór regionu i wariantu, atrybuty, status, playhead) żyje
   w `node.script`, a obie kopie UI tylko go wyświetlają i wysyłają zdarzenia:
@@ -352,13 +353,13 @@ groove~ L/R ─┬─ *~ dryline (VARISPEED) ─┐
              └─ pitchshift~ L/R ─ *~ wetline (PITCHSHIFT~) ─┴─ +~ -> *~ (env*gain)
 pitch <factor> -> sig~ -> pitchshift~ L/R prawy inlet
 
-POP-OUT / CLOSE -> message open/close -> pcontrol -> p cuepop   (okno pływające)
+POP-OUT -> message open -> pcontrol -> p cuepop   (okno pływające; zamykanie X okna)
 POP-OUT dodatkowo -> send #0popsetup -> receive #0popsetup w popupie -> delay 60 -> thispatcher
           (window flags float grow zoom, window size 120 120 1170 860,
            window exec, presentation 1, front)
           # brak loadbangu w popupie: nic nie startuje przy ładowaniu urządzenia
 root -> popup:  send #0ui / #0wave / #0status / #0insp -> receive w p cuepop
-popup -> root:  send #0waveevents / #0drop / #0setcue / #0popgain / #0popclose
+popup -> root:  send #0waveevents / #0drop / #0setcue / #0popgain
                 # #0waveevents: slotstep / addpitch / removepitch / adjustpitch / keydown / keyup
 gain sync:      live.dial Gain <-> send/receive #0gainui <-> popup dial
 ```

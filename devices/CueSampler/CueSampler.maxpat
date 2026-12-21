@@ -218,7 +218,7 @@
 					"patching_rect": [
 						324.0,
 						3.0,
-						72.0,
+						130.0,
 						20.0
 					],
 					"numinlets": 1,
@@ -233,53 +233,10 @@
 					"presentation_rect": [
 						324.0,
 						3.0,
-						72.0,
+						130.0,
 						20.0
 					],
 					"text": "POP-OUT",
-					"fontname": "Arial Bold",
-					"fontsize": 8.5,
-					"rounded": 4.0,
-					"bgcolor": [
-						0.22,
-						0.24,
-						0.28,
-						1.0
-					],
-					"textcolor": [
-						0.95,
-						0.95,
-						0.95,
-						1.0
-					]
-				}
-			},
-			{
-				"box": {
-					"id": "obj-btn-closepop",
-					"maxclass": "textbutton",
-					"patching_rect": [
-						400.0,
-						3.0,
-						54.0,
-						20.0
-					],
-					"numinlets": 1,
-					"numoutlets": 3,
-					"outlettype": [
-						"",
-						"",
-						"int"
-					],
-					"parameter_enable": 0,
-					"presentation": 1,
-					"presentation_rect": [
-						400.0,
-						3.0,
-						54.0,
-						20.0
-					],
-					"text": "CLOSE",
 					"fontname": "Arial Bold",
 					"fontsize": 8.5,
 					"rounded": 4.0,
@@ -3160,49 +3117,6 @@
 							},
 							{
 								"box": {
-									"id": "pop-close",
-									"maxclass": "textbutton",
-									"patching_rect": [
-										900.0,
-										8.0,
-										84.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 3,
-									"outlettype": [
-										"",
-										"",
-										"int"
-									],
-									"parameter_enable": 0,
-									"presentation": 1,
-									"presentation_rect": [
-										900.0,
-										8.0,
-										84.0,
-										22.0
-									],
-									"text": "CLOSE",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0,
-									"rounded": 4.0,
-									"bgcolor": [
-										0.22,
-										0.24,
-										0.28,
-										1.0
-									],
-									"textcolor": [
-										0.95,
-										0.95,
-										0.95,
-										1.0
-									]
-								}
-							},
-							{
-								"box": {
 									"id": "pop-drop",
 									"maxclass": "dropfile",
 									"patching_rect": [
@@ -5641,26 +5555,6 @@
 							},
 							{
 								"box": {
-									"id": "pop-snd-popclose",
-									"maxclass": "newobj",
-									"patching_rect": [
-										590.0,
-										1020.0,
-										140.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "send #0popclose",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
 									"id": "pop-msg-slotprev",
 									"maxclass": "message",
 									"patching_rect": [
@@ -6746,18 +6640,6 @@
 							{
 								"patchline": {
 									"source": [
-										"pop-close",
-										0
-									],
-									"destination": [
-										"pop-snd-popclose",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
 										"pop-del",
 										0
 									],
@@ -7045,26 +6927,6 @@
 			},
 			{
 				"box": {
-					"id": "obj-msg-close",
-					"maxclass": "message",
-					"patching_rect": [
-						900.0,
-						970.0,
-						50.0,
-						22.0
-					],
-					"numinlets": 2,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"text": "close",
-					"fontname": "Arial",
-					"fontsize": 10.0
-				}
-			},
-			{
-				"box": {
 					"id": "obj-snd-popsetup",
 					"maxclass": "newobj",
 					"patching_rect": [
@@ -7259,26 +7121,6 @@
 						""
 					],
 					"text": "prepend set",
-					"fontname": "Arial Bold",
-					"fontsize": 10.0
-				}
-			},
-			{
-				"box": {
-					"id": "obj-rcv-popclose",
-					"maxclass": "newobj",
-					"patching_rect": [
-						820.0,
-						1000.0,
-						140.0,
-						22.0
-					],
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"text": "receive #0popclose",
 					"fontname": "Arial Bold",
 					"fontsize": 10.0
 				}
@@ -8952,43 +8794,7 @@
 			{
 				"patchline": {
 					"source": [
-						"obj-btn-closepop",
-						0
-					],
-					"destination": [
-						"obj-msg-close",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-rcv-popclose",
-						0
-					],
-					"destination": [
-						"obj-msg-close",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
 						"obj-msg-open",
-						0
-					],
-					"destination": [
-						"obj-pcontrol",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-msg-close",
 						0
 					],
 					"destination": [

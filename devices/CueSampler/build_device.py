@@ -191,7 +191,6 @@ def build_pop_patcher():
                               fontsize=12.0, textcolor=[0.95, 0.9, 0.75, 1.0]))
     boxes.append(textbutton_box("pop-del", [780, 8, 110, 22], "DELETE CUE", fontsize=9.0,
                                 bgcolor=[0.38, 0.18, 0.18, 1.0]))
-    boxes.append(textbutton_box("pop-close", [900, 8, 84, 22], "CLOSE"))
 
     # ---- file / waveform / status ----
     boxes.append(box(
@@ -358,7 +357,6 @@ def build_pop_patcher():
     boxes.append(message("pop-msg-del", "delselected", [320, 1060, 110, 22]))
     boxes.append(newobj("pop-snd-popgain", "send #0popgain", [320, 1020, 130, 22], 1, 1, [""]))
     boxes.append(newobj("pop-snd-drop", "send #0drop", [460, 1020, 120, 22], 1, 1, [""]))
-    boxes.append(newobj("pop-snd-popclose", "send #0popclose", [590, 1020, 140, 22], 1, 1, [""]))
     # pitch-pads panel controls -> messages -> pop-snd-waveev (-> root #0waveevents -> node)
     boxes.append(message("pop-msg-slotprev", "slotstep -1", [40, 1180, 100, 22]))
     boxes.append(message("pop-msg-slotnext", "slotstep 1", [150, 1180, 100, 22]))
@@ -415,7 +413,6 @@ def build_pop_patcher():
         line("pop-wave", 0, "pop-snd-waveev", 0),
         line("pop-gain", 0, "pop-snd-popgain", 0),
         line("pop-drop", 0, "pop-snd-drop", 0),
-        line("pop-close", 0, "pop-snd-popclose", 0),
         line("pop-del", 0, "pop-msg-del", 0),
         line("pop-msg-del", 0, "pop-snd-waveev", 0),
         # pitch pads panel -> node (#0waveevents -> root obj-rcv-waveev -> obj-node)
@@ -503,8 +500,7 @@ def build_boxes(dev=False):
     boxes.append(textbutton_box("obj-btn-setname", [232, 3, 38, 20], "SET", fontsize=8.5))
     boxes.append(textbutton_box("obj-btn-del", [274, 3, 46, 20], "DEL", fontsize=8.5,
                                 bgcolor=[0.38, 0.18, 0.18, 1.0]))
-    boxes.append(textbutton_box("obj-btn-pop", [324, 3, 72, 20], "POP-OUT", fontsize=8.5))
-    boxes.append(textbutton_box("obj-btn-closepop", [400, 3, 54, 20], "CLOSE", fontsize=8.5))
+    boxes.append(textbutton_box("obj-btn-pop", [324, 3, 130, 20], "POP-OUT", fontsize=8.5))
     boxes.append(box(
         "obj-drop", "dropfile", [12, 26, 84, 54],
         numinlets=1, numoutlets=2, outlettype=["", ""], types=[],
@@ -888,13 +884,12 @@ def build_boxes(dev=False):
     ]
 
     # --- detached window: pcontrol + subpatcher p cuepop (inline patcher) ---
-    # Docked buttons open/close the floating window; all state stays in node.script,
-    # popup UI talks to the root via s/r objects named #0... (unique per device instance).
+    # Docked POP-OUT opens the floating window; close it with the window's titlebar X.
+    # All state stays in node.script, popup UI talks to the root via s/r objects #0...
     pop_patcher = build_pop_patcher()
     boxes.append(newobj("obj-pcontrol", "pcontrol", [900, 900, 70, 22], 1, 1, [""]))
     boxes.append(newobj("obj-popsub", "p cuepop", [1000, 900, 150, 22], 1, 0, [], patcher=pop_patcher))
     boxes.append(message("obj-msg-open", "open", [900, 940, 50, 22]))
-    boxes.append(message("obj-msg-close", "close", [900, 970, 50, 22]))
     boxes.append(newobj("obj-snd-popsetup", "send #0popsetup", [900, 1000, 130, 22], 1, 1, [""]))
     boxes.append(newobj("obj-snd-ui", "send #0ui", [500, 880, 100, 22], 1, 1, [""]))
     boxes.append(newobj("obj-snd-wave", "send #0wave", [510, 910, 110, 22], 1, 1, [""]))
@@ -905,15 +900,11 @@ def build_boxes(dev=False):
     boxes.append(newobj("obj-rcv-setcue", "receive #0setcue", [680, 940, 130, 22], 1, 1, [""]))
     boxes.append(newobj("obj-rcv-popgain", "receive #0popgain", [680, 970, 130, 22], 1, 1, [""]))
     boxes.append(newobj("obj-prep-gain", "prepend set", [830, 970, 80, 22], 1, 1, [""]))
-    boxes.append(newobj("obj-rcv-popclose", "receive #0popclose", [820, 1000, 140, 22], 1, 1, [""]))
     boxes.append(newobj("obj-snd-gainui", "send #0gainui", [510, 1000, 110, 22], 1, 1, [""]))
     lines += [
         line("obj-btn-pop", 0, "obj-msg-open", 0),
         line("obj-btn-pop", 0, "obj-snd-popsetup", 0),
-        line("obj-btn-closepop", 0, "obj-msg-close", 0),
-        line("obj-rcv-popclose", 0, "obj-msg-close", 0),
         line("obj-msg-open", 0, "obj-pcontrol", 0),
-        line("obj-msg-close", 0, "obj-pcontrol", 0),
         line("obj-pcontrol", 0, "obj-popsub", 0),
         # node broadcasts mirrored to the popup
         line("obj-route", 0, "obj-snd-ui", 0),
