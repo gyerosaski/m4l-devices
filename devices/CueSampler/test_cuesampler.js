@@ -14,20 +14,20 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cuesampler_test_'));
 let c = { startMs: 1000, endMs: 2000, pitch: 0, reverse: false, warpBeats: 0 };
 let pb = cp.computePlayback(c, 120);
 assert.strictEqual(pb.absRate, 1); assert.strictEqual(pb.dirSign, 1); assert.strictEqual(pb.playDurMs, 1000);
-c.pitch = 12; pb = cp.computePlayback(c, 120);
+c.pitches = [12]; pb = cp.computePlayback(c, 120);
 assert.strictEqual(pb.absRate, 2); assert.strictEqual(pb.playDurMs, 500);
-c.pitch = -12; pb = cp.computePlayback(c, 120);
+c.pitches = [-12]; pb = cp.computePlayback(c, 120);
 assert.strictEqual(pb.absRate, 0.5); assert.strictEqual(pb.playDurMs, 2000);
-c.pitch = 0.5; pb = cp.computePlayback(c, 120);
+c.pitches = [0.5]; pb = cp.computePlayback(c, 120);
 assert(Math.abs(pb.pitchFactor - Math.pow(2, 0.5 / 12)) < 1e-12);
-c.pitch = 0; c.reverse = true; pb = cp.computePlayback(c, 120);
+c.pitches = [0]; c.reverse = true; pb = cp.computePlayback(c, 120);
 assert.strictEqual(pb.dirSign, -1); assert.strictEqual(pb.playDurMs, 1000);
 c.reverse = false; c.warpBeats = 4; pb = cp.computePlayback(c, 120);
 assert.strictEqual(pb.warpRate, 0.5); assert.strictEqual(pb.playDurMs, 2000);
 c.warpBeats = 1; c.startMs = 0; c.endMs = 5000; pb = cp.computePlayback(c, 120);
 assert.strictEqual(pb.warpRate, 4); assert.strictEqual(pb.playDurMs, 1250);
 pb = cp.computePlayback(c, null); assert.strictEqual(pb.warpRate, 1);
-c.pitch = 48; c.warpBeats = 0; pb = cp.computePlayback(c, 120);
+c.pitches = [48]; c.warpBeats = 0; pb = cp.computePlayback(c, 120);
 assert.strictEqual(pb.absRate, 8);
 
 // ---- pitchshift~ mode: pitch independent of duration; warp stays Re-Pitch rate ----
@@ -63,11 +63,11 @@ assert.strictEqual(psPb.absRate, 1);
 assert.strictEqual(psPb.grooveRate, 1);
 assert.strictEqual(psPb.pitchShiftFactor, 2);
 assert.strictEqual(psPb.playDurMs, 1000);
-psCue.pitch = -12; psPb = cp.computePlayback(psCue, 120, 1);
+psCue.pitches = [-12]; psPb = cp.computePlayback(psCue, 120, 1);
 assert.strictEqual(psPb.absRate, 1);
 assert.strictEqual(psPb.pitchShiftFactor, 0.5);
 assert.strictEqual(psPb.playDurMs, 1000);
-psCue.pitch = 12; psCue.reverse = true; psPb = cp.computePlayback(psCue, 120, 1);
+psCue.pitches = [12]; psCue.reverse = true; psPb = cp.computePlayback(psCue, 120, 1);
 assert.strictEqual(psPb.dirSign, -1);
 assert.strictEqual(psPb.absRate, 1);
 assert.strictEqual(psPb.pitchShiftFactor, 2);
@@ -83,11 +83,11 @@ assert.strictEqual(vsPb.warpRate, 0.5);
 assert.strictEqual(vsPb.absRate, 1);
 assert.strictEqual(vsPb.pitchShiftFactor, 1);
 assert.strictEqual(vsPb.playDurMs, 1000);
-psCue.warpBeats = 0; psCue.pitch = 48; psPb = cp.computePlayback(psCue, 120, 1);
+psCue.warpBeats = 0; psCue.pitches = [48]; psPb = cp.computePlayback(psCue, 120, 1);
 assert.strictEqual(psPb.pitchShiftFactor, 8);
-psCue.pitch = -48; psPb = cp.computePlayback(psCue, 120, 1);
+psCue.pitches = [-48]; psPb = cp.computePlayback(psCue, 120, 1);
 assert.strictEqual(psPb.pitchShiftFactor, 0.125);
-psCue.pitch = 0; psPb = cp.computePlayback(psCue, 120, 'pitchshift');
+psCue.pitches = [0]; psPb = cp.computePlayback(psCue, 120, 'pitchshift');
 assert.strictEqual(psPb.absRate, 1);
 assert.strictEqual(psPb.pitchShiftFactor, 1);
 assert.strictEqual(psPb.playDurMs, 1000);
@@ -110,8 +110,8 @@ assert(Math.abs(total(cp.buildEnvelope(0.7, 75, 50, 50)) - 75) < 1e-6);
 
 // ---- sanitizeAttrs ----
 let a = cp.sanitizeAttrs({ mode: 'gate', reverse: 1, pitch_semitones: 3.456, fade_in_ms: 9000, fade_out_ms: -5, warp_beats: 100 });
-assert.deepStrictEqual(a, { mode: 'gate', reverse: true, pitch: 3.46, fadeIn: 5000, fadeOut: 0, warpBeats: 64 });
-assert.deepStrictEqual(cp.sanitizeAttrs(null), { mode: 'trigger', reverse: false, pitch: 0, fadeIn: 0, fadeOut: 0, warpBeats: 0 });
+assert.deepStrictEqual(a, { mode: 'gate', reverse: true, pitches: [3.46], fadeIn: 5000, fadeOut: 0, warpBeats: 64 });
+assert.deepStrictEqual(cp.sanitizeAttrs(null), { mode: 'trigger', reverse: false, pitches: [0], fadeIn: 0, fadeOut: 0, warpBeats: 0 });
 
 // ---- WAV cue write/parse roundtrip ----
 const wav = path.join(tmp, 'test.wav');
@@ -140,17 +140,17 @@ assert.strictEqual(Math.round(res.cues[2].endMs), 2000);
 
 // ---- project state: build -> encode -> decode -> apply ----
 res.cues.forEach(x => Object.assign(x, cp.defaultCueAttrs()));
-res.cues[1].mode = 'gate'; res.cues[1].reverse = true; res.cues[1].pitch = -5.5;
+res.cues[1].mode = 'gate'; res.cues[1].reverse = true; res.cues[1].pitches = [-5.5];
 res.cues[1].fadeIn = 12; res.cues[1].fadeOut = 80; res.cues[1].warpBeats = 2;
 const st = cp.buildProjectState(wav, res.cues);
-assert.strictEqual(st.v, 1);
+assert.strictEqual(st.v, 2);
 assert.strictEqual(st.source, 'test.wav');
 assert.strictEqual(st.pitch_mode, 'varispeed');
 assert.strictEqual(st.pitch_quality, 'basic');
 assert.strictEqual(st.cues.length, 3);
 assert.strictEqual(st.cues[1].mode, 'gate');
 assert.strictEqual(st.cues[1].reverse, true);
-assert.strictEqual(st.cues[1].pitch, -5.5);
+assert.deepStrictEqual(st.cues[1].pitches, [-5.5]);
 assert.strictEqual(st.cues[1].fade_in_ms, 12);
 assert.strictEqual(st.cues[1].fade_out_ms, 80);
 assert.strictEqual(st.cues[1].warp_beats, 2);
@@ -171,7 +171,7 @@ res2.cues.forEach(x => Object.assign(x, cp.defaultCueAttrs()));
 assert.strictEqual(cp.applyProjectStateToCues(wav, res2.cues, decoded), 3);
 assert.strictEqual(res2.cues[1].mode, 'gate');
 assert.strictEqual(res2.cues[1].reverse, true);
-assert.strictEqual(res2.cues[1].pitch, -5.5);
+assert.strictEqual(res2.cues[1].pitches[0], -5.5);
 assert.strictEqual(res2.cues[1].fadeOut, 80);
 assert.strictEqual(res2.cues[1].warpBeats, 2);
 assert.strictEqual(res2.cues[0].fadeIn, 0);
@@ -184,10 +184,11 @@ res2.cues.forEach(x => Object.assign(x, cp.defaultCueAttrs()));
 const otherSt = JSON.parse(JSON.stringify(decoded)); otherSt.source = 'other.wav';
 assert.strictEqual(cp.applyProjectStateToCues(wav, res2.cues, otherSt), 0);
 assert.strictEqual(res2.cues[1].mode, 'trigger');
-assert.strictEqual(res2.cues[1].pitch, 0);
+assert.strictEqual(res2.cues[1].pitches[0], 0);
 
 // global pitch mode/quality in state (including empty-cue state before any WAV is loaded)
 const psState = cp.buildProjectState(wav, res.cues, { pitchMode: 1, pitchQuality: 2 });
+assert.strictEqual(psState.v, 2);
 assert.strictEqual(psState.pitch_mode, 'pitchshift');
 assert.strictEqual(psState.pitch_quality, 'better');
 const psDecoded = cp.decodeProjectState(cp.encodeProjectState(psState));
@@ -212,7 +213,7 @@ const st2 = { v: 1, source: 'test.wav', cues: [
 ] };
 assert.strictEqual(cp.applyProjectStateToCues(wav, res2.cues, st2), 2);
 assert.strictEqual(res2.cues[2].mode, 'gate');
-assert.strictEqual(res2.cues[2].pitch, 7);
+assert.strictEqual(res2.cues[2].pitches[0], 7);
 assert.strictEqual(res2.cues[0].reverse, true);
 assert.strictEqual(res2.cues[1].mode, 'trigger');
 
@@ -232,7 +233,7 @@ const SR2 = 48000;
 // split inside a region: left keeps label + attrs, right gets defaults + unique label
 let editCues = cp.parseWavCues(wav).cues;
 editCues.forEach((x) => Object.assign(x, cp.defaultCueAttrs()));
-editCues[1].mode = 'gate'; editCues[1].reverse = true; editCues[1].pitch = 7;
+editCues[1].mode = 'gate'; editCues[1].reverse = true; editCues[1].pitches = [7];
 editCues[1].fadeIn = 20; editCues[1].fadeOut = 30; editCues[1].warpBeats = 2;
 let addRes = cp.addRegionAt(editCues, 750, { sampleRate: SR2, totalFrames: SR2 * 2, baseNote: 60 });
 assert.strictEqual(addRes.ok, true);
@@ -246,14 +247,14 @@ assert.strictEqual(editCues[1].endSample, 36000);
 assert.strictEqual(Math.round(editCues[1].endMs), 750);
 assert.strictEqual(editCues[1].mode, 'gate');
 assert.strictEqual(editCues[1].reverse, true);
-assert.strictEqual(editCues[1].pitch, 7);
+assert.strictEqual(editCues[1].pitches[0], 7);
 assert.strictEqual(editCues[1].fadeIn, 20);
 assert.strictEqual(editCues[1].warpBeats, 2);
 assert.strictEqual(editCues[2].startSample, 36000);
 assert.strictEqual(editCues[2].endSample, 48000);
 assert.strictEqual(editCues[2].mode, 'trigger');
 assert.strictEqual(editCues[2].reverse, false);
-assert.strictEqual(editCues[2].pitch, 0);
+assert.strictEqual(editCues[2].pitches[0], 0);
 assert.strictEqual(editCues[2].fadeIn, 0);
 assert.strictEqual(editCues[2].warpBeats, 0);
 assert.deepStrictEqual(editCues.map((x) => x.note), [60, 61, 62, 63]);
@@ -327,7 +328,7 @@ assert.strictEqual(oneCue.length, 1);
 // merge at a shared boundary: right region is absorbed by left (label + attrs kept)
 let mergeCues = cp.parseWavCues(wav).cues;
 mergeCues.forEach((x) => Object.assign(x, cp.defaultCueAttrs()));
-mergeCues[0].mode = 'gate'; mergeCues[0].pitch = -3;
+mergeCues[0].mode = 'gate'; mergeCues[0].pitches = [-3];
 mergeCues[1].reverse = true;
 let mergeRes = cp.mergeBoundaryAt(mergeCues, 500, { baseNote: 60 });
 assert.strictEqual(mergeRes.ok, true);
@@ -340,7 +341,7 @@ assert.strictEqual(mergeCues[0].startSample, 0);
 assert.strictEqual(mergeCues[0].endSample, 48000);
 assert.strictEqual(Math.round(mergeCues[0].endMs), 1000);
 assert.strictEqual(mergeCues[0].mode, 'gate');
-assert.strictEqual(mergeCues[0].pitch, -3);
+assert.strictEqual(mergeCues[0].pitches[0], -3);
 assert.strictEqual(mergeCues[0].reverse, false); // right region's attrs are not inherited
 assert.strictEqual(mergeCues[1].label, 'hat / żółć');
 assert.deepStrictEqual(mergeCues.map((x) => x.note), [60, 61]);
@@ -365,7 +366,7 @@ let writeCues = cp.parseWavCues(editedWav).cues;
 writeCues.forEach((x) => Object.assign(x, cp.defaultCueAttrs()));
 const splitWrite = cp.addRegionAt(writeCues, 750, { sampleRate: SR2, totalFrames: SR2 * 2, baseNote: 60 });
 assert.strictEqual(splitWrite.ok, true);
-writeCues[2].pitch = 4; writeCues[2].fadeOut = 55;
+writeCues[2].pitches = [4]; writeCues[2].fadeOut = 55;
 assert.strictEqual(cp.removeRegionAt(writeCues, 3, { baseNote: 60 }).ok, true); // drop 'hat'
 cp.writeWavCues(editedWav, writeCues);
 let reparsed = cp.parseWavCues(editedWav);
@@ -379,9 +380,9 @@ assert.strictEqual(reparsed.cues[2].endSample, 48000);
 const editedState = cp.encodeProjectState(cp.buildProjectState(editedWav, writeCues));
 reparsed.cues.forEach((x) => Object.assign(x, cp.defaultCueAttrs()));
 assert.strictEqual(cp.applyProjectStateToCues(editedWav, reparsed.cues, cp.decodeProjectState(editedState)), 3);
-assert.strictEqual(reparsed.cues[2].pitch, 4);
+assert.strictEqual(reparsed.cues[2].pitches[0], 4);
 assert.strictEqual(reparsed.cues[2].fadeOut, 55);
-assert.strictEqual(reparsed.cues[0].pitch, 0);
+assert.strictEqual(reparsed.cues[0].pitches[0], 0);
 
 // ---- cue label normalization and rename ----
 assert.deepStrictEqual(cp.normalizeCueLabel(['Jan', 'Paweł']), { ok: true, label: 'Jan Paweł' });
@@ -395,14 +396,14 @@ assert.strictEqual(cp.normalizeCueLabel('Refren — żółć').label, 'Refren �
 
 let labelCues = cp.parseWavCues(wav).cues;
 labelCues.forEach((x) => Object.assign(x, cp.defaultCueAttrs()));
-labelCues[0].mode = 'gate'; labelCues[0].pitch = 3; labelCues[0].fadeIn = 10;
+labelCues[0].mode = 'gate'; labelCues[0].pitches = [3]; labelCues[0].fadeIn = 10;
 const origGeometry = JSON.stringify(labelCues.map((x) => [x.startSample, x.endSample, x.note, x.noteName]));
 let renRes = cp.renameRegion(labelCues, 0, '  Intro   główne  ');
 assert.strictEqual(renRes.ok, true);
 assert.strictEqual(renRes.changed, true);
 assert.strictEqual(labelCues[0].label, 'Intro główne');
 assert.strictEqual(labelCues[0].mode, 'gate');
-assert.strictEqual(labelCues[0].pitch, 3);
+assert.strictEqual(labelCues[0].pitches[0], 3);
 assert.strictEqual(labelCues[0].fadeIn, 10);
 assert.strictEqual(JSON.stringify(labelCues.map((x) => [x.startSample, x.endSample, x.note, x.noteName])), origGeometry);
 let sameRen = cp.renameRegion(labelCues, 0, 'Intro główne');
@@ -424,7 +425,7 @@ fs.copyFileSync(wav, renamedWav);
 let rnCues = cp.parseWavCues(renamedWav).cues;
 rnCues.forEach((x) => Object.assign(x, cp.defaultCueAttrs()));
 assert.strictEqual(cp.renameRegion(rnCues, 1, 'Refren — żółć').ok, true);
-rnCues[1].reverse = true; rnCues[1].pitch = -2;
+rnCues[1].reverse = true; rnCues[1].pitches = [-2];
 cp.writeWavCues(renamedWav, rnCues);
 let rnParsed = cp.parseWavCues(renamedWav);
 assert.strictEqual(rnParsed.cues.length, 3);
@@ -438,7 +439,195 @@ rnFresh.cues.forEach((x) => Object.assign(x, cp.defaultCueAttrs()));
 assert.strictEqual(cp.applyProjectStateToCues(renamedWav, rnFresh.cues,
     cp.decodeProjectState(cp.encodeProjectState(rnState))), 3);
 assert.strictEqual(rnFresh.cues[1].reverse, true);
-assert.strictEqual(rnFresh.cues[1].pitch, -2);
+assert.strictEqual(rnFresh.cues[1].pitches[0], -2);
+
+// ---- pitch variants: fixed region pads + selector-key layout ----
+assert.strictEqual(cp.MAX_PITCH_SLOTS, 12);
+assert.strictEqual(cp.variantBaseNote(60, 0), 72);
+assert.strictEqual(cp.variantBaseNote(60, 1), 72);
+assert.strictEqual(cp.variantBaseNote(60, 12), 72);
+assert.strictEqual(cp.variantBaseNote(60, 13), 84);
+assert.strictEqual(cp.variantBaseNote(60, 24), 84);
+assert.strictEqual(cp.variantBaseNote(60, 25), 96);
+assert.strictEqual(cp.variantBaseNote(60, 48), 108);
+assert.strictEqual(cp.variantBaseNote(60, 49), 120);
+assert.strictEqual(cp.variantBaseNote(60, 64), 132);
+
+assert.deepStrictEqual(cp.sanitizePitches(undefined, 7), [7]);
+assert.deepStrictEqual(cp.sanitizePitches([], 7), [7]);
+assert.deepStrictEqual(cp.sanitizePitches(['x'], 7), [7]);
+assert.deepStrictEqual(cp.sanitizePitches([1, 'x', 99, -99, 2.345], 0), [1, 48, -48, 2.35]);
+assert.strictEqual(cp.sanitizePitches(Array.from({ length: 20 }, (_, i) => i), 0).length, 12);
+
+let padCues = [
+    cp.makeCue('a', 0, 1000, SR2),
+    cp.makeCue('b', 1000, 2000, SR2),
+    cp.makeCue('c', 2000, 3000, SR2),
+];
+let addP = cp.addPitchSlot(padCues, 0, { pitch: 3 });
+assert.strictEqual(addP.ok, true);
+assert.strictEqual(addP.slotIndex, 1);
+assert.strictEqual(addP.pitch, 3);
+assert.strictEqual(cp.addPitchSlot(padCues, 0, { pitch: 7 }).slotIndex, 2);
+assert.deepStrictEqual(padCues[0].pitches, [0, 3, 7]);
+
+let vLayout = cp.assignNotesList(padCues, 60);
+assert.deepStrictEqual(padCues.map((c) => c.note), [60, 61, 62]); // region pads never shift
+assert.deepStrictEqual(padCues.map((c) => c.noteName), ['C3', 'C#3', 'D3']);
+assert.strictEqual(padCues[0].padCount, 3);
+assert.strictEqual(vLayout.variantBase, 72); // 3 regions <= 12 -> C4
+assert.strictEqual(vLayout.maxVariants, 12);
+assert.strictEqual(vLayout.byNote[72], 1);
+assert.strictEqual(vLayout.byNote[73], 2);
+assert.strictEqual(vLayout.byNote[83], 12);
+assert.strictEqual(vLayout.byNote[84], undefined);
+assert.strictEqual(vLayout.noteForVariant(1), 72);
+assert.strictEqual(vLayout.noteForVariant(12), 83);
+assert.strictEqual(vLayout.noteForVariant(13), null);
+
+// 13 regions: region pads C3..C4, variant keys move to C5..B5; no overlap
+let many13 = [];
+for (let i = 0; i < 13; i++) many13.push(cp.makeCue('r' + i, i * 100, (i + 1) * 100, SR2));
+let v13 = cp.buildVariantLayout(many13, 60);
+assert.strictEqual(v13.variantBase, 84);
+assert.strictEqual(v13.byNote[72], undefined); // C4 is still region 13's pad
+assert.strictEqual(v13.byNote[84], 1);
+cp.assignNotesList(many13, 60);
+assert.deepStrictEqual(many13.map((c) => c.note), Array.from({ length: 13 }, (_, i) => 60 + i));
+
+// 49 regions -> variant base C8 (120), only 8 variant keys fit below MIDI 128
+let many49 = [];
+for (let i = 0; i < 49; i++) many49.push(cp.makeCue('r' + i, i * 100, (i + 1) * 100, SR2));
+let v49 = cp.buildVariantLayout(many49, 60);
+assert.strictEqual(v49.variantBase, 120);
+assert.strictEqual(v49.maxVariants, 8);
+assert.strictEqual(v49.noteForVariant(8), 127);
+assert.strictEqual(v49.noteForVariant(9), null);
+
+// 61+ regions -> no room for MIDI variant keys (numpad modifiers still work in Live)
+let many61 = [];
+for (let i = 0; i < 61; i++) many61.push(cp.makeCue('r' + i, i * 100, (i + 1) * 100, SR2));
+let v61 = cp.buildVariantLayout(many61, 60);
+assert.strictEqual(v61.variantBase, 132);
+assert.strictEqual(v61.maxVariants, 0);
+assert.deepStrictEqual(v61.byNote, {});
+
+// add: default next distinct semitone; max 12 per region; wrap fallback at +48
+let growCues = [cp.makeCue('grow', 0, 1000, SR2)];
+for (let i = 1; i <= 11; i++) {
+    const r = cp.addPitchSlot(growCues, 0);
+    assert.strictEqual(r.ok, true);
+    assert.strictEqual(r.slotIndex, i);
+    assert.strictEqual(r.pitch, i);
+}
+assert.strictEqual(growCues[0].pitches.length, 12);
+const over12 = cp.addPitchSlot(growCues, 0);
+assert.strictEqual(over12.ok, false);
+assert.strictEqual(over12.reason, 'max slots');
+let hiCues = [cp.makeCue('hi', 0, 1000, SR2)];
+hiCues[0].pitches = [48];
+const nextHi = cp.addPitchSlot(hiCues, 0);
+assert.strictEqual(nextHi.ok, true);
+assert.notStrictEqual(nextHi.pitch, 48);
+assert(nextHi.pitch >= -48 && nextHi.pitch <= 48);
+
+// remove selected variant, last one cannot be removed
+let remP = cp.removePitchSlot(padCues, 0, 1);
+assert.strictEqual(remP.ok, true);
+assert.strictEqual(remP.slotIndex, 1);
+assert.deepStrictEqual(padCues[0].pitches, [0, 7]);
+assert.deepStrictEqual(cp.removePitchSlot(padCues, 0, 1).ok, true);
+assert.deepStrictEqual(padCues[0].pitches, [0]);
+const lastRemP = cp.removePitchSlot(padCues, 0, 0);
+assert.strictEqual(lastRemP.ok, false);
+assert.strictEqual(lastRemP.reason, 'last');
+assert.deepStrictEqual(padCues[0].pitches, [0]);
+
+// set selected variant: clamps, rounds, rejects bad input
+let setP = cp.setPitchSlot(padCues, 0, 0, 100);
+assert.strictEqual(setP.pitch, 48);
+assert.strictEqual(setP.changed, true);
+assert.strictEqual(cp.setPitchSlot(padCues, 0, 0, -100).pitch, -48);
+assert.strictEqual(cp.setPitchSlot(padCues, 0, 0, 3.456).pitch, 3.46);
+assert.strictEqual(cp.setPitchSlot(padCues, 0, 0, 3.456).changed, false);
+assert.strictEqual(cp.setPitchSlot(padCues, 0, 0, 'nope').ok, false);
+assert.strictEqual(cp.setPitchSlot(padCues, 0, 5, 1).ok, false);
+assert.strictEqual(cp.addPitchSlot(padCues, 9).ok, false);
+assert.strictEqual(cp.removePitchSlot(padCues, 9, 0).ok, false);
+
+// per-variant playback math (override): varispeed changes duration, pitchshift~ does not
+let ovCue = { startMs: 0, endMs: 1000, pitches: [0, 12, -12], warpBeats: 0 };
+let ov = cp.computePlayback(ovCue, 120, 0, 12);
+assert.strictEqual(ov.absRate, 2);
+assert.strictEqual(ov.playDurMs, 500);
+assert.strictEqual(ov.pitchShiftFactor, 1);
+ov = cp.computePlayback(ovCue, 120, 1, 12);
+assert.strictEqual(ov.absRate, 1);
+assert.strictEqual(ov.pitchShiftFactor, 2);
+assert.strictEqual(ov.playDurMs, 1000);
+assert.strictEqual(cp.computePlayback(ovCue, 120, 1, -12).pitchShiftFactor, 0.5);
+assert.strictEqual(cp.computePlayback(ovCue, 120, 0).absRate, 1);
+assert.strictEqual(cp.computePlayback(ovCue, 120, 0, 48).absRate, 8);
+assert.strictEqual(cp.computePlayback(ovCue, 120, 1, 48).absRate, 1);
+assert.strictEqual(cp.computePlayback(ovCue, 120, 1, 48).pitchShiftFactor, 8);
+
+// pitch variants in project state (v2) + legacy v1 migration + sanitization
+let multiCues = [cp.makeCue('vox', 0, 1000, SR2), cp.makeCue('snare', 1000, 2000, SR2)];
+multiCues[0].pitches = [0, 3, 5, 7];
+multiCues[1].mode = 'gate';
+multiCues[1].pitches = [-12, 12];
+const multiState = cp.buildProjectState('D:/x/multi.wav', multiCues, { pitchMode: 1, pitchQuality: 3 });
+assert.strictEqual(multiState.v, 2);
+assert.deepStrictEqual(multiState.cues[0].pitches, [0, 3, 5, 7]);
+assert.deepStrictEqual(multiState.cues[1].pitches, [-12, 12]);
+const multiDec = cp.decodeProjectState(cp.encodeProjectState(multiState));
+let multiFresh = [cp.makeCue('vox', 0, 1000, SR2), cp.makeCue('snare', 1000, 2000, SR2)];
+assert.strictEqual(cp.applyProjectStateToCues('D:/x/multi.wav', multiFresh, multiDec), 2);
+assert.deepStrictEqual(multiFresh[0].pitches, [0, 3, 5, 7]);
+assert.deepStrictEqual(multiFresh[1].pitches, [-12, 12]);
+assert.strictEqual(multiFresh[1].mode, 'gate');
+
+const v1State = cp.decodeProjectState(cp.encodeProjectState({
+    v: 1, source: 'old.wav', pitch_mode: 'pitchshift', pitch_quality: 'good', cues: [
+        { label: 'old', mode: 'gate', pitch: -5.5, reverse: true },
+    ],
+}));
+assert.strictEqual(v1State.v, 1);
+let oldFresh = [cp.makeCue('old', 0, 1000, SR2)];
+assert.strictEqual(cp.applyProjectStateToCues('D:/x/old.wav', oldFresh, v1State), 1);
+assert.deepStrictEqual(oldFresh[0].pitches, [-5.5]);
+assert.strictEqual(oldFresh[0].mode, 'gate');
+assert.strictEqual(oldFresh[0].reverse, true);
+
+const badPState = { v: 2, source: 'bad.wav', cues: [{ label: 'bad', pitches: Array.from({ length: 20 }, (_, i) => i) }] };
+let badFresh = [cp.makeCue('bad', 0, 1000, SR2)];
+assert.strictEqual(cp.applyProjectStateToCues('D:/x/bad.wav', badFresh, badPState), 1);
+assert.strictEqual(badFresh[0].pitches.length, 12);
+
+// split keeps variants on the left, right starts at [0]; pads stay C3 + region index
+let splitVar = [cp.makeCue('v', 0, SR2, SR2), cp.makeCue('w', SR2, SR2 * 2, SR2)];
+splitVar[0].pitches = [0, 3, 5];
+splitVar[1].pitches = [-7, 7];
+const spVar = cp.addRegionAt(splitVar, 500, { sampleRate: SR2, totalFrames: SR2 * 2, baseNote: 60 });
+assert.strictEqual(spVar.ok, true);
+assert.deepStrictEqual(splitVar[0].pitches, [0, 3, 5]);
+assert.deepStrictEqual(splitVar[1].pitches, [0]);
+assert.deepStrictEqual(splitVar[2].pitches, [-7, 7]);
+assert.deepStrictEqual(splitVar.map((c) => c.note), [60, 61, 62]);
+
+// merge keeps the left region's variants; delete removes all variants of the region
+let mergeVar = [cp.makeCue('l', 0, SR2, SR2), cp.makeCue('r', SR2, SR2 * 2, SR2)];
+mergeVar[0].pitches = [0, 4];
+mergeVar[1].pitches = [1, 2, 3];
+assert.strictEqual(cp.mergeBoundaryAt(mergeVar, 1000, { baseNote: 60 }).ok, true);
+assert.deepStrictEqual(mergeVar[0].pitches, [0, 4]);
+assert.strictEqual(cp.removeRegionAt(mergeVar, 0, { baseNote: 60 }).ok, false); // last region
+let delVar = [cp.makeCue('a', 0, 1000, SR2), cp.makeCue('b', 1000, 2000, SR2)];
+delVar[0].pitches = [0, 5, 7];
+delVar[1].pitches = [2, 4];
+assert.strictEqual(cp.removeRegionAt(delVar, 0, { baseNote: 60 }).ok, true);
+assert.deepStrictEqual(delVar[0].pitches, [2, 4]);
+assert.deepStrictEqual(delVar.map((c) => c.note), [60]);
 
 // no sidecar files are produced by the module logic under test
 assert(!fs.existsSync(path.join(tmp, 'test.cues.json')), 'no .cues.json may exist');

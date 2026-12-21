@@ -7,7 +7,13 @@
  *
  * Messages from Max (inlet):
  *   parse <path>            - parse cue markers from WAV, load it into buffer~, refresh display
- *   note <pitch> <velocity> - MIDI note: velocity 0 = note-off (Gate release), >0 triggers cue
+ *   note <pitch> <velocity> - MIDI note: velocity 0 = note-off (Gate release), >0 triggers cue.
+ *                             Notes in the variant-selector octave (above all region pads)
+ *                             act as held pitch-variant modifiers instead of triggers.
+ *   keydown <ascii> / keyup <ascii> - numpad variant modifiers from Max [key]/[keyup]
+ *                             (1..9 = variants 1..9, 0 = 10, . = 11, + = 12; window must
+ *                             have keyboard focus). Held modifiers add to a stack; the last
+ *                             held one picks the variant for the next region-pad trigger.
  *   base <midi>             - set MIDI note of first cue (default 60 = C3 in Ableton)
  *   stop                    - stop playback
  *   select <index>          - select cue for the inspector
@@ -17,10 +23,15 @@
  *   delboundary <ms>        - double-click on shared edge: merge adjacent regions
  *   delregion <index>       - Alt+double-click on region: remove whole region
  *   delselected             - DEL button: remove currently selected region
- *   setcue <param> <value>  - inspector edit for the selected cue:
- *                             mode gate|trigger, reverse 0/1, pitch <st>,
+ *   setcue <param> <value>  - inspector edit for the selected cue / selected pitch pad:
+ *                             mode gate|trigger, reverse 0/1, pitch <st> (selected pad),
  *                             fadein <ms>, fadeout <ms>, warp 0/1, warpbeats <beats>
  *   rename <label>          - inspector name field for the selected cue (spaces allowed)
+ *   slotstep <+1|-1>        - POP-OUT pitch-pad stepper (select previous/next pad, wraps)
+ *   setpitchslot <index>    - select pitch pad of the selected cue (absolute index)
+ *   addpitch                - append a pitch pad to the selected cue (default next semitone)
+ *   removepitch             - remove the selected pitch pad (last remaining pad is kept)
+ *   adjustpitch <delta>     - add semitones to the selected pitch pad
  *   transport <0|1>         - Live transport state (0 = stop -> stop playback)
  *   cc123                   - All Notes Off from Live Stop
  *   samplesperbeat <float>  - Live host samples per beat (plugsync~ 6th outlet)
@@ -30,7 +41,9 @@
  * pattrstorage + pattr in the patcher - no sidecar files are read or written):
  *   mode      'trigger' (play whole region, note-off ignored) | 'gate' (play while held)
  *   reverse   play the region backwards
- *   pitch     semitones (float, -48..+48)
+ *   pitches   semitone offsets (float, -48..+48) per pitch variant (1..12); region pads
+ *             stay fixed at baseNote + region index and variants are chosen with a held
+ *             modifier key (MIDI selector octave above pads, or numpad), never by shifting pads
  *   fadeIn    fade-in time in ms (wall clock)
  *   fadeOut   fade-out time in ms; in Gate mode also the release time on note-off
  *   warpBeats 0 = off; >0 = region is played so it lasts warpBeats quarter notes at Live tempo
@@ -43,11 +56,12 @@
  *              (pitchshift~ factor + dry/wet crossfade + quality)
  *   to_env     <target> <ms> <target> <ms> ...         (line~ envelope)
  *   to_wave    clear | attrsClear | clearcues | bufferchanged | addcue ... | cueattrs ...
- *              | select <i> | active <i> | playhead <ms>
+ *              | cuepitches <i> <count> <p0> ... | select <i> | active <i> | playhead <ms>
  *   to_ui      clear | append <line>
  *   to_status  set <text>
  *   to_insp    title <text> | nameclear 1 | name <text> | pitchmode <0|1> | pitchquality <0..3>
- *              | mode|reverse|pitch|fadein|fadeout|warp|warpbeats <value> | info <text>
+ *              | slotinfo <text> | variantinfo <text> | mode|reverse|pitch|fadein|fadeout|warp|warpbeats <value>
+ *              | info <text>
  *   to_state   <url-encoded JSON>                      (pattr attrs_json -> pattrstorage store 1)
  *
  * Message from Max (inlet):
@@ -192,7 +206,43 @@ function parseWavCues(filePath) {
 // ---------------------------------------------------------------------------
 
 function defaultCueAttrs() {
-    return { mode: 'trigger', reverse: false, pitch: 0, fadeIn: 0, fadeOut: 0, warpBeats: 0 };
+    return { mode: 'trigger', reverse: false, pitches: [0], fadeIn: 0, fadeOut: 0, warpBeats: 0 };
+}
+
+// Pitch variants: each region owns 1..12 pitch variants (semitones, float -48..+48).
+// Region pads stay fixed at baseNote + region index; variants are selected with a
+// held modifier (MIDI variant keys in the octave above the region pads, or numpad).
+const MAX_PITCH_SLOTS = 12;
+
+// Accept a pitches array (state v2) or a legacy single pitch_semitones / pitch value.
+function sanitizePitches(raw, fallback) {
+    const out = [];
+    if (Array.isArray(raw)) {
+        for (let i = 0; i < raw.length && out.length < MAX_PITCH_SLOTS; i++) {
+            const n = Number(raw[i]);
+            if (Number.isFinite(n)) out.push(round2(clamp(n, -48, 48)));
+        }
+    }
+    if (!out.length) {
+        const f = Number(fallback);
+        out.push(Number.isFinite(f) ? round2(clamp(f, -48, 48)) : 0);
+    }
+    return out;
+}
+
+// Always returns a non-empty array; legacy cue objects with only .pitch still work.
+function cuePitches(c) {
+    if (c && Array.isArray(c.pitches) && c.pitches.length) return c.pitches;
+    const f = c ? Number(c.pitch) : 0;
+    return [Number.isFinite(f) ? round2(clamp(f, -48, 48)) : 0];
+}
+
+function cuePitch(c, slot) {
+    const list = cuePitches(c);
+    const i = Number(slot);
+    const idx = Number.isFinite(i) ? clamp(Math.round(i), 0, list.length - 1) : 0;
+    const p = Number(list[idx]);
+    return Number.isFinite(p) ? p : 0;
 }
 
 function sanitizeAttrs(src) {
@@ -200,8 +250,7 @@ function sanitizeAttrs(src) {
     if (!src || typeof src !== 'object') return d;
     d.mode = (src.mode === 'gate') ? 'gate' : 'trigger';
     d.reverse = !!src.reverse;
-    const p = Number(src.pitch_semitones);
-    if (Number.isFinite(p)) d.pitch = round2(clamp(p, -48, 48));
+    d.pitches = sanitizePitches(src.pitches, src.pitch_semitones);
     const fi = Number(src.fade_in_ms);
     if (Number.isFinite(fi)) d.fadeIn = Math.round(clamp(fi, 0, 5000));
     const fo = Number(src.fade_out_ms);
@@ -258,10 +307,11 @@ function pitchQualityName(q) {
 }
 
 // Snapshot of the attributes for pattrstorage (stored as one symbol in the Live set).
+// v2 adds per-region pitches[] (pitch pads); v1 used one pitch per cue.
 function buildProjectState(filePath, cueList, opts) {
     opts = opts || {};
     return {
-        v: 1,
+        v: 2,
         source: baseName(filePath),
         pitch_mode: pitchModeName(opts.pitchMode),
         pitch_quality: pitchQualityName(opts.pitchQuality),
@@ -272,7 +322,7 @@ function buildProjectState(filePath, cueList, opts) {
             end_ms: round2(c.endMs),
             mode: c.mode === 'gate' ? 'gate' : 'trigger',
             reverse: !!c.reverse,
-            pitch: Number(c.pitch) || 0,
+            pitches: cuePitches(c).slice(),
             fade_in_ms: Math.max(0, Number(c.fadeIn) || 0),
             fade_out_ms: Math.max(0, Number(c.fadeOut) || 0),
             warp_beats: Math.max(0, Number(c.warpBeats) || 0),
@@ -288,7 +338,7 @@ function encodeProjectState(state) {
 function decodeProjectState(symbol) {
     try {
         const s = JSON.parse(decodeURIComponent(String(symbol)));
-        if (s && s.v === 1 && Array.isArray(s.cues)) return s;
+        if (s && (s.v === 1 || s.v === 2) && Array.isArray(s.cues)) return s;
     } catch (e) {}
     return null;
 }
@@ -315,6 +365,7 @@ function applyProjectStateToCues(filePath, cueList, state) {
             Object.assign(c, sanitizeAttrs({
                 mode: m.mode,
                 reverse: m.reverse,
+                pitches: m.pitches,
                 pitch_semitones: m.pitch,
                 fade_in_ms: m.fade_in_ms,
                 fade_out_ms: m.fade_out_ms,
@@ -392,11 +443,124 @@ function setCueRange(c, startSample, endSample, sr) {
     c.endMs = endSample / sr * 1000;
 }
 
+// First variant-selector note: the octave boundary above the last region pad.
+//   N <= 12 -> base + 12 (C4 for C3 pads), 13..24 -> base + 24 (C5), ...
+function variantBaseNote(baseNoteValue, regionCount) {
+    const b = Number(baseNoteValue);
+    const base = Number.isFinite(b) ? Math.round(b) : 60;
+    const n = Math.max(0, Math.round(Number(regionCount) || 0));
+    const octaves = Math.max(1, Math.ceil(n / 12));
+    return base + 12 * octaves;
+}
+
+// Variant selector layout: variant k (1..12) = variantBase + k - 1 while <= 127.
+// Region pads themselves are always baseNote + region index and never shift.
+function buildVariantLayout(cueList, baseNoteValue) {
+    const b = Number(baseNoteValue);
+    const base = Number.isFinite(b) ? Math.round(b) : 60;
+    const count = cueList ? cueList.length : 0;
+    const variantBase = variantBaseNote(base, count);
+    const maxVariants = clamp(128 - variantBase, 0, MAX_PITCH_SLOTS);
+    const byNote = {};
+    for (let k = 1; k <= maxVariants; k++) byNote[variantBase + k - 1] = k;
+    return {
+        baseNote: base, regionCount: count, variantBase: variantBase, maxVariants: maxVariants,
+        byNote: byNote,
+        noteForVariant: function (v) {
+            const n = Number(v);
+            return (Number.isInteger(n) && n >= 1 && n <= maxVariants) ? variantBase + n - 1 : null;
+        },
+    };
+}
+
+// Region pads are fixed: baseNote + region index (adding pitch variants never shifts
+// any region's pad). Notes are snapped immediately for the cue list / status.
 function assignNotesList(cueList, base) {
+    const b = Number(base);
+    const baseNoteValue = Number.isFinite(b) ? Math.round(b) : 60;
     cueList.forEach((c, i) => {
-        c.note = base + i;
-        c.noteName = noteName(base + i);
+        const note = baseNoteValue + i;
+        c.note = note;
+        c.noteName = noteName(note);
+        c.padCount = cuePitches(c).length;
     });
+    return buildVariantLayout(cueList, baseNoteValue);
+}
+
+// Next unused semitone above the last pitch of a region (falls back to the first
+// free semitone in -48..+48, so adding pads always gives a distinct playable pitch).
+function nextUnusedPitch(c, lastPitch) {
+    const used = {};
+    cuePitches(c).forEach((p) => { used[Math.round(Number(p) * 100)] = true; });
+    const lp = Number(lastPitch);
+    const start = clamp(Math.floor(Number.isFinite(lp) ? lp : 0) + 1, -48, 48);
+    for (let p = start; p <= 48; p++) {
+        if (!used[p * 100]) return p;
+    }
+    for (let p = -48; p < start; p++) {
+        if (!used[p * 100]) return p;
+    }
+    return start;
+}
+
+// Append a pitch variant to one region (max 12). Returns { ok, cueIndex, slotIndex,
+// pitch, variants } or { ok:false, reason:'bad index'|'max slots' }.
+function addPitchSlot(cueList, cueIndex, opts) {
+    opts = opts || {};
+    const i = Number(cueIndex);
+    if (!Number.isInteger(i) || i < 0 || i >= cueList.length) return { ok: false, reason: 'bad index' };
+    const c = cueList[i];
+    const list = cuePitches(c).slice();
+    if (list.length >= MAX_PITCH_SLOTS) return { ok: false, reason: 'max slots' };
+    let newPitch;
+    if (opts.pitch !== undefined && opts.pitch !== null && Number.isFinite(Number(opts.pitch))) {
+        newPitch = round2(clamp(Number(opts.pitch), -48, 48));
+    } else {
+        newPitch = nextUnusedPitch(c, list[list.length - 1]);
+    }
+    list.push(newPitch);
+    c.pitches = list;
+    delete c.pitch;
+    return { ok: true, cueIndex: i, slotIndex: list.length - 1, pitch: newPitch, variants: list.length };
+}
+
+// Remove one pitch variant from a region; the last remaining variant cannot be removed.
+function removePitchSlot(cueList, cueIndex, slotIndex) {
+    const i = Number(cueIndex);
+    if (!Number.isInteger(i) || i < 0 || i >= cueList.length) return { ok: false, reason: 'bad index' };
+    const c = cueList[i];
+    const list = cuePitches(c).slice();
+    const si = Number(slotIndex);
+    if (!Number.isInteger(si) || si < 0 || si >= list.length) return { ok: false, reason: 'bad index' };
+    if (list.length <= 1) return { ok: false, reason: 'last' };
+    const removedPitch = list.splice(si, 1)[0];
+    c.pitches = list;
+    delete c.pitch;
+    return {
+        ok: true, cueIndex: i, slotIndex: Math.min(si, list.length - 1),
+        removedPitch: removedPitch, removedIndex: si, variants: list.length,
+    };
+}
+
+// Set one pitch pad's semitone offset (float, clamped to -48..+48).
+function setPitchSlot(cueList, cueIndex, slotIndex, rawPitch) {
+    const i = Number(cueIndex);
+    if (!Number.isInteger(i) || i < 0 || i >= cueList.length) return { ok: false, reason: 'bad index' };
+    const c = cueList[i];
+    const list = cuePitches(c).slice();
+    const si = Number(slotIndex);
+    if (!Number.isInteger(si) || si < 0 || si >= list.length) return { ok: false, reason: 'bad index' };
+    const v = Number(rawPitch);
+    if (!Number.isFinite(v)) return { ok: false, reason: 'bad pitch' };
+    const next = round2(clamp(v, -48, 48));
+    const oldPitch = list[si];
+    list[si] = next;
+    c.pitches = list;
+    delete c.pitch;
+    return {
+        ok: true, cueIndex: i, slotIndex: si, pitch: next,
+        changed: oldPitch !== next, oldPitch: oldPitch,
+    };
 }
 
 // Sort by start time, renumber cues/ids and reassign MIDI notes (C3 + index).
@@ -549,9 +713,14 @@ function mergeBoundaryAt(cueList, timeMs, opts) {
 //   varispeed : groove~ rate = warpRate * pitchFactor (pitch changes duration too)
 //   pitchshift: groove~ rate = warpRate (timing / Re-Pitch warp only);
 //               pitchshift~ factor = pitchFactor (pitch no longer changes duration)
-function computePlayback(c, bpm, pitchMode) {
+function computePlayback(c, bpm, pitchMode, pitchOverride) {
     const sourceDurMs = Math.max(1, c.endMs - c.startMs);
-    const pitch = Number(c.pitch) || 0;
+    let pitch;
+    if (pitchOverride !== undefined && pitchOverride !== null && Number.isFinite(Number(pitchOverride))) {
+        pitch = Number(pitchOverride);
+    } else {
+        pitch = cuePitch(c, 0);
+    }
     const pitchFactor = Math.pow(2, pitch / 12);
     let warpRate = 1;
     const wb = Number(c.warpBeats) || 0;
@@ -609,8 +778,11 @@ let cues = [];
 let baseNote = 60;
 let currentPath = null;
 let selectedIdx = -1;
+let selectedSlot = 0; // selected pitch variant of the selected cue (runtime only)
 let pitchMode = 0; // 0 = varispeed, 1 = pitchshift~ (global, all regions)
 let pitchQuality = 0; // 0 basic, 1 good, 2 better, 3 best (pitchshift~ quality)
+let variantLayout = null; // MIDI variant-selector mapping (see assignNotes)
+let heldModifiers = []; // held variant selectors: [{ id, variant }], last one wins
 
 let tempoBpm = null;
 let liveSampleRate = null;
@@ -634,20 +806,140 @@ const voice = {
     releaseMs: 0,
     gateHeld: false,
     notePitch: null,
+    slotIndex: 0,
+    slotPitch: 0,
+    slotCount: 1,
     sourceStopped: true,
 };
 
+function currentSlotFor(c) {
+    const len = cuePitches(c).length;
+    const s = Number(selectedSlot);
+    return (Number.isInteger(s) && s >= 0 && s < len) ? s : 0;
+}
+
+function fmtPitch(p) {
+    const n = round2(Number(p) || 0);
+    return (n > 0 ? '+' : '') + n + 'st';
+}
+
+function fmtPitchOffset(p) {
+    const n = round2(Number(p) || 0);
+    return (n > 0 ? '+' : '') + n;
+}
+
+function voiceSlotTag() {
+    if (!(voice.slotCount > 1)) return '';
+    return ' [P' + (voice.slotIndex + 1) + '/' + voice.slotCount + ' ' + fmtPitch(voice.slotPitch) + ']';
+}
+
 function assignNotes() {
-    assignNotesList(cues, baseNote);
+    variantLayout = assignNotesList(cues, baseNote);
+    return variantLayout;
+}
+
+function ensureVariantLayout() {
+    if (!variantLayout) assignNotes();
+    return variantLayout;
+}
+
+// Region pads stay fixed at baseNote + region index. Variant selector notes come from
+// the octave above all region pads (variantLayout.byNote maps note -> variant 1..12).
+function regionIndexForNote(note) {
+    const n = Number(note);
+    if (!Number.isFinite(n)) return -1;
+    const idx = Math.round(n) - baseNote;
+    return (idx >= 0 && idx < cues.length) ? idx : -1;
+}
+
+function variantForMidiNote(note) {
+    const vl = ensureVariantLayout();
+    const n = Number(note);
+    const v = (vl && vl.byNote) ? vl.byNote[n] : undefined;
+    return v === undefined ? null : v;
+}
+
+function currentVariant() {
+    if (!heldModifiers.length) return 1;
+    return heldModifiers[heldModifiers.length - 1].variant;
+}
+
+function modifierTag() {
+    return heldModifiers.length ? '  [VAR ' + currentVariant() + ']' : '';
+}
+
+function modifierDown(id, variant) {
+    const v = clamp(Math.round(Number(variant) || 1), 1, MAX_PITCH_SLOTS);
+    for (let i = 0; i < heldModifiers.length; i++) {
+        if (heldModifiers[i].id === id) return;
+    }
+    heldModifiers.push({ id: id, variant: v });
+    if (!voice.playing) sendStatus(idleStatus());
+}
+
+function modifierUp(id) {
+    let changed = false;
+    for (let i = heldModifiers.length - 1; i >= 0; i--) {
+        if (heldModifiers[i].id === id) {
+            heldModifiers.splice(i, 1);
+            changed = true;
+        }
+    }
+    if (changed && !voice.playing) sendStatus(idleStatus());
+}
+
+function clearModifiers() {
+    heldModifiers = [];
+}
+
+// Numpad keys (Max [key] left outlet ASCII): 1..9 = variants 1..9,
+// 0 = 10, . = 11, + = 12. Requires NumLock on for the numeric keypad.
+function variantForKeyCode(code) {
+    const c = Number(code);
+    if (!Number.isFinite(c)) return null;
+    if (c === 48) return 10;
+    if (c === 46) return 11;
+    if (c === 43) return 12;
+    if (c >= 49 && c <= 57) return c - 48;
+    return null;
+}
+
+function variantInfoText() {
+    const n = cues.length;
+    if (!n) return 'var keys: -  | pads: -';
+    const vl = ensureVariantLayout();
+    const vb = vl.variantBase;
+    const room = vl.maxVariants;
+    const keys = room > 0
+        ? ('var keys ' + noteName(vb) + (room > 1 ? '..' + noteName(vb + room - 1) : '') + ' (1..' + room + ')')
+        : 'var keys: none (numpad only)';
+    const pads = noteName(baseNote) + (n > 1 ? '..' + noteName(baseNote + n - 1) : '');
+    return keys + ' | pads ' + pads;
+}
+
+function variantKeyName(slot) {
+    const vl = ensureVariantLayout();
+    const note = (vl && vl.noteForVariant) ? vl.noteForVariant(Number(slot) + 1) : null;
+    return note === null || note === undefined ? '' : noteName(note);
 }
 
 function cueFlags(c) {
     const f = [];
+    const list = cuePitches(c);
     if (c.mode === 'gate') f.push('GATE');
     if (c.reverse) f.push('REV');
-    if (c.pitch) f.push((c.pitch > 0 ? '+' : '') + c.pitch + 'st');
+    if (list.length > 1) {
+        const shown = list.slice(0, 6).map((p) => fmtPitchOffset(p)).join(' ');
+        f.push('P' + list.length + ': ' + shown + (list.length > 6 ? ' ...' : ''));
+    } else if (Number(list[0])) {
+        f.push(fmtPitch(list[0]));
+    }
     if (c.warpBeats > 0) f.push('W' + c.warpBeats + 'b');
     return f.length ? '  [' + f.join(' ') + ']' : '';
+}
+
+function cueNoteLabel(c) {
+    return c.noteName;
 }
 
 function sendDisplay() {
@@ -660,7 +952,8 @@ function sendDisplay() {
     const name = currentPath ? currentPath.split(/[\\/]/).pop() : '';
     maxAPI.outlet('to_ui', 'append', name + '  (' + cues.length + ' cues)');
     cues.forEach((c) => {
-        const line = c.noteName.padEnd(4) + ' ' + c.label.padEnd(18) + ' ' + fmtTime(c.startMs) + ' - ' + fmtTime(c.endMs) + cueFlags(c);
+        const noteTxt = cueNoteLabel(c).padEnd(4);
+        const line = noteTxt + ' ' + c.label.padEnd(18) + ' ' + fmtTime(c.startMs) + ' - ' + fmtTime(c.endMs) + cueFlags(c);
         maxAPI.outlet('to_ui', 'append', line);
     });
 }
@@ -735,7 +1028,15 @@ function sendStatus(text) {
 function sendCueAttrs(i) {
     const c = cues[i];
     if (!c || !maxAPI) return;
-    maxAPI.outlet('to_wave', 'cueattrs', i, c.mode, c.reverse ? 1 : 0, c.pitch, c.warpBeats, c.fadeIn, c.fadeOut);
+    maxAPI.outlet('to_wave', 'cueattrs', i, c.mode, c.reverse ? 1 : 0, cuePitch(c, 0), c.warpBeats, c.fadeIn, c.fadeOut);
+}
+
+// Pitch-pad list for one region (waveform badge, ES5 jsui cueview.js).
+function sendCuePitches(i) {
+    const c = cues[i];
+    if (!c || !maxAPI) return;
+    const list = cuePitches(c);
+    maxAPI.outlet('to_wave', 'cuepitches', i, list.length, ...list);
 }
 
 // Full waveform refresh after structural cue edits: rebuild all regions in both
@@ -746,6 +1047,7 @@ function sendAllCuesToWave() {
     cues.forEach((c, i) => {
         maxAPI.outlet('to_wave', 'addcue', i, c.startMs, c.endMs, encodeURIComponent(c.label));
         sendCueAttrs(i);
+        sendCuePitches(i);
     });
     maxAPI.outlet('to_wave', 'active', -1);
     maxAPI.outlet('to_wave', 'playhead', -1);
@@ -759,6 +1061,8 @@ function sendInspector() {
         maxAPI.outlet('to_insp', 'nameclear', 1);
         maxAPI.outlet('to_insp', 'pitchmode', pitchMode);
         maxAPI.outlet('to_insp', 'pitchquality', pitchQuality);
+        maxAPI.outlet('to_insp', 'slotinfo', '');
+        maxAPI.outlet('to_insp', 'variantinfo', variantInfoText());
         maxAPI.outlet('to_insp', 'info', '');
         maxAPI.outlet('to_insp', 'mode', 0);
         maxAPI.outlet('to_insp', 'reverse', 0);
@@ -769,38 +1073,64 @@ function sendInspector() {
         maxAPI.outlet('to_insp', 'warpbeats', 0);
         return;
     }
-    const pb = computePlayback(c, tempoBpm, pitchMode);
+    const list = cuePitches(c);
+    const slot = currentSlotFor(c);
+    const pitch = cuePitch(c, slot);
+    const pb = computePlayback(c, tempoBpm, pitchMode, pitch);
     const info = 'x' + pb.absRate.toFixed(2) + (c.reverse ? ' rev' : '') + '  ' + (pb.playDurMs / 1000).toFixed(2) + ' s'
         + (tempoBpm ? '' : '  (no tempo)');
+    const vKey = variantKeyName(slot);
+    const slotInfo = 'P' + (slot + 1) + '/' + list.length + ' ' + c.noteName + ' ' + fmtPitch(pitch) + (vKey ? ' ' + vKey : '');
     maxAPI.outlet('to_insp', 'title', 'CUE ' + (selectedIdx + 1));
     maxAPI.outlet('to_insp', 'name', c.label);
     maxAPI.outlet('to_insp', 'pitchmode', pitchMode);
     maxAPI.outlet('to_insp', 'pitchquality', pitchQuality);
+    maxAPI.outlet('to_insp', 'slotinfo', slotInfo);
+    maxAPI.outlet('to_insp', 'variantinfo', variantInfoText());
     maxAPI.outlet('to_insp', 'info', info);
     maxAPI.outlet('to_insp', 'mode', c.mode === 'gate' ? 1 : 0);
     maxAPI.outlet('to_insp', 'reverse', c.reverse ? 1 : 0);
-    maxAPI.outlet('to_insp', 'pitch', c.pitch);
+    maxAPI.outlet('to_insp', 'pitch', pitch);
     maxAPI.outlet('to_insp', 'fadein', c.fadeIn);
     maxAPI.outlet('to_insp', 'fadeout', c.fadeOut);
     maxAPI.outlet('to_insp', 'warp', c.warpBeats > 0 ? 1 : 0);
     maxAPI.outlet('to_insp', 'warpbeats', c.warpBeats);
 }
 
-// Idle status line: shows the selected cue and its effective rate/duration, so the
-// compact docked device (169 px) still tells you which cue the inspector edits.
+// Idle status line: shows the selected cue / pitch variant and effective rate/duration,
+// so the compact docked device (169 px) still tells you what the inspector edits.
 function idleStatus() {
     const c = (selectedIdx >= 0 && cues[selectedIdx]) ? cues[selectedIdx] : null;
-    if (!c) return cues.length ? ('ready - ' + cues.length + ' cues') : 'ready';
-    const pb = computePlayback(c, tempoBpm, pitchMode);
-    return 'cue ' + (selectedIdx + 1) + '/' + cues.length + '  ' + c.label
+    if (!c) return (cues.length ? ('ready - ' + cues.length + ' cues') : 'ready') + modifierTag();
+    const list = cuePitches(c);
+    const slot = currentSlotFor(c);
+    const pitch = cuePitch(c, slot);
+    const pb = computePlayback(c, tempoBpm, pitchMode, pitch);
+    const padTag = (list.length > 1 ? ' P' + (slot + 1) + '/' + list.length : '')
+        + (Number(pitch) ? ' ' + fmtPitch(pitch) : '');
+    return 'cue ' + (selectedIdx + 1) + '/' + cues.length + padTag + '  ' + c.label
         + '  x' + pb.absRate.toFixed(2) + (c.reverse ? ' rev' : '')
         + '  ' + (pb.playDurMs / 1000).toFixed(2) + 's'
-        + (tempoBpm ? '' : ' (no tempo)');
+        + (tempoBpm ? '' : ' (no tempo)') + modifierTag();
 }
 
-function selectCue(idx) {
+// Select a region (and optionally a pitch pad). Without an explicit slot, staying on
+// the same region keeps the selected pad; changing region resets to pad 0.
+function selectCue(idx, slot) {
     const i = Number(idx);
-    selectedIdx = (Number.isFinite(i) && i >= 0 && i < cues.length) ? i : -1;
+    const prev = selectedIdx;
+    const valid = Number.isFinite(i) && i >= 0 && i < cues.length;
+    const next = valid ? Math.round(i) : -1;
+    selectedIdx = next;
+    if (next < 0) {
+        selectedSlot = 0;
+    } else if (slot !== undefined && slot !== null && Number.isFinite(Number(slot))) {
+        selectedSlot = clamp(Math.round(Number(slot)), 0, cuePitches(cues[next]).length - 1);
+    } else if (next !== prev) {
+        selectedSlot = 0;
+    } else {
+        selectedSlot = currentSlotFor(cues[next]);
+    }
     if (maxAPI) maxAPI.outlet('to_wave', 'select', selectedIdx);
     sendInspector();
     if (!voice.playing) sendStatus(idleStatus());
@@ -823,6 +1153,7 @@ function resetVoiceFlags() {
 // Stop playback, optionally with a short anti-click fade on the envelope.
 function stopPlayback(statusText) {
     clearTimer();
+    clearModifiers();
     playGeneration++;
     const wasPlaying = voice.playing;
     if (maxAPI) {
@@ -878,7 +1209,7 @@ function playTick() {
             const pos = clamp(raw, voice.startMs, voice.endMs);
             maxAPI.outlet('to_wave', 'playhead', pos);
             if (!voice.releasing) {
-                sendStatus('> ' + fmtTime(pos) + '  ' + voice.label + (voice.gateHeld ? ' [GATE]' : ''));
+                sendStatus('> ' + fmtTime(pos) + '  ' + voice.label + voiceSlotTag() + (voice.gateHeld ? ' [GATE]' : ''));
             }
         }
     }
@@ -892,18 +1223,30 @@ function triggerCue(idx, velocity, opts) {
     const c = cues[i];
     if (!c || !maxAPI) return;
     opts = opts || {};
+    const list = cuePitches(c);
+    let slot;
+    if (opts.slotIndex !== undefined && opts.slotIndex !== null && Number.isFinite(Number(opts.slotIndex))) {
+        slot = Math.round(Number(opts.slotIndex));
+    } else {
+        slot = (i === selectedIdx) ? currentSlotFor(c) : 0;
+    }
+    slot = clamp(slot, 0, list.length - 1);
+    const slotPitch = list[slot];
     const vel = clamp(Number(velocity) || 0, 0, 127);
-    const pb = computePlayback(c, tempoBpm, pitchMode);
+    const pb = computePlayback(c, tempoBpm, pitchMode, slotPitch);
     const level = opts.fromNote ? Math.max(0.02, vel / 127) : 1;
     const fill = c.reverse ? c.endMs : c.startMs;
 
     clearTimer();
     playGeneration++;
-    selectCue(i);
+    selectCue(i, slot);
 
     voice.playing = true;
     voice.cueIdx = i;
     voice.label = c.label;
+    voice.slotIndex = slot;
+    voice.slotPitch = slotPitch;
+    voice.slotCount = list.length;
     voice.dirSign = pb.dirSign;
     voice.absRate = pb.absRate;
     voice.pitchShiftFactor = pb.pitchShiftFactor;
@@ -928,7 +1271,7 @@ function triggerCue(idx, velocity, opts) {
     maxAPI.outlet('to_dsp', 'wet', pb.pitchMode ? 1 : 0, 5);
     maxAPI.outlet('to_env', ...buildEnvelope(level, pb.playDurMs, c.fadeIn, c.fadeOut));
     maxAPI.outlet('to_play', fill);
-    sendStatus('> ' + fmtTime(fill) + '  ' + c.label + (voice.gateHeld ? ' [GATE]' : ''));
+    sendStatus('> ' + fmtTime(fill) + '  ' + c.label + voiceSlotTag() + (voice.gateHeld ? ' [GATE]' : ''));
     playTimer = setInterval(playTick, 40);
 }
 
@@ -949,7 +1292,7 @@ function noteOff(pitch) {
     voice.releasing = true;
     voice.releaseWall = Date.now();
     voice.releaseMs = rel;
-    sendStatus('> ' + voice.label + '  release ' + rel + ' ms');
+    sendStatus('> ' + voice.label + voiceSlotTag() + '  release ' + rel + ' ms');
 }
 
 // ---------------------------------------------------------------------------
@@ -1070,7 +1413,7 @@ function sendState() {
         });
     } else {
         state = {
-            v: 1,
+            v: 2,
             source: (projectState && projectState.source) || '',
             pitch_mode: pitchModeName(pitchMode),
             pitch_quality: pitchQualityName(pitchQuality),
@@ -1128,12 +1471,15 @@ if (maxAPI) {
             };
             assignNotes();
             selectedIdx = -1;
+            selectedSlot = 0;
+            heldModifiers = [];
             maxAPI.outlet('to_wave', 'clear');
             maxAPI.outlet('to_buf', 'read', currentPath);
             maxAPI.outlet('to_wave', 'bufferchanged');
             cues.forEach((c, i) => {
                 maxAPI.outlet('to_wave', 'addcue', i, c.startMs, c.endMs, encodeURIComponent(c.label));
                 sendCueAttrs(i);
+                sendCuePitches(i);
             });
             maxAPI.outlet('to_wave', 'active', -1);
             maxAPI.outlet('to_wave', 'playhead', -1);
@@ -1147,6 +1493,9 @@ if (maxAPI) {
             currentPath = null;
             loadedInfo = null;
             selectedIdx = -1;
+            selectedSlot = 0;
+            variantLayout = null;
+            heldModifiers = [];
             stopPlayback();
             maxAPI.outlet('to_wave', 'clear');
             maxAPI.outlet('to_wave', 'attrsClear');
@@ -1231,6 +1580,8 @@ if (maxAPI) {
     }
 
     function finishRegionEdit() {
+        selectedSlot = 0;
+        assignNotes();
         sendAllCuesToWave();
         selectCue(selectedIdx);
         sendDisplay();
@@ -1330,11 +1681,96 @@ if (maxAPI) {
         renameCueAndRefresh(selectedIdx, parts);
     });
 
+    // --- per-region pitch pads (pitch variants stored in project state only; WAV untouched) ---
+    function pitchEditStatus(reason) {
+        let msg = 'pitch ignored';
+        if (reason === 'max slots') msg += ': max ' + MAX_PITCH_SLOTS + ' pitch variants per region';
+        else if (reason === 'last') msg += ': cannot remove the only pitch variant';
+        else if (reason === 'no selection') msg += ': no region selected';
+        else if (reason === 'bad index') msg += ': bad pitch pad';
+        else if (reason) msg += ': ' + reason;
+        sendStatus(msg);
+    }
+
+    // Recompute the MIDI pad layout after pitch-slot edits, refresh the affected
+    // waveform badge, cue list, inspector and persist project state (no WAV write).
+    function refreshPitchEdit(cueIndex) {
+        assignNotes();
+        if (cueIndex >= 0 && cueIndex < cues.length) {
+            sendCueAttrs(cueIndex);
+            sendCuePitches(cueIndex);
+        }
+        sendDisplay();
+        sendInspector();
+        if (!voice.playing) sendStatus(idleStatus());
+        scheduleStateSave();
+    }
+
+    function addPitchAndRefresh() {
+        if (!currentPath || !cues.length || !loadedInfo) return false;
+        if (selectedIdx < 0 || !cues[selectedIdx]) { pitchEditStatus('no selection'); return false; }
+        const r = addPitchSlot(cues, selectedIdx);
+        if (!r.ok) { pitchEditStatus(r.reason); return false; }
+        selectedSlot = r.slotIndex;
+        refreshPitchEdit(selectedIdx);
+        return true;
+    }
+
+    function removePitchAndRefresh() {
+        if (!currentPath || !cues.length || !loadedInfo) return false;
+        if (selectedIdx < 0 || !cues[selectedIdx]) { pitchEditStatus('no selection'); return false; }
+        const slot = currentSlotFor(cues[selectedIdx]);
+        const r = removePitchSlot(cues, selectedIdx, slot);
+        if (!r.ok) { pitchEditStatus(r.reason); return false; }
+        selectedSlot = r.slotIndex;
+        refreshPitchEdit(selectedIdx);
+        return true;
+    }
+
+    maxAPI.addHandler('addpitch', () => addPitchAndRefresh());
+    maxAPI.addHandler('removepitch', () => removePitchAndRefresh());
+
+    // POP-OUT stepper: previous / next pitch pad of the selected region (wraps, no playback).
+    maxAPI.addHandler('slotstep', (delta) => {
+        const c = (selectedIdx >= 0 && cues[selectedIdx]) ? cues[selectedIdx] : null;
+        if (!c) return;
+        const len = cuePitches(c).length;
+        const d = Number(delta) < 0 ? -1 : 1;
+        selectedSlot = (currentSlotFor(c) + d + len) % len;
+        sendInspector();
+        if (!voice.playing) sendStatus(idleStatus());
+    });
+
+    // Select a pitch pad of the selected region by absolute index (no playback).
+    maxAPI.addHandler('setpitchslot', (idx) => {
+        const c = (selectedIdx >= 0 && cues[selectedIdx]) ? cues[selectedIdx] : null;
+        if (!c) return;
+        const n = Number(idx);
+        if (!Number.isFinite(n)) return;
+        selectedSlot = clamp(Math.round(n), 0, cuePitches(c).length - 1);
+        sendInspector();
+        if (!voice.playing) sendStatus(idleStatus());
+    });
+
+    // Nudge selected pitch pad by a semitone delta (-12/-1/+1/+12 from POP-OUT).
+    maxAPI.addHandler('adjustpitch', (delta) => {
+        const c = (selectedIdx >= 0 && cues[selectedIdx]) ? cues[selectedIdx] : null;
+        if (!c) return;
+        const d = Number(delta);
+        if (!Number.isFinite(d)) return;
+        const slot = currentSlotFor(c);
+        const r = setPitchSlot(cues, selectedIdx, slot, cuePitch(c, slot) + d);
+        if (!r.ok) { pitchEditStatus(r.reason); return; }
+        refreshPitchEdit(selectedIdx);
+    });
+
     // dev-only test command (hidden Test Edit parameter, dev build only):
     //   1 = split selected cue at its midpoint
     //   2 = delete selected cue
     //   3 = merge at the boundary after cue 1 (tests only)
     //   4 = rename selected cue (normalization/persistence test: spaces + Polish)
+    //   5 = append a pitch pad to the selected cue and select it
+    //   6 = remove the selected pitch pad
     maxAPI.addHandler('testedit', (v) => {
         enableDevMode();
         const cmd = Math.round(Number(v));
@@ -1353,25 +1789,64 @@ if (maxAPI) {
             if (selectedIdx >= 0 && selectedIdx < cues.length) {
                 renameCueAndRefresh(selectedIdx, '  Refren  —  żółć  ');
             } else hookReport('status', 'testedit: no selection');
+        } else if (cmd === 5) {
+            if (addPitchAndRefresh()) hookReport('status', 'saved');
+            else if (selectedIdx < 0 || !cues[selectedIdx]) hookReport('status', 'testedit: no selection');
+        } else if (cmd === 6) {
+            if (removePitchAndRefresh()) hookReport('status', 'saved');
+            else if (selectedIdx < 0 || !cues[selectedIdx]) hookReport('status', 'testedit: no selection');
         }
+    });
+
+    // Numpad variant modifiers from Max [key]/[keyup] left outlets (ASCII). These only
+    // receive keys while the device or POP-OUT patcher window has keyboard focus.
+    maxAPI.addHandler('keydown', (code) => {
+        const v = variantForKeyCode(code);
+        if (v === null) return;
+        modifierDown('k' + v, v);
+    });
+    maxAPI.addHandler('keyup', (code) => {
+        const v = variantForKeyCode(code);
+        if (v === null) return;
+        modifierUp('k' + v);
     });
 
     maxAPI.addHandler('note', (pitch, velocity) => {
         const p = Number(pitch);
         const vel = Number(velocity);
-        if (!vel) { // note-off: Gate release (other modes ignore it)
-            noteOff(p);
+        if (!Number.isFinite(p)) return;
+        const note = Math.round(p);
+        // MIDI variant-selector key (octave above the region pads): held modifier only.
+        const vnum = variantForMidiNote(note);
+        if (vnum !== null) {
+            if (vel) modifierDown('m' + note, vnum);
+            else modifierUp('m' + note);
             return;
         }
-        const c = cues.find((x) => x.note === p);
-        if (!c) return;
-        triggerCue(cues.indexOf(c), vel, { fromNote: true, notePitch: p });
+        const i = regionIndexForNote(note);
+        if (i < 0) {
+            if (!vel) noteOff(note);
+            return;
+        }
+        if (!vel) { // region key release: Gate release (other modes ignore it)
+            noteOff(note);
+            return;
+        }
+        // Modifier-first: a held variant key (MIDI or numpad) selects the variant;
+        // no modifier -> variant 1. Variants beyond the region's count clamp to last.
+        const c = cues[i];
+        const slotIndex = clamp(currentVariant() - 1, 0, cuePitches(c).length - 1);
+        triggerCue(i, vel, { fromNote: true, notePitch: note, slotIndex: slotIndex });
     });
 
-    // click on a region in the jsui waveform view
+    // click on a region in the jsui waveform view: same region replays the selected
+    // pitch pad, another region selects + plays its first pad
     maxAPI.addHandler('click', (idx) => {
         const i = Number(idx);
-        if (Number.isFinite(i) && i >= 0 && i < cues.length) triggerCue(i, 127, { fromNote: false });
+        if (Number.isFinite(i) && i >= 0 && i < cues.length) {
+            const slot = (i === selectedIdx) ? currentSlotFor(cues[i]) : 0;
+            triggerCue(i, 127, { fromNote: false, slotIndex: slot });
+        }
     });
 
     // selection from the jsui waveform view (no playback)
@@ -1379,13 +1854,14 @@ if (maxAPI) {
         selectCue(idx);
     });
 
-    // inspector edits: <param> <value> apply to the selected cue
+    // inspector edits: <param> <value> apply to the selected cue (pitch: selected pad)
     maxAPI.addHandler('setcue', (param, value) => {
         const c = cues[selectedIdx];
         if (!c) return;
         const p = String(param);
         const v = Number(value);
         let changed = true;
+        let pitchChanged = false;
         switch (p) {
             case 'mode': {
                 const s = String(value).toLowerCase();
@@ -1395,10 +1871,13 @@ if (maxAPI) {
             case 'reverse':
                 c.reverse = !!v;
                 break;
-            case 'pitch':
+            case 'pitch': {
                 if (!Number.isFinite(v)) return;
-                c.pitch = round2(clamp(v, -48, 48));
+                const r = setPitchSlot(cues, selectedIdx, currentSlotFor(c), v);
+                if (!r.ok) return;
+                pitchChanged = true;
                 break;
+            }
             case 'fadein':
                 if (!Number.isFinite(v)) return;
                 c.fadeIn = Math.round(clamp(v, 0, 5000));
@@ -1423,6 +1902,7 @@ if (maxAPI) {
         }
         if (!changed) return;
         sendCueAttrs(selectedIdx);
+        if (pitchChanged) sendCuePitches(selectedIdx);
         sendInspector();
         scheduleStateSave();
     });
@@ -1485,8 +1965,16 @@ if (maxAPI) {
         if (currentPath && cues.length) {
             const applied = applyProjectStateToCues(currentPath, cues, projectState);
             if (applied > 0) {
-                cues.forEach((c, i) => sendCueAttrs(i));
+                if (selectedIdx >= cues.length) selectedIdx = cues.length - 1;
+                selectedSlot = selectedIdx >= 0 ? currentSlotFor(cues[selectedIdx]) : 0;
+                assignNotes();
+                cues.forEach((c, i) => {
+                    sendCueAttrs(i);
+                    sendCuePitches(i);
+                });
+                sendDisplay();
                 sendInspector();
+                if (!voice.playing) sendStatus(idleStatus());
                 if (maxAPI.post) maxAPI.post('CueSampler: restored attributes from project state');
             }
         }
@@ -1495,9 +1983,12 @@ if (maxAPI) {
     maxAPI.addHandler('base', (n) => {
         const v = Number(n);
         if (Number.isFinite(v)) {
-            baseNote = Math.round(v);
+            baseNote = clamp(Math.round(v), 0, 127);
+            heldModifiers = [];
             assignNotes();
             sendDisplay();
+            sendInspector();
+            if (!voice.playing) sendStatus(idleStatus());
         }
     });
 
@@ -1526,6 +2017,7 @@ if (maxAPI) {
         if (maxAPI.post) maxAPI.post('CueSampler: transport ' + state);
         if (Number(state) === 0) {
             if (voice.playing) stopPlayback(idleStatus());
+            else if (heldModifiers.length) { heldModifiers = []; sendStatus(idleStatus()); }
         }
     });
 
@@ -1534,6 +2026,7 @@ if (maxAPI) {
     maxAPI.addHandler('cc123', () => {
         if (maxAPI.post) maxAPI.post('CueSampler: CC123 (All Notes Off)');
         if (voice.playing) stopPlayback(idleStatus());
+        else if (heldModifiers.length) { heldModifiers = []; sendStatus(idleStatus()); }
     });
 }
 
@@ -1579,6 +2072,15 @@ module.exports = {
     mergeBoundaryAt,
     normalizeCueLabel,
     renameRegion,
+    cuePitches,
+    cuePitch,
+    sanitizePitches,
+    variantBaseNote,
+    buildVariantLayout,
+    nextUnusedPitch,
+    addPitchSlot,
+    removePitchSlot,
+    setPitchSlot,
     parsePitchMode,
     pitchModeName,
     parsePitchQuality,
@@ -1586,5 +2088,6 @@ module.exports = {
     PITCH_QUALITIES,
     MIN_REGION_MS,
     MAX_CUES,
+    MAX_PITCH_SLOTS,
     MAX_LABEL_LEN,
 };

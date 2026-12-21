@@ -28,6 +28,7 @@
  *   bufferchanged
  *   addcue <index> <startMs> <endMs> <url-encoded label>
  *   cueattrs <index> <mode> <reverse> <pitch> <warpBeats> <fadeIn> <fadeOut>
+ *   cuepitches <index> <count> <p0> <p1> ...  (pitch-pad offsets for the badge)
  *   select <index>          (-1 = none) white frame around the inspected cue
  *   active <index>          (-1 = none)
  *   playhead <ms>           (< 0 = hide)
@@ -39,6 +40,7 @@ mgraphics.autofill = 0;
 
 var cues = [];
 var attrs = [];            // per-cue inspector attributes for badges
+var pitches = [];          // per-cue pitch-pad offsets (multi-pad regions)
 var activeIdx = -1;
 var selectedIdx = -1;
 var playheadMs = -1;
@@ -85,6 +87,7 @@ var hoverEdge = false;
 function clear() {
     cues = [];
     attrs = [];
+    pitches = [];
     activeIdx = -1;
     selectedIdx = -1;
     playheadMs = -1;
@@ -102,6 +105,7 @@ function clear() {
 function clearcues() {
     cues = [];
     attrs = [];
+    pitches = [];
     activeIdx = -1;
     selectedIdx = -1;
     playheadMs = -1;
@@ -132,6 +136,7 @@ function addcue(idx, startMs, endMs, label) {
 
 function attrsClear() {
     attrs = [];
+    pitches = [];
     mgraphics.redraw();
 }
 
@@ -145,6 +150,19 @@ function cueattrs(idx, mode, reverse, pitch, warpbeats, fadein, fadeout) {
         fadeIn: Number(fadein) || 0,
         fadeOut: Number(fadeout) || 0
     };
+    mgraphics.redraw();
+}
+
+// Pitch-pad offsets for one region: cuepitches <index> <count> <p0> <p1> ...
+function cuepitches(idx) {
+    var i = Number(idx);
+    var count = Number(arguments[1]);
+    if (!(count >= 0)) count = 0;
+    var arr = [];
+    for (var k = 0; k < count && (k + 2) < arguments.length; k++) {
+        arr.push(Number(arguments[k + 2]) || 0);
+    }
+    pitches[i] = arr;
     mgraphics.redraw();
 }
 
@@ -654,18 +672,50 @@ function paint() {
             mgraphics.stroke();
         }
 
-        // attribute badges (bottom-left inside the region)
+        // attribute badges (bottom-left inside the region); multi-pad regions show
+        // their pitch list when it fits, otherwise a compact P×N badge
         var at = attrs[i];
-        if (at && rw > 26) {
+        var plist = pitches[i];
+        if (!plist || !plist.length) plist = (at && at.pitch) ? [at.pitch] : [];
+        if (rw > 26) {
             mgraphics.select_font_face("Arial", "bold");
             mgraphics.set_font_size(8.0);
-            var parts = [];
-            if (at.mode === 'gate') parts.push('GATE');
-            if (at.reverse) parts.push('REV');
-            if (at.pitch) parts.push((at.pitch > 0 ? '+' : '') + at.pitch + 'st');
-            if (at.warpBeats > 0) parts.push('W' + at.warpBeats);
-            if (parts.length) {
-                var btxt = parts.join(' ');
+            var head = [];
+            if (at) {
+                if (at.mode === 'gate') head.push('GATE');
+                if (at.reverse) head.push('REV');
+            }
+            var tail = (at && at.warpBeats > 0) ? ['W' + at.warpBeats] : [];
+            var pLong = '', pShort = '';
+            if (plist.length > 1) {
+                var offs = [];
+                for (var pk = 0; pk < plist.length && pk < 6; pk++) {
+                    var pv = Number(plist[pk]) || 0;
+                    offs.push((pv > 0 ? '+' : '') + pv);
+                }
+                pLong = 'P' + plist.length + ': ' + offs.join(' ') + (plist.length > 6 ? ' ...' : '');
+                pShort = 'P' + String.fromCharCode(215) + plist.length;
+            } else if (plist.length === 1 && Number(plist[0])) {
+                var pv1 = Number(plist[0]) || 0;
+                pLong = pShort = (pv1 > 0 ? '+' : '') + pv1 + 'st';
+            }
+            var btxt = '';
+            if (pLong) {
+                var cand = head.concat([pLong], tail).join(' ');
+                if (rw > mgraphics.text_measure(cand)[0] + 8) btxt = cand;
+                else {
+                    var cand2 = head.concat([pShort], tail).join(' ');
+                    if (rw > mgraphics.text_measure(cand2)[0] + 8) btxt = cand2;
+                    else {
+                        var cand3 = head.concat(tail).join(' ');
+                        if (cand3 && rw > mgraphics.text_measure(cand3)[0] + 8) btxt = cand3;
+                    }
+                }
+            } else {
+                var cand4 = head.concat(tail).join(' ');
+                if (cand4 && rw > mgraphics.text_measure(cand4)[0] + 8) btxt = cand4;
+            }
+            if (btxt) {
                 mgraphics.set_source_rgba(1.0, 0.88, 0.45, 0.95);
                 mgraphics.move_to(x0 + 4, h - 4);
                 mgraphics.show_text(btxt);

@@ -1287,12 +1287,14 @@
 					"patching_rect": [
 						700.0,
 						300.0,
-						560.0,
+						650.0,
 						22.0
 					],
 					"numinlets": 1,
-					"numoutlets": 12,
+					"numoutlets": 14,
 					"outlettype": [
+						"",
+						"",
 						"",
 						"",
 						"",
@@ -1306,7 +1308,7 @@
 						"",
 						""
 					],
-					"text": "route mode reverse pitch fadein fadeout warp warpbeats name pitchmode pitchquality nameclear",
+					"text": "route mode reverse pitch fadein fadeout warp warpbeats name pitchmode pitchquality slotinfo variantinfo nameclear",
 					"fontname": "Arial Bold",
 					"fontsize": 10.0
 				}
@@ -1516,7 +1518,7 @@
 					"id": "obj-msg-nameclear",
 					"maxclass": "message",
 					"patching_rect": [
-						1320.0,
+						1444.0,
 						340.0,
 						70.0,
 						22.0
@@ -1568,6 +1570,92 @@
 						""
 					],
 					"text": "prepend rename",
+					"fontname": "Arial Bold",
+					"fontsize": 10.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-key",
+					"maxclass": "newobj",
+					"patching_rect": [
+						40.0,
+						1040.0,
+						50.0,
+						22.0
+					],
+					"numinlets": 0,
+					"numoutlets": 4,
+					"outlettype": [
+						"int",
+						"int",
+						"int",
+						"int"
+					],
+					"text": "key",
+					"fontname": "Arial Bold",
+					"fontsize": 10.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-keyup",
+					"maxclass": "newobj",
+					"patching_rect": [
+						100.0,
+						1040.0,
+						50.0,
+						22.0
+					],
+					"numinlets": 0,
+					"numoutlets": 4,
+					"outlettype": [
+						"int",
+						"int",
+						"int",
+						"int"
+					],
+					"text": "keyup",
+					"fontname": "Arial Bold",
+					"fontsize": 10.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-prep-keydown",
+					"maxclass": "newobj",
+					"patching_rect": [
+						160.0,
+						1040.0,
+						130.0,
+						22.0
+					],
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"text": "prepend keydown",
+					"fontname": "Arial Bold",
+					"fontsize": 10.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-prep-keyup",
+					"maxclass": "newobj",
+					"patching_rect": [
+						300.0,
+						1040.0,
+						130.0,
+						22.0
+					],
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"text": "prepend keyup",
 					"fontname": "Arial Bold",
 					"fontsize": 10.0
 				}
@@ -3154,7 +3242,7 @@
 										16.0,
 										108.0,
 										96.0,
-										130.0
+										190.0
 									],
 									"numinlets": 1,
 									"numoutlets": 0,
@@ -3164,10 +3252,10 @@
 										16.0,
 										108.0,
 										96.0,
-										130.0
+										190.0
 									],
 									"parameter_enable": 0,
-									"text": "Drop WAV here\n\nMIDI C3 = cue 1\nC#3 = cue 2 ...\nclick = play\ndbl-click = add/split\ndbl-click edge = merge\nAlt+dbl = delete\nname + SET = rename",
+									"text": "Drop WAV here\n\nPads from C3\n= regions only\n(pitches never\nshift pads)\n\nclick = play pad\ndbl-click = add/split\ndbl-click edge = merge\nAlt+dbl = delete\nname + SET = rename\n\nPITCH PADS:\n< > = choose variant\n+ PITCH = add\nREMOVE = drop\nhold variant key\n+ press pad",
 									"fontsize": 8.0,
 									"fontname": "Arial",
 									"textcolor": [
@@ -4135,7 +4223,7 @@
 									"patching_rect": [
 										16.0,
 										470.0,
-										968.0,
+										610.0,
 										174.0
 									],
 									"numinlets": 1,
@@ -4169,9 +4257,513 @@
 									"presentation_rect": [
 										16,
 										470,
-										968,
+										610,
 										174
 									]
+								}
+							},
+							{
+								"box": {
+									"id": "pop-ps-title",
+									"maxclass": "live.comment",
+									"patching_rect": [
+										640.0,
+										450.0,
+										344.0,
+										16.0
+									],
+									"numinlets": 1,
+									"numoutlets": 0,
+									"outlettype": [],
+									"presentation": 1,
+									"presentation_rect": [
+										640.0,
+										450.0,
+										344.0,
+										16.0
+									],
+									"parameter_enable": 0,
+									"text": "PITCH PADS (selected cue)",
+									"fontsize": 9.0,
+									"fontname": "Arial",
+									"textcolor": [
+										0.72,
+										0.78,
+										0.85,
+										1.0
+									],
+									"textjustification": 0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-ps-prev",
+									"maxclass": "textbutton",
+									"patching_rect": [
+										640.0,
+										470.0,
+										28.0,
+										24.0
+									],
+									"numinlets": 1,
+									"numoutlets": 3,
+									"outlettype": [
+										"",
+										"",
+										"int"
+									],
+									"parameter_enable": 0,
+									"presentation": 1,
+									"presentation_rect": [
+										640.0,
+										470.0,
+										28.0,
+										24.0
+									],
+									"text": "<",
+									"fontname": "Arial Bold",
+									"fontsize": 10.0,
+									"rounded": 4.0,
+									"bgcolor": [
+										0.22,
+										0.24,
+										0.28,
+										1.0
+									],
+									"textcolor": [
+										0.95,
+										0.95,
+										0.95,
+										1.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "pop-ps-info",
+									"maxclass": "textedit",
+									"patching_rect": [
+										672.0,
+										470.0,
+										136.0,
+										24.0
+									],
+									"numinlets": 1,
+									"numoutlets": 4,
+									"outlettype": [
+										"",
+										"int",
+										"",
+										""
+									],
+									"text": "P1/1",
+									"readonly": 1,
+									"fontname": "Consolas",
+									"fontsize": 10.0,
+									"wordwrap": 0,
+									"autoscroll": 1,
+									"bgcolor": [
+										0.07,
+										0.07,
+										0.07,
+										1.0
+									],
+									"textcolor": [
+										1.0,
+										0.85,
+										0.4,
+										1.0
+									],
+									"rounded": 4.0,
+									"presentation": 1,
+									"presentation_rect": [
+										672,
+										470,
+										136,
+										24
+									],
+									"parameter_enable": 0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-ps-next",
+									"maxclass": "textbutton",
+									"patching_rect": [
+										812.0,
+										470.0,
+										28.0,
+										24.0
+									],
+									"numinlets": 1,
+									"numoutlets": 3,
+									"outlettype": [
+										"",
+										"",
+										"int"
+									],
+									"parameter_enable": 0,
+									"presentation": 1,
+									"presentation_rect": [
+										812.0,
+										470.0,
+										28.0,
+										24.0
+									],
+									"text": ">",
+									"fontname": "Arial Bold",
+									"fontsize": 10.0,
+									"rounded": 4.0,
+									"bgcolor": [
+										0.22,
+										0.24,
+										0.28,
+										1.0
+									],
+									"textcolor": [
+										0.95,
+										0.95,
+										0.95,
+										1.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "pop-ps-add",
+									"maxclass": "textbutton",
+									"patching_rect": [
+										846.0,
+										470.0,
+										66.0,
+										24.0
+									],
+									"numinlets": 1,
+									"numoutlets": 3,
+									"outlettype": [
+										"",
+										"",
+										"int"
+									],
+									"parameter_enable": 0,
+									"presentation": 1,
+									"presentation_rect": [
+										846.0,
+										470.0,
+										66.0,
+										24.0
+									],
+									"text": "+ PITCH",
+									"fontname": "Arial Bold",
+									"fontsize": 8.5,
+									"rounded": 4.0,
+									"bgcolor": [
+										0.22,
+										0.24,
+										0.28,
+										1.0
+									],
+									"textcolor": [
+										0.95,
+										0.95,
+										0.95,
+										1.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "pop-ps-del",
+									"maxclass": "textbutton",
+									"patching_rect": [
+										916.0,
+										470.0,
+										60.0,
+										24.0
+									],
+									"numinlets": 1,
+									"numoutlets": 3,
+									"outlettype": [
+										"",
+										"",
+										"int"
+									],
+									"parameter_enable": 0,
+									"presentation": 1,
+									"presentation_rect": [
+										916.0,
+										470.0,
+										60.0,
+										24.0
+									],
+									"text": "REMOVE",
+									"fontname": "Arial Bold",
+									"fontsize": 8.0,
+									"rounded": 4.0,
+									"bgcolor": [
+										0.38,
+										0.18,
+										0.18,
+										1.0
+									],
+									"textcolor": [
+										0.95,
+										0.95,
+										0.95,
+										1.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "pop-ps-m12",
+									"maxclass": "textbutton",
+									"patching_rect": [
+										640.0,
+										502.0,
+										54.0,
+										24.0
+									],
+									"numinlets": 1,
+									"numoutlets": 3,
+									"outlettype": [
+										"",
+										"",
+										"int"
+									],
+									"parameter_enable": 0,
+									"presentation": 1,
+									"presentation_rect": [
+										640.0,
+										502.0,
+										54.0,
+										24.0
+									],
+									"text": "-12",
+									"fontname": "Arial Bold",
+									"fontsize": 9.0,
+									"rounded": 4.0,
+									"bgcolor": [
+										0.22,
+										0.24,
+										0.28,
+										1.0
+									],
+									"textcolor": [
+										0.95,
+										0.95,
+										0.95,
+										1.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "pop-ps-m1",
+									"maxclass": "textbutton",
+									"patching_rect": [
+										698.0,
+										502.0,
+										54.0,
+										24.0
+									],
+									"numinlets": 1,
+									"numoutlets": 3,
+									"outlettype": [
+										"",
+										"",
+										"int"
+									],
+									"parameter_enable": 0,
+									"presentation": 1,
+									"presentation_rect": [
+										698.0,
+										502.0,
+										54.0,
+										24.0
+									],
+									"text": "-1",
+									"fontname": "Arial Bold",
+									"fontsize": 9.0,
+									"rounded": 4.0,
+									"bgcolor": [
+										0.22,
+										0.24,
+										0.28,
+										1.0
+									],
+									"textcolor": [
+										0.95,
+										0.95,
+										0.95,
+										1.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "pop-ps-p1",
+									"maxclass": "textbutton",
+									"patching_rect": [
+										756.0,
+										502.0,
+										54.0,
+										24.0
+									],
+									"numinlets": 1,
+									"numoutlets": 3,
+									"outlettype": [
+										"",
+										"",
+										"int"
+									],
+									"parameter_enable": 0,
+									"presentation": 1,
+									"presentation_rect": [
+										756.0,
+										502.0,
+										54.0,
+										24.0
+									],
+									"text": "+1",
+									"fontname": "Arial Bold",
+									"fontsize": 9.0,
+									"rounded": 4.0,
+									"bgcolor": [
+										0.22,
+										0.24,
+										0.28,
+										1.0
+									],
+									"textcolor": [
+										0.95,
+										0.95,
+										0.95,
+										1.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "pop-ps-p12",
+									"maxclass": "textbutton",
+									"patching_rect": [
+										814.0,
+										502.0,
+										54.0,
+										24.0
+									],
+									"numinlets": 1,
+									"numoutlets": 3,
+									"outlettype": [
+										"",
+										"",
+										"int"
+									],
+									"parameter_enable": 0,
+									"presentation": 1,
+									"presentation_rect": [
+										814.0,
+										502.0,
+										54.0,
+										24.0
+									],
+									"text": "+12",
+									"fontname": "Arial Bold",
+									"fontsize": 9.0,
+									"rounded": 4.0,
+									"bgcolor": [
+										0.22,
+										0.24,
+										0.28,
+										1.0
+									],
+									"textcolor": [
+										0.95,
+										0.95,
+										0.95,
+										1.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "pop-ps-vinfo",
+									"maxclass": "textedit",
+									"patching_rect": [
+										640.0,
+										530.0,
+										336.0,
+										18.0
+									],
+									"numinlets": 1,
+									"numoutlets": 4,
+									"outlettype": [
+										"",
+										"int",
+										"",
+										""
+									],
+									"text": "var keys: -",
+									"readonly": 1,
+									"fontname": "Consolas",
+									"fontsize": 9.0,
+									"wordwrap": 0,
+									"autoscroll": 1,
+									"bgcolor": [
+										0.1,
+										0.1,
+										0.12,
+										1.0
+									],
+									"textcolor": [
+										0.72,
+										0.8,
+										0.9,
+										1.0
+									],
+									"rounded": 3.0,
+									"presentation": 1,
+									"presentation_rect": [
+										640,
+										530,
+										336,
+										18
+									],
+									"parameter_enable": 0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-ps-hint",
+									"maxclass": "live.comment",
+									"patching_rect": [
+										640.0,
+										552.0,
+										336.0,
+										86.0
+									],
+									"numinlets": 1,
+									"numoutlets": 0,
+									"outlettype": [],
+									"presentation": 1,
+									"presentation_rect": [
+										640.0,
+										552.0,
+										336.0,
+										86.0
+									],
+									"parameter_enable": 0,
+									"text": "Hold variant key + press region pad. No modifier = variant 1.\nMIDI variant keys = octave above region pads (see line above).\nNumpad: 1..9, 0=10, .=11, +=12 (NumLock on; device/POP-OUT focus).\nVariant keys alone never play; releasing them never stops a note.\nPITCH st edits the selected variant. ADD/REMOVE/+/- edit the list.\nPads stay at C3 + region index; adding variants never shifts pads.",
+									"fontsize": 8.0,
+									"fontname": "Arial",
+									"textcolor": [
+										0.72,
+										0.75,
+										0.8,
+										1.0
+									],
+									"textjustification": 0
 								}
 							},
 							{
@@ -4378,12 +4970,14 @@
 									"patching_rect": [
 										430.0,
 										860.0,
-										600.0,
+										660.0,
 										22.0
 									],
 									"numinlets": 1,
-									"numoutlets": 14,
+									"numoutlets": 16,
 									"outlettype": [
+										"",
+										"",
 										"",
 										"",
 										"",
@@ -4399,7 +4993,7 @@
 										"",
 										""
 									],
-									"text": "route mode reverse pitch fadein fadeout warp warpbeats title name info pitchmode pitchquality nameclear",
+									"text": "route mode reverse pitch fadein fadeout warp warpbeats title name info pitchmode pitchquality slotinfo variantinfo nameclear",
 									"fontname": "Arial Bold",
 									"fontsize": 10.0
 								}
@@ -4630,6 +5224,46 @@
 									"maxclass": "newobj",
 									"patching_rect": [
 										1112.0,
+										900.0,
+										64.0,
+										22.0
+									],
+									"numinlets": 1,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "prepend set",
+									"fontname": "Arial Bold",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-set-slotinfo",
+									"maxclass": "newobj",
+									"patching_rect": [
+										1174.0,
+										900.0,
+										64.0,
+										22.0
+									],
+									"numinlets": 1,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "prepend set",
+									"fontname": "Arial Bold",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-set-variantinfo",
+									"maxclass": "newobj",
+									"patching_rect": [
+										1236.0,
 										900.0,
 										64.0,
 										22.0
@@ -5023,6 +5657,280 @@
 									"text": "send #0popclose",
 									"fontname": "Arial Bold",
 									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-msg-slotprev",
+									"maxclass": "message",
+									"patching_rect": [
+										40.0,
+										1180.0,
+										100.0,
+										22.0
+									],
+									"numinlets": 2,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "slotstep -1",
+									"fontname": "Arial",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-msg-slotnext",
+									"maxclass": "message",
+									"patching_rect": [
+										150.0,
+										1180.0,
+										100.0,
+										22.0
+									],
+									"numinlets": 2,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "slotstep 1",
+									"fontname": "Arial",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-msg-addpitch",
+									"maxclass": "message",
+									"patching_rect": [
+										260.0,
+										1180.0,
+										90.0,
+										22.0
+									],
+									"numinlets": 2,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "addpitch",
+									"fontname": "Arial",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-msg-removepitch",
+									"maxclass": "message",
+									"patching_rect": [
+										360.0,
+										1180.0,
+										100.0,
+										22.0
+									],
+									"numinlets": 2,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "removepitch",
+									"fontname": "Arial",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-msg-adjm12",
+									"maxclass": "message",
+									"patching_rect": [
+										470.0,
+										1180.0,
+										120.0,
+										22.0
+									],
+									"numinlets": 2,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "adjustpitch -12",
+									"fontname": "Arial",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-msg-adjm1",
+									"maxclass": "message",
+									"patching_rect": [
+										600.0,
+										1180.0,
+										120.0,
+										22.0
+									],
+									"numinlets": 2,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "adjustpitch -1",
+									"fontname": "Arial",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-msg-adjp1",
+									"maxclass": "message",
+									"patching_rect": [
+										730.0,
+										1180.0,
+										120.0,
+										22.0
+									],
+									"numinlets": 2,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "adjustpitch 1",
+									"fontname": "Arial",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-msg-adjp12",
+									"maxclass": "message",
+									"patching_rect": [
+										860.0,
+										1180.0,
+										120.0,
+										22.0
+									],
+									"numinlets": 2,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "adjustpitch 12",
+									"fontname": "Arial",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-key",
+									"maxclass": "newobj",
+									"patching_rect": [
+										40.0,
+										1240.0,
+										50.0,
+										22.0
+									],
+									"numinlets": 0,
+									"numoutlets": 4,
+									"outlettype": [
+										"int",
+										"int",
+										"int",
+										"int"
+									],
+									"text": "key",
+									"fontname": "Arial Bold",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-keyup",
+									"maxclass": "newobj",
+									"patching_rect": [
+										100.0,
+										1240.0,
+										50.0,
+										22.0
+									],
+									"numinlets": 0,
+									"numoutlets": 4,
+									"outlettype": [
+										"int",
+										"int",
+										"int",
+										"int"
+									],
+									"text": "keyup",
+									"fontname": "Arial Bold",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-prep-keydown",
+									"maxclass": "newobj",
+									"patching_rect": [
+										160.0,
+										1240.0,
+										130.0,
+										22.0
+									],
+									"numinlets": 1,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "prepend keydown",
+									"fontname": "Arial Bold",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-prep-keyup",
+									"maxclass": "newobj",
+									"patching_rect": [
+										300.0,
+										1240.0,
+										130.0,
+										22.0
+									],
+									"numinlets": 1,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "prepend keyup",
+									"fontname": "Arial Bold",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-ps-panel",
+									"maxclass": "panel",
+									"patching_rect": [
+										632.0,
+										446.0,
+										352.0,
+										204.0
+									],
+									"numinlets": 1,
+									"numoutlets": 0,
+									"mode": 0,
+									"bgcolor": [
+										0.18,
+										0.18,
+										0.21,
+										1.0
+									],
+									"presentation": 1,
+									"presentation_rect": [
+										632.0,
+										446.0,
+										352.0,
+										204.0
+									]
 								}
 							},
 							{
@@ -5458,6 +6366,54 @@
 										12
 									],
 									"destination": [
+										"pop-set-slotinfo",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-set-slotinfo",
+										0
+									],
+									"destination": [
+										"pop-ps-info",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-insproute",
+										13
+									],
+									"destination": [
+										"pop-set-variantinfo",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-set-variantinfo",
+										0
+									],
+									"destination": [
+										"pop-ps-vinfo",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-insproute",
+										14
+									],
+									"destination": [
 										"pop-msg-nameclear",
 										0
 									]
@@ -5815,6 +6771,246 @@
 								"patchline": {
 									"source": [
 										"pop-msg-del",
+										0
+									],
+									"destination": [
+										"pop-snd-waveev",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-ps-prev",
+										0
+									],
+									"destination": [
+										"pop-msg-slotprev",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-ps-next",
+										0
+									],
+									"destination": [
+										"pop-msg-slotnext",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-ps-add",
+										0
+									],
+									"destination": [
+										"pop-msg-addpitch",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-ps-del",
+										0
+									],
+									"destination": [
+										"pop-msg-removepitch",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-ps-m12",
+										0
+									],
+									"destination": [
+										"pop-msg-adjm12",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-ps-m1",
+										0
+									],
+									"destination": [
+										"pop-msg-adjm1",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-ps-p1",
+										0
+									],
+									"destination": [
+										"pop-msg-adjp1",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-ps-p12",
+										0
+									],
+									"destination": [
+										"pop-msg-adjp12",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-msg-slotprev",
+										0
+									],
+									"destination": [
+										"pop-snd-waveev",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-msg-slotnext",
+										0
+									],
+									"destination": [
+										"pop-snd-waveev",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-msg-addpitch",
+										0
+									],
+									"destination": [
+										"pop-snd-waveev",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-msg-removepitch",
+										0
+									],
+									"destination": [
+										"pop-snd-waveev",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-msg-adjm12",
+										0
+									],
+									"destination": [
+										"pop-snd-waveev",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-msg-adjm1",
+										0
+									],
+									"destination": [
+										"pop-snd-waveev",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-msg-adjp1",
+										0
+									],
+									"destination": [
+										"pop-snd-waveev",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-msg-adjp12",
+										0
+									],
+									"destination": [
+										"pop-snd-waveev",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-key",
+										0
+									],
+									"destination": [
+										"pop-prep-keydown",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-prep-keydown",
+										0
+									],
+									"destination": [
+										"pop-snd-waveev",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-keyup",
+										0
+									],
+									"destination": [
+										"pop-prep-keyup",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-prep-keyup",
 										0
 									],
 									"destination": [
@@ -6353,7 +7549,7 @@
 				"patchline": {
 					"source": [
 						"obj-insproute",
-						10
+						12
 					],
 					"destination": [
 						"obj-msg-nameclear",
@@ -6425,6 +7621,54 @@
 				"patchline": {
 					"source": [
 						"obj-prep-rename",
+						0
+					],
+					"destination": [
+						"obj-node",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-key",
+						0
+					],
+					"destination": [
+						"obj-prep-keydown",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-prep-keydown",
+						0
+					],
+					"destination": [
+						"obj-node",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-keyup",
+						0
+					],
+					"destination": [
+						"obj-prep-keyup",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-prep-keyup",
 						0
 					],
 					"destination": [

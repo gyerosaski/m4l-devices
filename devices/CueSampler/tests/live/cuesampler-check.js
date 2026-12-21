@@ -267,6 +267,47 @@ const CASES = [
     },
   },
   {
+    // One region (cue 1 of tones.wav) with two pitch variants [0, +12]: Test Edit 5
+    // adds variant 2 (selected), Cue Pitch 12 sets that selected variant; region pads
+    // stay C3 (cue 1) / C#3 (cue 2); variant selector keys for 2 regions start at C4
+    // (C4 = variant 1, C#4 = note 73 = variant 2). Clip holds C#4 modifier from beat 0
+    // to 0.75 and presses region pad C3 at beat 0.25 (modifier-first). Releasing the
+    // modifier key at beat 0.75 (while the 0.5 s varispeed note is playing? cue ends
+    // at beat 1.25) must not stop the triggered note.
+    name: "Pitch variant 2: held C#4 selector + C3 pad plays cue 1 at +12 st (880 Hz, 0.5 s)",
+    fixture: 1,
+    notes: [
+      { pitch: 73, start: 0, duration: 0.75, velocity: 100, mute: false },
+      { pitch: 60, start: 0.25, duration: 0.25, velocity: 100, mute: false },
+    ],
+    steps: [{ edit: 5 }],
+    settings: { "Cue Pitch": 12 },
+    expect(a) {
+      const tone = dominant(a.ch0, a.sr, a.onset, 0.08, 0.30, 880, 440);
+      const late = rms(a.ch0, a.sr, a.onset, 0.62, 0.85);
+      return {
+        ok: tone.ok && tone.a > 0.05 && late < 0.01,
+        detail: `880/440=${tone.a.toFixed(3)}/${tone.b.toFixed(3)} late=${late.toFixed(3)}`,
+      };
+    },
+  },
+  {
+    // Same two-variant cue, but no selector key held: C3 must still play variant 1
+    // (440 Hz, varispeed rate 1 -> full 1 s cue; late energy present).
+    name: "Same 2-variant cue without modifier: C3 pad plays variant 1 (440 Hz, 1 s)",
+    fixture: 1,
+    steps: [{ edit: 5 }],
+    settings: { "Cue Pitch": 12 },
+    expect(a) {
+      const tone = dominant(a.ch0, a.sr, a.onset, 0.08, 0.32, 440, 880);
+      const late = rms(a.ch0, a.sr, a.onset, 0.55, 0.85);
+      return {
+        ok: tone.ok && tone.a > 0.05 && late > 0.05,
+        detail: `440/880=${tone.a.toFixed(3)}/${tone.b.toFixed(3)} late=${late.toFixed(3)}`,
+      };
+    },
+  },
+  {
     // Global pitch algorithm = pitchshift~ (1): +12 st doubles the frequency of the
     // whole 1 s cue (440->880, 880->1760) without halving its duration (unlike varispeed).
     name: "Pitchshift~ +12 st doubles frequency without shortening the 1 s cue (quality best)",
@@ -362,8 +403,18 @@ async function main() {
     console.log(`Loaded ${build} on track ${deviceTrack}`);
 
     await live.setInputRouting(recordTrack, DEVICE_TRACK, "Post FX");
-    await live.placeClip(deviceTrack, [{ pitch: 60, start: 0, duration: 0.25, velocity: 100, mute: false }], BEATS);
-    await live.sync();
+
+    // Replace the trigger note clip per case (default: short C3 pad press).
+    async function setTriggerClip(notes) {
+      await live.deleteArrangementClips(deviceTrack);
+      if (await live.get("clip_slot", "has_clip", deviceTrack, 0)) {
+        live.send("/live/track/delete_clip", deviceTrack, 0);
+        await live.sync();
+      }
+      await live.placeClip(deviceTrack, notes, BEATS);
+      await live.sync();
+    }
+    const DEFAULT_NOTES = [{ pitch: 60, start: 0, duration: 0.25, velocity: 100, mute: false }];
 
     // Phase 1: record one take per case (files can't be read yet: see readWavWithRetry note).
     for (const testCase of CASES) {
@@ -399,6 +450,7 @@ async function main() {
         await live.sync();
         await sleep(100);
 
+        await setTriggerClip(testCase.notes || DEFAULT_NOTES);
         await live.deleteArrangementClips(recordTrack);
         live.set("track", "arm", deviceTrack, 0);
         live.set("track", "arm", recordTrack, 1);

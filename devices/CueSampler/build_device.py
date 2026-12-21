@@ -165,7 +165,8 @@ POP_INSP = [
     ("fadein", "pop-fadein"), ("fadeout", "pop-fadeout"), ("warp", "pop-warp"),
     ("warpbeats", "pop-warpbeats"), ("title", "pop-insplabel"), ("name", "pop-name"),
     ("info", "pop-inspinfo"), ("pitchmode", "pop-pitchmode"),
-    ("pitchquality", "pop-pitchquality"),
+    ("pitchquality", "pop-pitchquality"), ("slotinfo", "pop-ps-info"),
+    ("variantinfo", "pop-ps-vinfo"),
 ]
 POP_CTRL = [
     ("pop-mode", "mode"), ("pop-reverse", "reverse"), ("pop-pitch", "pitch"),
@@ -200,9 +201,11 @@ def build_pop_patcher():
         presentation=1, presentation_rect=[16, 38, 96, 64],
     ))
     boxes.append(live_comment(
-        "pop-hint", [16, 108, 96, 130],
-        "Drop WAV here\n\nMIDI C3 = cue 1\nC#3 = cue 2 ...\n"
-        "click = play\ndbl-click = add/split\ndbl-click edge = merge\nAlt+dbl = delete\nname + SET = rename",
+        "pop-hint", [16, 108, 96, 190],
+        "Drop WAV here\n\nPads from C3\n= regions only\n(pitches never\nshift pads)\n\n"
+        "click = play pad\ndbl-click = add/split\ndbl-click edge = merge\nAlt+dbl = delete\n"
+        "name + SET = rename\n\nPITCH PADS:\n< > = choose variant\n+ PITCH = add\nREMOVE = drop\n"
+        "hold variant key\n+ press pad",
         fontsize=8.0,
     ))
     boxes.append(box(
@@ -274,12 +277,54 @@ def build_pop_patcher():
 
     # ---- cue list ----
     boxes.append(box(
-        "pop-text", "textedit", [16, 470, 968, 174],
+        "pop-text", "textedit", [16, 470, 610, 174],
         numinlets=1, numoutlets=4, outlettype=["", "int", "", ""],
         text="Drop a WAV file with cue markers (cue + LIST/adtl) here",
         readonly=1, fontname="Consolas", fontsize=11.0, wordwrap=0, autoscroll=1,
         bgcolor=[0.10, 0.10, 0.10, 1.0], textcolor=[0.92, 0.92, 0.92, 1.0],
-        rounded=4.0, presentation=1, presentation_rect=[16, 470, 968, 174],
+        rounded=4.0, presentation=1, presentation_rect=[16, 470, 610, 174],
+    ))
+
+    # ---- pitch pads panel (right of the cue list) ----
+    boxes.append(live_comment("pop-ps-title", [640, 450, 344, 16], "PITCH PADS (selected cue)",
+                              fontsize=9.0, textcolor=[0.72, 0.78, 0.85, 1.0]))
+    boxes.append(textbutton_box("pop-ps-prev", [640, 470, 28, 24], "<", fontsize=10.0))
+    boxes.append(box(
+        "pop-ps-info", "textedit", [672, 470, 136, 24],
+        numinlets=1, numoutlets=4, outlettype=["", "int", "", ""],
+        text="P1/1", readonly=1, fontname="Consolas", fontsize=10.0,
+        wordwrap=0, autoscroll=1, bgcolor=[0.07, 0.07, 0.07, 1.0],
+        textcolor=[1.0, 0.85, 0.4, 1.0], rounded=4.0,
+        presentation=1, presentation_rect=[672, 470, 136, 24],
+        parameter_enable=0,
+    ))
+    boxes.append(textbutton_box("pop-ps-next", [812, 470, 28, 24], ">", fontsize=10.0))
+    boxes.append(textbutton_box("pop-ps-add", [846, 470, 66, 24], "+ PITCH", fontsize=8.5))
+    boxes.append(textbutton_box("pop-ps-del", [916, 470, 60, 24], "REMOVE", fontsize=8.0,
+                                bgcolor=[0.38, 0.18, 0.18, 1.0]))
+    boxes.append(textbutton_box("pop-ps-m12", [640, 502, 54, 24], "-12", fontsize=9.0))
+    boxes.append(textbutton_box("pop-ps-m1", [698, 502, 54, 24], "-1", fontsize=9.0))
+    boxes.append(textbutton_box("pop-ps-p1", [756, 502, 54, 24], "+1", fontsize=9.0))
+    boxes.append(textbutton_box("pop-ps-p12", [814, 502, 54, 24], "+12", fontsize=9.0))
+    boxes.append(box(
+        "pop-ps-vinfo", "textedit", [640, 530, 336, 18],
+        numinlets=1, numoutlets=4, outlettype=["", "int", "", ""],
+        text="var keys: -",
+        readonly=1, fontname="Consolas", fontsize=9.0,
+        wordwrap=0, autoscroll=1, bgcolor=[0.10, 0.10, 0.12, 1.0],
+        textcolor=[0.72, 0.80, 0.90, 1.0], rounded=3.0,
+        presentation=1, presentation_rect=[640, 530, 336, 18],
+        parameter_enable=0,
+    ))
+    boxes.append(live_comment(
+        "pop-ps-hint", [640, 552, 336, 86],
+        "Hold variant key + press region pad. No modifier = variant 1.\n"
+        "MIDI variant keys = octave above region pads (see line above).\n"
+        "Numpad: 1..9, 0=10, .=11, +=12 (NumLock on; device/POP-OUT focus).\n"
+        "Variant keys alone never play; releasing them never stops a note.\n"
+        "PITCH st edits the selected variant. ADD/REMOVE/+/- edit the list.\n"
+        "Pads stay at C3 + region index; adding variants never shifts pads.",
+        fontsize=8.0, textcolor=[0.72, 0.75, 0.80, 1.0],
     ))
 
     # ---- hidden plumbing (patching coordinates) ----
@@ -295,8 +340,8 @@ def build_pop_patcher():
     boxes.append(newobj("pop-rcv-insp", "receive #0insp", [430, 820, 120, 22], 1, 1, [""]))
     boxes.append(newobj("pop-rcv-gainui", "receive #0gainui", [560, 820, 130, 22], 1, 1, [""]))
     boxes.append(newobj(
-        "pop-insproute", "route mode reverse pitch fadein fadeout warp warpbeats title name info pitchmode pitchquality nameclear",
-        [430, 860, 600, 22], 1, 14, [""] * 14,
+        "pop-insproute", "route mode reverse pitch fadein fadeout warp warpbeats title name info pitchmode pitchquality slotinfo variantinfo nameclear",
+        [430, 860, 660, 22], 1, 16, [""] * 16,
     ))
     for k, (name, target) in enumerate(POP_INSP):
         boxes.append(newobj("pop-set-" + name, "prepend set", [430 + k * 62, 900, 64, 22]))
@@ -314,6 +359,20 @@ def build_pop_patcher():
     boxes.append(newobj("pop-snd-popgain", "send #0popgain", [320, 1020, 130, 22], 1, 1, [""]))
     boxes.append(newobj("pop-snd-drop", "send #0drop", [460, 1020, 120, 22], 1, 1, [""]))
     boxes.append(newobj("pop-snd-popclose", "send #0popclose", [590, 1020, 140, 22], 1, 1, [""]))
+    # pitch-pads panel controls -> messages -> pop-snd-waveev (-> root #0waveevents -> node)
+    boxes.append(message("pop-msg-slotprev", "slotstep -1", [40, 1180, 100, 22]))
+    boxes.append(message("pop-msg-slotnext", "slotstep 1", [150, 1180, 100, 22]))
+    boxes.append(message("pop-msg-addpitch", "addpitch", [260, 1180, 90, 22]))
+    boxes.append(message("pop-msg-removepitch", "removepitch", [360, 1180, 100, 22]))
+    boxes.append(message("pop-msg-adjm12", "adjustpitch -12", [470, 1180, 120, 22]))
+    boxes.append(message("pop-msg-adjm1", "adjustpitch -1", [600, 1180, 120, 22]))
+    boxes.append(message("pop-msg-adjp1", "adjustpitch 1", [730, 1180, 120, 22]))
+    boxes.append(message("pop-msg-adjp12", "adjustpitch 12", [860, 1180, 120, 22]))
+    # numpad modifier keys while the POP-OUT window itself has keyboard focus
+    boxes.append(newobj("pop-key", "key", [40, 1240, 50, 22], 0, 4, ["int", "int", "int", "int"]))
+    boxes.append(newobj("pop-keyup", "keyup", [100, 1240, 50, 22], 0, 4, ["int", "int", "int", "int"]))
+    boxes.append(newobj("pop-prep-keydown", "prepend keydown", [160, 1240, 130, 22]))
+    boxes.append(newobj("pop-prep-keyup", "prepend keyup", [300, 1240, 130, 22]))
 
     lines += [
         # window setup / open (ONLY on POP-OUT click; delayed 60 ms so it lands on the open window;
@@ -359,10 +418,35 @@ def build_pop_patcher():
         line("pop-close", 0, "pop-snd-popclose", 0),
         line("pop-del", 0, "pop-msg-del", 0),
         line("pop-msg-del", 0, "pop-snd-waveev", 0),
+        # pitch pads panel -> node (#0waveevents -> root obj-rcv-waveev -> obj-node)
+        line("pop-ps-prev", 0, "pop-msg-slotprev", 0),
+        line("pop-ps-next", 0, "pop-msg-slotnext", 0),
+        line("pop-ps-add", 0, "pop-msg-addpitch", 0),
+        line("pop-ps-del", 0, "pop-msg-removepitch", 0),
+        line("pop-ps-m12", 0, "pop-msg-adjm12", 0),
+        line("pop-ps-m1", 0, "pop-msg-adjm1", 0),
+        line("pop-ps-p1", 0, "pop-msg-adjp1", 0),
+        line("pop-ps-p12", 0, "pop-msg-adjp12", 0),
+        line("pop-msg-slotprev", 0, "pop-snd-waveev", 0),
+        line("pop-msg-slotnext", 0, "pop-snd-waveev", 0),
+        line("pop-msg-addpitch", 0, "pop-snd-waveev", 0),
+        line("pop-msg-removepitch", 0, "pop-snd-waveev", 0),
+        line("pop-msg-adjm12", 0, "pop-snd-waveev", 0),
+        line("pop-msg-adjm1", 0, "pop-snd-waveev", 0),
+        line("pop-msg-adjp1", 0, "pop-snd-waveev", 0),
+        line("pop-msg-adjp12", 0, "pop-snd-waveev", 0),
+        # numpad modifiers while POP-OUT window has focus -> node via #0waveevents
+        line("pop-key", 0, "pop-prep-keydown", 0),
+        line("pop-prep-keydown", 0, "pop-snd-waveev", 0),
+        line("pop-keyup", 0, "pop-prep-keyup", 0),
+        line("pop-prep-keyup", 0, "pop-snd-waveev", 0),
     ]
 
+    # Panel behind the pitch-pads controls: added after the controls but BEFORE the
+    # global background panel so it sits behind its controls and in front of pop-panel.
     # Background panel MUST be last in the box list: Max draws higher-index boxes behind
     # lower-index ones, so putting it first would cover the whole window (blank screen).
+    boxes.append(panel_box("pop-ps-panel", [632, 446, 352, 204], [0.18, 0.18, 0.21, 1.0]))
     boxes.append(panel_box("pop-panel", [0, 0, 1000, 660], [0.13, 0.13, 0.14, 1.0]))
 
     return {
@@ -530,8 +614,8 @@ def build_boxes(dev=False):
     # title/info go only to the POP-OUT window (see send #0insp further down);
     # name goes to both the docked field and the POP-OUT field.
     boxes.append(newobj(
-        "obj-insproute", "route mode reverse pitch fadein fadeout warp warpbeats name pitchmode pitchquality nameclear",
-        [700, 300, 560, 22], 1, 12, [""] * 12,
+        "obj-insproute", "route mode reverse pitch fadein fadeout warp warpbeats name pitchmode pitchquality slotinfo variantinfo nameclear",
+        [700, 300, 650, 22], 1, 14, [""] * 14,
     ))
     insp_targets = [
         ("mode", "obj-mode"), ("reverse", "obj-reverse"), ("pitch", "obj-pitch"),
@@ -539,11 +623,14 @@ def build_boxes(dev=False):
         ("warpbeats", "obj-warpbeats"), ("name", "obj-name"), ("pitchmode", "obj-pitchmode"),
         ("pitchquality", "obj-pitchquality"),
     ]
+    # outlets len(insp_targets) and +1 are slotinfo / variantinfo (shown only in POP-OUT);
+    # nameclear follows them.
+    nameclear_out = len(insp_targets) + 2
     for k, (name, target) in enumerate(insp_targets):
         x = 700 + (k % 7) * 62
         y = 340 + (k // 7) * 34
         boxes.append(newobj("obj-set-" + name, "prepend set", [x, y, 64, 22]))
-    boxes.append(message("obj-msg-nameclear", "clear", [700 + len(insp_targets) * 62, 340, 70, 22]))
+    boxes.append(message("obj-msg-nameclear", "clear", [700 + nameclear_out * 62, 340, 70, 22]))
     boxes.append(newobj("obj-route-text", "route text", [700, 420, 90, 22], 1, 2, ["", ""]))
     boxes.append(newobj("obj-prep-rename", "prepend rename", [810, 420, 130, 22]))
     lines = []
@@ -551,7 +638,7 @@ def build_boxes(dev=False):
         lines.append(line("obj-insproute", k, "obj-set-" + name, 0))
         lines.append(line("obj-set-" + name, 0, target, 0))
     lines += [
-        line("obj-insproute", len(insp_targets), "obj-msg-nameclear", 0),
+        line("obj-insproute", nameclear_out, "obj-msg-nameclear", 0),
         line("obj-msg-nameclear", 0, "obj-name", 0),
         # editable name field: SET bangs the textedit (outputs buffer); Enter outputs too
         line("obj-btn-setname", 0, "obj-name", 0),
@@ -559,6 +646,19 @@ def build_boxes(dev=False):
         line("obj-route-text", 0, "obj-prep-rename", 0),
         line("obj-route-text", 1, "obj-prep-rename", 0),
         line("obj-prep-rename", 0, "obj-node", 0),
+    ]
+
+    # --- numpad variant modifiers ([key]/[keyup] receive keys only while the device
+    # patcher window has keyboard focus; POP-OUT has its own copies for its window) ---
+    boxes.append(newobj("obj-key", "key", [40, 1040, 50, 22], 0, 4, ["int", "int", "int", "int"]))
+    boxes.append(newobj("obj-keyup", "keyup", [100, 1040, 50, 22], 0, 4, ["int", "int", "int", "int"]))
+    boxes.append(newobj("obj-prep-keydown", "prepend keydown", [160, 1040, 130, 22]))
+    boxes.append(newobj("obj-prep-keyup", "prepend keyup", [300, 1040, 130, 22]))
+    lines += [
+        line("obj-key", 0, "obj-prep-keydown", 0),
+        line("obj-prep-keydown", 0, "obj-node", 0),
+        line("obj-keyup", 0, "obj-prep-keyup", 0),
+        line("obj-prep-keyup", 0, "obj-node", 0),
     ]
 
     # --- inspector controls -> node.script ---
@@ -1026,6 +1126,9 @@ def main(argv=None):
                   for pl in p["lines"]}
     for required in [
         ("obj-wave", 0, "obj-node", 0), ("obj-rcv-waveev", 0, "obj-node", 0),
+        ("obj-key", 0, "obj-prep-keydown", 0), ("obj-prep-keydown", 0, "obj-node", 0),
+        ("obj-keyup", 0, "obj-prep-keyup", 0), ("obj-prep-keyup", 0, "obj-node", 0),
+        ("obj-insproute", 12, "obj-msg-nameclear", 0),
         ("obj-route", 9, "obj-dsproute", 0),
         ("obj-dsproute", 3, "obj-qualpre", 0),
         ("obj-qualpre", 0, "obj-pitchL", 0), ("obj-qualpre", 0, "obj-pitchR", 0),
@@ -1036,8 +1139,43 @@ def main(argv=None):
     # old direct groove~->mul lines would sum with the dry/wet mix and double the signal
     for forbidden in [("obj-groove", 0, "obj-mulL", 0), ("obj-groove", 1, "obj-mulR", 0)]:
         assert forbidden not in root_lines, f"obsolete direct audio line {forbidden}"
+    # docked device view is fixed at 169 px: every visible root box must end at y <= 168
+    for bx in p["boxes"]:
+        b = bx["box"]
+        if b.get("presentation") == 1 and "presentation_rect" in b:
+            r = b["presentation_rect"]
+            assert r[1] + r[3] <= 168.001, f"docked UI {b['id']} below 168 px: {r}"
     print("boxes:", len(p["boxes"]), "lines:", len(p["lines"]), "title:", p["title"])
     pop = [bx["box"] for bx in p["boxes"] if bx["box"]["id"] == "obj-popsub"][0]["patcher"]
+    pop_lines = {(pl["patchline"]["source"][0], pl["patchline"]["source"][1],
+                  pl["patchline"]["destination"][0], pl["patchline"]["destination"][1])
+                 for pl in pop["lines"]}
+    for required in [
+        ("pop-set-slotinfo", 0, "pop-ps-info", 0),
+        ("pop-set-variantinfo", 0, "pop-ps-vinfo", 0),
+        ("pop-key", 0, "pop-prep-keydown", 0), ("pop-prep-keydown", 0, "pop-snd-waveev", 0),
+        ("pop-keyup", 0, "pop-prep-keyup", 0), ("pop-prep-keyup", 0, "pop-snd-waveev", 0),
+        ("pop-ps-prev", 0, "pop-msg-slotprev", 0),
+        ("pop-ps-next", 0, "pop-msg-slotnext", 0),
+        ("pop-ps-add", 0, "pop-msg-addpitch", 0),
+        ("pop-ps-del", 0, "pop-msg-removepitch", 0),
+        ("pop-ps-m12", 0, "pop-msg-adjm12", 0),
+        ("pop-ps-m1", 0, "pop-msg-adjm1", 0),
+        ("pop-ps-p1", 0, "pop-msg-adjp1", 0),
+        ("pop-ps-p12", 0, "pop-msg-adjp12", 0),
+        ("pop-msg-slotprev", 0, "pop-snd-waveev", 0),
+        ("pop-msg-slotnext", 0, "pop-snd-waveev", 0),
+        ("pop-msg-addpitch", 0, "pop-snd-waveev", 0),
+        ("pop-msg-removepitch", 0, "pop-snd-waveev", 0),
+        ("pop-msg-adjm12", 0, "pop-snd-waveev", 0),
+        ("pop-msg-adjm1", 0, "pop-snd-waveev", 0),
+        ("pop-msg-adjp1", 0, "pop-snd-waveev", 0),
+        ("pop-msg-adjp12", 0, "pop-snd-waveev", 0),
+    ]:
+        assert required in pop_lines, f"missing required popup pitch-pad line {required}"
+    pop_ids = [bx["box"]["id"] for bx in pop["boxes"]]
+    assert pop_ids[-1] == "pop-panel", "pop-panel must stay last (drawn behind everything)"
+    assert pop_ids.index("pop-ps-panel") < pop_ids.index("pop-panel"), "pitch panel must sit in front of pop-panel"
     print("popup boxes:", len(pop["boxes"]), "lines:", len(pop["lines"]))
     print("sanity: all patchlines (root + pop-up subpatcher) reference valid boxes/outlets")
 
