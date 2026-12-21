@@ -304,6 +304,63 @@ assert.strictEqual(reparsed.cues[2].pitch, 4);
 assert.strictEqual(reparsed.cues[2].fadeOut, 55);
 assert.strictEqual(reparsed.cues[0].pitch, 0);
 
+// ---- cue label normalization and rename ----
+assert.deepStrictEqual(cp.normalizeCueLabel(['Jan', 'Paweł']), { ok: true, label: 'Jan Paweł' });
+assert.deepStrictEqual(cp.normalizeCueLabel('  Jan \t\n Paweł\u0000 '), { ok: true, label: 'Jan Paweł' });
+assert.strictEqual(cp.normalizeCueLabel('   \t\n').reason, 'empty');
+assert.strictEqual(cp.normalizeCueLabel('Cafe\u0301').label, 'Caf\u00e9');
+const maxLabel = 'a'.repeat(cp.MAX_LABEL_LEN);
+assert.strictEqual(cp.normalizeCueLabel(maxLabel).ok, true);
+assert.strictEqual(cp.normalizeCueLabel(maxLabel + 'b').reason, 'too long');
+assert.strictEqual(cp.normalizeCueLabel('Refren — żółć').label, 'Refren — żółć');
+
+let labelCues = cp.parseWavCues(wav).cues;
+labelCues.forEach((x) => Object.assign(x, cp.defaultCueAttrs()));
+labelCues[0].mode = 'gate'; labelCues[0].pitch = 3; labelCues[0].fadeIn = 10;
+const origGeometry = JSON.stringify(labelCues.map((x) => [x.startSample, x.endSample, x.note, x.noteName]));
+let renRes = cp.renameRegion(labelCues, 0, '  Intro   główne  ');
+assert.strictEqual(renRes.ok, true);
+assert.strictEqual(renRes.changed, true);
+assert.strictEqual(labelCues[0].label, 'Intro główne');
+assert.strictEqual(labelCues[0].mode, 'gate');
+assert.strictEqual(labelCues[0].pitch, 3);
+assert.strictEqual(labelCues[0].fadeIn, 10);
+assert.strictEqual(JSON.stringify(labelCues.map((x) => [x.startSample, x.endSample, x.note, x.noteName])), origGeometry);
+let sameRen = cp.renameRegion(labelCues, 0, 'Intro główne');
+assert.strictEqual(sameRen.ok, true);
+assert.strictEqual(sameRen.changed, false);
+let dupRen = cp.renameRegion(labelCues, 1, 'intro GŁÓWNE'); // case-insensitive duplicate
+assert.strictEqual(dupRen.ok, false);
+assert.strictEqual(dupRen.reason, 'duplicate');
+assert.strictEqual(labelCues[1].label, 'snare 2 + fx');
+assert.strictEqual(cp.renameRegion(labelCues, 1, '   ').reason, 'empty');
+assert.strictEqual(labelCues[1].label, 'snare 2 + fx');
+assert.strictEqual(cp.renameRegion(labelCues, 1, 'x'.repeat(cp.MAX_LABEL_LEN + 1)).reason, 'too long');
+assert.strictEqual(labelCues[1].label, 'snare 2 + fx');
+assert.strictEqual(cp.renameRegion(labelCues, 99, 'x').reason, 'bad index');
+
+// WAV + project state roundtrip after rename (spaces, Polish diacritics, attrs kept)
+const renamedWav = path.join(tmp, 'renamed.wav');
+fs.copyFileSync(wav, renamedWav);
+let rnCues = cp.parseWavCues(renamedWav).cues;
+rnCues.forEach((x) => Object.assign(x, cp.defaultCueAttrs()));
+assert.strictEqual(cp.renameRegion(rnCues, 1, 'Refren — żółć').ok, true);
+rnCues[1].reverse = true; rnCues[1].pitch = -2;
+cp.writeWavCues(renamedWav, rnCues);
+let rnParsed = cp.parseWavCues(renamedWav);
+assert.strictEqual(rnParsed.cues.length, 3);
+assert.strictEqual(rnParsed.cues[1].label, 'Refren — żółć');
+assert.strictEqual(rnParsed.cues[1].startSample, 24000);
+assert.strictEqual(rnParsed.cues[1].endSample, 48000);
+const rnState = cp.buildProjectState(renamedWav, rnCues);
+assert.strictEqual(rnState.cues[1].label, 'Refren — żółć');
+let rnFresh = cp.parseWavCues(renamedWav);
+rnFresh.cues.forEach((x) => Object.assign(x, cp.defaultCueAttrs()));
+assert.strictEqual(cp.applyProjectStateToCues(renamedWav, rnFresh.cues,
+    cp.decodeProjectState(cp.encodeProjectState(rnState))), 3);
+assert.strictEqual(rnFresh.cues[1].reverse, true);
+assert.strictEqual(rnFresh.cues[1].pitch, -2);
+
 // no sidecar files are produced by the module logic under test
 assert(!fs.existsSync(path.join(tmp, 'test.cues.json')), 'no .cues.json may exist');
 

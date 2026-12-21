@@ -57,20 +57,20 @@
 					"id": "obj-title",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						16.0,
-						8.0,
-						250.0,
+						12.0,
+						4.0,
+						62.0,
 						18.0
 					],
 					"numinlets": 1,
 					"numoutlets": 0,
-					"text": "CueSampler - click=play dbl-click=split",
+					"text": "CueSampler",
 					"textjustification": 0,
 					"presentation": 1,
 					"presentation_rect": [
 						12,
 						4,
-						250,
+						62,
 						18
 					],
 					"fontsize": 10.0,
@@ -79,12 +79,60 @@
 			},
 			{
 				"box": {
-					"id": "obj-btn-del",
+					"id": "obj-name",
+					"maxclass": "textedit",
+					"patching_rect": [
+						78.0,
+						3.0,
+						150.0,
+						20.0
+					],
+					"numinlets": 1,
+					"numoutlets": 4,
+					"outlettype": [
+						"",
+						"int",
+						"",
+						""
+					],
+					"text": "",
+					"keymode": 1,
+					"outputmode": 1,
+					"fontname": "Arial",
+					"fontsize": 10.0,
+					"wordwrap": 0,
+					"autoscroll": 1,
+					"bgcolor": [
+						0.16,
+						0.16,
+						0.19,
+						1.0
+					],
+					"textcolor": [
+						0.96,
+						0.96,
+						0.96,
+						1.0
+					],
+					"rounded": 3.0,
+					"presentation": 1,
+					"presentation_rect": [
+						78.0,
+						3.0,
+						150.0,
+						20.0
+					],
+					"parameter_enable": 0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-btn-setname",
 					"maxclass": "textbutton",
 					"patching_rect": [
-						268.0,
+						232.0,
 						3.0,
-						58.0,
+						38.0,
 						20.0
 					],
 					"numinlets": 1,
@@ -97,14 +145,57 @@
 					"parameter_enable": 0,
 					"presentation": 1,
 					"presentation_rect": [
-						268.0,
+						232.0,
 						3.0,
-						58.0,
+						38.0,
+						20.0
+					],
+					"text": "SET",
+					"fontname": "Arial Bold",
+					"fontsize": 8.5,
+					"rounded": 4.0,
+					"bgcolor": [
+						0.22,
+						0.24,
+						0.28,
+						1.0
+					],
+					"textcolor": [
+						0.95,
+						0.95,
+						0.95,
+						1.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-btn-del",
+					"maxclass": "textbutton",
+					"patching_rect": [
+						274.0,
+						3.0,
+						46.0,
+						20.0
+					],
+					"numinlets": 1,
+					"numoutlets": 3,
+					"outlettype": [
+						"",
+						"",
+						"int"
+					],
+					"parameter_enable": 0,
+					"presentation": 1,
+					"presentation_rect": [
+						274.0,
+						3.0,
+						46.0,
 						20.0
 					],
 					"text": "DEL",
 					"fontname": "Arial Bold",
-					"fontsize": 9.0,
+					"fontsize": 8.5,
 					"rounded": 4.0,
 					"bgcolor": [
 						0.38,
@@ -125,9 +216,9 @@
 					"id": "obj-btn-pop",
 					"maxclass": "textbutton",
 					"patching_rect": [
-						336.0,
+						324.0,
 						3.0,
-						76.0,
+						72.0,
 						20.0
 					],
 					"numinlets": 1,
@@ -140,14 +231,14 @@
 					"parameter_enable": 0,
 					"presentation": 1,
 					"presentation_rect": [
-						336.0,
+						324.0,
 						3.0,
-						76.0,
+						72.0,
 						20.0
 					],
 					"text": "POP-OUT",
 					"fontname": "Arial Bold",
-					"fontsize": 9.0,
+					"fontsize": 8.5,
 					"rounded": 4.0,
 					"bgcolor": [
 						0.22,
@@ -168,9 +259,9 @@
 					"id": "obj-btn-closepop",
 					"maxclass": "textbutton",
 					"patching_rect": [
-						418.0,
+						400.0,
 						3.0,
-						50.0,
+						54.0,
 						20.0
 					],
 					"numinlets": 1,
@@ -183,14 +274,14 @@
 					"parameter_enable": 0,
 					"presentation": 1,
 					"presentation_rect": [
-						418.0,
+						400.0,
 						3.0,
-						50.0,
+						54.0,
 						20.0
 					],
 					"text": "CLOSE",
 					"fontname": "Arial Bold",
-					"fontsize": 9.0,
+					"fontsize": 8.5,
 					"rounded": 4.0,
 					"bgcolor": [
 						0.22,
@@ -1031,12 +1122,14 @@
 					"patching_rect": [
 						700.0,
 						300.0,
-						380.0,
+						460.0,
 						22.0
 					],
 					"numinlets": 1,
-					"numoutlets": 8,
+					"numoutlets": 10,
 					"outlettype": [
+						"",
+						"",
 						"",
 						"",
 						"",
@@ -1046,7 +1139,7 @@
 						"",
 						""
 					],
-					"text": "route mode reverse pitch fadein fadeout warp warpbeats",
+					"text": "route mode reverse pitch fadein fadeout warp warpbeats name nameclear",
 					"fontname": "Arial Bold",
 					"fontsize": 10.0
 				}
@@ -1187,6 +1280,87 @@
 						""
 					],
 					"text": "prepend set",
+					"fontname": "Arial Bold",
+					"fontsize": 10.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-set-name",
+					"maxclass": "newobj",
+					"patching_rect": [
+						1134.0,
+						340.0,
+						64.0,
+						22.0
+					],
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"text": "prepend set",
+					"fontname": "Arial Bold",
+					"fontsize": 10.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-msg-nameclear",
+					"maxclass": "message",
+					"patching_rect": [
+						1196.0,
+						340.0,
+						70.0,
+						22.0
+					],
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"text": "clear",
+					"fontname": "Arial",
+					"fontsize": 10.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-route-text",
+					"maxclass": "newobj",
+					"patching_rect": [
+						700.0,
+						380.0,
+						90.0,
+						22.0
+					],
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						""
+					],
+					"text": "route text",
+					"fontname": "Arial Bold",
+					"fontsize": 10.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-prep-rename",
+					"maxclass": "newobj",
+					"patching_rect": [
+						810.0,
+						380.0,
+						130.0,
+						22.0
+					],
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"text": "prepend rename",
 					"fontname": "Arial Bold",
 					"fontsize": 10.0
 				}
@@ -2440,7 +2614,7 @@
 										130.0
 									],
 									"parameter_enable": 0,
-									"text": "Drop WAV here\n\nMIDI C3 = cue 1\nC#3 = cue 2 ...\nclick = play\ndbl-click = add/split\ndbl-click edge = merge\nAlt+dbl = delete",
+									"text": "Drop WAV here\n\nMIDI C3 = cue 1\nC#3 = cue 2 ...\nclick = play\ndbl-click = add/split\ndbl-click edge = merge\nAlt+dbl = delete\nname + SET = rename",
 									"fontsize": 8.0,
 									"fontname": "Arial",
 									"textcolor": [
@@ -2532,8 +2706,8 @@
 									"maxclass": "live.comment",
 									"patching_rect": [
 										16.0,
-										378.0,
-										620.0,
+										376.0,
+										86.0,
 										18.0
 									],
 									"numinlets": 1,
@@ -2542,8 +2716,8 @@
 									"presentation": 1,
 									"presentation_rect": [
 										16.0,
-										378.0,
-										620.0,
+										376.0,
+										86.0,
 										18.0
 									],
 									"parameter_enable": 0,
@@ -2561,12 +2735,103 @@
 							},
 							{
 								"box": {
+									"id": "pop-name",
+									"maxclass": "textedit",
+									"patching_rect": [
+										106.0,
+										375.0,
+										330.0,
+										22.0
+									],
+									"numinlets": 1,
+									"numoutlets": 4,
+									"outlettype": [
+										"",
+										"int",
+										"",
+										""
+									],
+									"text": "",
+									"keymode": 1,
+									"outputmode": 1,
+									"fontname": "Arial",
+									"fontsize": 10.0,
+									"wordwrap": 0,
+									"autoscroll": 1,
+									"bgcolor": [
+										0.16,
+										0.16,
+										0.19,
+										1.0
+									],
+									"textcolor": [
+										0.96,
+										0.96,
+										0.96,
+										1.0
+									],
+									"rounded": 3.0,
+									"presentation": 1,
+									"presentation_rect": [
+										106.0,
+										375.0,
+										330.0,
+										22.0
+									],
+									"parameter_enable": 0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-setname",
+									"maxclass": "textbutton",
+									"patching_rect": [
+										442.0,
+										375.0,
+										92.0,
+										22.0
+									],
+									"numinlets": 1,
+									"numoutlets": 3,
+									"outlettype": [
+										"",
+										"",
+										"int"
+									],
+									"parameter_enable": 0,
+									"presentation": 1,
+									"presentation_rect": [
+										442.0,
+										375.0,
+										92.0,
+										22.0
+									],
+									"text": "SET NAME",
+									"fontname": "Arial Bold",
+									"fontsize": 9.0,
+									"rounded": 4.0,
+									"bgcolor": [
+										0.22,
+										0.24,
+										0.28,
+										1.0
+									],
+									"textcolor": [
+										0.95,
+										0.95,
+										0.95,
+										1.0
+									]
+								}
+							},
+							{
+								"box": {
 									"id": "pop-inspinfo",
 									"maxclass": "live.comment",
 									"patching_rect": [
-										660.0,
+										544.0,
 										378.0,
-										324.0,
+										440.0,
 										18.0
 									],
 									"numinlets": 1,
@@ -2574,9 +2839,9 @@
 									"outlettype": [],
 									"presentation": 1,
 									"presentation_rect": [
-										660.0,
+										544.0,
 										378.0,
-										324.0,
+										440.0,
 										18.0
 									],
 									"parameter_enable": 0,
@@ -3415,12 +3680,14 @@
 									"patching_rect": [
 										430.0,
 										860.0,
-										430.0,
+										520.0,
 										22.0
 									],
 									"numinlets": 1,
-									"numoutlets": 10,
+									"numoutlets": 12,
 									"outlettype": [
+										"",
+										"",
 										"",
 										"",
 										"",
@@ -3432,7 +3699,7 @@
 										"",
 										""
 									],
-									"text": "route mode reverse pitch fadein fadeout warp warpbeats label info",
+									"text": "route mode reverse pitch fadein fadeout warp warpbeats title name info nameclear",
 									"fontname": "Arial Bold",
 									"fontsize": 10.0
 								}
@@ -3579,7 +3846,7 @@
 							},
 							{
 								"box": {
-									"id": "pop-set-label",
+									"id": "pop-set-title",
 									"maxclass": "newobj",
 									"patching_rect": [
 										864.0,
@@ -3599,7 +3866,7 @@
 							},
 							{
 								"box": {
-									"id": "pop-set-info",
+									"id": "pop-set-name",
 									"maxclass": "newobj",
 									"patching_rect": [
 										926.0,
@@ -3613,6 +3880,87 @@
 										""
 									],
 									"text": "prepend set",
+									"fontname": "Arial Bold",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-set-info",
+									"maxclass": "newobj",
+									"patching_rect": [
+										988.0,
+										900.0,
+										64.0,
+										22.0
+									],
+									"numinlets": 1,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "prepend set",
+									"fontname": "Arial Bold",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-msg-nameclear",
+									"maxclass": "message",
+									"patching_rect": [
+										430.0,
+										1110.0,
+										70.0,
+										22.0
+									],
+									"numinlets": 2,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "clear",
+									"fontname": "Arial",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-route-text",
+									"maxclass": "newobj",
+									"patching_rect": [
+										100.0,
+										1140.0,
+										90.0,
+										22.0
+									],
+									"numinlets": 1,
+									"numoutlets": 2,
+									"outlettype": [
+										"",
+										""
+									],
+									"text": "route text",
+									"fontname": "Arial Bold",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-prep-rename",
+									"maxclass": "newobj",
+									"patching_rect": [
+										210.0,
+										1140.0,
+										130.0,
+										22.0
+									],
+									"numinlets": 1,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "prepend rename",
 									"fontname": "Arial Bold",
 									"fontsize": 10.0
 								}
@@ -4210,7 +4558,7 @@
 										7
 									],
 									"destination": [
-										"pop-set-label",
+										"pop-set-title",
 										0
 									]
 								}
@@ -4218,7 +4566,7 @@
 							{
 								"patchline": {
 									"source": [
-										"pop-set-label",
+										"pop-set-title",
 										0
 									],
 									"destination": [
@@ -4234,6 +4582,30 @@
 										8
 									],
 									"destination": [
+										"pop-set-name",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-set-name",
+										0
+									],
+									"destination": [
+										"pop-name",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-insproute",
+										9
+									],
+									"destination": [
 										"pop-set-info",
 										0
 									]
@@ -4247,6 +4619,90 @@
 									],
 									"destination": [
 										"pop-inspinfo",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-insproute",
+										10
+									],
+									"destination": [
+										"pop-msg-nameclear",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-msg-nameclear",
+										0
+									],
+									"destination": [
+										"pop-name",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-setname",
+										0
+									],
+									"destination": [
+										"pop-name",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-name",
+										0
+									],
+									"destination": [
+										"pop-route-text",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-route-text",
+										0
+									],
+									"destination": [
+										"pop-prep-rename",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-route-text",
+										1
+									],
+									"destination": [
+										"pop-prep-rename",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-prep-rename",
+										0
+									],
+									"destination": [
+										"pop-snd-waveev",
 										0
 									]
 								}
@@ -4941,6 +5397,114 @@
 					],
 					"destination": [
 						"obj-warpbeats",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-insproute",
+						7
+					],
+					"destination": [
+						"obj-set-name",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-set-name",
+						0
+					],
+					"destination": [
+						"obj-name",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-insproute",
+						8
+					],
+					"destination": [
+						"obj-msg-nameclear",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-msg-nameclear",
+						0
+					],
+					"destination": [
+						"obj-name",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-btn-setname",
+						0
+					],
+					"destination": [
+						"obj-name",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-name",
+						0
+					],
+					"destination": [
+						"obj-route-text",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-route-text",
+						0
+					],
+					"destination": [
+						"obj-prep-rename",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-route-text",
+						1
+					],
+					"destination": [
+						"obj-prep-rename",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-prep-rename",
+						0
+					],
+					"destination": [
+						"obj-node",
 						0
 					]
 				}

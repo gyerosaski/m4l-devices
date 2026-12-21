@@ -23,6 +23,7 @@ const { float } = require(path.join(HARNESS, "osc.js"));
 const { readWav } = require(path.join(HARNESS, "wav.js"));
 const { settledFile } = require(path.join(HARNESS, "audio.js"));
 const { maxMessages } = require(path.join(HARNESS, "log.js"));
+const { parseWavCues } = require(path.join(__dirname, "../../cuesampler.js"));
 
 const DEVICE_DIR = path.resolve(__dirname, "../..");
 const KEEP = process.argv.includes("--keep");
@@ -242,6 +243,28 @@ const CASES = [
       };
     },
   },
+  {
+    // ramp.wav (fixture 3 is unused by other cases): Test Edit 4 renames cue 1 with
+    // extra spaces + Polish chars; node normalizes to "Refren — żółć" and rewrites WAV.
+    name: "Rename selected region: normalized label saved in temp WAV labl/ltxt",
+    fixture: 3,
+    steps: [{ edit: 4 }],
+    afterSteps() {
+      const tempWav = path.join(os.tmpdir(), "cuesampler-dev-fixtures", "ramp.wav");
+      const parsed = parseWavCues(tempWav);
+      if (parsed.cues.length !== 1) throw new Error(`expected 1 cue in temp WAV, got ${parsed.cues.length}`);
+      if (parsed.cues[0].label !== "Refren — żółć") {
+        throw new Error(`temp WAV label = ${JSON.stringify(parsed.cues[0].label)}`);
+      }
+      if (parsed.cues[0].startSample !== 0 || parsed.cues[0].endSample !== parsed.totalFrames) {
+        throw new Error("rename changed cue geometry");
+      }
+    },
+    expect(a) {
+      const late = rms(a.ch0, a.sr, a.onset, 0.55, 0.90);
+      return { ok: late > 0.05, detail: `late rms=${late.toFixed(3)}` };
+    },
+  },
 ];
 
 // ---- Live driving ----
@@ -280,7 +303,7 @@ async function main() {
     });
   }
 
-  // dev-only Test Edit command (see cuesampler.js): 1 split, 2 delete selected, 3 merge
+  // dev-only Test Edit command (see cuesampler.js): 1 split, 2 delete selected, 3 merge, 4 rename
   async function runEdit(value) {
     set("Test Edit", 0);
     await live.sync();
@@ -353,6 +376,7 @@ async function main() {
           if (step.select !== undefined) await selectCue(step.select);
           if (step.edit !== undefined) await runEdit(step.edit);
         }
+        if (testCase.afterSteps) testCase.afterSteps();
 
         for (const [name, value] of Object.entries(testCase.settings || {})) set(name, value);
         await live.sync();

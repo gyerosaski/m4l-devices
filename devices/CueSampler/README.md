@@ -72,6 +72,15 @@ Cue pointy do WAV tworzy towarzyszące narzędzie `wavcues.py`
   odtwarzanie, odświeża oba widoki, zapisuje nowe `cue ` + `LIST(adtl)` do WAV i stan projektu.
   Uwaga: nuty są przypisane pozycyjnie (`C3 + indeks`), więc po dodaniu/usunięciu regionu
   kolejne regiony dostają przesunięte nuty (jak pady po zmianie liczby slice'ów w Simplerze).
+- **Nazwa regionu**: pole nazwy w wierszu tytułu urządzenia (obok `SET`) oraz w nagłówku
+  POP-OUT (obok `SET NAME`) pokazuje etykietę wybranego cue. Enter (`keymode 1`) albo przycisk
+  `SET`/`SET NAME` zatwierdza zmianę nazwy **wybranego** regionu; zmiana wyboru nadpisuje pole
+  niezapisanym tekstem. Nazwa jest normalizowana (zwijanie spacji, usuwanie znaków kontrolnych,
+  NFC, max 64 znaki) i musi być niepusta oraz unikalna (bez wielkości liter); odrzucenie daje
+  status `name ignored: ...` i przywraca starą nazwę w polu. Zmiana nazwy **nie zatrzymuje
+  odtwarzania** i nie resetuje zoomu — aktualizuje etykietę na waveformie (`addcue`), listę cue,
+  inspektora i zapisuje `labl`/`ltxt` w WAV oraz stan projektu. Nazwa nie jest parametrem Live
+  (pole `textedit` bez `parameter_enable`), więc nie tworzy parametru automatyzacji.
 - **Przeciąganie krawędzi regionu** przesuwa marker: wspólna granica dwóch cue przesuwa
   oba (`A.end` i `B.start`), krawędź przy luce tylko jeden cue; minimalna długość regionu
   100 ms. Po puszczeniu device zapisuje nowe `cue ` + `LIST(adtl)` do WAV (atomowo, bez
@@ -96,12 +105,14 @@ Cue pointy do WAV tworzy towarzyszące narzędzie `wavcues.py`
 
 ## Inspektor cue (atrybuty per cue)
 
-Inspektor edytuje **wybrany cue**. W device view to kompaktowy wiersz pod paskiem statusu
+Inspektor edytuje **wybrany cue**. W device view w wierszu tytułu jest pole nazwy + `SET`,
+a pod paskiem statusu kompaktowy wiersz atrybutów
 (`MODE`, `REV`, `PITCH st`, `FADE IN ms`, `FADE OUT ms`, `WARP`, `BEATS`, `GAIN`); wybrany cue
 widać w pasku statusu jako `cue n/N  label  x<rate>  <czas> s`. W oknie POP-OUT jest dodatkowo
-nagłówek `CUE n - label` + odczyt `x<rate>  <czas> s` oraz pełna lista cue.
-Zmiana atrybutu nie przepisuje WAV — atrybuty trafiają do stanu urządzenia w projekcie Live
-(chunki `cue `/`labl`/`ltxt` przenoszą wyłącznie czasy i etykiety).
+nagłówek `CUE n`, pole nazwy + `SET NAME`, odczyt `x<rate>  <czas> s` oraz pełna lista cue.
+Zmiana atrybutu nie przepisuje WAV — atrybuty trafiają do stanu urządzenia w projekcie Live.
+Zmiana **nazwy** natomiast zapisuje nową etykietę zarówno w WAV (`labl` + `ltxt`), jak i w stanie
+projektu (format bez zmian).
 
 | Kontrolka | Atrybut | Działanie |
 |---|---|---|
@@ -146,14 +157,14 @@ W prawym górnym rogu urządzenia (obok tytułu) są przyciski **POP-OUT** i **C
 - **CLOSE** (na urządzeniu lub w oknie) albo zamknięcie okna krzyżykiem zamyka okno;
   ponowne **POP-OUT** otwiera je z powrotem. Po ponownym otwarciu projektu okno jest zamknięte.
 - Okno zawiera powiększony interfejs: waveform `jsui` 856×300, pasek pozycji, cały inspektor
-  cue z nagłówkiem/odczytem, listę cue, pole dropfile (można wrzucić WAV również w oknie),
+  cue z nagłówkiem/nazwą (`SET NAME`) i odczytem, listę cue, pole dropfile (można wrzucić WAV również w oknie),
   `DELETE CUE` (usuwa wybrany region) oraz `CLOSE`. Tło to ciemny `panel` — w patcherze musi być **ostatnim** boksem listy, bo Max rysuje
   boksy o wyższym indeksie z tyłu (panel na początku listy zasłoniłby całe okno).
 - **Synchronizacja obu widoków**: stan (lista cue, wybór, atrybuty, status, playhead) żyje
   w `node.script`, a obie kopie UI tylko go wyświetlają i wysyłają zdarzenia:
   - node → oba widoki: `send #0ui / #0wave / #0status / #0insp` → `receive ...` w popupie
     (docked dostaje te same komunikaty bezpośrednio),
-  - popup → node: `pop-wave` → `#0waveevents`, inspektor → `#0setcue`, dropfile → `#0drop`.
+  - popup → node: `pop-wave` → `#0waveevents`, inspektor → `#0setcue`, name field → `prepend rename` → `#0waveevents`, dropfile → `#0drop`.
   Dzięki temu clicked region, playhead, aktywny cue, lista, inspektor i status są identyczne
   w obu oknach, niezależnie od tego, w którym edytujesz.
 - **Inspektor w oknie** to kopie kontrolek **bez `parameter_enable`** (żeby nie tworzyć
@@ -214,6 +225,9 @@ obj-wave (jsui cueview.js) -> node.script   # select <i>, click <i>, moved <i> <
 obj-btn-del -> message delselected -> node.script          # DEL (docked)
 pop-del -> message delselected -> #0waveevents -> node.script  # DELETE CUE (POP-OUT)
 live.* inspektor -> prepend setcue <param> -> node.script
+obj-name (docked) / pop-name (POP-OUT) -> route text -> prepend rename -> node.script
+  # textedit: keymode 1 (Enter), outputmode 1; SET/SET NAME bangs the field to output its buffer;
+  # route text strips the "text" prefix; route outlet 0 (match) + 1 (pass-through) both feed prepend rename
 
 pattrstorage cuesampler_attrs + pattr attrs_json:
   to_state <symbol> -> pattr attrs_json -> delay 0 -> pattrstorage "store 1"
@@ -233,8 +247,11 @@ node.script -> route to_ui to_play to_rate to_env to_buf to_wave to_status to_in
             (clearcues czyści regiony/atrybuty/selekcję bez resetowania zoomu i cache peaks;
              używane po dodaniu/scaleniu/usunięciu regionu — potem lecą addcue + cueattrs)
   to_status set <text>                      -> textedit na urządzeniu + send #0status do popupu
-  to_insp   label|info <text> | mode|reverse|pitch|fadein|fadeout|warp|warpbeats <value>
-            -> route -> prepend set -> live.* (bez pętli zwrotnej)
+  to_insp   title <text> | name <text> | nameclear 1 | info <text>
+            | mode|reverse|pitch|fadein|fadeout|warp|warpbeats <value>
+            -> route -> prepend set -> controlki (bez pętli zwrotnej);
+               name -> pole nazwy na urządzeniu i w POP-OUT; title/info tylko POP-OUT;
+               nameclear -> message clear -> pole nazwy (brak wyboru)
   to_state  <URL-encoded JSON>              -> pattr attrs_json -> pattrstorage store 1
 
 live.dial Gain -> line~ (gain) ─┐
@@ -263,6 +280,12 @@ Uwagi techniczne:
   `bpm = 60 * sampleRate / samplesPerBeat`.
 - `cueview.js` działa w silniku JS Maksa (bez `String.padStart` i nowszych API) — formatowanie
   czasu jest robione ręcznie, bez metod ES6+.
+- Odczyt/zapis nazwy regionu: `rename <label>` w node normalizuje tekst (`normalizeCueLabel`),
+  sprawdza unikalność (`renameRegion`), wysyła `to_wave addcue <i> ... <encoded label>` (bez
+  `clearcues`, więc gra/zoom/aktywny cue zostają), a następnie `scheduleSave` zapisuje WAV i stan.
+  `textedit` w Max wymaga `keymode 1` do emisji na Enter; `set`/`clear` nie emitują wyjścia,
+  `bang` z przycisku `SET` wypycha bufor. `outputmode 1` + `route text` zdejmują prefiks `text`
+  (gdyby wersja Max nie dodawała prefiksu, drugi outlet `route` przepuszcza wiadomość bez zmian).
 - `node.script` i `jsui` ładują pliki JS przy tworzeniu device'a — po zmianie
   `cuesampler.js` / `cueview.js` przeładuj device w Live.
 - `pattr attrs_json` (@type symbol @thru 0 @autorestore 0) jest klientem `pattrstorage`
@@ -278,21 +301,25 @@ Oprócz testów headless (`test_cuesampler.js`) device ma test akceptacyjny w pr
 `tests/live/cuesampler-check.js`. Nagrywa audio z toru CueSamplera (Post FX) przez
 AbletonOSC z forka harnessu (`https://github.com/gyerosaski/ableton-live-test-harness`,
 `docs/windows.md`) i sprawdza Trigger/Gate, Fade In/Out, Reverse, Pitch +12, Warp,
-edycję regionów (split + usunięcie, split + scalenie) oraz brak błędów w `Log.txt`.
+edycję regionów (split + usunięcie, split + scalenie), zmianę nazwy (normalizacja + zapis
+do WAV) oraz brak błędów w `Log.txt`.
 
 - Dev build: `python devices\CueSampler\build_device.py --dev` → `CueSampler YYYY.MM.DD.N.amxd`
   obok JS (dodaje ukryte parametry Live `TestFixture`, `TestSelect`, `TestEdit` i hook UDP na 11002;
   release `CueSampler.amxd` pozostaje bez nich; dev buildy są w `.gitignore`). `TestEdit`
-  (1 = split zaznaczonego, 2 = usuń zaznaczony, 3 = scal granicę) ćwiczy edycję regionów
-  w testach in-Live na kopii fixture'a w `%TEMP%\cuesampler-dev-fixtures`.
+  (1 = split zaznaczonego, 2 = usuń zaznaczony, 3 = scal granicę, 4 = zmień nazwę na
+  `Refren — żółć`) ćwiczy edycję regionów w testach in-Live na kopii fixture'a w
+  `%TEMP%\cuesampler-dev-fixtures`.
 - Fixture WAV: `tests/live/fixtures/` (`tones.wav`, `two-tones.wav`, `ramp.wav`), generator
   `make_fixtures.js`.
 - Uruchomienie: `python tools\test_live.py CueSampler` (szczegóły i jednorazowa konfiguracja:
   `devices/CueSampler/tests/live/README.md`).
-- Nieobjęte automatyzmem w testach in-Live: klikanie/dwukliki na waveformie, przyciski POP-OUT/inspektor
-  oraz zapis/odtworzenie projektu (`pattrstorage`) — wymagają automatyzacji GUI (macOS-only w harnessie).
-  Logika dodawania/dzielenia, scalania i usuwania regionów oraz roundtrip WAV + stanu projektu są
-  sprawdzane w testach headless (`test_cuesampler.js`).
+- Nieobjęte automatyzmem w testach in-Live: klikanie/dwukliki na waveformie, pola `textedit`
+  nazwy i przyciski `SET`/`SET NAME`/POP-OUT/inspektor oraz zapis/odtworzenie projektu
+  (`pattrstorage`) — wymagają automatyzacji GUI (macOS-only w harnessie).
+  Logika dodawania/dzielenia, scalania, usuwania i zmiany nazwy regionów oraz roundtrip WAV
+  + stanu projektu są sprawdzane w testach headless (`test_cuesampler.js`); in-Live `Test Edit`
+  sprawdza m.in. zapis nowej nazwy do WAV.
 
 ## Przebudowa device'a
 

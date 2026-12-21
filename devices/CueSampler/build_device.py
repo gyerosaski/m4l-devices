@@ -129,6 +129,20 @@ def panel_box(bid, prect, bgcolor):
     )
 
 
+def text_field_box(bid, prect, **kw):
+    # editable non-parameter text field (name entry): Enter outputs the buffer (keymode 1)
+    d = dict(
+        numinlets=1, numoutlets=4, outlettype=["", "int", "", ""],
+        text="", keymode=1, outputmode=1, fontname="Arial", fontsize=10.0,
+        wordwrap=0, autoscroll=1,
+        bgcolor=[0.16, 0.16, 0.19, 1.0], textcolor=[0.96, 0.96, 0.96, 1.0],
+        rounded=3.0, presentation=1, presentation_rect=[float(v) for v in prect],
+        parameter_enable=0,
+    )
+    d.update(kw)
+    return box(bid, "textedit", prect, **d)
+
+
 def number_box(bid, prect, **kw):
     # standard Max number box (non-parameter): works in the detached window without
     # creating duplicate Live parameters; range is clamped by node.script
@@ -149,7 +163,8 @@ POP_WINDOW_MSG = (
 POP_INSP = [
     ("mode", "pop-mode"), ("reverse", "pop-reverse"), ("pitch", "pop-pitch"),
     ("fadein", "pop-fadein"), ("fadeout", "pop-fadeout"), ("warp", "pop-warp"),
-    ("warpbeats", "pop-warpbeats"), ("label", "pop-insplabel"), ("info", "pop-inspinfo"),
+    ("warpbeats", "pop-warpbeats"), ("title", "pop-insplabel"), ("name", "pop-name"),
+    ("info", "pop-inspinfo"),
 ]
 POP_CTRL = [
     ("pop-mode", "mode"), ("pop-reverse", "reverse"), ("pop-pitch", "pitch"),
@@ -186,7 +201,7 @@ def build_pop_patcher():
     boxes.append(live_comment(
         "pop-hint", [16, 108, 96, 130],
         "Drop WAV here\n\nMIDI C3 = cue 1\nC#3 = cue 2 ...\n"
-        "click = play\ndbl-click = add/split\ndbl-click edge = merge\nAlt+dbl = delete",
+        "click = play\ndbl-click = add/split\ndbl-click edge = merge\nAlt+dbl = delete\nname + SET = rename",
         fontsize=8.0,
     ))
     boxes.append(box(
@@ -205,9 +220,11 @@ def build_pop_patcher():
     ))
 
     # ---- inspector row ----
-    boxes.append(live_comment("pop-insplabel", [16, 378, 620, 18], "No cue selected",
+    boxes.append(live_comment("pop-insplabel", [16, 376, 86, 18], "No cue selected",
                               fontsize=11.0, textcolor=[1.0, 0.9, 0.6, 1.0]))
-    boxes.append(live_comment("pop-inspinfo", [660, 378, 324, 18], "", fontsize=10.0,
+    boxes.append(text_field_box("pop-name", [106, 375, 330, 22]))
+    boxes.append(textbutton_box("pop-setname", [442, 375, 92, 22], "SET NAME", fontsize=9.0))
+    boxes.append(live_comment("pop-inspinfo", [544, 378, 440, 18], "", fontsize=10.0,
                               textjustification=2, textcolor=[0.72, 0.78, 0.85, 1.0]))
     for bid, rect, text in [
         ("pop-lbl-mode", [16, 400, 72, 12], "MODE"),
@@ -263,11 +280,14 @@ def build_pop_patcher():
     boxes.append(newobj("pop-rcv-insp", "receive #0insp", [430, 820, 120, 22], 1, 1, [""]))
     boxes.append(newobj("pop-rcv-gainui", "receive #0gainui", [560, 820, 130, 22], 1, 1, [""]))
     boxes.append(newobj(
-        "pop-insproute", "route mode reverse pitch fadein fadeout warp warpbeats label info",
-        [430, 860, 430, 22], 1, 10, [""] * 10,
+        "pop-insproute", "route mode reverse pitch fadein fadeout warp warpbeats title name info nameclear",
+        [430, 860, 520, 22], 1, 12, [""] * 12,
     ))
     for k, (name, target) in enumerate(POP_INSP):
         boxes.append(newobj("pop-set-" + name, "prepend set", [430 + k * 62, 900, 64, 22]))
+    boxes.append(message("pop-msg-nameclear", "clear", [430, 1110, 70, 22]))
+    boxes.append(newobj("pop-route-text", "route text", [100, 1140, 90, 22], 1, 2, ["", ""]))
+    boxes.append(newobj("pop-prep-rename", "prepend rename", [210, 1140, 130, 22]))
     boxes.append(newobj("pop-prep-gain", "prepend set", [560, 940, 80, 22]))
     for k, (src, pname) in enumerate(POP_CTRL):
         boxes.append(newobj("pop-setcue-" + pname, "prepend setcue " + pname, [16 + k * 130, 980, 126, 22]))
@@ -295,6 +315,17 @@ def build_pop_patcher():
     for k, (name, target) in enumerate(POP_INSP):
         lines.append(line("pop-insproute", k, "pop-set-" + name, 0))
         lines.append(line("pop-set-" + name, 0, target, 0))
+    lines += [
+        line("pop-insproute", len(POP_INSP), "pop-msg-nameclear", 0),
+        line("pop-msg-nameclear", 0, "pop-name", 0),
+        # editable name field: SET button bangs the field; Enter also outputs (keymode 1).
+        # route text strips the textedit "text" prefix; both outlets cover prefix/no-prefix.
+        line("pop-setname", 0, "pop-name", 0),
+        line("pop-name", 0, "pop-route-text", 0),
+        line("pop-route-text", 0, "pop-prep-rename", 0),
+        line("pop-route-text", 1, "pop-prep-rename", 0),
+        line("pop-prep-rename", 0, "pop-snd-waveev", 0),
+    ]
     # popup inspector -> node (via root setcue)
     for src, pname in POP_CTRL:
         lines.append(line(src, 0, "pop-setcue-" + pname, 0))
@@ -357,15 +388,17 @@ def build_boxes(dev=False):
     # clipped (and does not scroll in Live). Keep the docked UI inside y <= 168;
     # the full-size view (bigger waveform, inspector header, cue list) is in POP-OUT.
     boxes.append(box(
-        "obj-title", "live.comment", [16, 8, 250, 18],
-        numinlets=1, numoutlets=0, text="CueSampler - click=play dbl-click=split",
-        textjustification=0, presentation=1, presentation_rect=[12, 4, 250, 18],
+        "obj-title", "live.comment", [12, 4, 62, 18],
+        numinlets=1, numoutlets=0, text="CueSampler",
+        textjustification=0, presentation=1, presentation_rect=[12, 4, 62, 18],
         fontsize=10.0, parameter_enable=0,
     ))
-    boxes.append(textbutton_box("obj-btn-del", [268, 3, 58, 20], "DEL", fontsize=9.0,
+    boxes.append(text_field_box("obj-name", [78, 3, 150, 20], fontsize=10.0))
+    boxes.append(textbutton_box("obj-btn-setname", [232, 3, 38, 20], "SET", fontsize=8.5))
+    boxes.append(textbutton_box("obj-btn-del", [274, 3, 46, 20], "DEL", fontsize=8.5,
                                 bgcolor=[0.38, 0.18, 0.18, 1.0]))
-    boxes.append(textbutton_box("obj-btn-pop", [336, 3, 76, 20], "POP-OUT", fontsize=9.0))
-    boxes.append(textbutton_box("obj-btn-closepop", [418, 3, 50, 20], "CLOSE", fontsize=9.0))
+    boxes.append(textbutton_box("obj-btn-pop", [324, 3, 72, 20], "POP-OUT", fontsize=8.5))
+    boxes.append(textbutton_box("obj-btn-closepop", [400, 3, 54, 20], "CLOSE", fontsize=8.5))
     boxes.append(box(
         "obj-drop", "dropfile", [12, 26, 84, 54],
         numinlets=1, numoutlets=2, outlettype=["", ""], types=[],
@@ -458,24 +491,38 @@ def build_boxes(dev=False):
         [180, 340, 460, 22], 1, 10, [""] * 10,
     ))
 
-    # --- inspector: node -> live.* controls (set without feedback) ---
-    # label/info go only to the POP-OUT window (see send #0insp further down)
+    # --- inspector: node -> controls (set without feedback) ---
+    # title/info go only to the POP-OUT window (see send #0insp further down);
+    # name goes to both the docked field and the POP-OUT field.
     boxes.append(newobj(
-        "obj-insproute", "route mode reverse pitch fadein fadeout warp warpbeats",
-        [700, 300, 380, 22], 1, 8, [""] * 8,
+        "obj-insproute", "route mode reverse pitch fadein fadeout warp warpbeats name nameclear",
+        [700, 300, 460, 22], 1, 10, [""] * 10,
     ))
     insp_targets = [
         ("mode", "obj-mode"), ("reverse", "obj-reverse"), ("pitch", "obj-pitch"),
         ("fadein", "obj-fadein"), ("fadeout", "obj-fadeout"), ("warp", "obj-warp"),
-        ("warpbeats", "obj-warpbeats"),
+        ("warpbeats", "obj-warpbeats"), ("name", "obj-name"),
     ]
     for k, (name, target) in enumerate(insp_targets):
         x = 700 + k * 62
         boxes.append(newobj("obj-set-" + name, "prepend set", [x, 340, 64, 22]))
+    boxes.append(message("obj-msg-nameclear", "clear", [700 + len(insp_targets) * 62, 340, 70, 22]))
+    boxes.append(newobj("obj-route-text", "route text", [700, 380, 90, 22], 1, 2, ["", ""]))
+    boxes.append(newobj("obj-prep-rename", "prepend rename", [810, 380, 130, 22]))
     lines = []
     for k, (name, target) in enumerate(insp_targets):
         lines.append(line("obj-insproute", k, "obj-set-" + name, 0))
         lines.append(line("obj-set-" + name, 0, target, 0))
+    lines += [
+        line("obj-insproute", len(insp_targets), "obj-msg-nameclear", 0),
+        line("obj-msg-nameclear", 0, "obj-name", 0),
+        # editable name field: SET bangs the textedit (outputs buffer); Enter outputs too
+        line("obj-btn-setname", 0, "obj-name", 0),
+        line("obj-name", 0, "obj-route-text", 0),
+        line("obj-route-text", 0, "obj-prep-rename", 0),
+        line("obj-route-text", 1, "obj-prep-rename", 0),
+        line("obj-prep-rename", 0, "obj-node", 0),
+    ]
 
     # --- inspector controls -> node.script ---
     ctrl_params = [

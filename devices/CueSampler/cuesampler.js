@@ -20,6 +20,7 @@
  *   setcue <param> <value>  - inspector edit for the selected cue:
  *                             mode gate|trigger, reverse 0/1, pitch <st>,
  *                             fadein <ms>, fadeout <ms>, warp 0/1, warpbeats <beats>
+ *   rename <label>          - inspector name field for the selected cue (spaces allowed)
  *   transport <0|1>         - Live transport state (0 = stop -> stop playback)
  *   cc123                   - All Notes Off from Live Stop
  *   samplesperbeat <float>  - Live host samples per beat (plugsync~ 6th outlet)
@@ -43,7 +44,7 @@
  *              | select <i> | active <i> | playhead <ms>
  *   to_ui      clear | append <line>
  *   to_status  set <text>
- *   to_insp    label|info <text> | mode|reverse|pitch|fadein|fadeout|warp|warpbeats <value>
+ *   to_insp    title <text> | nameclear 1 | name <text> | mode|reverse|pitch|fadein|fadeout|warp|warpbeats <value> | info <text>
  *   to_state   <url-encoded JSON>                      (pattr attrs_json -> pattrstorage store 1)
  *
  * Message from Max (inlet):
@@ -284,6 +285,42 @@ function applyProjectStateToCues(filePath, cueList, state) {
 
 const MIN_REGION_MS = 100;
 const MAX_CUES = 64;
+const MAX_LABEL_LEN = 64;
+
+// Normalize a typed cue label: join Max word lists, strip NUL/control chars,
+// collapse whitespace, NFC-normalize Unicode and enforce a non-empty 64-char limit.
+function normalizeCueLabel(raw) {
+    let s;
+    if (Array.isArray(raw)) s = raw.map((x) => String(x)).join(' ');
+    else s = (raw === undefined || raw === null) ? '' : String(raw);
+    s = s.replace(/[\u0000-\u001F\u007F]+/g, ' ');
+    if (typeof s.normalize === 'function') s = s.normalize('NFC');
+    s = s.replace(/\s+/g, ' ').trim();
+    if (!s) return { ok: false, reason: 'empty' };
+    if (Array.from(s).length > MAX_LABEL_LEN) return { ok: false, reason: 'too long' };
+    return { ok: true, label: s };
+}
+
+// Rename one cue in place. Labels must be non-empty and unique (case-insensitive);
+// nothing else on the cue (attributes, times, note) is touched.
+function renameRegion(cueList, index, rawLabel) {
+    const i = Number(index);
+    if (!Number.isInteger(i) || i < 0 || i >= cueList.length) return { ok: false, reason: 'bad index' };
+    const n = normalizeCueLabel(rawLabel);
+    if (!n.ok) return { ok: false, reason: n.reason };
+    const label = n.label;
+    const key = label.toLowerCase();
+    for (let j = 0; j < cueList.length; j++) {
+        if (j === i) continue;
+        const ex = normalizeCueLabel(cueList[j].label);
+        const exLabel = ex.ok ? ex.label : String(cueList[j].label || '').trim();
+        if (exLabel.toLowerCase() === key) return { ok: false, reason: 'duplicate' };
+    }
+    const oldLabel = cueList[i].label;
+    if (String(oldLabel) === label) return { ok: true, changed: false, index: i, label: label, oldLabel: oldLabel };
+    cueList[i].label = label;
+    return { ok: true, changed: true, index: i, label: label, oldLabel: oldLabel };
+}
 
 function makeCue(label, startSample, endSample, sr) {
     const c = {
@@ -650,7 +687,8 @@ function sendInspector() {
     if (!maxAPI) return;
     const c = (selectedIdx >= 0 && cues[selectedIdx]) ? cues[selectedIdx] : null;
     if (!c) {
-        maxAPI.outlet('to_insp', 'label', 'No cue selected');
+        maxAPI.outlet('to_insp', 'title', 'No cue selected');
+        maxAPI.outlet('to_insp', 'nameclear', 1);
         maxAPI.outlet('to_insp', 'info', '');
         maxAPI.outlet('to_insp', 'mode', 0);
         maxAPI.outlet('to_insp', 'reverse', 0);
@@ -664,7 +702,8 @@ function sendInspector() {
     const pb = computePlayback(c, tempoBpm);
     const info = 'x' + pb.absRate.toFixed(2) + (c.reverse ? ' rev' : '') + '  ' + (pb.playDurMs / 1000).toFixed(2) + ' s'
         + (tempoBpm ? '' : '  (no tempo)');
-    maxAPI.outlet('to_insp', 'label', 'CUE ' + (selectedIdx + 1) + ' - ' + c.label);
+    maxAPI.outlet('to_insp', 'title', 'CUE ' + (selectedIdx + 1));
+    maxAPI.outlet('to_insp', 'name', c.label);
     maxAPI.outlet('to_insp', 'info', info);
     maxAPI.outlet('to_insp', 'mode', c.mode === 'gate' ? 1 : 0);
     maxAPI.outlet('to_insp', 'reverse', c.reverse ? 1 : 0);
@@ -1159,10 +1198,48 @@ if (maxAPI) {
         deleteRegionAndRefresh(selectedIdx);
     });
 
+    // rename the selected region: updates label in both waveform views (without
+    // clearing selection/active/zoom or stopping playback), cue list, inspector fields,
+    // then rewrites WAV labl/ltxt and project state via scheduleSave().
+    function renameCueAndRefresh(idx, rawLabel) {
+        if (!currentPath || !cues.length || !loadedInfo) return false;
+        const r = renameRegion(cues, Number(idx), rawLabel);
+        if (!r.ok) {
+            let msg = 'name ignored';
+            if (r.reason === 'empty') msg += ': empty name';
+            else if (r.reason === 'too long') msg += ': max ' + MAX_LABEL_LEN + ' characters';
+            else if (r.reason === 'duplicate') msg += ': name already used';
+            else if (r.reason === 'bad index') msg += ': no region selected';
+            else msg += ': ' + r.reason;
+            sendStatus(msg);
+            sendInspector();
+            return false;
+        }
+        const c = cues[r.index];
+        if (!r.changed) {
+            sendInspector();
+            if (!voice.playing) sendStatus(idleStatus());
+            return true;
+        }
+        if (voice.playing && voice.cueIdx === r.index) voice.label = c.label;
+        if (maxAPI) maxAPI.outlet('to_wave', 'addcue', r.index, c.startMs, c.endMs, encodeURIComponent(c.label));
+        sendDisplay();
+        sendInspector();
+        if (!voice.playing) sendStatus(idleStatus());
+        scheduleSave();
+        return true;
+    }
+
+    maxAPI.addHandler('rename', (...parts) => {
+        if (selectedIdx < 0 || !cues[selectedIdx]) { sendStatus('name ignored: no region selected'); return; }
+        renameCueAndRefresh(selectedIdx, parts);
+    });
+
     // dev-only test command (hidden Test Edit parameter, dev build only):
     //   1 = split selected cue at its midpoint
     //   2 = delete selected cue
     //   3 = merge at the boundary after cue 1 (tests only)
+    //   4 = rename selected cue (normalization/persistence test: spaces + Polish)
     maxAPI.addHandler('testedit', (v) => {
         enableDevMode();
         const cmd = Math.round(Number(v));
@@ -1177,6 +1254,10 @@ if (maxAPI) {
         } else if (cmd === 3) {
             if (cues.length > 1) mergeBoundaryAndRefresh(cues[0].endMs);
             else hookReport('status', 'testedit: no boundary');
+        } else if (cmd === 4) {
+            if (selectedIdx >= 0 && selectedIdx < cues.length) {
+                renameCueAndRefresh(selectedIdx, '  Refren  —  żółć  ');
+            } else hookReport('status', 'testedit: no selection');
         }
     });
 
@@ -1351,6 +1432,9 @@ module.exports = {
     addRegionAt,
     removeRegionAt,
     mergeBoundaryAt,
+    normalizeCueLabel,
+    renameRegion,
     MIN_REGION_MS,
     MAX_CUES,
+    MAX_LABEL_LEN,
 };
