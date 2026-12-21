@@ -30,6 +30,55 @@ pb = cp.computePlayback(c, null); assert.strictEqual(pb.warpRate, 1);
 c.pitch = 48; c.warpBeats = 0; pb = cp.computePlayback(c, 120);
 assert.strictEqual(pb.absRate, 8);
 
+// ---- pitchshift~ mode: pitch independent of duration; warp stays Re-Pitch rate ----
+assert.strictEqual(cp.parsePitchMode(0), 0);
+assert.strictEqual(cp.parsePitchMode(1), 1);
+assert.strictEqual(cp.parsePitchMode('pitchshift'), 1);
+assert.strictEqual(cp.parsePitchMode('pitchshift~'), 1);
+assert.strictEqual(cp.parsePitchMode('varispeed'), 0);
+assert.strictEqual(cp.parsePitchMode('var'), 0);
+assert.strictEqual(cp.parsePitchMode(undefined), null);
+assert.strictEqual(cp.parsePitchMode('bogus'), null);
+assert.strictEqual(cp.pitchModeName(1), 'pitchshift');
+assert.strictEqual(cp.pitchModeName(0), 'varispeed');
+
+let psCue = { startMs: 1000, endMs: 2000, pitch: 12, reverse: false, warpBeats: 0 };
+let psPb = cp.computePlayback(psCue, 120, 1);
+assert.strictEqual(psPb.pitchMode, 1);
+assert.strictEqual(psPb.absRate, 1);
+assert.strictEqual(psPb.grooveRate, 1);
+assert.strictEqual(psPb.pitchShiftFactor, 2);
+assert.strictEqual(psPb.playDurMs, 1000);
+psCue.pitch = -12; psPb = cp.computePlayback(psCue, 120, 1);
+assert.strictEqual(psPb.absRate, 1);
+assert.strictEqual(psPb.pitchShiftFactor, 0.5);
+assert.strictEqual(psPb.playDurMs, 1000);
+psCue.pitch = 12; psCue.reverse = true; psPb = cp.computePlayback(psCue, 120, 1);
+assert.strictEqual(psPb.dirSign, -1);
+assert.strictEqual(psPb.absRate, 1);
+assert.strictEqual(psPb.pitchShiftFactor, 2);
+assert.strictEqual(psPb.playDurMs, 1000);
+psCue.reverse = false; psCue.warpBeats = 4; psCue.startMs = 0; psCue.endMs = 1000;
+psPb = cp.computePlayback(psCue, 120, 1);
+assert.strictEqual(psPb.warpRate, 0.5);
+assert.strictEqual(psPb.absRate, 0.5);
+assert.strictEqual(psPb.pitchShiftFactor, 2);
+assert.strictEqual(psPb.playDurMs, 2000);
+let vsPb = cp.computePlayback(psCue, 120, 0);
+assert.strictEqual(vsPb.warpRate, 0.5);
+assert.strictEqual(vsPb.absRate, 1);
+assert.strictEqual(vsPb.pitchShiftFactor, 1);
+assert.strictEqual(vsPb.playDurMs, 1000);
+psCue.warpBeats = 0; psCue.pitch = 48; psPb = cp.computePlayback(psCue, 120, 1);
+assert.strictEqual(psPb.pitchShiftFactor, 8);
+psCue.pitch = -48; psPb = cp.computePlayback(psCue, 120, 1);
+assert.strictEqual(psPb.pitchShiftFactor, 0.125);
+psCue.pitch = 0; psPb = cp.computePlayback(psCue, 120, 'pitchshift');
+assert.strictEqual(psPb.absRate, 1);
+assert.strictEqual(psPb.pitchShiftFactor, 1);
+assert.strictEqual(psPb.playDurMs, 1000);
+assert.strictEqual(cp.computePlayback(psCue, 120, 'varispeed').pitchMode, 0);
+
 // ---- buildEnvelope ----
 let e = cp.buildEnvelope(0.5, 1000, 10, 100);
 assert.deepStrictEqual(e, [0.5, 10, 0.5, 890, 0, 100]);
@@ -82,6 +131,7 @@ res.cues[1].fadeIn = 12; res.cues[1].fadeOut = 80; res.cues[1].warpBeats = 2;
 const st = cp.buildProjectState(wav, res.cues);
 assert.strictEqual(st.v, 1);
 assert.strictEqual(st.source, 'test.wav');
+assert.strictEqual(st.pitch_mode, 'varispeed');
 assert.strictEqual(st.cues.length, 3);
 assert.strictEqual(st.cues[1].mode, 'gate');
 assert.strictEqual(st.cues[1].reverse, true);
@@ -120,6 +170,17 @@ const otherSt = JSON.parse(JSON.stringify(decoded)); otherSt.source = 'other.wav
 assert.strictEqual(cp.applyProjectStateToCues(wav, res2.cues, otherSt), 0);
 assert.strictEqual(res2.cues[1].mode, 'trigger');
 assert.strictEqual(res2.cues[1].pitch, 0);
+
+// global pitch mode in state (including empty-cue state before any WAV is loaded)
+const psState = cp.buildProjectState(wav, res.cues, { pitchMode: 1 });
+assert.strictEqual(psState.pitch_mode, 'pitchshift');
+const psDecoded = cp.decodeProjectState(cp.encodeProjectState(psState));
+assert.strictEqual(psDecoded.pitch_mode, 'pitchshift');
+const emptyPsState = { v: 1, source: '', pitch_mode: 'pitchshift', cues: [] };
+const emptyDecoded = cp.decodeProjectState(cp.encodeProjectState(emptyPsState));
+assert.strictEqual(emptyDecoded.pitch_mode, 'pitchshift');
+assert.strictEqual(emptyDecoded.cues.length, 0);
+assert.strictEqual(cp.applyProjectStateToCues(wav, res2.cues, emptyDecoded), 0);
 
 // null state / malformed
 assert.strictEqual(cp.applyProjectStateToCues(wav, res2.cues, null), 0);

@@ -164,7 +164,7 @@ POP_INSP = [
     ("mode", "pop-mode"), ("reverse", "pop-reverse"), ("pitch", "pop-pitch"),
     ("fadein", "pop-fadein"), ("fadeout", "pop-fadeout"), ("warp", "pop-warp"),
     ("warpbeats", "pop-warpbeats"), ("title", "pop-insplabel"), ("name", "pop-name"),
-    ("info", "pop-inspinfo"),
+    ("info", "pop-inspinfo"), ("pitchmode", "pop-pitchmode"),
 ]
 POP_CTRL = [
     ("pop-mode", "mode"), ("pop-reverse", "reverse"), ("pop-pitch", "pitch"),
@@ -235,6 +235,7 @@ def build_pop_patcher():
         ("pop-lbl-warp", [396, 400, 30, 12], "WARP"),
         ("pop-lbl-beats", [434, 400, 66, 12], "BEATS"),
         ("pop-lbl-gain", [520, 400, 60, 12], "GAIN"),
+        ("pop-lbl-pitchalg", [600, 400, 170, 12], "PITCH ALGORITHM"),
     ]:
         boxes.append(live_label(bid, rect, text))
 
@@ -255,6 +256,10 @@ def build_pop_patcher():
         bgcolor=[0.2, 0.2, 0.22, 1.0], needlecolor=[1.0, 0.85, 0.4, 1.0],
         outlinecolor=[0.6, 0.6, 0.6, 1.0],
         presentation=1, presentation_rect=[520, 410, 48, 48],
+    ))
+    boxes.append(live_ui(
+        "pop-pitchmode", "live.text", [600, 416, 170, 26], 2, ["", ""], None,
+        text="VARISPEED", texton="PITCHSHIFT~", mode=1, fontsize=9.0,
     ))
 
     # ---- cue list ----
@@ -280,8 +285,8 @@ def build_pop_patcher():
     boxes.append(newobj("pop-rcv-insp", "receive #0insp", [430, 820, 120, 22], 1, 1, [""]))
     boxes.append(newobj("pop-rcv-gainui", "receive #0gainui", [560, 820, 130, 22], 1, 1, [""]))
     boxes.append(newobj(
-        "pop-insproute", "route mode reverse pitch fadein fadeout warp warpbeats title name info nameclear",
-        [430, 860, 520, 22], 1, 12, [""] * 12,
+        "pop-insproute", "route mode reverse pitch fadein fadeout warp warpbeats title name info pitchmode nameclear",
+        [430, 860, 560, 22], 1, 13, [""] * 13,
     ))
     for k, (name, target) in enumerate(POP_INSP):
         boxes.append(newobj("pop-set-" + name, "prepend set", [430 + k * 62, 900, 64, 22]))
@@ -289,6 +294,7 @@ def build_pop_patcher():
     boxes.append(newobj("pop-route-text", "route text", [100, 1140, 90, 22], 1, 2, ["", ""]))
     boxes.append(newobj("pop-prep-rename", "prepend rename", [210, 1140, 130, 22]))
     boxes.append(newobj("pop-prep-gain", "prepend set", [560, 940, 80, 22]))
+    boxes.append(newobj("pop-prep-pitchmode", "prepend setpitchmode", [760, 1110, 140, 22]))
     for k, (src, pname) in enumerate(POP_CTRL):
         boxes.append(newobj("pop-setcue-" + pname, "prepend setcue " + pname, [16 + k * 130, 980, 126, 22]))
     boxes.append(newobj("pop-snd-setcue", "send #0setcue", [16, 1020, 130, 22], 1, 1, [""]))
@@ -325,6 +331,9 @@ def build_pop_patcher():
         line("pop-route-text", 0, "pop-prep-rename", 0),
         line("pop-route-text", 1, "pop-prep-rename", 0),
         line("pop-prep-rename", 0, "pop-snd-waveev", 0),
+        # global pitch algorithm toggle -> node (via root #0setcue receiver)
+        line("pop-pitchmode", 0, "pop-prep-pitchmode", 0),
+        line("pop-prep-pitchmode", 0, "pop-snd-setcue", 0),
     ]
     # popup inspector -> node (via root setcue)
     for src, pname in POP_CTRL:
@@ -431,52 +440,58 @@ def build_boxes(dev=False):
     ))
 
     # ---- cue inspector (compact row inside the 169 px strip; live.* = Live parameters) ----
-    boxes.append(live_label("lbl-mode", [12, 137, 54, 10], "MODE"))
-    boxes.append(live_label("lbl-rev", [70, 137, 24, 10], "REV"))
-    boxes.append(live_label("lbl-pitch", [100, 137, 56, 10], "PITCH st"))
-    boxes.append(live_label("lbl-fadein", [160, 137, 56, 10], "FADE IN ms"))
-    boxes.append(live_label("lbl-fadeout", [220, 137, 56, 10], "FADE OUT ms"))
-    boxes.append(live_label("lbl-warp", [280, 137, 24, 10], "WARP"))
-    boxes.append(live_label("lbl-beats", [308, 137, 50, 10], "BEATS"))
-    boxes.append(live_label("lbl-gain", [404, 142, 36, 12], "GAIN"))
+    boxes.append(live_label("lbl-mode", [12, 137, 48, 10], "MODE"))
+    boxes.append(live_label("lbl-rev", [64, 137, 22, 10], "REV"))
+    boxes.append(live_label("lbl-pitch", [90, 137, 48, 10], "PITCH"))
+    boxes.append(live_label("lbl-fadein", [142, 137, 48, 10], "FADE IN"))
+    boxes.append(live_label("lbl-fadeout", [194, 137, 48, 10], "FADE OUT"))
+    boxes.append(live_label("lbl-warp", [246, 137, 24, 10], "WARP"))
+    boxes.append(live_label("lbl-beats", [274, 137, 42, 10], "BEATS"))
+    boxes.append(live_label("lbl-gain", [364, 142, 24, 12], "GAIN"))
+    boxes.append(live_label("lbl-pitchalg", [392, 137, 74, 10], "PITCH ALG"))
 
     boxes.append(live_ui(
-        "obj-mode", "live.text", [12, 147, 54, 20], 2, ["", ""],
+        "obj-mode", "live.text", [12, 147, 48, 20], 2, ["", ""],
         param_valueof("Cue Mode", "Mode", 0, 1, 0, ptype=2, enum=["trigger", "gate"]),
         text="TRIG", texton="GATE", mode=1, fontsize=9.0,
     ))
     boxes.append(live_ui(
-        "obj-reverse", "live.toggle", [70, 147, 24, 20], 1, [""],
+        "obj-reverse", "live.toggle", [64, 147, 22, 20], 1, [""],
         param_valueof("Cue Reverse", "Reverse", 0, 1, 0, ptype=2, enum=["off", "on"]),
     ))
     boxes.append(live_ui(
-        "obj-pitch", "live.numbox", [100, 147, 56, 20], 2, ["", "float"],
+        "obj-pitch", "live.numbox", [90, 147, 48, 20], 2, ["", "float"],
         param_valueof("Cue Pitch", "Pitch", -48, 48, 0),
         fontsize=9.0,
     ))
     boxes.append(live_ui(
-        "obj-fadein", "live.numbox", [160, 147, 56, 20], 2, ["", "float"],
+        "obj-fadein", "live.numbox", [142, 147, 48, 20], 2, ["", "float"],
         param_valueof("Cue Fade In", "Fade In", 0, 5000, 0),
         fontsize=9.0,
     ))
     boxes.append(live_ui(
-        "obj-fadeout", "live.numbox", [220, 147, 56, 20], 2, ["", "float"],
+        "obj-fadeout", "live.numbox", [194, 147, 48, 20], 2, ["", "float"],
         param_valueof("Cue Fade Out", "Fade Out", 0, 5000, 0),
         fontsize=9.0,
     ))
     boxes.append(live_ui(
-        "obj-warp", "live.toggle", [280, 147, 24, 20], 1, [""],
+        "obj-warp", "live.toggle", [246, 147, 24, 20], 1, [""],
         param_valueof("Cue Warp", "Warp", 0, 1, 0, ptype=2, enum=["off", "on"]),
     ))
     boxes.append(live_ui(
-        "obj-warpbeats", "live.numbox", [308, 147, 50, 20], 2, ["", "float"],
+        "obj-warpbeats", "live.numbox", [274, 147, 42, 20], 2, ["", "float"],
         param_valueof("Cue Warp Beats", "Warp Beats", 0, 64, 0),
         fontsize=9.0,
     ))
     boxes.append(live_ui(
-        "obj-gain", "live.dial", [358, 128, 40, 40], 2, ["", "float"],
+        "obj-gain", "live.dial", [320, 128, 40, 40], 2, ["", "float"],
         param_valueof("Gain", "Gain", 0, 2, 1.0),
         fontsize=9.0,
+    ))
+    boxes.append(live_ui(
+        "obj-pitchmode", "live.text", [392, 147, 74, 20], 2, ["", ""],
+        param_valueof("Pitch Algorithm", "Pitch Alg", 0, 1, 0, ptype=2, enum=["varispeed", "pitchshift"]),
+        text="VARISPEED", texton="PITCHSHIFT~", mode=1, fontsize=7.5,
     ))
 
     # ---------------- patcher logic (hidden in Live, visible in Max editor) ----------------
@@ -487,28 +502,29 @@ def build_boxes(dev=False):
         saved_object_attributes={"autostart": 1, "defer": 0, "watch": 0},
     ))
     boxes.append(newobj(
-        "obj-route", "route to_ui to_play to_rate to_env to_buf to_wave to_status to_insp to_state",
-        [180, 340, 460, 22], 1, 10, [""] * 10,
+        "obj-route", "route to_ui to_play to_rate to_env to_buf to_wave to_status to_insp to_state to_dsp",
+        [180, 340, 520, 22], 1, 11, [""] * 11,
     ))
 
     # --- inspector: node -> controls (set without feedback) ---
     # title/info go only to the POP-OUT window (see send #0insp further down);
     # name goes to both the docked field and the POP-OUT field.
     boxes.append(newobj(
-        "obj-insproute", "route mode reverse pitch fadein fadeout warp warpbeats name nameclear",
-        [700, 300, 460, 22], 1, 10, [""] * 10,
+        "obj-insproute", "route mode reverse pitch fadein fadeout warp warpbeats name pitchmode nameclear",
+        [700, 300, 520, 22], 1, 11, [""] * 11,
     ))
     insp_targets = [
         ("mode", "obj-mode"), ("reverse", "obj-reverse"), ("pitch", "obj-pitch"),
         ("fadein", "obj-fadein"), ("fadeout", "obj-fadeout"), ("warp", "obj-warp"),
-        ("warpbeats", "obj-warpbeats"), ("name", "obj-name"),
+        ("warpbeats", "obj-warpbeats"), ("name", "obj-name"), ("pitchmode", "obj-pitchmode"),
     ]
     for k, (name, target) in enumerate(insp_targets):
-        x = 700 + k * 62
-        boxes.append(newobj("obj-set-" + name, "prepend set", [x, 340, 64, 22]))
+        x = 700 + (k % 7) * 62
+        y = 340 + (k // 7) * 34
+        boxes.append(newobj("obj-set-" + name, "prepend set", [x, y, 64, 22]))
     boxes.append(message("obj-msg-nameclear", "clear", [700 + len(insp_targets) * 62, 340, 70, 22]))
-    boxes.append(newobj("obj-route-text", "route text", [700, 380, 90, 22], 1, 2, ["", ""]))
-    boxes.append(newobj("obj-prep-rename", "prepend rename", [810, 380, 130, 22]))
+    boxes.append(newobj("obj-route-text", "route text", [700, 420, 90, 22], 1, 2, ["", ""]))
+    boxes.append(newobj("obj-prep-rename", "prepend rename", [810, 420, 130, 22]))
     lines = []
     for k, (name, target) in enumerate(insp_targets):
         lines.append(line("obj-insproute", k, "obj-set-" + name, 0))
@@ -535,6 +551,10 @@ def build_boxes(dev=False):
         lines.append(line(src, 0, "obj-setcue-" + pname, 0))
         lines.append(line("obj-setcue-" + pname, 0, "obj-node", 0))
 
+    boxes.append(newobj("obj-prep-pitchmode", "prepend setpitchmode", [40, 720, 140, 22]))
+    lines.append(line("obj-pitchmode", 0, "obj-prep-pitchmode", 0))
+    lines.append(line("obj-prep-pitchmode", 0, "obj-node", 0))
+
     boxes.append(message("obj-msg-delsel", "delselected", [40, 1140, 120, 22]))
     lines.append(line("obj-btn-del", 0, "obj-msg-delsel", 0))
     lines.append(line("obj-msg-delsel", 0, "obj-node", 0))
@@ -552,6 +572,23 @@ def build_boxes(dev=False):
     boxes.append(newobj("obj-loadbang", "loadbang", [430, 340, 70, 22], 1, 1, ["bang"]))
     boxes.append(message("obj-env0", "0", [520, 340, 30, 22]))
     boxes.append(message("obj-gain1", "1", [560, 340, 30, 22]))
+    # --- global pitch algorithm: dry = varispeed (groove~ rate), wet = pitchshift~ ---
+    # to_dsp 'pitch <factor>' -> sig~ -> both pitchshift~ factor inlets
+    # to_dsp 'dry <gain> <ms>' / 'wet <gain> <ms>' -> line~ crossfade gains at trigger
+    boxes.append(newobj("obj-dsproute", "route pitch dry wet", [40, 1180, 160, 22], 1, 4, [""] * 4))
+    boxes.append(newobj("obj-pitchsig", "sig~ 1", [220, 1180, 80, 22], 1, 1, ["signal"]))
+    boxes.append(newobj("obj-dryline", "line~", [320, 1180, 80, 22], 1, 1, ["signal"]))
+    boxes.append(newobj("obj-wetline", "line~", [420, 1180, 80, 22], 1, 1, ["signal"]))
+    boxes.append(newobj("obj-pitchL", "pitchshift~", [520, 1180, 100, 22], 2, 2, ["signal", ""]))
+    boxes.append(newobj("obj-pitchR", "pitchshift~", [640, 1180, 100, 22], 2, 2, ["signal", ""]))
+    boxes.append(newobj("obj-muldryL", "*~", [520, 1220, 60, 22], 2, 1, ["signal"]))
+    boxes.append(newobj("obj-mulwetL", "*~", [520, 1250, 60, 22], 2, 1, ["signal"]))
+    boxes.append(newobj("obj-addL", "+~", [600, 1230, 60, 22], 2, 1, ["signal"]))
+    boxes.append(newobj("obj-muldryR", "*~", [680, 1220, 60, 22], 2, 1, ["signal"]))
+    boxes.append(newobj("obj-mulwetR", "*~", [680, 1250, 60, 22], 2, 1, ["signal"]))
+    boxes.append(newobj("obj-addR", "+~", [760, 1230, 60, 22], 2, 1, ["signal"]))
+    boxes.append(message("obj-dryinit", "1", [220, 1220, 40, 22]))
+    boxes.append(message("obj-wetinit", "0", [220, 1250, 40, 22]))
 
     lines += [
         # dropfile -> parse -> node
@@ -566,6 +603,7 @@ def build_boxes(dev=False):
         line("obj-route", 5, "obj-wave", 0),        # to_wave: jsui messages
         line("obj-route", 6, "obj-pos", 0),         # to_status
         line("obj-route", 7, "obj-insproute", 0),   # to_insp
+        line("obj-route", 9, "obj-dsproute", 0),    # to_dsp: pitch / dry / wet
         # waveform events (jsui): select <i>, click <i> (play cue), moved <i> <start> <end>
         line("obj-wave", 0, "obj-node", 0),
         # rate signal + envelope/gain chain
@@ -577,12 +615,36 @@ def build_boxes(dev=False):
         line("obj-envline", 0, "obj-envgain", 0),
         line("obj-gainline", 0, "obj-envgain", 1),
         line("obj-gain", 0, "obj-gainline", 0),
-        line("obj-groove", 0, "obj-mulL", 0),
-        line("obj-groove", 1, "obj-mulR", 0),
         line("obj-envgain", 0, "obj-mulL", 1),
         line("obj-envgain", 0, "obj-mulR", 1),
         line("obj-mulL", 0, "obj-plugout", 0),
         line("obj-mulR", 0, "obj-plugout", 1),
+        # global pitch algorithm: groove -> dry/varispeed + wet/pitchshift~ -> sum -> env*gain
+        line("obj-dsproute", 0, "obj-pitchsig", 0),
+        line("obj-dsproute", 1, "obj-dryline", 0),
+        line("obj-dsproute", 2, "obj-wetline", 0),
+        line("obj-loadbang", 0, "obj-dryinit", 0),
+        line("obj-loadbang", 0, "obj-wetinit", 0),
+        line("obj-dryinit", 0, "obj-dryline", 0),
+        line("obj-wetinit", 0, "obj-wetline", 0),
+        line("obj-pitchsig", 0, "obj-pitchL", 1),
+        line("obj-pitchsig", 0, "obj-pitchR", 1),
+        line("obj-groove", 0, "obj-muldryL", 0),
+        line("obj-groove", 1, "obj-muldryR", 0),
+        line("obj-groove", 0, "obj-pitchL", 0),
+        line("obj-groove", 1, "obj-pitchR", 0),
+        line("obj-pitchL", 0, "obj-mulwetL", 0),
+        line("obj-pitchR", 0, "obj-mulwetR", 0),
+        line("obj-dryline", 0, "obj-muldryL", 1),
+        line("obj-dryline", 0, "obj-muldryR", 1),
+        line("obj-wetline", 0, "obj-mulwetL", 1),
+        line("obj-wetline", 0, "obj-mulwetR", 1),
+        line("obj-muldryL", 0, "obj-addL", 0),
+        line("obj-mulwetL", 0, "obj-addL", 1),
+        line("obj-muldryR", 0, "obj-addR", 0),
+        line("obj-mulwetR", 0, "obj-addR", 1),
+        line("obj-addL", 0, "obj-mulL", 0),
+        line("obj-addR", 0, "obj-mulR", 0),
     ]
 
     # --- MIDI notes ---
@@ -794,6 +856,7 @@ def build_patcher(dev=False):
         "obj-warp": ["Warp", "Cue Warp", 0],
         "obj-warpbeats": ["Warp Beats", "Cue Warp Beats", 0],
         "obj-gain": ["Gain", "Gain", 0],
+        "obj-pitchmode": ["Pitch Algorithm", "Pitch Algorithm", 0],
     }
     if dev:
         parameters.update({
@@ -829,7 +892,7 @@ def build_patcher(dev=False):
             "enablehscroll": 1,
             "enablevscroll": 1,
             "devicewidth": DEVICE_WIDTH,
-            "description": "Play semantic cue points stored in WAV cue chunks via MIDI notes; per-cue Gate/Fade/Reverse/Pitch/Warp inspector.",
+            "description": "Play semantic cue points stored in WAV cue chunks via MIDI notes; per-cue Gate/Fade/Reverse/Pitch/Warp inspector; global varispeed/pitchshift~ pitch algorithm.",
             "digest": "",
             "tags": "",
             "style": "",
@@ -932,8 +995,16 @@ def main(argv=None):
     root_lines = {(pl["patchline"]["source"][0], pl["patchline"]["source"][1],
                    pl["patchline"]["destination"][0], pl["patchline"]["destination"][1])
                   for pl in p["lines"]}
-    for required in [("obj-wave", 0, "obj-node", 0), ("obj-rcv-waveev", 0, "obj-node", 0)]:
-        assert required in root_lines, f"missing required waveform event line {required}"
+    for required in [
+        ("obj-wave", 0, "obj-node", 0), ("obj-rcv-waveev", 0, "obj-node", 0),
+        ("obj-route", 9, "obj-dsproute", 0),
+        ("obj-groove", 0, "obj-pitchL", 0), ("obj-groove", 1, "obj-pitchR", 0),
+        ("obj-addL", 0, "obj-mulL", 0), ("obj-addR", 0, "obj-mulR", 0),
+    ]:
+        assert required in root_lines, f"missing required line {required}"
+    # old direct groove~->mul lines would sum with the dry/wet mix and double the signal
+    for forbidden in [("obj-groove", 0, "obj-mulL", 0), ("obj-groove", 1, "obj-mulR", 0)]:
+        assert forbidden not in root_lines, f"obsolete direct audio line {forbidden}"
     print("boxes:", len(p["boxes"]), "lines:", len(p["lines"]), "title:", p["title"])
     pop = [bx["box"] for bx in p["boxes"] if bx["box"]["id"] == "obj-popsub"][0]["patcher"]
     print("popup boxes:", len(pop["boxes"]), "lines:", len(pop["lines"]))

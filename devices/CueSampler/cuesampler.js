@@ -39,12 +39,13 @@
  *   to_buf     read <path>
  *   to_play    stop | <positionMs>                     (groove~ left inlet)
  *   to_rate    <float>                                 (sig~ -> groove~ rate)
+ *   to_dsp     pitch <factor> | dry <gain> <ms> | wet <gain> <ms>  (pitchshift~ factor + dry/wet crossfade)
  *   to_env     <target> <ms> <target> <ms> ...         (line~ envelope)
  *   to_wave    clear | attrsClear | clearcues | bufferchanged | addcue ... | cueattrs ...
  *              | select <i> | active <i> | playhead <ms>
  *   to_ui      clear | append <line>
  *   to_status  set <text>
- *   to_insp    title <text> | nameclear 1 | name <text> | mode|reverse|pitch|fadein|fadeout|warp|warpbeats <value> | info <text>
+ *   to_insp    title <text> | nameclear 1 | name <text> | pitchmode <0|1> | mode|reverse|pitch|fadein|fadeout|warp|warpbeats <value> | info <text>
  *   to_state   <url-encoded JSON>                      (pattr attrs_json -> pattrstorage store 1)
  *
  * Message from Max (inlet):
@@ -212,11 +213,32 @@ function baseName(filePath) {
     return String(filePath).split(/[\\/]/).pop();
 }
 
+// Global pitch algorithm: 0 = varispeed (rate changes pitch + duration),
+// 1 = pitchshift~ (rate only changes duration; pitch comes from pitchshift~).
+// Stored as pitch_mode in the project state JSON.
+function parsePitchMode(raw) {
+    if (raw === undefined || raw === null || raw === '') return null;
+    if (typeof raw === 'string') {
+        const s = raw.trim().toLowerCase();
+        if (s === '1' || s === 'pitchshift' || s === 'pitchshift~' || s === 'ps') return 1;
+        if (s === '0' || s === 'varispeed' || s === 'var' || s === 're-pitch' || s === 'repitch') return 0;
+        return null;
+    }
+    const n = Number(raw);
+    return Number.isFinite(n) ? (n ? 1 : 0) : null;
+}
+
+function pitchModeName(mode) {
+    return parsePitchMode(mode) === 1 ? 'pitchshift' : 'varispeed';
+}
+
 // Snapshot of the attributes for pattrstorage (stored as one symbol in the Live set).
-function buildProjectState(filePath, cueList) {
+function buildProjectState(filePath, cueList, opts) {
+    opts = opts || {};
     return {
         v: 1,
         source: baseName(filePath),
+        pitch_mode: pitchModeName(opts.pitchMode),
         cues: cueList.map((c, i) => ({
             i: i + 1,
             label: c.label,
@@ -497,7 +519,11 @@ function mergeBoundaryAt(cueList, timeMs, opts) {
 // ---------------------------------------------------------------------------
 
 // Rate / direction / real-time duration for a cue given host tempo (BPM, may be null).
-function computePlayback(c, bpm) {
+// pitchMode: 0/undefined = varispeed, 1 = pitchshift~.
+//   varispeed : groove~ rate = warpRate * pitchFactor (pitch changes duration too)
+//   pitchshift: groove~ rate = warpRate (timing / Re-Pitch warp only);
+//               pitchshift~ factor = pitchFactor (pitch no longer changes duration)
+function computePlayback(c, bpm, pitchMode) {
     const sourceDurMs = Math.max(1, c.endMs - c.startMs);
     const pitch = Number(c.pitch) || 0;
     const pitchFactor = Math.pow(2, pitch / 12);
@@ -509,10 +535,23 @@ function computePlayback(c, bpm) {
         // varispeed (Re-Pitch style): region fills wb beats at Live tempo; clamp 0.25..4x
         warpRate = clamp(sourceDurMs / targetMs, 0.25, 4);
     }
-    const absRate = clamp(warpRate * pitchFactor, 0.125, 8);
+    const psMode = parsePitchMode(pitchMode) === 1;
+    let absRate;
+    let pitchShiftFactor;
+    if (psMode) {
+        absRate = clamp(warpRate, 0.125, 8);
+        pitchShiftFactor = clamp(pitchFactor, 0.125, 8);
+    } else {
+        absRate = clamp(warpRate * pitchFactor, 0.125, 8);
+        pitchShiftFactor = 1;
+    }
     const dirSign = c.reverse ? -1 : 1;
     const playDurMs = sourceDurMs / absRate;
-    return { sourceDurMs: sourceDurMs, pitchFactor: pitchFactor, warpRate: warpRate, absRate: absRate, dirSign: dirSign, playDurMs: playDurMs };
+    return {
+        sourceDurMs: sourceDurMs, pitchFactor: pitchFactor, warpRate: warpRate,
+        absRate: absRate, grooveRate: absRate, pitchShiftFactor: pitchShiftFactor,
+        pitchMode: psMode ? 1 : 0, dirSign: dirSign, playDurMs: playDurMs,
+    };
 }
 
 // Envelope breakpoints for line~: flat list [target, ms, target, ms, ...].
@@ -544,6 +583,7 @@ let cues = [];
 let baseNote = 60;
 let currentPath = null;
 let selectedIdx = -1;
+let pitchMode = 0; // 0 = varispeed, 1 = pitchshift~ (global, all regions)
 
 let tempoBpm = null;
 let liveSampleRate = null;
@@ -557,6 +597,7 @@ const voice = {
     label: '',
     dirSign: 1,
     absRate: 1,
+    pitchShiftFactor: 1,
     playDurMs: 0,
     wallStart: 0,
     startMs: 0,
@@ -689,6 +730,7 @@ function sendInspector() {
     if (!c) {
         maxAPI.outlet('to_insp', 'title', 'No cue selected');
         maxAPI.outlet('to_insp', 'nameclear', 1);
+        maxAPI.outlet('to_insp', 'pitchmode', pitchMode);
         maxAPI.outlet('to_insp', 'info', '');
         maxAPI.outlet('to_insp', 'mode', 0);
         maxAPI.outlet('to_insp', 'reverse', 0);
@@ -699,11 +741,12 @@ function sendInspector() {
         maxAPI.outlet('to_insp', 'warpbeats', 0);
         return;
     }
-    const pb = computePlayback(c, tempoBpm);
+    const pb = computePlayback(c, tempoBpm, pitchMode);
     const info = 'x' + pb.absRate.toFixed(2) + (c.reverse ? ' rev' : '') + '  ' + (pb.playDurMs / 1000).toFixed(2) + ' s'
         + (tempoBpm ? '' : '  (no tempo)');
     maxAPI.outlet('to_insp', 'title', 'CUE ' + (selectedIdx + 1));
     maxAPI.outlet('to_insp', 'name', c.label);
+    maxAPI.outlet('to_insp', 'pitchmode', pitchMode);
     maxAPI.outlet('to_insp', 'info', info);
     maxAPI.outlet('to_insp', 'mode', c.mode === 'gate' ? 1 : 0);
     maxAPI.outlet('to_insp', 'reverse', c.reverse ? 1 : 0);
@@ -719,7 +762,7 @@ function sendInspector() {
 function idleStatus() {
     const c = (selectedIdx >= 0 && cues[selectedIdx]) ? cues[selectedIdx] : null;
     if (!c) return cues.length ? ('ready - ' + cues.length + ' cues') : 'ready';
-    const pb = computePlayback(c, tempoBpm);
+    const pb = computePlayback(c, tempoBpm, pitchMode);
     return 'cue ' + (selectedIdx + 1) + '/' + cues.length + '  ' + c.label
         + '  x' + pb.absRate.toFixed(2) + (c.reverse ? ' rev' : '')
         + '  ' + (pb.playDurMs / 1000).toFixed(2) + 's'
@@ -821,7 +864,7 @@ function triggerCue(idx, velocity, opts) {
     if (!c || !maxAPI) return;
     opts = opts || {};
     const vel = clamp(Number(velocity) || 0, 0, 127);
-    const pb = computePlayback(c, tempoBpm);
+    const pb = computePlayback(c, tempoBpm, pitchMode);
     const level = opts.fromNote ? Math.max(0.02, vel / 127) : 1;
     const fill = c.reverse ? c.endMs : c.startMs;
 
@@ -834,6 +877,7 @@ function triggerCue(idx, velocity, opts) {
     voice.label = c.label;
     voice.dirSign = pb.dirSign;
     voice.absRate = pb.absRate;
+    voice.pitchShiftFactor = pb.pitchShiftFactor;
     voice.playDurMs = pb.playDurMs;
     voice.wallStart = Date.now();
     voice.startMs = c.startMs;
@@ -848,6 +892,11 @@ function triggerCue(idx, velocity, opts) {
     maxAPI.outlet('to_wave', 'active', i);
     maxAPI.outlet('to_wave', 'playhead', fill);
     maxAPI.outlet('to_rate', pb.dirSign * pb.absRate);
+    // Global pitch algorithm: crossfade dry (varispeed) / wet (pitchshift~) at the
+    // trigger, so toggling the mode never glitches an already playing voice.
+    maxAPI.outlet('to_dsp', 'pitch', pb.pitchShiftFactor);
+    maxAPI.outlet('to_dsp', 'dry', pb.pitchMode ? 0 : 1, 5);
+    maxAPI.outlet('to_dsp', 'wet', pb.pitchMode ? 1 : 0, 5);
     maxAPI.outlet('to_env', ...buildEnvelope(level, pb.playDurMs, c.fadeIn, c.fadeOut));
     maxAPI.outlet('to_play', fill);
     sendStatus('> ' + fmtTime(fill) + '  ' + c.label + (voice.gateHeld ? ' [GATE]' : ''));
@@ -981,17 +1030,31 @@ function writeWavCues(filePath, cueList) {
 
 // Push the current attributes to Max: route to_state -> pattr attrs_json -> pattrstorage store 1.
 // pattrstorage is in Parameter Mode, so Live stores its state inside the .als / device presets.
+// Also persists the global pitch_mode even when no WAV is loaded (preserving previously
+// restored cue entries instead of overwriting them with an empty list).
 function sendState() {
-    if (!maxAPI || !currentPath || !cues.length) return;
-    maxAPI.outlet('to_state', encodeProjectState(buildProjectState(currentPath, cues)));
+    if (!maxAPI) return;
+    let state;
+    if (currentPath && cues.length) {
+        state = buildProjectState(currentPath, cues, { pitchMode: pitchMode });
+    } else {
+        state = {
+            v: 1,
+            source: (projectState && projectState.source) || '',
+            pitch_mode: pitchModeName(pitchMode),
+            cues: (projectState && Array.isArray(projectState.cues)) ? projectState.cues : [],
+        };
+    }
+    maxAPI.outlet('to_state', encodeProjectState(state));
 }
 
-function scheduleStateSave() {
+function scheduleStateSave(delayMs) {
     if (pendingStateSave) clearTimeout(pendingStateSave);
+    const delay = Number.isFinite(Number(delayMs)) ? Math.max(0, Number(delayMs)) : 80;
     pendingStateSave = setTimeout(() => {
         pendingStateSave = null;
         sendState();
-    }, 80);
+    }, delay);
 }
 
 function scheduleSave() {
@@ -1332,11 +1395,31 @@ if (maxAPI) {
         scheduleStateSave();
     });
 
+    // global pitch algorithm (0 = varispeed, 1 = pitchshift~): remembered in state,
+    // applied at the next trigger so a playing voice is not interrupted.
+    maxAPI.addHandler('setpitchmode', (v) => {
+        const m = parsePitchMode(v);
+        if (m === null) return;
+        if (m === pitchMode) { sendInspector(); return; }
+        pitchMode = m;
+        sendInspector();
+        if (!voice.playing) sendStatus(idleStatus());
+        // 300 ms: let pattrstorage recall at device load deliver the saved project state
+        // before writing; otherwise an initial Live parameter event could overwrite it.
+        scheduleStateSave(300);
+        if (maxAPI.post) maxAPI.post('CueSampler: pitch algorithm ' + pitchModeName(m));
+    });
+
     // attributes restored from pattrstorage (Live project / device preset): url-encoded JSON
     maxAPI.addHandler('state', (encoded) => {
         const st = decodeProjectState(encoded);
         if (!st) return;
         projectState = st;
+        const restoredMode = parsePitchMode(st.pitch_mode);
+        if (restoredMode !== null && restoredMode !== pitchMode) {
+            pitchMode = restoredMode;
+            sendInspector();
+        }
         if (currentPath && cues.length) {
             const applied = applyProjectStateToCues(currentPath, cues, projectState);
             if (applied > 0) {
@@ -1434,6 +1517,8 @@ module.exports = {
     mergeBoundaryAt,
     normalizeCueLabel,
     renameRegion,
+    parsePitchMode,
+    pitchModeName,
     MIN_REGION_MS,
     MAX_CUES,
     MAX_LABEL_LEN,

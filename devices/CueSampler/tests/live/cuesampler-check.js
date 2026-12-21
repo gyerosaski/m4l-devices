@@ -112,7 +112,7 @@ const dominant = (samples, sr, onset, t0, t1, fa, fb) => {
 // Live's LOM exposes the long names set in build_device.py param_valueof (Cue Mode, Cue Pitch, ...).
 const ALL_PARAMS = {
   "Cue Mode": 0, "Cue Reverse": 0, "Cue Pitch": 0, "Cue Fade In": 0, "Cue Fade Out": 0,
-  "Cue Warp": 0, "Cue Warp Beats": 0, Gain: 1, "Test Edit": 0,
+  "Cue Warp": 0, "Cue Warp Beats": 0, Gain: 1, "Test Edit": 0, "Pitch Algorithm": 0,
 };
 
 const CASES = [
@@ -263,6 +263,22 @@ const CASES = [
     expect(a) {
       const late = rms(a.ch0, a.sr, a.onset, 0.55, 0.90);
       return { ok: late > 0.05, detail: `late rms=${late.toFixed(3)}` };
+    },
+  },
+  {
+    // Global pitch algorithm = pitchshift~ (1): +12 st doubles the frequency of the
+    // whole 1 s cue (440->880, 880->1760) without halving its duration (unlike varispeed).
+    name: "Pitchshift~ +12 st doubles frequency without shortening the 1 s cue",
+    fixture: 2,
+    settings: { "Pitch Algorithm": 1, "Cue Pitch": 12 },
+    expect(a) {
+      const first = dominant(a.ch0, a.sr, a.onset, 0.08, 0.32, 880, 440);
+      const second = dominant(a.ch0, a.sr, a.onset, 0.62, 0.90, 1760, 880);
+      const late = rms(a.ch0, a.sr, a.onset, 0.62, 0.90);
+      return {
+        ok: first.ok && second.ok && late > 0.03,
+        detail: `early 880/440=${first.a.toFixed(3)}/${first.b.toFixed(3)} late 1760/880=${second.a.toFixed(3)}/${second.b.toFixed(3)} rms=${late.toFixed(3)}`,
+      };
     },
   },
 ];
