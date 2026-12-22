@@ -4093,7 +4093,7 @@
 										"",
 										""
 									],
-									"text": "Drop a WAV file with cue markers (cue + LIST/adtl) here",
+									"text": "No cues loaded",
 									"readonly": 1,
 									"fontname": "Consolas",
 									"fontsize": 11.0,

@@ -946,7 +946,7 @@ function sendDisplay() {
     if (!maxAPI) return;
     maxAPI.outlet('to_ui', 'clear');
     if (!cues.length) {
-        maxAPI.outlet('to_ui', 'append', 'Drop a WAV file with cue markers here');
+        maxAPI.outlet('to_ui', 'append', 'No cues loaded');
         return;
     }
     const name = currentPath ? currentPath.split(/[\\/]/).pop() : '';

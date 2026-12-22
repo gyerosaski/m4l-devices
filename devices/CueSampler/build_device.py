@@ -276,7 +276,7 @@ def build_pop_patcher():
     boxes.append(box(
         "pop-text", "textedit", [16, 470, 610, 174],
         numinlets=1, numoutlets=4, outlettype=["", "int", "", ""],
-        text="Drop a WAV file with cue markers (cue + LIST/adtl) here",
+        text="No cues loaded",
         readonly=1, fontname="Consolas", fontsize=11.0, wordwrap=0, autoscroll=1,
         bgcolor=[0.10, 0.10, 0.10, 1.0], textcolor=[0.92, 0.92, 0.92, 1.0],
         rounded=4.0, presentation=1, presentation_rect=[16, 470, 610, 174],
