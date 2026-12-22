@@ -393,7 +393,7 @@
 						0.64,
 						1.0
 					],
-					"textjustification": 0
+					"textjustification": 1
 				}
 			},
 			{
@@ -403,7 +403,7 @@
 					"patching_rect": [
 						60.0,
 						122.0,
-						22.0,
+						24.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -413,7 +413,7 @@
 					"presentation_rect": [
 						60.0,
 						122.0,
-						22.0,
+						24.0,
 						10.0
 					],
 					"parameter_enable": 0,
@@ -426,40 +426,7 @@
 						0.64,
 						1.0
 					],
-					"textjustification": 0
-				}
-			},
-			{
-				"box": {
-					"id": "lbl-pitch",
-					"maxclass": "live.comment",
-					"patching_rect": [
-						86.0,
-						122.0,
-						44.0,
-						10.0
-					],
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"presentation": 1,
-					"presentation_rect": [
-						86.0,
-						122.0,
-						44.0,
-						10.0
-					],
-					"parameter_enable": 0,
-					"text": "PITCH",
-					"fontsize": 8.0,
-					"fontname": "Arial",
-					"textcolor": [
-						0.58,
-						0.6,
-						0.64,
-						1.0
-					],
-					"textjustification": 0
+					"textjustification": 1
 				}
 			},
 			{
@@ -467,7 +434,7 @@
 					"id": "lbl-fadein",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						134.0,
+						88.0,
 						122.0,
 						44.0,
 						10.0
@@ -477,7 +444,7 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						134.0,
+						88.0,
 						122.0,
 						44.0,
 						10.0
@@ -492,7 +459,7 @@
 						0.64,
 						1.0
 					],
-					"textjustification": 0
+					"textjustification": 1
 				}
 			},
 			{
@@ -500,7 +467,7 @@
 					"id": "lbl-fadeout",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						182.0,
+						136.0,
 						122.0,
 						44.0,
 						10.0
@@ -510,7 +477,7 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						182.0,
+						136.0,
 						122.0,
 						44.0,
 						10.0
@@ -525,7 +492,7 @@
 						0.64,
 						1.0
 					],
-					"textjustification": 0
+					"textjustification": 1
 				}
 			},
 			{
@@ -533,9 +500,9 @@
 					"id": "lbl-warp",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						230.0,
+						184.0,
 						122.0,
-						24.0,
+						26.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -543,9 +510,9 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						230.0,
+						184.0,
 						122.0,
-						24.0,
+						26.0,
 						10.0
 					],
 					"parameter_enable": 0,
@@ -558,7 +525,7 @@
 						0.64,
 						1.0
 					],
-					"textjustification": 0
+					"textjustification": 1
 				}
 			},
 			{
@@ -566,7 +533,7 @@
 					"id": "lbl-beats",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						258.0,
+						214.0,
 						122.0,
 						36.0,
 						10.0
@@ -576,7 +543,7 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						258.0,
+						214.0,
 						122.0,
 						36.0,
 						10.0
@@ -591,7 +558,7 @@
 						0.64,
 						1.0
 					],
-					"textjustification": 0
+					"textjustification": 1
 				}
 			},
 			{
@@ -599,20 +566,20 @@
 					"id": "lbl-gain",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						338.0,
-						142.0,
-						28.0,
-						12.0
+						254.0,
+						122.0,
+						36.0,
+						10.0
 					],
 					"numinlets": 1,
 					"numoutlets": 0,
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						338.0,
-						142.0,
-						28.0,
-						12.0
+						254.0,
+						122.0,
+						36.0,
+						10.0
 					],
 					"parameter_enable": 0,
 					"text": "GAIN",
@@ -624,17 +591,17 @@
 						0.64,
 						1.0
 					],
-					"textjustification": 0
+					"textjustification": 1
 				}
 			},
 			{
 				"box": {
-					"id": "lbl-pitchalg",
+					"id": "lbl-pitch",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						368.0,
+						302.0,
 						122.0,
-						52.0,
+						44.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -642,9 +609,42 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						368.0,
+						302.0,
 						122.0,
-						52.0,
+						44.0,
+						10.0
+					],
+					"parameter_enable": 0,
+					"text": "PITCH",
+					"fontsize": 8.0,
+					"fontname": "Arial",
+					"textcolor": [
+						0.58,
+						0.6,
+						0.64,
+						1.0
+					],
+					"textjustification": 1
+				}
+			},
+			{
+				"box": {
+					"id": "lbl-pitchalg",
+					"maxclass": "live.comment",
+					"patching_rect": [
+						350.0,
+						122.0,
+						64.0,
+						10.0
+					],
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"presentation": 1,
+					"presentation_rect": [
+						350.0,
+						122.0,
+						64.0,
 						10.0
 					],
 					"parameter_enable": 0,
@@ -657,7 +657,7 @@
 						0.64,
 						1.0
 					],
-					"textjustification": 0
+					"textjustification": 1
 				}
 			},
 			{
@@ -665,9 +665,9 @@
 					"id": "lbl-pitchqual",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						424.0,
+						418.0,
 						122.0,
-						42.0,
+						50.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -675,9 +675,9 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						424.0,
+						418.0,
 						122.0,
-						42.0,
+						50.0,
 						10.0
 					],
 					"parameter_enable": 0,
@@ -690,7 +690,7 @@
 						0.64,
 						1.0
 					],
-					"textjustification": 0
+					"textjustification": 1
 				}
 			},
 			{
@@ -738,7 +738,7 @@
 					},
 					"varname": "Cue_Mode",
 					"fontname": "Arial Bold",
-					"fontsize": 7.5,
+					"fontsize": 8.0,
 					"num_lines_patching": 2,
 					"num_lines_presentation": 2,
 					"multiline": 1,
@@ -752,9 +752,9 @@
 					"maxclass": "live.toggle",
 					"patching_rect": [
 						60.0,
-						140.0,
-						22.0,
-						20.0
+						132.0,
+						24.0,
+						36.0
 					],
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -764,9 +764,9 @@
 					"presentation": 1,
 					"presentation_rect": [
 						60.0,
-						140.0,
-						22.0,
-						20.0
+						132.0,
+						24.0,
+						36.0
 					],
 					"parameter_enable": 1,
 					"saved_attribute_attributes": {
@@ -792,55 +792,13 @@
 			},
 			{
 				"box": {
-					"id": "obj-pitch",
-					"maxclass": "live.numbox",
-					"patching_rect": [
-						86.0,
-						140.0,
-						44.0,
-						20.0
-					],
-					"numinlets": 1,
-					"numoutlets": 2,
-					"outlettype": [
-						"",
-						"float"
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						86.0,
-						140.0,
-						44.0,
-						20.0
-					],
-					"parameter_enable": 1,
-					"saved_attribute_attributes": {
-						"valueof": {
-							"parameter_longname": "Cue Pitch",
-							"parameter_shortname": "Pitch",
-							"parameter_type": 0,
-							"parameter_mmin": -48.0,
-							"parameter_mmax": 48.0,
-							"parameter_initial_enable": 1,
-							"parameter_initial": [
-								0
-							],
-							"parameter_unitstyle": 0.0
-						}
-					},
-					"varname": "Cue_Pitch",
-					"fontsize": 8.5
-				}
-			},
-			{
-				"box": {
 					"id": "obj-fadein",
 					"maxclass": "live.numbox",
 					"patching_rect": [
-						134.0,
-						140.0,
+						88.0,
+						132.0,
 						44.0,
-						20.0
+						36.0
 					],
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -850,10 +808,10 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						134.0,
-						140.0,
+						88.0,
+						132.0,
 						44.0,
-						20.0
+						36.0
 					],
 					"parameter_enable": 1,
 					"saved_attribute_attributes": {
@@ -871,7 +829,7 @@
 						}
 					},
 					"varname": "Cue_Fade_In",
-					"fontsize": 8.5
+					"fontsize": 8.0
 				}
 			},
 			{
@@ -879,10 +837,10 @@
 					"id": "obj-fadeout",
 					"maxclass": "live.numbox",
 					"patching_rect": [
-						182.0,
-						140.0,
+						136.0,
+						132.0,
 						44.0,
-						20.0
+						36.0
 					],
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -892,10 +850,10 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						182.0,
-						140.0,
+						136.0,
+						132.0,
 						44.0,
-						20.0
+						36.0
 					],
 					"parameter_enable": 1,
 					"saved_attribute_attributes": {
@@ -913,7 +871,7 @@
 						}
 					},
 					"varname": "Cue_Fade_Out",
-					"fontsize": 8.5
+					"fontsize": 8.0
 				}
 			},
 			{
@@ -921,10 +879,10 @@
 					"id": "obj-warp",
 					"maxclass": "live.toggle",
 					"patching_rect": [
-						230.0,
-						140.0,
-						24.0,
-						20.0
+						184.0,
+						132.0,
+						26.0,
+						36.0
 					],
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -933,10 +891,10 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						230.0,
-						140.0,
-						24.0,
-						20.0
+						184.0,
+						132.0,
+						26.0,
+						36.0
 					],
 					"parameter_enable": 1,
 					"saved_attribute_attributes": {
@@ -965,10 +923,10 @@
 					"id": "obj-warpbeats",
 					"maxclass": "live.numbox",
 					"patching_rect": [
-						258.0,
-						140.0,
+						214.0,
+						132.0,
 						36.0,
-						20.0
+						36.0
 					],
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -978,10 +936,10 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						258.0,
-						140.0,
+						214.0,
+						132.0,
 						36.0,
-						20.0
+						36.0
 					],
 					"parameter_enable": 1,
 					"saved_attribute_attributes": {
@@ -999,7 +957,7 @@
 						}
 					},
 					"varname": "Cue_Warp_Beats",
-					"fontsize": 8.5
+					"fontsize": 8.0
 				}
 			},
 			{
@@ -1007,7 +965,7 @@
 					"id": "obj-gain",
 					"maxclass": "live.dial",
 					"patching_rect": [
-						298.0,
+						254.0,
 						132.0,
 						36.0,
 						36.0
@@ -1020,7 +978,7 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						298.0,
+						254.0,
 						132.0,
 						36.0,
 						36.0
@@ -1046,26 +1004,69 @@
 			},
 			{
 				"box": {
-					"id": "obj-pitchmode",
-					"maxclass": "live.text",
+					"id": "obj-pitch",
+					"maxclass": "live.numbox",
 					"patching_rect": [
-						368.0,
-						140.0,
-						52.0,
-						20.0
+						302.0,
+						132.0,
+						44.0,
+						36.0
 					],
 					"numinlets": 1,
 					"numoutlets": 2,
 					"outlettype": [
 						"",
-						""
+						"float"
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						368.0,
-						140.0,
-						52.0,
-						20.0
+						302.0,
+						132.0,
+						44.0,
+						36.0
+					],
+					"parameter_enable": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "Cue Pitch",
+							"parameter_shortname": "Pitch",
+							"parameter_type": 0,
+							"parameter_mmin": -48.0,
+							"parameter_mmax": 48.0,
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								0
+							],
+							"parameter_unitstyle": 0.0
+						}
+					},
+					"varname": "Cue_Pitch",
+					"fontsize": 8.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-pitchmode",
+					"maxclass": "live.tab",
+					"patching_rect": [
+						350.0,
+						132.0,
+						64.0,
+						36.0
+					],
+					"numinlets": 1,
+					"numoutlets": 3,
+					"outlettype": [
+						"",
+						"",
+						"float"
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						350.0,
+						132.0,
+						64.0,
+						36.0
 					],
 					"parameter_enable": 1,
 					"saved_attribute_attributes": {
@@ -1081,16 +1082,19 @@
 							],
 							"parameter_unitstyle": 0.0,
 							"parameter_enum": [
-								"varispeed",
-								"pitchshift"
+								"VARISPEED",
+								"PITCHSHIFT~"
 							]
 						}
 					},
 					"varname": "Pitch_Algorithm",
-					"text": "VARISPEED",
-					"texton": "PITCHSHIFT~",
-					"mode": 1,
-					"fontsize": 7.0
+					"fontname": "Arial Bold",
+					"fontsize": 8.0,
+					"num_lines_patching": 2,
+					"num_lines_presentation": 2,
+					"multiline": 1,
+					"spacing_x": 0.0,
+					"spacing_y": 0.0
 				}
 			},
 			{
@@ -1098,10 +1102,10 @@
 					"id": "obj-pitchquality",
 					"maxclass": "live.menu",
 					"patching_rect": [
-						424.0,
-						140.0,
-						42.0,
-						20.0
+						418.0,
+						132.0,
+						50.0,
+						36.0
 					],
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -1112,10 +1116,10 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						424.0,
-						140.0,
-						42.0,
-						20.0
+						418.0,
+						132.0,
+						50.0,
+						36.0
 					],
 					"parameter_enable": 1,
 					"saved_attribute_attributes": {
@@ -1131,15 +1135,15 @@
 							],
 							"parameter_unitstyle": 0.0,
 							"parameter_enum": [
-								"basic",
-								"good",
-								"better",
-								"best"
+								"BASIC",
+								"GOOD",
+								"BETTER",
+								"BEST"
 							]
 						}
 					},
 					"varname": "Pitch_Quality",
-					"fontsize": 7.5
+					"fontsize": 8.0
 				}
 			},
 			{
@@ -3391,7 +3395,7 @@
 										0.64,
 										1.0
 									],
-									"textjustification": 0
+									"textjustification": 1
 								}
 							},
 							{
@@ -3399,9 +3403,9 @@
 									"id": "pop-lbl-rev",
 									"maxclass": "live.comment",
 									"patching_rect": [
-										96.0,
+										98.0,
 										388.0,
-										30.0,
+										36.0,
 										12.0
 									],
 									"numinlets": 1,
@@ -3409,9 +3413,9 @@
 									"outlettype": [],
 									"presentation": 1,
 									"presentation_rect": [
-										96.0,
+										98.0,
 										388.0,
-										30.0,
+										36.0,
 										12.0
 									],
 									"parameter_enable": 0,
@@ -3424,40 +3428,7 @@
 										0.64,
 										1.0
 									],
-									"textjustification": 0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-lbl-pitch",
-									"maxclass": "live.comment",
-									"patching_rect": [
-										134.0,
-										388.0,
-										80.0,
-										12.0
-									],
-									"numinlets": 1,
-									"numoutlets": 0,
-									"outlettype": [],
-									"presentation": 1,
-									"presentation_rect": [
-										134.0,
-										388.0,
-										80.0,
-										12.0
-									],
-									"parameter_enable": 0,
-									"text": "PITCH st",
-									"fontsize": 8.0,
-									"fontname": "Arial",
-									"textcolor": [
-										0.58,
-										0.6,
-										0.64,
-										1.0
-									],
-									"textjustification": 0
+									"textjustification": 1
 								}
 							},
 							{
@@ -3465,9 +3436,9 @@
 									"id": "pop-lbl-fadein",
 									"maxclass": "live.comment",
 									"patching_rect": [
-										224.0,
+										144.0,
 										388.0,
-										76.0,
+										96.0,
 										12.0
 									],
 									"numinlets": 1,
@@ -3475,13 +3446,13 @@
 									"outlettype": [],
 									"presentation": 1,
 									"presentation_rect": [
-										224.0,
+										144.0,
 										388.0,
-										76.0,
+										96.0,
 										12.0
 									],
 									"parameter_enable": 0,
-									"text": "FADE IN ms",
+									"text": "FADE IN",
 									"fontsize": 8.0,
 									"fontname": "Arial",
 									"textcolor": [
@@ -3490,7 +3461,7 @@
 										0.64,
 										1.0
 									],
-									"textjustification": 0
+									"textjustification": 1
 								}
 							},
 							{
@@ -3498,9 +3469,9 @@
 									"id": "pop-lbl-fadeout",
 									"maxclass": "live.comment",
 									"patching_rect": [
-										310.0,
+										250.0,
 										388.0,
-										76.0,
+										96.0,
 										12.0
 									],
 									"numinlets": 1,
@@ -3508,13 +3479,13 @@
 									"outlettype": [],
 									"presentation": 1,
 									"presentation_rect": [
-										310.0,
+										250.0,
 										388.0,
-										76.0,
+										96.0,
 										12.0
 									],
 									"parameter_enable": 0,
-									"text": "FADE OUT ms",
+									"text": "FADE OUT",
 									"fontsize": 8.0,
 									"fontname": "Arial",
 									"textcolor": [
@@ -3523,7 +3494,7 @@
 										0.64,
 										1.0
 									],
-									"textjustification": 0
+									"textjustification": 1
 								}
 							},
 							{
@@ -3531,9 +3502,9 @@
 									"id": "pop-lbl-warp",
 									"maxclass": "live.comment",
 									"patching_rect": [
-										396.0,
+										356.0,
 										388.0,
-										30.0,
+										44.0,
 										12.0
 									],
 									"numinlets": 1,
@@ -3541,9 +3512,9 @@
 									"outlettype": [],
 									"presentation": 1,
 									"presentation_rect": [
-										396.0,
+										356.0,
 										388.0,
-										30.0,
+										44.0,
 										12.0
 									],
 									"parameter_enable": 0,
@@ -3556,7 +3527,7 @@
 										0.64,
 										1.0
 									],
-									"textjustification": 0
+									"textjustification": 1
 								}
 							},
 							{
@@ -3564,9 +3535,9 @@
 									"id": "pop-lbl-beats",
 									"maxclass": "live.comment",
 									"patching_rect": [
-										434.0,
+										410.0,
 										388.0,
-										66.0,
+										84.0,
 										12.0
 									],
 									"numinlets": 1,
@@ -3574,9 +3545,9 @@
 									"outlettype": [],
 									"presentation": 1,
 									"presentation_rect": [
-										434.0,
+										410.0,
 										388.0,
-										66.0,
+										84.0,
 										12.0
 									],
 									"parameter_enable": 0,
@@ -3589,7 +3560,7 @@
 										0.64,
 										1.0
 									],
-									"textjustification": 0
+									"textjustification": 1
 								}
 							},
 							{
@@ -3597,9 +3568,9 @@
 									"id": "pop-lbl-gain",
 									"maxclass": "live.comment",
 									"patching_rect": [
-										520.0,
+										504.0,
 										388.0,
-										60.0,
+										48.0,
 										12.0
 									],
 									"numinlets": 1,
@@ -3607,9 +3578,9 @@
 									"outlettype": [],
 									"presentation": 1,
 									"presentation_rect": [
-										520.0,
+										504.0,
 										388.0,
-										60.0,
+										48.0,
 										12.0
 									],
 									"parameter_enable": 0,
@@ -3622,7 +3593,40 @@
 										0.64,
 										1.0
 									],
-									"textjustification": 0
+									"textjustification": 1
+								}
+							},
+							{
+								"box": {
+									"id": "pop-lbl-pitch",
+									"maxclass": "live.comment",
+									"patching_rect": [
+										600.0,
+										388.0,
+										96.0,
+										12.0
+									],
+									"numinlets": 1,
+									"numoutlets": 0,
+									"outlettype": [],
+									"presentation": 1,
+									"presentation_rect": [
+										600.0,
+										388.0,
+										96.0,
+										12.0
+									],
+									"parameter_enable": 0,
+									"text": "PITCH",
+									"fontsize": 8.0,
+									"fontname": "Arial",
+									"textcolor": [
+										0.58,
+										0.6,
+										0.64,
+										1.0
+									],
+									"textjustification": 1
 								}
 							},
 							{
@@ -3630,9 +3634,9 @@
 									"id": "pop-lbl-pitchalg",
 									"maxclass": "live.comment",
 									"patching_rect": [
-										600.0,
+										706.0,
 										388.0,
-										170.0,
+										124.0,
 										12.0
 									],
 									"numinlets": 1,
@@ -3640,13 +3644,13 @@
 									"outlettype": [],
 									"presentation": 1,
 									"presentation_rect": [
-										600.0,
+										706.0,
 										388.0,
-										170.0,
+										124.0,
 										12.0
 									],
 									"parameter_enable": 0,
-									"text": "PITCH ALGORITHM",
+									"text": "PITCH ALG",
 									"fontsize": 8.0,
 									"fontname": "Arial",
 									"textcolor": [
@@ -3655,7 +3659,7 @@
 										0.64,
 										1.0
 									],
-									"textjustification": 0
+									"textjustification": 1
 								}
 							},
 							{
@@ -3663,9 +3667,9 @@
 									"id": "pop-lbl-pitchqual",
 									"maxclass": "live.comment",
 									"patching_rect": [
-										780.0,
+										840.0,
 										388.0,
-										150.0,
+										144.0,
 										12.0
 									],
 									"numinlets": 1,
@@ -3673,13 +3677,13 @@
 									"outlettype": [],
 									"presentation": 1,
 									"presentation_rect": [
-										780.0,
+										840.0,
 										388.0,
-										150.0,
+										144.0,
 										12.0
 									],
 									"parameter_enable": 0,
-									"text": "PITCH QUALITY",
+									"text": "QUALITY",
 									"fontsize": 8.0,
 									"fontname": "Arial",
 									"textcolor": [
@@ -3688,7 +3692,7 @@
 										0.64,
 										1.0
 									],
-									"textjustification": 0
+									"textjustification": 1
 								}
 							},
 							{
@@ -3699,7 +3703,7 @@
 										16.0,
 										404.0,
 										72.0,
-										26.0
+										21.0
 									],
 									"numinlets": 1,
 									"numoutlets": 3,
@@ -3714,7 +3718,7 @@
 										16.0,
 										404.0,
 										72.0,
-										26.0
+										21.0
 									],
 									"text": "TRIG",
 									"fontname": "Arial Bold",
@@ -3755,9 +3759,9 @@
 									"maxclass": "textbutton",
 									"patching_rect": [
 										16.0,
-										430.0,
+										425.0,
 										72.0,
-										26.0
+										21.0
 									],
 									"numinlets": 1,
 									"numoutlets": 3,
@@ -3770,9 +3774,9 @@
 									"presentation": 1,
 									"presentation_rect": [
 										16.0,
-										430.0,
+										425.0,
 										72.0,
-										26.0
+										21.0
 									],
 									"text": "GATE",
 									"fontname": "Arial Bold",
@@ -3809,13 +3813,129 @@
 							},
 							{
 								"box": {
+									"id": "pop-pitchmode-var",
+									"maxclass": "textbutton",
+									"patching_rect": [
+										706.0,
+										404.0,
+										124.0,
+										21.0
+									],
+									"numinlets": 1,
+									"numoutlets": 3,
+									"outlettype": [
+										"",
+										"",
+										"int"
+									],
+									"parameter_enable": 0,
+									"presentation": 1,
+									"presentation_rect": [
+										706.0,
+										404.0,
+										124.0,
+										21.0
+									],
+									"text": "VARISPEED",
+									"fontname": "Arial Bold",
+									"fontsize": 8.0,
+									"rounded": 2.0,
+									"bgcolor": [
+										0.16,
+										0.16,
+										0.19,
+										1.0
+									],
+									"textcolor": [
+										0.8,
+										0.82,
+										0.86,
+										1.0
+									],
+									"texton": "VARISPEED",
+									"textoncolor": [
+										0.08,
+										0.08,
+										0.08,
+										1.0
+									],
+									"bgoncolor": [
+										1.0,
+										0.64,
+										0.12,
+										1.0
+									],
+									"usebgoncolor": 1,
+									"mode": 1
+								}
+							},
+							{
+								"box": {
+									"id": "pop-pitchmode-shift",
+									"maxclass": "textbutton",
+									"patching_rect": [
+										706.0,
+										425.0,
+										124.0,
+										21.0
+									],
+									"numinlets": 1,
+									"numoutlets": 3,
+									"outlettype": [
+										"",
+										"",
+										"int"
+									],
+									"parameter_enable": 0,
+									"presentation": 1,
+									"presentation_rect": [
+										706.0,
+										425.0,
+										124.0,
+										21.0
+									],
+									"text": "PITCHSHIFT~",
+									"fontname": "Arial Bold",
+									"fontsize": 8.0,
+									"rounded": 2.0,
+									"bgcolor": [
+										0.16,
+										0.16,
+										0.19,
+										1.0
+									],
+									"textcolor": [
+										0.8,
+										0.82,
+										0.86,
+										1.0
+									],
+									"texton": "PITCHSHIFT~",
+									"textoncolor": [
+										0.08,
+										0.08,
+										0.08,
+										1.0
+									],
+									"bgoncolor": [
+										1.0,
+										0.64,
+										0.12,
+										1.0
+									],
+									"usebgoncolor": 1,
+									"mode": 1
+								}
+							},
+							{
+								"box": {
 									"id": "pop-reverse",
 									"maxclass": "live.toggle",
 									"patching_rect": [
-										96.0,
+										98.0,
 										404.0,
-										30.0,
-										26.0
+										36.0,
+										42.0
 									],
 									"numinlets": 1,
 									"numoutlets": 1,
@@ -3824,58 +3944,12 @@
 									],
 									"presentation": 1,
 									"presentation_rect": [
-										96.0,
+										98.0,
 										404.0,
-										30.0,
-										26.0
+										36.0,
+										42.0
 									],
 									"parameter_enable": 0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-pitch",
-									"maxclass": "number",
-									"patching_rect": [
-										134.0,
-										404.0,
-										80.0,
-										26.0
-									],
-									"numinlets": 1,
-									"numoutlets": 2,
-									"outlettype": [
-										"",
-										"bang"
-									],
-									"parameter_enable": 0,
-									"presentation": 1,
-									"presentation_rect": [
-										134.0,
-										404.0,
-										80.0,
-										26.0
-									],
-									"fontname": "Arial",
-									"fontsize": 11.0,
-									"bgcolor": [
-										0.16,
-										0.16,
-										0.19,
-										1.0
-									],
-									"textcolor": [
-										0.95,
-										0.95,
-										0.95,
-										1.0
-									],
-									"tricolor": [
-										0.55,
-										0.55,
-										0.55,
-										1.0
-									]
 								}
 							},
 							{
@@ -3883,10 +3957,10 @@
 									"id": "pop-fadein",
 									"maxclass": "number",
 									"patching_rect": [
-										224.0,
+										144.0,
 										404.0,
-										76.0,
-										26.0
+										96.0,
+										42.0
 									],
 									"numinlets": 1,
 									"numoutlets": 2,
@@ -3897,13 +3971,13 @@
 									"parameter_enable": 0,
 									"presentation": 1,
 									"presentation_rect": [
-										224.0,
+										144.0,
 										404.0,
-										76.0,
-										26.0
+										96.0,
+										42.0
 									],
 									"fontname": "Arial",
-									"fontsize": 11.0,
+									"fontsize": 8.0,
 									"bgcolor": [
 										0.16,
 										0.16,
@@ -3929,10 +4003,10 @@
 									"id": "pop-fadeout",
 									"maxclass": "number",
 									"patching_rect": [
-										310.0,
+										250.0,
 										404.0,
-										76.0,
-										26.0
+										96.0,
+										42.0
 									],
 									"numinlets": 1,
 									"numoutlets": 2,
@@ -3943,13 +4017,13 @@
 									"parameter_enable": 0,
 									"presentation": 1,
 									"presentation_rect": [
-										310.0,
+										250.0,
 										404.0,
-										76.0,
-										26.0
+										96.0,
+										42.0
 									],
 									"fontname": "Arial",
-									"fontsize": 11.0,
+									"fontsize": 8.0,
 									"bgcolor": [
 										0.16,
 										0.16,
@@ -3975,10 +4049,10 @@
 									"id": "pop-warp",
 									"maxclass": "live.toggle",
 									"patching_rect": [
-										396.0,
+										356.0,
 										404.0,
-										30.0,
-										26.0
+										44.0,
+										42.0
 									],
 									"numinlets": 1,
 									"numoutlets": 1,
@@ -3987,10 +4061,10 @@
 									],
 									"presentation": 1,
 									"presentation_rect": [
-										396.0,
+										356.0,
 										404.0,
-										30.0,
-										26.0
+										44.0,
+										42.0
 									],
 									"parameter_enable": 0
 								}
@@ -4000,10 +4074,10 @@
 									"id": "pop-warpbeats",
 									"maxclass": "number",
 									"patching_rect": [
-										434.0,
+										410.0,
 										404.0,
-										66.0,
-										26.0
+										84.0,
+										42.0
 									],
 									"numinlets": 1,
 									"numoutlets": 2,
@@ -4014,13 +4088,13 @@
 									"parameter_enable": 0,
 									"presentation": 1,
 									"presentation_rect": [
-										434.0,
+										410.0,
 										404.0,
-										66.0,
-										26.0
+										84.0,
+										42.0
 									],
 									"fontname": "Arial",
-									"fontsize": 11.0,
+									"fontsize": 8.0,
 									"bgcolor": [
 										0.16,
 										0.16,
@@ -4046,10 +4120,10 @@
 									"id": "pop-gain",
 									"maxclass": "dial",
 									"patching_rect": [
-										520.0,
-										406.0,
-										48.0,
-										48.0
+										507.0,
+										404.0,
+										42.0,
+										42.0
 									],
 									"numinlets": 1,
 									"numoutlets": 1,
@@ -4080,41 +4154,57 @@
 									],
 									"presentation": 1,
 									"presentation_rect": [
-										520,
-										406,
-										48,
-										48
+										507,
+										404,
+										42,
+										42
 									]
 								}
 							},
 							{
 								"box": {
-									"id": "pop-pitchmode",
-									"maxclass": "live.text",
+									"id": "pop-pitch",
+									"maxclass": "number",
 									"patching_rect": [
 										600.0,
 										404.0,
-										170.0,
-										26.0
+										96.0,
+										42.0
 									],
 									"numinlets": 1,
 									"numoutlets": 2,
 									"outlettype": [
 										"",
-										""
+										"bang"
 									],
+									"parameter_enable": 0,
 									"presentation": 1,
 									"presentation_rect": [
 										600.0,
 										404.0,
-										170.0,
-										26.0
+										96.0,
+										42.0
 									],
-									"parameter_enable": 0,
-									"text": "VARISPEED",
-									"texton": "PITCHSHIFT~",
-									"mode": 1,
-									"fontsize": 9.0
+									"fontname": "Arial",
+									"fontsize": 8.0,
+									"bgcolor": [
+										0.16,
+										0.16,
+										0.19,
+										1.0
+									],
+									"textcolor": [
+										0.95,
+										0.95,
+										0.95,
+										1.0
+									],
+									"tricolor": [
+										0.55,
+										0.55,
+										0.55,
+										1.0
+									]
 								}
 							},
 							{
@@ -4122,10 +4212,10 @@
 									"id": "pop-pitchquality",
 									"maxclass": "umenu",
 									"patching_rect": [
-										780.0,
+										840.0,
 										404.0,
-										120.0,
-										26.0
+										144.0,
+										42.0
 									],
 									"numinlets": 1,
 									"numoutlets": 3,
@@ -4135,16 +4225,16 @@
 										""
 									],
 									"items": [
-										"basic",
+										"BASIC",
 										",",
-										"good",
+										"GOOD",
 										",",
-										"better",
+										"BETTER",
 										",",
-										"best"
+										"BEST"
 									],
 									"parameter_enable": 0,
-									"fontsize": 9.0,
+									"fontsize": 8.0,
 									"bgcolor": [
 										0.16,
 										0.16,
@@ -4159,10 +4249,10 @@
 									],
 									"presentation": 1,
 									"presentation_rect": [
-										780,
+										840,
 										404,
-										120,
-										26
+										144,
+										42
 									]
 								}
 							},
@@ -5130,26 +5220,6 @@
 							},
 							{
 								"box": {
-									"id": "pop-set-pitchmode",
-									"maxclass": "newobj",
-									"patching_rect": [
-										1050.0,
-										900.0,
-										64.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "prepend set",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
 									"id": "pop-set-pitchquality",
 									"maxclass": "newobj",
 									"patching_rect": [
@@ -5285,26 +5355,6 @@
 										""
 									],
 									"text": "prepend set",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-prep-pitchmode",
-									"maxclass": "newobj",
-									"patching_rect": [
-										760.0,
-										1110.0,
-										140.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "prepend setpitchmode",
 									"fontname": "Arial Bold",
 									"fontsize": 10.0
 								}
@@ -5893,6 +5943,188 @@
 							},
 							{
 								"box": {
+									"id": "pop-sel-pitchmode",
+									"maxclass": "newobj",
+									"patching_rect": [
+										430.0,
+										1300.0,
+										70.0,
+										22.0
+									],
+									"numinlets": 1,
+									"numoutlets": 3,
+									"outlettype": [
+										"bang",
+										"bang",
+										"bang"
+									],
+									"text": "sel 0 1",
+									"fontname": "Arial Bold",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-msg-pitch-var-on",
+									"maxclass": "message",
+									"patching_rect": [
+										510.0,
+										1300.0,
+										64.0,
+										22.0
+									],
+									"numinlets": 2,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "set 1",
+									"fontname": "Arial",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-msg-pitch-var-off",
+									"maxclass": "message",
+									"patching_rect": [
+										510.0,
+										1330.0,
+										64.0,
+										22.0
+									],
+									"numinlets": 2,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "set 0",
+									"fontname": "Arial",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-msg-pitch-shift-on",
+									"maxclass": "message",
+									"patching_rect": [
+										580.0,
+										1300.0,
+										64.0,
+										22.0
+									],
+									"numinlets": 2,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "set 1",
+									"fontname": "Arial",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-msg-pitch-shift-off",
+									"maxclass": "message",
+									"patching_rect": [
+										580.0,
+										1330.0,
+										64.0,
+										22.0
+									],
+									"numinlets": 2,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "set 0",
+									"fontname": "Arial",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-tb-pitch-var",
+									"maxclass": "newobj",
+									"patching_rect": [
+										650.0,
+										1300.0,
+										44.0,
+										22.0
+									],
+									"numinlets": 1,
+									"numoutlets": 1,
+									"outlettype": [
+										"bang"
+									],
+									"text": "t b",
+									"fontname": "Arial Bold",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-tb-pitch-shift",
+									"maxclass": "newobj",
+									"patching_rect": [
+										650.0,
+										1330.0,
+										44.0,
+										22.0
+									],
+									"numinlets": 1,
+									"numoutlets": 1,
+									"outlettype": [
+										"bang"
+									],
+									"text": "t b",
+									"fontname": "Arial Bold",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-msg-pitchmode0",
+									"maxclass": "message",
+									"patching_rect": [
+										710.0,
+										1300.0,
+										140.0,
+										22.0
+									],
+									"numinlets": 2,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "setpitchmode 0",
+									"fontname": "Arial",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-msg-pitchmode1",
+									"maxclass": "message",
+									"patching_rect": [
+										710.0,
+										1330.0,
+										140.0,
+										22.0
+									],
+									"numinlets": 2,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "setpitchmode 1",
+									"fontname": "Arial",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
 									"id": "pop-key",
 									"maxclass": "newobj",
 									"patching_rect": [
@@ -5983,9 +6215,9 @@
 									"maxclass": "panel",
 									"patching_rect": [
 										632.0,
-										446.0,
+										448.0,
 										352.0,
-										204.0
+										202.0
 									],
 									"numinlets": 1,
 									"numoutlets": 0,
@@ -5999,9 +6231,9 @@
 									"presentation": 1,
 									"presentation_rect": [
 										632.0,
-										446.0,
+										448.0,
 										352.0,
-										204.0
+										202.0
 									]
 								}
 							},
@@ -6363,30 +6595,6 @@
 								"patchline": {
 									"source": [
 										"pop-insproute",
-										10
-									],
-									"destination": [
-										"pop-set-pitchmode",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-set-pitchmode",
-										0
-									],
-									"destination": [
-										"pop-pitchmode",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-insproute",
 										11
 									],
 									"destination": [
@@ -6639,6 +6847,186 @@
 								"patchline": {
 									"source": [
 										"pop-insproute",
+										10
+									],
+									"destination": [
+										"pop-sel-pitchmode",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-sel-pitchmode",
+										0
+									],
+									"destination": [
+										"pop-msg-pitch-var-on",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-sel-pitchmode",
+										0
+									],
+									"destination": [
+										"pop-msg-pitch-shift-off",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-sel-pitchmode",
+										1
+									],
+									"destination": [
+										"pop-msg-pitch-var-off",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-sel-pitchmode",
+										1
+									],
+									"destination": [
+										"pop-msg-pitch-shift-on",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-msg-pitch-var-on",
+										0
+									],
+									"destination": [
+										"pop-pitchmode-var",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-msg-pitch-var-off",
+										0
+									],
+									"destination": [
+										"pop-pitchmode-var",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-msg-pitch-shift-on",
+										0
+									],
+									"destination": [
+										"pop-pitchmode-shift",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-msg-pitch-shift-off",
+										0
+									],
+									"destination": [
+										"pop-pitchmode-shift",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-pitchmode-var",
+										0
+									],
+									"destination": [
+										"pop-tb-pitch-var",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-pitchmode-shift",
+										0
+									],
+									"destination": [
+										"pop-tb-pitch-shift",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-tb-pitch-var",
+										0
+									],
+									"destination": [
+										"pop-msg-pitchmode0",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-tb-pitch-shift",
+										0
+									],
+									"destination": [
+										"pop-msg-pitchmode1",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-msg-pitchmode0",
+										0
+									],
+									"destination": [
+										"pop-snd-setcue",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-msg-pitchmode1",
+										0
+									],
+									"destination": [
+										"pop-snd-setcue",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-insproute",
 										14
 									],
 									"destination": [
@@ -6715,30 +7103,6 @@
 									],
 									"destination": [
 										"pop-snd-waveev",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-pitchmode",
-										0
-									],
-									"destination": [
-										"pop-prep-pitchmode",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-prep-pitchmode",
-										0
-									],
-									"destination": [
-										"pop-snd-setcue",
 										0
 									]
 								}

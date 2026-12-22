@@ -106,8 +106,9 @@ def live_comment(bid, prect, text, fontsize=10.0, **kw):
 
 
 def live_label(bid, prect, text):
+    # centered labels above their controls (same x/width as the control)
     return live_comment(bid, prect, text, fontsize=8.0,
-                        textcolor=[0.58, 0.60, 0.64, 1.0])
+                        textcolor=[0.58, 0.60, 0.64, 1.0], textjustification=1)
 
 
 def textbutton_box(bid, prect, text, fontsize=10.0, bgcolor=None, textcolor=None,
@@ -145,13 +146,13 @@ def text_field_box(bid, prect, **kw):
     return box(bid, "textedit", prect, **d)
 
 
-def number_box(bid, prect, **kw):
+def number_box(bid, prect, fontsize=8.0, **kw):
     # standard Max number box (non-parameter): works in the detached window without
     # creating duplicate Live parameters; range is clamped by node.script
     return box(
         bid, "number", prect, numinlets=1, numoutlets=2, outlettype=["", "bang"],
         parameter_enable=0, presentation=1, presentation_rect=[float(v) for v in prect],
-        fontname="Arial", fontsize=11.0,
+        fontname="Arial", fontsize=fontsize,
         bgcolor=[0.16, 0.16, 0.19, 1.0], textcolor=[0.95, 0.95, 0.95, 1.0],
         tricolor=[0.55, 0.55, 0.55, 1.0], **kw
     )
@@ -168,7 +169,7 @@ POP_INSP = [
     ("mode", None), ("reverse", "pop-reverse"), ("pitch", "pop-pitch"),
     ("fadein", "pop-fadein"), ("fadeout", "pop-fadeout"), ("warp", "pop-warp"),
     ("warpbeats", "pop-warpbeats"), ("title", "pop-insplabel"), ("name", "pop-name"),
-    ("info", "pop-inspinfo"), ("pitchmode", "pop-pitchmode"),
+    ("info", "pop-inspinfo"), ("pitchmode", None),
     ("pitchquality", "pop-pitchquality"), ("slotinfo", "pop-ps-info"),
     ("variantinfo", "pop-ps-vinfo"),
 ]
@@ -230,28 +231,32 @@ def build_pop_patcher():
                               textjustification=2, textcolor=[0.72, 0.78, 0.85, 1.0]))
     for bid, rect, text in [
         ("pop-lbl-mode", [16, 388, 72, 12], "MODE"),
-        ("pop-lbl-rev", [96, 388, 30, 12], "REV"),
-        ("pop-lbl-pitch", [134, 388, 80, 12], "PITCH st"),
-        ("pop-lbl-fadein", [224, 388, 76, 12], "FADE IN ms"),
-        ("pop-lbl-fadeout", [310, 388, 76, 12], "FADE OUT ms"),
-        ("pop-lbl-warp", [396, 388, 30, 12], "WARP"),
-        ("pop-lbl-beats", [434, 388, 66, 12], "BEATS"),
-        ("pop-lbl-gain", [520, 388, 60, 12], "GAIN"),
-        ("pop-lbl-pitchalg", [600, 388, 170, 12], "PITCH ALGORITHM"),
-        ("pop-lbl-pitchqual", [780, 388, 150, 12], "PITCH QUALITY"),
+        ("pop-lbl-rev", [98, 388, 36, 12], "REV"),
+        ("pop-lbl-fadein", [144, 388, 96, 12], "FADE IN"),
+        ("pop-lbl-fadeout", [250, 388, 96, 12], "FADE OUT"),
+        ("pop-lbl-warp", [356, 388, 44, 12], "WARP"),
+        ("pop-lbl-beats", [410, 388, 84, 12], "BEATS"),
+        ("pop-lbl-gain", [504, 388, 48, 12], "GAIN"),
+        ("pop-lbl-pitch", [600, 388, 96, 12], "PITCH"),
+        ("pop-lbl-pitchalg", [706, 388, 124, 12], "PITCH ALG"),
+        ("pop-lbl-pitchqual", [840, 388, 144, 12], "QUALITY"),
     ]:
         boxes.append(live_label(bid, rect, text))
 
-    # MODE as a Simpler-style vertical switch: TRIG and GATE stacked, glued together.
+    # MODE and PITCH ALG are Simpler-style vertical switches: options stacked and glued
+    # together (2 x 21 px rows = 42 px, matching the uniform control height).
     # Standard Max textbuttons (mode=1 toggle) render reliably in the detached Max window.
-    # Node syncs their states via pop-insproute "mode" -> pop-sel-mode.
+    # Node syncs MODE via pop-insproute "mode" -> pop-sel-mode and PITCH ALG via
+    # pop-insproute "pitchmode" -> pop-sel-pitchmode.
     mode_on_bg = [1.0, 0.64, 0.12, 1.0]
     mode_off_bg = [0.16, 0.16, 0.19, 1.0]
     mode_on_fg = [0.08, 0.08, 0.08, 1.0]
     mode_off_fg = [0.80, 0.82, 0.86, 1.0]
     for bid, rect, label in [
-        ("pop-mode-trig", [16, 404, 72, 26], "TRIG"),
-        ("pop-mode-gate", [16, 430, 72, 26], "GATE"),
+        ("pop-mode-trig", [16, 404, 72, 21], "TRIG"),
+        ("pop-mode-gate", [16, 425, 72, 21], "GATE"),
+        ("pop-pitchmode-var", [706, 404, 124, 21], "VARISPEED"),
+        ("pop-pitchmode-shift", [706, 425, 124, 21], "PITCHSHIFT~"),
     ]:
         boxes.append(textbutton_box(
             bid, rect, label, fontsize=8.0,
@@ -259,31 +264,28 @@ def build_pop_patcher():
             texton=label, textoncolor=mode_on_fg, bgoncolor=mode_on_bg,
             usebgoncolor=1, mode=1, rounded=2.0,
         ))
-    boxes.append(live_ui("pop-reverse", "live.toggle", [96, 404, 30, 26], 1, [""], None))
-    boxes.append(number_box("pop-pitch", [134, 404, 80, 26]))
-    boxes.append(number_box("pop-fadein", [224, 404, 76, 26]))
-    boxes.append(number_box("pop-fadeout", [310, 404, 76, 26]))
-    boxes.append(live_ui("pop-warp", "live.toggle", [396, 404, 30, 26], 1, [""], None))
-    boxes.append(number_box("pop-warpbeats", [434, 404, 66, 26]))
+    boxes.append(live_ui("pop-reverse", "live.toggle", [98, 404, 36, 42], 1, [""], None))
+    boxes.append(number_box("pop-fadein", [144, 404, 96, 42]))
+    boxes.append(number_box("pop-fadeout", [250, 404, 96, 42]))
+    boxes.append(live_ui("pop-warp", "live.toggle", [356, 404, 44, 42], 1, [""], None))
+    boxes.append(number_box("pop-warpbeats", [410, 404, 84, 42]))
     boxes.append(box(
-        "pop-gain", "dial", [520, 406, 48, 48],
+        "pop-gain", "dial", [507, 404, 42, 42],
         numinlets=1, numoutlets=1, outlettype=["float"], parameter_enable=0,
         min=0.0, max=2.0, size=256.0,
         bgcolor=[0.2, 0.2, 0.22, 1.0], needlecolor=[1.0, 0.85, 0.4, 1.0],
         outlinecolor=[0.6, 0.6, 0.6, 1.0],
-        presentation=1, presentation_rect=[520, 406, 48, 48],
+        presentation=1, presentation_rect=[507, 404, 42, 42],
     ))
-    boxes.append(live_ui(
-        "pop-pitchmode", "live.text", [600, 404, 170, 26], 2, ["", ""], None,
-        text="VARISPEED", texton="PITCHSHIFT~", mode=1, fontsize=9.0,
-    ))
+    # pitch-related group: PITCH, PITCH ALG, QUALITY next to each other
+    boxes.append(number_box("pop-pitch", [600, 404, 96, 42]))
     boxes.append(box(
-        "pop-pitchquality", "umenu", [780, 404, 120, 26],
+        "pop-pitchquality", "umenu", [840, 404, 144, 42],
         numinlets=1, numoutlets=3, outlettype=["int", "", ""],
-        items=["basic", ",", "good", ",", "better", ",", "best"],
-        parameter_enable=0, fontsize=9.0,
+        items=["BASIC", ",", "GOOD", ",", "BETTER", ",", "BEST"],
+        parameter_enable=0, fontsize=8.0,
         bgcolor=[0.16, 0.16, 0.19, 1.0], textcolor=[0.96, 0.96, 0.96, 1.0],
-        presentation=1, presentation_rect=[780, 404, 120, 26],
+        presentation=1, presentation_rect=[840, 404, 144, 42],
     ))
 
     # ---- cue list ----
@@ -355,14 +357,13 @@ def build_pop_patcher():
         [430, 860, 660, 22], 1, 16, [""] * 16,
     ))
     for k, (name, target) in enumerate(POP_INSP):
-        if name == "mode":
-            continue  # mode updates two pop-mode-* buttons via pop-sel-mode (see lines below)
+        if name in ("mode", "pitchmode"):
+            continue  # two-button switches: wired separately via pop-sel-mode / pop-sel-pitchmode
         boxes.append(newobj("pop-set-" + name, "prepend set", [430 + k * 62, 900, 64, 22]))
     boxes.append(message("pop-msg-nameclear", "clear", [430, 1110, 70, 22]))
     boxes.append(newobj("pop-route-text", "route text", [100, 1140, 90, 22], 1, 2, ["", ""]))
     boxes.append(newobj("pop-prep-rename", "prepend rename", [210, 1140, 130, 22]))
     boxes.append(newobj("pop-prep-gain", "prepend set", [560, 940, 80, 22]))
-    boxes.append(newobj("pop-prep-pitchmode", "prepend setpitchmode", [760, 1110, 140, 22]))
     boxes.append(newobj("pop-prep-pitchquality", "prepend setpitchquality", [760, 1140, 150, 22]))
     for k, (src, pname) in enumerate(POP_CTRL):
         boxes.append(newobj("pop-setcue-" + pname, "prepend setcue " + pname, [16 + k * 130, 980, 126, 22]))
@@ -391,6 +392,17 @@ def build_pop_patcher():
     boxes.append(newobj("pop-tb-mode-gate", "t b", [650, 1270, 44, 22], 1, 1, ["bang"]))
     boxes.append(message("pop-msg-mode0", "setcue mode 0", [710, 1240, 120, 22]))
     boxes.append(message("pop-msg-mode1", "setcue mode 1", [710, 1270, 120, 22]))
+    # PITCH ALG selector: node "pitchmode <0|1>" -> sel 0 1 -> sets the two buttons;
+    # clicking VARISPEED/PITCHSHIFT~ button sends "setpitchmode 0/1" to node.
+    boxes.append(newobj("pop-sel-pitchmode", "sel 0 1", [430, 1300, 70, 22], 1, 3, ["bang", "bang", "bang"]))
+    boxes.append(message("pop-msg-pitch-var-on", "set 1", [510, 1300, 64, 22]))
+    boxes.append(message("pop-msg-pitch-var-off", "set 0", [510, 1330, 64, 22]))
+    boxes.append(message("pop-msg-pitch-shift-on", "set 1", [580, 1300, 64, 22]))
+    boxes.append(message("pop-msg-pitch-shift-off", "set 0", [580, 1330, 64, 22]))
+    boxes.append(newobj("pop-tb-pitch-var", "t b", [650, 1300, 44, 22], 1, 1, ["bang"]))
+    boxes.append(newobj("pop-tb-pitch-shift", "t b", [650, 1330, 44, 22], 1, 1, ["bang"]))
+    boxes.append(message("pop-msg-pitchmode0", "setpitchmode 0", [710, 1300, 140, 22]))
+    boxes.append(message("pop-msg-pitchmode1", "setpitchmode 1", [710, 1330, 140, 22]))
     # numpad modifier keys while the POP-OUT window itself has keyboard focus
     boxes.append(newobj("pop-key", "key", [40, 1240, 50, 22], 0, 4, ["int", "int", "int", "int"]))
     boxes.append(newobj("pop-keyup", "keyup", [100, 1240, 50, 22], 0, 4, ["int", "int", "int", "int"]))
@@ -412,8 +424,8 @@ def build_pop_patcher():
         line("pop-prep-gain", 0, "pop-gain", 0),
     ]
     for k, (name, target) in enumerate(POP_INSP):
-        if name == "mode":
-            continue  # wired separately to pop-sel-mode (two-button switch)
+        if name in ("mode", "pitchmode"):
+            continue  # wired separately to pop-sel-mode / pop-sel-pitchmode (two-button switches)
         lines.append(line("pop-insproute", k, "pop-set-" + name, 0))
         lines.append(line("pop-set-" + name, 0, target, 0))
     lines += [
@@ -432,6 +444,21 @@ def build_pop_patcher():
         line("pop-tb-mode-gate", 0, "pop-msg-mode1", 0),
         line("pop-msg-mode0", 0, "pop-snd-setcue", 0),
         line("pop-msg-mode1", 0, "pop-snd-setcue", 0),
+        line("pop-insproute", 10, "pop-sel-pitchmode", 0),
+        line("pop-sel-pitchmode", 0, "pop-msg-pitch-var-on", 0),
+        line("pop-sel-pitchmode", 0, "pop-msg-pitch-shift-off", 0),
+        line("pop-sel-pitchmode", 1, "pop-msg-pitch-var-off", 0),
+        line("pop-sel-pitchmode", 1, "pop-msg-pitch-shift-on", 0),
+        line("pop-msg-pitch-var-on", 0, "pop-pitchmode-var", 0),
+        line("pop-msg-pitch-var-off", 0, "pop-pitchmode-var", 0),
+        line("pop-msg-pitch-shift-on", 0, "pop-pitchmode-shift", 0),
+        line("pop-msg-pitch-shift-off", 0, "pop-pitchmode-shift", 0),
+        line("pop-pitchmode-var", 0, "pop-tb-pitch-var", 0),
+        line("pop-pitchmode-shift", 0, "pop-tb-pitch-shift", 0),
+        line("pop-tb-pitch-var", 0, "pop-msg-pitchmode0", 0),
+        line("pop-tb-pitch-shift", 0, "pop-msg-pitchmode1", 0),
+        line("pop-msg-pitchmode0", 0, "pop-snd-setcue", 0),
+        line("pop-msg-pitchmode1", 0, "pop-snd-setcue", 0),
         line("pop-insproute", len(POP_INSP), "pop-msg-nameclear", 0),
         line("pop-msg-nameclear", 0, "pop-name", 0),
         # editable name field: SET button bangs the field; Enter also outputs (keymode 1).
@@ -442,8 +469,6 @@ def build_pop_patcher():
         line("pop-route-text", 1, "pop-prep-rename", 0),
         line("pop-prep-rename", 0, "pop-snd-waveev", 0),
         # global pitch algorithm / quality controls -> node (via root #0setcue receiver)
-        line("pop-pitchmode", 0, "pop-prep-pitchmode", 0),
-        line("pop-prep-pitchmode", 0, "pop-snd-setcue", 0),
         line("pop-pitchquality", 0, "pop-prep-pitchquality", 0),
         line("pop-prep-pitchquality", 0, "pop-snd-setcue", 0),
     ]
@@ -485,7 +510,7 @@ def build_pop_patcher():
     # global background panel so it sits behind its controls and in front of pop-panel.
     # Background panel MUST be last in the box list: Max draws higher-index boxes behind
     # lower-index ones, so putting it first would cover the whole window (blank screen).
-    boxes.append(panel_box("pop-ps-panel", [632, 446, 352, 204], [0.18, 0.18, 0.21, 1.0]))
+    boxes.append(panel_box("pop-ps-panel", [632, 448, 352, 202], [0.18, 0.18, 0.21, 1.0]))
     boxes.append(panel_box("pop-panel", [0, 0, POP_W, POP_H], [0.13, 0.13, 0.14, 1.0]))
 
     return {
@@ -574,70 +599,75 @@ def build_boxes(dev=False):
     ))
 
     # ---- cue inspector (compact row inside the 169 px strip; live.* = Live parameters) ----
+    # Uniform 36 px control height; centered labels directly above each control.
+    # Order groups pitch controls together on the right: PITCH, PITCH ALG, QUALITY.
     boxes.append(live_label("lbl-mode", [12, 122, 44, 10], "MODE"))
-    boxes.append(live_label("lbl-rev", [60, 122, 22, 10], "REV"))
-    boxes.append(live_label("lbl-pitch", [86, 122, 44, 10], "PITCH"))
-    boxes.append(live_label("lbl-fadein", [134, 122, 44, 10], "FADE IN"))
-    boxes.append(live_label("lbl-fadeout", [182, 122, 44, 10], "FADE OUT"))
-    boxes.append(live_label("lbl-warp", [230, 122, 24, 10], "WARP"))
-    boxes.append(live_label("lbl-beats", [258, 122, 36, 10], "BEATS"))
-    boxes.append(live_label("lbl-gain", [338, 142, 28, 12], "GAIN"))
-    boxes.append(live_label("lbl-pitchalg", [368, 122, 52, 10], "PITCH ALG"))
-    boxes.append(live_label("lbl-pitchqual", [424, 122, 42, 10], "QUALITY"))
+    boxes.append(live_label("lbl-rev", [60, 122, 24, 10], "REV"))
+    boxes.append(live_label("lbl-fadein", [88, 122, 44, 10], "FADE IN"))
+    boxes.append(live_label("lbl-fadeout", [136, 122, 44, 10], "FADE OUT"))
+    boxes.append(live_label("lbl-warp", [184, 122, 26, 10], "WARP"))
+    boxes.append(live_label("lbl-beats", [214, 122, 36, 10], "BEATS"))
+    boxes.append(live_label("lbl-gain", [254, 122, 36, 10], "GAIN"))
+    boxes.append(live_label("lbl-pitch", [302, 122, 44, 10], "PITCH"))
+    boxes.append(live_label("lbl-pitchalg", [350, 122, 64, 10], "PITCH ALG"))
+    boxes.append(live_label("lbl-pitchqual", [418, 122, 50, 10], "QUALITY"))
 
-    # Simpler-style vertical MODE switch (TRIG above GATE, glued together): both options
-    # visible, selected highlighted. Live parameter "Cue Mode" stays the single automatable
-    # parameter; live.tab outlet 0 = index 0/1. num_lines=2 stacks the two rows.
+    # Simpler-style vertical switches: options stacked and glued together (2 rows).
+    # Live parameters "Cue Mode" and "Pitch Algorithm" stay single automatable params;
+    # live.tab outlet 0 = index 0/1. num_lines=2 stacks the rows.
     boxes.append(live_ui(
         "obj-mode", "live.tab", [12, 132, 44, 36], 3, ["", "", "float"],
         param_valueof("Cue Mode", "Mode", 0, 1, 0, ptype=2, enum=["TRIG", "GATE"]),
-        fontname="Arial Bold", fontsize=7.5,
+        fontname="Arial Bold", fontsize=8.0,
         num_lines_patching=2, num_lines_presentation=2, multiline=1,
         spacing_x=0.0, spacing_y=0.0,
     ))
     boxes.append(live_ui(
-        "obj-reverse", "live.toggle", [60, 140, 22, 20], 1, [""],
+        "obj-reverse", "live.toggle", [60, 132, 24, 36], 1, [""],
         param_valueof("Cue Reverse", "Reverse", 0, 1, 0, ptype=2, enum=["off", "on"]),
     ))
     boxes.append(live_ui(
-        "obj-pitch", "live.numbox", [86, 140, 44, 20], 2, ["", "float"],
-        param_valueof("Cue Pitch", "Pitch", -48, 48, 0),
-        fontsize=8.5,
-    ))
-    boxes.append(live_ui(
-        "obj-fadein", "live.numbox", [134, 140, 44, 20], 2, ["", "float"],
+        "obj-fadein", "live.numbox", [88, 132, 44, 36], 2, ["", "float"],
         param_valueof("Cue Fade In", "Fade In", 0, 5000, 0),
-        fontsize=8.5,
+        fontsize=8.0,
     ))
     boxes.append(live_ui(
-        "obj-fadeout", "live.numbox", [182, 140, 44, 20], 2, ["", "float"],
+        "obj-fadeout", "live.numbox", [136, 132, 44, 36], 2, ["", "float"],
         param_valueof("Cue Fade Out", "Fade Out", 0, 5000, 0),
-        fontsize=8.5,
+        fontsize=8.0,
     ))
     boxes.append(live_ui(
-        "obj-warp", "live.toggle", [230, 140, 24, 20], 1, [""],
+        "obj-warp", "live.toggle", [184, 132, 26, 36], 1, [""],
         param_valueof("Cue Warp", "Warp", 0, 1, 0, ptype=2, enum=["off", "on"]),
     ))
     boxes.append(live_ui(
-        "obj-warpbeats", "live.numbox", [258, 140, 36, 20], 2, ["", "float"],
+        "obj-warpbeats", "live.numbox", [214, 132, 36, 36], 2, ["", "float"],
         param_valueof("Cue Warp Beats", "Warp Beats", 0, 64, 0),
-        fontsize=8.5,
+        fontsize=8.0,
     ))
     boxes.append(live_ui(
-        "obj-gain", "live.dial", [298, 132, 36, 36], 2, ["", "float"],
+        "obj-gain", "live.dial", [254, 132, 36, 36], 2, ["", "float"],
         param_valueof("Gain", "Gain", 0, 2, 1.0),
         fontsize=8.0,
     ))
     boxes.append(live_ui(
-        "obj-pitchmode", "live.text", [368, 140, 52, 20], 2, ["", ""],
-        param_valueof("Pitch Algorithm", "Pitch Alg", 0, 1, 0, ptype=2, enum=["varispeed", "pitchshift"]),
-        text="VARISPEED", texton="PITCHSHIFT~", mode=1, fontsize=7.0,
+        "obj-pitch", "live.numbox", [302, 132, 44, 36], 2, ["", "float"],
+        param_valueof("Cue Pitch", "Pitch", -48, 48, 0),
+        fontsize=8.0,
     ))
     boxes.append(live_ui(
-        "obj-pitchquality", "live.menu", [424, 140, 42, 20], 3, ["", "", "float"],
+        "obj-pitchmode", "live.tab", [350, 132, 64, 36], 3, ["", "", "float"],
+        param_valueof("Pitch Algorithm", "Pitch Alg", 0, 1, 0, ptype=2,
+                      enum=["VARISPEED", "PITCHSHIFT~"]),
+        fontname="Arial Bold", fontsize=8.0,
+        num_lines_patching=2, num_lines_presentation=2, multiline=1,
+        spacing_x=0.0, spacing_y=0.0,
+    ))
+    boxes.append(live_ui(
+        "obj-pitchquality", "live.menu", [418, 132, 50, 36], 3, ["", "", "float"],
         param_valueof("Pitch Quality", "Pitch Quality", 0, 3, 0, ptype=2,
-                      enum=["basic", "good", "better", "best"]),
-        fontsize=7.5,
+                      enum=["BASIC", "GOOD", "BETTER", "BEST"]),
+        fontsize=8.0,
     ))
 
     # ---------------- patcher logic (hidden in Live, visible in Max editor) ----------------
@@ -1173,6 +1203,8 @@ def main(argv=None):
         ("obj-addL", 0, "obj-mulL", 0), ("obj-addR", 0, "obj-mulR", 0),
         ("obj-mode", 0, "obj-setcue-mode", 0),
         ("obj-insproute", 0, "obj-set-mode", 0), ("obj-set-mode", 0, "obj-mode", 0),
+        ("obj-pitchmode", 0, "obj-prep-pitchmode", 0),
+        ("obj-insproute", 8, "obj-set-pitchmode", 0), ("obj-set-pitchmode", 0, "obj-pitchmode", 0),
     ]:
         assert required in root_lines, f"missing required line {required}"
     # old direct groove~->mul lines would sum with the dry/wet mix and double the signal
@@ -1182,6 +1214,11 @@ def main(argv=None):
     # still receives region clicks/drags, wired to the same parse path
     by_id = {bx["box"]["id"]: bx["box"] for bx in p["boxes"]}
     assert by_id["obj-mode"]["maxclass"] == "live.tab", "docked MODE must be a two-segment live.tab switch"
+    assert by_id["obj-pitchmode"]["maxclass"] == "live.tab", \
+        "docked PITCH ALG must be a two-segment live.tab switch"
+    for cid in ("obj-mode", "obj-reverse", "obj-fadein", "obj-fadeout", "obj-warp",
+                "obj-warpbeats", "obj-gain", "obj-pitch", "obj-pitchmode", "obj-pitchquality"):
+        assert by_id[cid]["presentation_rect"][3] == 36.0, f"{cid} must have uniform 36 px height"
     assert by_id["obj-drop"]["ignoreclick"] == 1, "docked waveform dropfile must ignore clicks"
     assert by_id["obj-drop"]["presentation_rect"] == by_id["obj-wave"]["presentation_rect"], \
         "docked dropfile must cover exactly the waveform"
@@ -1229,16 +1266,36 @@ def main(argv=None):
         ("pop-sel-mode", 0, "pop-msg-mode-gate-off", 0),
         ("pop-sel-mode", 1, "pop-msg-mode-trig-off", 0),
         ("pop-sel-mode", 1, "pop-msg-mode-gate-on", 0),
+        ("pop-pitchmode-var", 0, "pop-tb-pitch-var", 0),
+        ("pop-pitchmode-shift", 0, "pop-tb-pitch-shift", 0),
+        ("pop-tb-pitch-var", 0, "pop-msg-pitchmode0", 0),
+        ("pop-tb-pitch-shift", 0, "pop-msg-pitchmode1", 0),
+        ("pop-msg-pitchmode0", 0, "pop-snd-setcue", 0),
+        ("pop-msg-pitchmode1", 0, "pop-snd-setcue", 0),
+        ("pop-insproute", 10, "pop-sel-pitchmode", 0),
+        ("pop-sel-pitchmode", 0, "pop-msg-pitch-var-on", 0),
+        ("pop-sel-pitchmode", 0, "pop-msg-pitch-shift-off", 0),
+        ("pop-sel-pitchmode", 1, "pop-msg-pitch-var-off", 0),
+        ("pop-sel-pitchmode", 1, "pop-msg-pitch-shift-on", 0),
     ]:
         assert required in pop_lines, f"missing required popup line {required}"
     pop_by_id = {bx["box"]["id"]: bx["box"] for bx in pop["boxes"]}
-    for bid in ("pop-mode-trig", "pop-mode-gate"):
+    for bid in ("pop-mode-trig", "pop-mode-gate", "pop-pitchmode-var", "pop-pitchmode-shift"):
         assert pop_by_id[bid]["maxclass"] == "textbutton" and pop_by_id[bid].get("mode") == 1, \
             f"{bid} must be a toggle textbutton"
-    mr1 = pop_by_id["pop-mode-trig"]["presentation_rect"]
-    mr2 = pop_by_id["pop-mode-gate"]["presentation_rect"]
-    assert mr1[0] == mr2[0] and mr1[2] == mr2[2] and abs(mr1[1] + mr1[3] - mr2[1]) < 0.001, \
-        "popup MODE options must be stacked directly on top of each other (no gap)"
+    for top, bottom, label in (
+        ("pop-mode-trig", "pop-mode-gate", "MODE"),
+        ("pop-pitchmode-var", "pop-pitchmode-shift", "PITCH ALG"),
+    ):
+        mr1 = pop_by_id[top]["presentation_rect"]
+        mr2 = pop_by_id[bottom]["presentation_rect"]
+        assert mr1[0] == mr2[0] and mr1[2] == mr2[2] and abs(mr1[1] + mr1[3] - mr2[1]) < 0.001, \
+            f"popup {label} options must be stacked directly on top of each other (no gap)"
+    for cid in ("pop-mode-trig", "pop-mode-gate", "pop-reverse", "pop-fadein", "pop-fadeout",
+                "pop-warp", "pop-warpbeats", "pop-gain", "pop-pitch", "pop-pitchmode-var",
+                "pop-pitchmode-shift", "pop-pitchquality"):
+        assert pop_by_id[cid]["presentation_rect"][3] in (21.0, 42.0), \
+            f"{cid} must belong to the uniform 42 px control row"
     assert pop_by_id["pop-drop"]["ignoreclick"] == 1, "popup waveform dropfile must ignore clicks"
     assert pop_by_id["pop-drop"]["presentation_rect"] == pop_by_id["pop-wave"]["presentation_rect"], \
         "popup dropfile must cover exactly the waveform"

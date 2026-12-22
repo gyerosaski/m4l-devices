@@ -140,15 +140,16 @@ Cue pointy do WAV tworzy towarzyszące narzędzie `wavcues.py`
   - Edycja listy w POP-OUT nie przepisuje WAV i nie zatrzymuje odtwarzania; zmiana trafia do
     stanu projektu (`v: 2`, pole `pitches`). Split zostawia warianty lewemu regionowi, prawy
     dostaje `[0]`; merge zostawia warianty lewego; usunięcie regionu usuwa jego warianty.
-- **Globalny algorytm pitch shiftu (`PITCH ALG`)** — przełącznik `VARISPEED` / `PITCHSHIFT~`
-  w wierszu inspektora urządzenia oraz `PITCH ALGORITHM` w POP-OUT (parametr Live
+- **Globalny algorytm pitch shiftu (`PITCH ALG`)** — pionowy przełącznik jak `MODE`:
+  `VARISPEED` nad `PITCHSHIFT~`, przyklejone do siebie, oba napisy widoczne, wybrany
+  podświetlony — w wierszu inspektora urządzenia oraz w POP-OUT (parametr Live
   `Pitch Algorithm`). Dotyczy **wszystkich regionów**:
   - `VARISPEED` (domyślny): `Pitch` zmienia prędkość `groove~`, więc zmienia wysokość
     i czas trwania (jak dotychczas); tor `pitchshift~` jest wyciszony.
   - `PITCHSHIFT~`: `Pitch` jest realizowany przez dwa obiekty `pitchshift~` (L/R), a `groove~`
     gra z prędkością wynikającą tylko z `Warp` — wysokość nie zmienia już czasu trwania
     regionu. `Warp` nadal działa jak Re-Pitch (jego rate wpływa na wysokość).
-  - **`PITCH QUAL` / `PITCH QUALITY`** (`basic` / `good` / `better` / `best`) wybiera `quality`
+  - **`QUALITY`** (`BASIC` / `GOOD` / `BETTER` / `BEST`) wybiera `quality`
     obu obiektów `pitchshift~`; zmiana działa od razu (także w trakcie gry) i jest zapisywana
     w stanie projektu jako `pitch_quality`. W trybie `VARISPEED` nie ma wpływu na dźwięk.
   - przełączenie algorytmu w trakcie gry nie przerywa aktualnie grającego głosu — nowy algorytm
@@ -156,9 +157,12 @@ Cue pointy do WAV tworzy towarzyszące narzędzie `wavcues.py`
     zapisywany w stanie projektu (także przed wczytaniem WAV).
 - **Wysokość device view w Live jest stała: 169 px.** Dlatego interfejs na urządzeniu jest
   kompaktowy (tytuł + pole nazwy z SET/DEL i ikoną POP-OUT `⧉`, waveform 456×70 na całą
-  szerokość z nałożonym polem dropfile, pasek statusu, wiersz inspektora z pionowym
-  przełącznikiem MODE; wszystko w `y <= 168`). Waveform jest nieco niższy (70 px zamiast
-  86 px), żeby zmieścić dwupoziomowy przełącznik `TRIG`/`GATE` nad wierszem kontrolek.
+  szerokość z nałożonym polem dropfile, pasek statusu, wiersz inspektora; wszystko
+  w `y <= 168`). Waveform jest nieco niższy (70 px zamiast 86 px), żeby zmieścić
+  dwupoziomowe przełączniki `MODE` i `PITCH ALG` nad wierszem kontrolek. Wszystkie
+  kontrolki inspektora mają jedną wysokość 36 px, a labelki (uppercase, ten sam font)
+  są wyśrodkowane nad swoimi kontrolkami. Pitch-related kontrolki (`PITCH`, `PITCH ALG`,
+  `QUALITY`) są zgrupowane obok siebie po prawej stronie, oddzielone większym odstępem.
   Pełny widok — większy waveform, nagłówek inspektora z nazwą cue i lista cue — znajduje
   się w oknie **POP-OUT**.
 
@@ -166,14 +170,14 @@ Cue pointy do WAV tworzy towarzyszące narzędzie `wavcues.py`
 
 Inspektor edytuje **wybrany cue** i jego **wybrany wariant pitchu**. W device view w wierszu
 tytułu jest pole nazwy + `SET`, a pod paskiem statusu kompaktowy wiersz atrybutów
-(`MODE`, `REV`, `PITCH`, `FADE IN`, `FADE OUT`, `WARP`, `BEATS`, `GAIN`,
-`PITCH ALG`, `QUALITY`); wybrany cue widać w pasku statusu jako
+(`MODE`, `REV`, `FADE IN`, `FADE OUT`, `WARP`, `BEATS`, `GAIN`,
+`PITCH`, `PITCH ALG`, `QUALITY`); wybrany cue widać w pasku statusu jako
 `cue n/N Pk/M label +3st x<rate> <czas>s` (dla jednego wariantu bez `Pk/M`). Wybór wariantu
 zmienia się przez zagranie wariantu klawiszem-modyfikatorem (wybiera się wtedy region + wariant),
 strzałki `< >` w POP-OUT albo kliknięcie regionu (ten sam region odtwarza wybrany wariant,
 inny region wybiera wariant 1). W oknie POP-OUT jest dodatkowo nagłówek `CUE n`, pole nazwy +
-`SET NAME`, odczyt `x<rate> <czas> s`, panel `PITCH PADS`, `PITCH ALGORITHM`, `PITCH QUALITY`
-oraz pełna lista cue.
+`SET NAME`, odczyt `x<rate> <czas> s`, panel `PITCH PADS`, grupa pitch (`PITCH`, `PITCH ALG`,
+`QUALITY`) oraz pełna lista cue.
 Zmiana atrybutu nie przepisuje WAV — atrybuty i lista wariantów trafiają do stanu urządzenia
 w projekcie Live. Zmiana **nazwy** natomiast zapisuje nową etykietę zarówno w WAV
 (`labl` + `ltxt`), jak i w stanie projektu (format bez zmian).
@@ -182,13 +186,13 @@ w projekcie Live. Zmiana **nazwy** natomiast zapisuje nową etykietę zarówno w
 |---|---|---|
 | **MODE** (`TRIG`/`GATE`) | `mode` | Przełącznik jak w Simplerze: dwie opcje jeden pod drugą, przyklejone do siebie (`TRIG` na górze, `GATE` pod spodem), oba napisy zawsze widoczne, aktywna opcja podświetlona. Na urządzeniu to `live.tab` (2 wiersze, parametr Live `Cue Mode`, enum `TRIG`/`GATE`), w POP-OUT para przycisków `textbutton` jeden pod drugim, synchronizowana z node. `TRIG` (Trigger, jak Simpler One-Shot): cue gra cały region do końca, note-off ignorowany. `GATE`: cue gra dopóki pad jest trzymany; puszczenie (note-off) uruchamia wybrzmienie `FADE OUT` i zatrzymuje głos. |
 | **REV** | `reverse` | Odtwarzanie regionu od końca do początku (ujemny rate `groove~`); playhead idzie w lewo. |
-| **PITCH st** | `pitches[slot]` | Przesunięcie wysokości **wybranego wariantu** cue w półtonach (może być ułamkowe, np. `0.5` = 50 centów), zakres −48…+48. W `VARISPEED` realizowane zmianą prędkości odtwarzania (varispeed), więc zmienia też czas trwania; w `PITCHSHIFT~` przez `pitchshift~` — czas trwania regionu się nie zmienia. W POP-OUT edytuje wariant wybrany strzałkami `< >` / `+ PITCH` / `REMOVE` (panel `PITCH PADS`). |
-| **FADE IN ms** | `fadeIn` | Liniowy fade-in na początku odtwarzanego regionu (0…5000 ms, czas rzeczywisty). |
-| **FADE OUT ms** | `fadeOut` | Liniowy fade-out kończący się dokładnie na końcu regionu (0…5000 ms). W trybie Gate to również czas wybrzmienia po puszczeniu pada. |
+| **PITCH** | `pitches[slot]` | Przesunięcie wysokości **wybranego wariantu** cue w półtonach (może być ułamkowe, np. `0.5` = 50 centów), zakres −48…+48. W `VARISPEED` realizowane zmianą prędkości odtwarzania (varispeed), więc zmienia też czas trwania; w `PITCHSHIFT~` przez `pitchshift~` — czas trwania regionu się nie zmienia. W POP-OUT edytuje wariant wybrany strzałkami `< >` / `+ PITCH` / `REMOVE` (panel `PITCH PADS`). |
+| **FADE IN** | `fadeIn` | Liniowy fade-in na początku odtwarzanego regionu (0…5000 ms, czas rzeczywisty). |
+| **FADE OUT** | `fadeOut` | Liniowy fade-out kończący się dokładnie na końcu regionu (0…5000 ms). W trybie Gate to również czas wybrzmienia po puszczeniu pada. |
 | **WARP** + **BEATS** | `warpBeats` | Gdy `BEATS > 0`: region jest odtwarzany tak, aby trwał `BEATS` ćwierćnut w aktualnym tempie Live (varispeed / Re-Pitch, rate clamp 0.25–4×). `WARP` off ustawia `BEATS = 0`; wpisanie `BEATS > 0` włącza Warp. Wymaga tempa z hosta (Live). |
 | **GAIN** (pokrętło) | — | Globalne wzmocnienie wyjścia (0…2, domyślnie 1), z wygładzaniem ~20 ms. Działa także na już grający głos. |
-| **PITCH ALG** (`VARISPEED`/`PITCHSHIFT~`) | globalny `pitch_mode` | Wybór algorytmu pitch shiftu dla wszystkich regionów (szczegóły w „Zachowanie”). Nie jest atrybutem pojedynczego cue — zapisywany w stanie projektu jako `pitch_mode`. |
-| **QUALITY** (`PITCH QUAL` / `PITCH QUALITY`) | globalny `pitch_quality` | Jakość `pitchshift~`: `basic`, `good`, `better`, `best`. Dotyczy obu obiektów `pitchshift~` (L/R), działa od razu; zapisywana w stanie projektu jako `pitch_quality`. W trybie `VARISPEED` bez efektu. |
+| **PITCH ALG** (`VARISPEED`/`PITCHSHIFT~`) | globalny `pitch_mode` | Pionowy przełącznik (2 wiersze, przyklejone): `VARISPEED` na górze, `PITCHSHIFT~` na dole, oba widoczne, aktywny podświetlony. Wybór algorytmu pitch shiftu dla wszystkich regionów (szczegóły w „Zachowanie”). Nie jest atrybutem pojedynczego cue — zapisywany w stanie projektu jako `pitch_mode`. |
+| **QUALITY** | globalny `pitch_quality` | Jakość `pitchshift~`: `BASIC`, `GOOD`, `BETTER`, `BEST`. Dotyczy obu obiektów `pitchshift~` (L/R), działa od razu; zapisywana w stanie projektu jako `pitch_quality`. W trybie `VARISPEED` bez efektu. |
 
 Uwagi:
 - Jeśli `FADE IN + FADE OUT` przekracza czas odtwarzania, oba są proporcjonalnie skracane.
@@ -238,14 +242,17 @@ W prawym górnym rogu urządzenia (obok tytułu) jest przycisk **POP-OUT** — m
   `Pk/M pad +Nst klawisz`, `+ PITCH` = dodaj wariant, `REMOVE` = usuń wariant, `-12/-1/+1/+12`
   = szybka korekta wybranego wariantu, linia `var keys ... | pads ...` oraz podpowiedź),
   drop WAV bezpośrednio na waveform (pole dropfile nałożone na `pop-wave`; można wrzucić WAV
-  również w oknie), pionowy przełącznik `MODE` (`TRIG` nad `GATE`, przyklejone, oba widoczne, wybrany podświetlony),
-  przełącznik `PITCH ALGORITHM` (`VARISPEED`/`PITCHSHIFT~`), menu `PITCH QUALITY` (`basic`/`good`/`better`/`best`). Tło to ciemny `panel` — w patcherze musi być **ostatnim** boksem listy, bo Max rysuje
+  również w oknie), pionowe przełączniki `MODE` (`TRIG` nad `GATE`) i `PITCH ALG` (`VARISPEED`
+  nad `PITCHSHIFT~`) — opcje przyklejone, oba napisy widoczne, wybrany podświetlony — oraz
+  zgrupowane obok siebie kontrolki pitch: `PITCH`, `PITCH ALG`, `QUALITY` (`BASIC`/`GOOD`/`BETTER`/`BEST`).
+  Wszystkie kontrolki inspektora mają równą wysokość 42 px, labelki (uppercase, ten sam font)
+  są wyśrodkowane nad kontrolkami. Tło to ciemny `panel` — w patcherze musi być **ostatnim** boksem listy, bo Max rysuje
   boksy o wyższym indeksie z tyłu (panel na początku listy zasłoniłby całe okno).
 - **Synchronizacja obu widoków**: stan (lista cue, wybór regionu i wariantu, atrybuty, status, playhead) żyje
   w `node.script`, a obie kopie UI tylko go wyświetlają i wysyłają zdarzenia:
   - node → oba widoki: `send #0ui / #0wave / #0status / #0insp` → `receive ...` w popupie
     (docked dostaje te same komunikaty bezpośrednio),
-  - popup → node: `pop-wave` → `#0waveevents`, inspektor → `#0setcue`, name field → `prepend rename` → `#0waveevents`, `pop-pitchmode` → `prepend setpitchmode` → `#0setcue`, `pop-pitchquality` → `prepend setpitchquality` → `#0setcue`, `pop-drop` (dropfile na waveformie) → `#0drop`;
+  - popup → node: `pop-wave` → `#0waveevents`, inspektor → `#0setcue`, name field → `prepend rename` → `#0waveevents`, `pop-pitchmode-var` / `pop-pitchmode-shift` → `setpitchmode 0/1` → `#0setcue`, `pop-pitchquality` → `prepend setpitchquality` → `#0setcue`, `pop-drop` (dropfile na waveformie) → `#0drop`;
     panel `PITCH PADS` → `pop-ps-*` → message (`slotstep ±1`, `addpitch`, `removepitch`, `adjustpitch ±delta`) → `#0waveevents`; `pop-key`/`pop-keyup` (numpad przy fokusie POP-OUT) → `prepend keydown/keyup` → `#0waveevents`.
   Dzięki temu clicked region, playhead, aktywny cue, lista, inspektor i status są identyczne
   w obu oknach, niezależnie od tego, w którym edytujesz.
@@ -320,8 +327,9 @@ live.* inspektor -> prepend setcue <param> -> node.script
 obj-mode (docked live.tab) -> prepend setcue mode -> node.script   # outlet 0 = indeks 0/1 (TRIG/GATE)
   # w POP-OUT: pop-mode-trig/pop-mode-gate (textbutton) -> t b -> message setcue mode 0/1 -> #0setcue -> node;
   #   node -> pop-insproute mode -> pop-sel-mode (sel 0 1) -> set 0/1 na oba przyciski
-obj-pitchmode (docked live.text) -> prepend setpitchmode -> node.script
-  # w POP-OUT: pop-pitchmode -> prepend setpitchmode -> send #0setcue -> node.script
+obj-pitchmode (docked live.tab) -> prepend setpitchmode -> node.script   # outlet 0 = indeks 0/1 (VARISPEED/PITCHSHIFT~)
+  # w POP-OUT: pop-pitchmode-var/pop-pitchmode-shift (textbutton) -> t b -> message setpitchmode 0/1 -> #0setcue -> node;
+  #   node -> pop-insproute pitchmode -> pop-sel-pitchmode (sel 0 1) -> set 0/1 na oba przyciski
 obj-pitchquality (docked live.menu) -> prepend setpitchquality -> node.script
 obj-pitchquality (POP-OUT umenu) -> prepend setpitchquality -> send #0setcue -> node.script
 obj-name (docked) / pop-name (POP-OUT) -> route text -> prepend rename -> node.script
@@ -358,7 +366,7 @@ node.script -> route to_ui to_play to_rate to_env to_buf to_wave to_status to_in
                slotinfo -> odczyt `Pk/M pad +Nst klawisz` w panelu PITCH PADS;
                variantinfo -> linia `var keys ... | pads ...` w panelu PITCH PADS;
                mode -> live.tab `MODE` na urządzeniu oraz (przez pop-sel-mode) para przycisków TRIG/GATE w POP-OUT;
-               pitchmode -> live.text `Pitch Algorithm` na urządzeniu i kopia w POP-OUT;
+               pitchmode -> live.tab `PITCH ALG` na urządzeniu oraz (przez pop-sel-pitchmode) para przycisków VARISPEED/PITCHSHIFT~ w POP-OUT;
                pitchquality -> live.menu `Pitch Quality` na urządzeniu i umenu w POP-OUT;
                nameclear -> message clear -> pole nazwy (brak wyboru)
   to_state  <URL-encoded JSON>              -> pattr attrs_json -> pattrstorage store 1
