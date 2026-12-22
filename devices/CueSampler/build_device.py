@@ -179,6 +179,75 @@ POP_CTRL = [
     ("pop-warpbeats", "warpbeats"),
 ]
 
+# Hover hints: annotation/annotation_name feed Live's Info View; hint is the Max
+# locked-patcher pop-up tooltip (used in the detached POP-OUT window).
+DOCKED_HINTS = {
+    "obj-name": ("Region Name", "Name of the selected region. Press SET or Enter to rename."),
+    "obj-btn-setname": ("SET", "Rename selected region to the name in the field."),
+    "obj-btn-del": ("DEL", "Delete the selected region and its pitch variants."),
+    "obj-btn-pop": ("POP-OUT", "Open the detached POP-OUT window."),
+    "obj-drop": ("Waveform", "Drop a WAV with cue markers here. Click a region to play/select; "
+                            "double-click to add/split; drag an edge to move; Ctrl+wheel to zoom."),
+    "obj-wave": ("Waveform", "Drop a WAV with cue markers here. Click a region to play/select; "
+                            "double-click to add/split; drag an edge to move; Ctrl+wheel to zoom."),
+    "obj-mode": ("MODE", "Trigger plays the whole region. Gate plays while the pad is held; "
+                         "note-off uses FADE OUT as release."),
+    "obj-reverse": ("REV", "Reverse playback of the selected region."),
+    "obj-fadein": ("FADE IN", "Fade-in time in ms (0-5000)."),
+    "obj-fadeout": ("FADE OUT", "Fade-out time in ms (0-5000); also Gate release time."),
+    "obj-warp": ("WARP", "Warp selected region to fit BEATS at host tempo."),
+    "obj-warpbeats": ("BEATS", "Warp length in beats (0 = Warp off)."),
+    "obj-pitch": ("PITCH", "Pitch offset in semitones for the selected pitch variant (-48 to +48)."),
+    "obj-pitchmode": ("PITCH ALG", "VARISPEED changes pitch with playback speed. "
+                                   "PITCHSHIFT~ shifts pitch and keeps the duration."),
+    "obj-pitchquality": ("QUALITY", "pitchshift~ quality: BASIC, GOOD, BETTER or BEST."),
+    "obj-gain": ("GAIN", "Device output gain (0-2)."),
+}
+
+POPUP_HINTS = {
+    "pop-del": ("DELETE CUE", "Delete the selected region and its pitch variants."),
+    "pop-name": ("Region Name", "Name of the selected region. Press SET NAME or Enter to rename."),
+    "pop-setname": ("SET NAME", "Rename selected region to the name in the field."),
+    "pop-drop": ("Waveform", "Drop a WAV with cue markers here. Click a region to play/select; "
+                             "double-click to add/split; drag an edge to move; "
+                             "Alt+double-click to delete; Ctrl+wheel to zoom."),
+    "pop-wave": ("Waveform", "Drop a WAV with cue markers here. Click a region to play/select; "
+                             "double-click to add/split; drag an edge to move; "
+                             "Alt+double-click to delete; Ctrl+wheel to zoom."),
+    "pop-mode-trig": ("TRIG", "Trigger mode: play the whole region and ignore note-off."),
+    "pop-mode-gate": ("GATE", "Gate mode: play while the pad is held; note-off fades out."),
+    "pop-reverse": ("REV", "Reverse playback of the selected region."),
+    "pop-fadein": ("FADE IN", "Fade-in time in ms (0-5000)."),
+    "pop-fadeout": ("FADE OUT", "Fade-out time in ms (0-5000); also Gate release time."),
+    "pop-warp": ("WARP", "Warp selected region to fit BEATS at host tempo."),
+    "pop-warpbeats": ("BEATS", "Warp length in beats (0 = Warp off)."),
+    "pop-pitch": ("PITCH", "Pitch offset in semitones for the selected pitch variant (-48 to +48)."),
+    "pop-pitchmode-var": ("VARISPEED", "Pitch algorithm: playback speed changes pitch and duration."),
+    "pop-pitchmode-shift": ("PITCHSHIFT~", "Pitch algorithm: pitchshift~ shifts pitch and keeps duration."),
+    "pop-pitchquality": ("QUALITY", "pitchshift~ quality: BASIC, GOOD, BETTER or BEST."),
+    "pop-gain": ("GAIN", "Device output gain (0-2)."),
+    "pop-ps-prev": ("Previous Variant", "Select the previous pitch variant of the region."),
+    "pop-ps-next": ("Next Variant", "Select the next pitch variant of the region."),
+    "pop-ps-info": ("Variant", "Selected pitch variant: variant index, pad note and pitch offset."),
+    "pop-ps-add": ("+ PITCH", "Add a pitch variant to the selected region (max 12)."),
+    "pop-ps-del": ("REMOVE", "Remove the selected pitch variant from the region."),
+    "pop-ps-m12": ("-12", "Lower the selected pitch variant by 12 semitones."),
+    "pop-ps-m1": ("-1", "Lower the selected pitch variant by 1 semitone."),
+    "pop-ps-p1": ("+1", "Raise the selected pitch variant by 1 semitone."),
+    "pop-ps-p12": ("+12", "Raise the selected pitch variant by 12 semitones."),
+    "pop-ps-vinfo": ("Variant Keys", "MIDI variant keys and region pad notes available for this file."),
+}
+
+
+def apply_hints(boxes, hints):
+    by_id = {bx["box"]["id"]: bx["box"] for bx in boxes}
+    for bid, (name, text) in hints.items():
+        if bid not in by_id:
+            raise AssertionError(f"hint references unknown box {bid}")
+        by_id[bid]["annotation_name"] = name
+        by_id[bid]["annotation"] = text
+        by_id[bid]["hint"] = text
+
 
 def build_pop_patcher():
     """Subpatcher `p cuepop`: bigger UI shown in a detached floating window via pcontrol.
@@ -512,6 +581,7 @@ def build_pop_patcher():
     # lower-index ones, so putting it first would cover the whole window (blank screen).
     boxes.append(panel_box("pop-ps-panel", [632, 448, 352, 202], [0.18, 0.18, 0.21, 1.0]))
     boxes.append(panel_box("pop-panel", [0, 0, POP_W, POP_H], [0.13, 0.13, 0.14, 1.0]))
+    apply_hints(boxes, POPUP_HINTS)
 
     return {
         "fileversion": 1,
@@ -1039,6 +1109,7 @@ def build_boxes(dev=False):
             line("obj-dev-edit-pre", 0, "obj-node", 0),
         ]
 
+    apply_hints(boxes, DOCKED_HINTS)
     return boxes, lines
 
 

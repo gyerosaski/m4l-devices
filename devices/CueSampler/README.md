@@ -270,6 +270,10 @@ W prawym górnym rogu urządzenia (obok tytułu) jest przycisk **POP-OUT** — m
 - **Gain**: w oknie jest zwykły pokrętło Maksa (`dial`, 0…2) zsynchronizowane z `live.dial Gain`
   na urządzeniu (`#0gainui` w jedną stronę, `#0popgain` w drugą); parametrem Live pozostaje
   tylko `Gain` na urządzeniu.
+- **Hover hints**: każdy przycisk/kontrolka ma `annotation_name` + `annotation` (tytuł i opis
+  w Info View Live po najechaniu w widoku zadokowanym) oraz `hint` (żółty tooltip maksa
+  przy kursorze w oknie POP-OUT). Opisy są zdefiniowane w `DOCKED_HINTS` / `POPUP_HINTS`
+  w `build_device.py` i nakładane przez `apply_hints()`.
 - Komunikaty `s`/`r` używają nazw z `#0`, więc każda instancja urządzenia w projekcie ma
   własny, izolowany kanał.
 

@@ -122,7 +122,10 @@
 						252.0,
 						20.0
 					],
-					"parameter_enable": 0
+					"parameter_enable": 0,
+					"annotation_name": "Region Name",
+					"annotation": "Name of the selected region. Press SET or Enter to rename.",
+					"hint": "Name of the selected region. Press SET or Enter to rename."
 				}
 			},
 			{
@@ -165,7 +168,10 @@
 						0.95,
 						0.95,
 						1.0
-					]
+					],
+					"annotation_name": "SET",
+					"annotation": "Rename selected region to the name in the field.",
+					"hint": "Rename selected region to the name in the field."
 				}
 			},
 			{
@@ -208,7 +214,10 @@
 						0.95,
 						0.95,
 						1.0
-					]
+					],
+					"annotation_name": "DEL",
+					"annotation": "Delete the selected region and its pitch variants.",
+					"hint": "Delete the selected region and its pitch variants."
 				}
 			},
 			{
@@ -252,7 +261,9 @@
 						0.95,
 						1.0
 					],
-					"annotation": "POP-OUT (detached window)"
+					"annotation": "Open the detached POP-OUT window.",
+					"annotation_name": "POP-OUT",
+					"hint": "Open the detached POP-OUT window."
 				}
 			},
 			{
@@ -286,7 +297,10 @@
 						26,
 						456,
 						66
-					]
+					],
+					"annotation_name": "Waveform",
+					"annotation": "Drop a WAV with cue markers here. Click a region to play/select; double-click to add/split; drag an edge to move; Ctrl+wheel to zoom.",
+					"hint": "Drop a WAV with cue markers here. Click a region to play/select; double-click to add/split; drag an edge to move; Ctrl+wheel to zoom."
 				}
 			},
 			{
@@ -314,7 +328,10 @@
 						26,
 						456,
 						66
-					]
+					],
+					"annotation_name": "Waveform",
+					"annotation": "Drop a WAV with cue markers here. Click a region to play/select; double-click to add/split; drag an edge to move; Ctrl+wheel to zoom.",
+					"hint": "Drop a WAV with cue markers here. Click a region to play/select; double-click to add/split; drag an edge to move; Ctrl+wheel to zoom."
 				}
 			},
 			{
@@ -743,7 +760,10 @@
 					"num_lines_presentation": 2,
 					"multiline": 1,
 					"spacing_x": 0.0,
-					"spacing_y": 0.0
+					"spacing_y": 0.0,
+					"annotation_name": "MODE",
+					"annotation": "Trigger plays the whole region. Gate plays while the pad is held; note-off uses FADE OUT as release.",
+					"hint": "Trigger plays the whole region. Gate plays while the pad is held; note-off uses FADE OUT as release."
 				}
 			},
 			{
@@ -787,7 +807,10 @@
 							]
 						}
 					},
-					"varname": "Cue_Reverse"
+					"varname": "Cue_Reverse",
+					"annotation_name": "REV",
+					"annotation": "Reverse playback of the selected region.",
+					"hint": "Reverse playback of the selected region."
 				}
 			},
 			{
@@ -829,7 +852,10 @@
 						}
 					},
 					"varname": "Cue_Fade_In",
-					"fontsize": 8.0
+					"fontsize": 8.0,
+					"annotation_name": "FADE IN",
+					"annotation": "Fade-in time in ms (0-5000).",
+					"hint": "Fade-in time in ms (0-5000)."
 				}
 			},
 			{
@@ -871,7 +897,10 @@
 						}
 					},
 					"varname": "Cue_Fade_Out",
-					"fontsize": 8.0
+					"fontsize": 8.0,
+					"annotation_name": "FADE OUT",
+					"annotation": "Fade-out time in ms (0-5000); also Gate release time.",
+					"hint": "Fade-out time in ms (0-5000); also Gate release time."
 				}
 			},
 			{
@@ -915,7 +944,10 @@
 							]
 						}
 					},
-					"varname": "Cue_Warp"
+					"varname": "Cue_Warp",
+					"annotation_name": "WARP",
+					"annotation": "Warp selected region to fit BEATS at host tempo.",
+					"hint": "Warp selected region to fit BEATS at host tempo."
 				}
 			},
 			{
@@ -957,7 +989,10 @@
 						}
 					},
 					"varname": "Cue_Warp_Beats",
-					"fontsize": 8.0
+					"fontsize": 8.0,
+					"annotation_name": "BEATS",
+					"annotation": "Warp length in beats (0 = Warp off).",
+					"hint": "Warp length in beats (0 = Warp off)."
 				}
 			},
 			{
@@ -999,7 +1034,10 @@
 						}
 					},
 					"varname": "Cue_Pitch",
-					"fontsize": 8.0
+					"fontsize": 8.0,
+					"annotation_name": "PITCH",
+					"annotation": "Pitch offset in semitones for the selected pitch variant (-48 to +48).",
+					"hint": "Pitch offset in semitones for the selected pitch variant (-48 to +48)."
 				}
 			},
 			{
@@ -1052,7 +1090,10 @@
 					"num_lines_presentation": 2,
 					"multiline": 1,
 					"spacing_x": 0.0,
-					"spacing_y": 0.0
+					"spacing_y": 0.0,
+					"annotation_name": "PITCH ALG",
+					"annotation": "VARISPEED changes pitch with playback speed. PITCHSHIFT~ shifts pitch and keeps the duration.",
+					"hint": "VARISPEED changes pitch with playback speed. PITCHSHIFT~ shifts pitch and keeps the duration."
 				}
 			},
 			{
@@ -1101,7 +1142,10 @@
 						}
 					},
 					"varname": "Pitch_Quality",
-					"fontsize": 8.0
+					"fontsize": 8.0,
+					"annotation_name": "QUALITY",
+					"annotation": "pitchshift~ quality: BASIC, GOOD, BETTER or BEST.",
+					"hint": "pitchshift~ quality: BASIC, GOOD, BETTER or BEST."
 				}
 			},
 			{
@@ -1144,7 +1188,10 @@
 					},
 					"varname": "Gain",
 					"fontsize": 8.0,
-					"showname": 0
+					"showname": 0,
+					"annotation_name": "GAIN",
+					"annotation": "Device output gain (0-2).",
+					"hint": "Device output gain (0-2)."
 				}
 			},
 			{
@@ -3098,7 +3145,10 @@
 										0.95,
 										0.95,
 										1.0
-									]
+									],
+									"annotation_name": "DELETE CUE",
+									"annotation": "Delete the selected region and its pitch variants.",
+									"hint": "Delete the selected region and its pitch variants."
 								}
 							},
 							{
@@ -3132,7 +3182,10 @@
 										38,
 										968,
 										288
-									]
+									],
+									"annotation_name": "Waveform",
+									"annotation": "Drop a WAV with cue markers here. Click a region to play/select; double-click to add/split; drag an edge to move; Alt+double-click to delete; Ctrl+wheel to zoom.",
+									"hint": "Drop a WAV with cue markers here. Click a region to play/select; double-click to add/split; drag an edge to move; Alt+double-click to delete; Ctrl+wheel to zoom."
 								}
 							},
 							{
@@ -3160,7 +3213,10 @@
 										38,
 										968,
 										288
-									]
+									],
+									"annotation_name": "Waveform",
+									"annotation": "Drop a WAV with cue markers here. Click a region to play/select; double-click to add/split; drag an edge to move; Alt+double-click to delete; Ctrl+wheel to zoom.",
+									"hint": "Drop a WAV with cue markers here. Click a region to play/select; double-click to add/split; drag an edge to move; Alt+double-click to delete; Ctrl+wheel to zoom."
 								}
 							},
 							{
@@ -3287,7 +3343,10 @@
 										330.0,
 										22.0
 									],
-									"parameter_enable": 0
+									"parameter_enable": 0,
+									"annotation_name": "Region Name",
+									"annotation": "Name of the selected region. Press SET NAME or Enter to rename.",
+									"hint": "Name of the selected region. Press SET NAME or Enter to rename."
 								}
 							},
 							{
@@ -3330,7 +3389,10 @@
 										0.95,
 										0.95,
 										1.0
-									]
+									],
+									"annotation_name": "SET NAME",
+									"annotation": "Rename selected region to the name in the field.",
+									"hint": "Rename selected region to the name in the field."
 								}
 							},
 							{
@@ -3751,7 +3813,10 @@
 										1.0
 									],
 									"usebgoncolor": 1,
-									"mode": 1
+									"mode": 1,
+									"annotation_name": "TRIG",
+									"annotation": "Trigger mode: play the whole region and ignore note-off.",
+									"hint": "Trigger mode: play the whole region and ignore note-off."
 								}
 							},
 							{
@@ -3809,7 +3874,10 @@
 										1.0
 									],
 									"usebgoncolor": 1,
-									"mode": 1
+									"mode": 1,
+									"annotation_name": "GATE",
+									"annotation": "Gate mode: play while the pad is held; note-off fades out.",
+									"hint": "Gate mode: play while the pad is held; note-off fades out."
 								}
 							},
 							{
@@ -3867,7 +3935,10 @@
 										1.0
 									],
 									"usebgoncolor": 1,
-									"mode": 1
+									"mode": 1,
+									"annotation_name": "VARISPEED",
+									"annotation": "Pitch algorithm: playback speed changes pitch and duration.",
+									"hint": "Pitch algorithm: playback speed changes pitch and duration."
 								}
 							},
 							{
@@ -3925,7 +3996,10 @@
 										1.0
 									],
 									"usebgoncolor": 1,
-									"mode": 1
+									"mode": 1,
+									"annotation_name": "PITCHSHIFT~",
+									"annotation": "Pitch algorithm: pitchshift~ shifts pitch and keeps duration.",
+									"hint": "Pitch algorithm: pitchshift~ shifts pitch and keeps duration."
 								}
 							},
 							{
@@ -3950,7 +4024,10 @@
 										36.0,
 										42.0
 									],
-									"parameter_enable": 0
+									"parameter_enable": 0,
+									"annotation_name": "REV",
+									"annotation": "Reverse playback of the selected region.",
+									"hint": "Reverse playback of the selected region."
 								}
 							},
 							{
@@ -3996,7 +4073,10 @@
 										0.55,
 										0.55,
 										1.0
-									]
+									],
+									"annotation_name": "FADE IN",
+									"annotation": "Fade-in time in ms (0-5000).",
+									"hint": "Fade-in time in ms (0-5000)."
 								}
 							},
 							{
@@ -4042,7 +4122,10 @@
 										0.55,
 										0.55,
 										1.0
-									]
+									],
+									"annotation_name": "FADE OUT",
+									"annotation": "Fade-out time in ms (0-5000); also Gate release time.",
+									"hint": "Fade-out time in ms (0-5000); also Gate release time."
 								}
 							},
 							{
@@ -4067,7 +4150,10 @@
 										44.0,
 										42.0
 									],
-									"parameter_enable": 0
+									"parameter_enable": 0,
+									"annotation_name": "WARP",
+									"annotation": "Warp selected region to fit BEATS at host tempo.",
+									"hint": "Warp selected region to fit BEATS at host tempo."
 								}
 							},
 							{
@@ -4113,7 +4199,10 @@
 										0.55,
 										0.55,
 										1.0
-									]
+									],
+									"annotation_name": "BEATS",
+									"annotation": "Warp length in beats (0 = Warp off).",
+									"hint": "Warp length in beats (0 = Warp off)."
 								}
 							},
 							{
@@ -4159,7 +4248,10 @@
 										404,
 										42,
 										42
-									]
+									],
+									"annotation_name": "GAIN",
+									"annotation": "Device output gain (0-2).",
+									"hint": "Device output gain (0-2)."
 								}
 							},
 							{
@@ -4205,7 +4297,10 @@
 										0.55,
 										0.55,
 										1.0
-									]
+									],
+									"annotation_name": "PITCH",
+									"annotation": "Pitch offset in semitones for the selected pitch variant (-48 to +48).",
+									"hint": "Pitch offset in semitones for the selected pitch variant (-48 to +48)."
 								}
 							},
 							{
@@ -4254,7 +4349,10 @@
 										404,
 										144,
 										42
-									]
+									],
+									"annotation_name": "QUALITY",
+									"annotation": "pitchshift~ quality: BASIC, GOOD, BETTER or BEST.",
+									"hint": "pitchshift~ quality: BASIC, GOOD, BETTER or BEST."
 								}
 							},
 							{
@@ -4376,7 +4474,10 @@
 										0.95,
 										0.95,
 										1.0
-									]
+									],
+									"annotation_name": "Previous Variant",
+									"annotation": "Select the previous pitch variant of the region.",
+									"hint": "Select the previous pitch variant of the region."
 								}
 							},
 							{
@@ -4423,7 +4524,10 @@
 										136,
 										24
 									],
-									"parameter_enable": 0
+									"parameter_enable": 0,
+									"annotation_name": "Variant",
+									"annotation": "Selected pitch variant: variant index, pad note and pitch offset.",
+									"hint": "Selected pitch variant: variant index, pad note and pitch offset."
 								}
 							},
 							{
@@ -4466,7 +4570,10 @@
 										0.95,
 										0.95,
 										1.0
-									]
+									],
+									"annotation_name": "Next Variant",
+									"annotation": "Select the next pitch variant of the region.",
+									"hint": "Select the next pitch variant of the region."
 								}
 							},
 							{
@@ -4509,7 +4616,10 @@
 										0.95,
 										0.95,
 										1.0
-									]
+									],
+									"annotation_name": "+ PITCH",
+									"annotation": "Add a pitch variant to the selected region (max 12).",
+									"hint": "Add a pitch variant to the selected region (max 12)."
 								}
 							},
 							{
@@ -4552,7 +4662,10 @@
 										0.95,
 										0.95,
 										1.0
-									]
+									],
+									"annotation_name": "REMOVE",
+									"annotation": "Remove the selected pitch variant from the region.",
+									"hint": "Remove the selected pitch variant from the region."
 								}
 							},
 							{
@@ -4595,7 +4708,10 @@
 										0.95,
 										0.95,
 										1.0
-									]
+									],
+									"annotation_name": "-12",
+									"annotation": "Lower the selected pitch variant by 12 semitones.",
+									"hint": "Lower the selected pitch variant by 12 semitones."
 								}
 							},
 							{
@@ -4638,7 +4754,10 @@
 										0.95,
 										0.95,
 										1.0
-									]
+									],
+									"annotation_name": "-1",
+									"annotation": "Lower the selected pitch variant by 1 semitone.",
+									"hint": "Lower the selected pitch variant by 1 semitone."
 								}
 							},
 							{
@@ -4681,7 +4800,10 @@
 										0.95,
 										0.95,
 										1.0
-									]
+									],
+									"annotation_name": "+1",
+									"annotation": "Raise the selected pitch variant by 1 semitone.",
+									"hint": "Raise the selected pitch variant by 1 semitone."
 								}
 							},
 							{
@@ -4724,7 +4846,10 @@
 										0.95,
 										0.95,
 										1.0
-									]
+									],
+									"annotation_name": "+12",
+									"annotation": "Raise the selected pitch variant by 12 semitones.",
+									"hint": "Raise the selected pitch variant by 12 semitones."
 								}
 							},
 							{
@@ -4771,7 +4896,10 @@
 										336,
 										18
 									],
-									"parameter_enable": 0
+									"parameter_enable": 0,
+									"annotation_name": "Variant Keys",
+									"annotation": "MIDI variant keys and region pad notes available for this file.",
+									"hint": "MIDI variant keys and region pad notes available for this file."
 								}
 							},
 							{
