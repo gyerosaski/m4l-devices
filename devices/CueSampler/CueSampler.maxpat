@@ -370,7 +370,7 @@
 					"patching_rect": [
 						12.0,
 						137.0,
-						44.0,
+						68.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -380,7 +380,7 @@
 					"presentation_rect": [
 						12.0,
 						137.0,
-						44.0,
+						68.0,
 						10.0
 					],
 					"parameter_enable": 0,
@@ -401,7 +401,7 @@
 					"id": "lbl-rev",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						60.0,
+						82.0,
 						137.0,
 						22.0,
 						10.0
@@ -411,7 +411,7 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						60.0,
+						82.0,
 						137.0,
 						22.0,
 						10.0
@@ -434,9 +434,9 @@
 					"id": "lbl-pitch",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						86.0,
+						106.0,
 						137.0,
-						44.0,
+						40.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -444,9 +444,9 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						86.0,
+						106.0,
 						137.0,
-						44.0,
+						40.0,
 						10.0
 					],
 					"parameter_enable": 0,
@@ -467,9 +467,9 @@
 					"id": "lbl-fadein",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						134.0,
+						148.0,
 						137.0,
-						44.0,
+						42.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -477,9 +477,9 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						134.0,
+						148.0,
 						137.0,
-						44.0,
+						42.0,
 						10.0
 					],
 					"parameter_enable": 0,
@@ -500,9 +500,9 @@
 					"id": "lbl-fadeout",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						182.0,
+						192.0,
 						137.0,
-						44.0,
+						42.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -510,9 +510,9 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						182.0,
+						192.0,
 						137.0,
-						44.0,
+						42.0,
 						10.0
 					],
 					"parameter_enable": 0,
@@ -533,7 +533,7 @@
 					"id": "lbl-warp",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						230.0,
+						236.0,
 						137.0,
 						24.0,
 						10.0
@@ -543,7 +543,7 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						230.0,
+						236.0,
 						137.0,
 						24.0,
 						10.0
@@ -566,9 +566,9 @@
 					"id": "lbl-beats",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						258.0,
+						262.0,
 						137.0,
-						36.0,
+						32.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -576,9 +576,9 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						258.0,
+						262.0,
 						137.0,
-						36.0,
+						32.0,
 						10.0
 					],
 					"parameter_enable": 0,
@@ -696,24 +696,25 @@
 			{
 				"box": {
 					"id": "obj-mode",
-					"maxclass": "live.text",
+					"maxclass": "live.tab",
 					"patching_rect": [
 						12.0,
 						147.0,
-						44.0,
+						68.0,
 						20.0
 					],
 					"numinlets": 1,
-					"numoutlets": 2,
+					"numoutlets": 3,
 					"outlettype": [
 						"",
-						""
+						"",
+						"float"
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						12.0,
 						147.0,
-						44.0,
+						68.0,
 						20.0
 					],
 					"parameter_enable": 1,
@@ -730,16 +731,17 @@
 							],
 							"parameter_unitstyle": 0.0,
 							"parameter_enum": [
-								"trigger",
-								"gate"
+								"TRIG",
+								"GATE"
 							]
 						}
 					},
 					"varname": "Cue_Mode",
-					"text": "TRIG",
-					"texton": "GATE",
-					"mode": 1,
-					"fontsize": 8.5
+					"fontname": "Arial Bold",
+					"fontsize": 8.0,
+					"num_lines_patching": 1,
+					"num_lines_presentation": 1,
+					"multiline": 0
 				}
 			},
 			{
@@ -747,7 +749,7 @@
 					"id": "obj-reverse",
 					"maxclass": "live.toggle",
 					"patching_rect": [
-						60.0,
+						82.0,
 						147.0,
 						22.0,
 						20.0
@@ -759,7 +761,7 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						60.0,
+						82.0,
 						147.0,
 						22.0,
 						20.0
@@ -791,9 +793,9 @@
 					"id": "obj-pitch",
 					"maxclass": "live.numbox",
 					"patching_rect": [
-						86.0,
+						106.0,
 						147.0,
-						44.0,
+						40.0,
 						20.0
 					],
 					"numinlets": 1,
@@ -804,9 +806,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						86.0,
+						106.0,
 						147.0,
-						44.0,
+						40.0,
 						20.0
 					],
 					"parameter_enable": 1,
@@ -833,9 +835,9 @@
 					"id": "obj-fadein",
 					"maxclass": "live.numbox",
 					"patching_rect": [
-						134.0,
+						148.0,
 						147.0,
-						44.0,
+						42.0,
 						20.0
 					],
 					"numinlets": 1,
@@ -846,9 +848,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						134.0,
+						148.0,
 						147.0,
-						44.0,
+						42.0,
 						20.0
 					],
 					"parameter_enable": 1,
@@ -875,9 +877,9 @@
 					"id": "obj-fadeout",
 					"maxclass": "live.numbox",
 					"patching_rect": [
-						182.0,
+						192.0,
 						147.0,
-						44.0,
+						42.0,
 						20.0
 					],
 					"numinlets": 1,
@@ -888,9 +890,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						182.0,
+						192.0,
 						147.0,
-						44.0,
+						42.0,
 						20.0
 					],
 					"parameter_enable": 1,
@@ -917,7 +919,7 @@
 					"id": "obj-warp",
 					"maxclass": "live.toggle",
 					"patching_rect": [
-						230.0,
+						236.0,
 						147.0,
 						24.0,
 						20.0
@@ -929,7 +931,7 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						230.0,
+						236.0,
 						147.0,
 						24.0,
 						20.0
@@ -961,9 +963,9 @@
 					"id": "obj-warpbeats",
 					"maxclass": "live.numbox",
 					"patching_rect": [
-						258.0,
+						262.0,
 						147.0,
-						36.0,
+						32.0,
 						20.0
 					],
 					"numinlets": 1,
@@ -974,9 +976,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						258.0,
+						262.0,
 						147.0,
-						36.0,
+						32.0,
 						20.0
 					],
 					"parameter_enable": 1,
@@ -1003,7 +1005,7 @@
 					"id": "obj-gain",
 					"maxclass": "live.dial",
 					"patching_rect": [
-						298.0,
+						296.0,
 						132.0,
 						36.0,
 						36.0
@@ -1016,7 +1018,7 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						298.0,
+						296.0,
 						132.0,
 						36.0,
 						36.0
@@ -3689,30 +3691,117 @@
 							},
 							{
 								"box": {
-									"id": "pop-mode",
-									"maxclass": "live.text",
+									"id": "pop-mode-trig",
+									"maxclass": "textbutton",
 									"patching_rect": [
 										16.0,
 										416.0,
-										72.0,
+										35.0,
 										26.0
 									],
 									"numinlets": 1,
-									"numoutlets": 2,
+									"numoutlets": 3,
 									"outlettype": [
 										"",
-										""
+										"",
+										"int"
 									],
+									"parameter_enable": 0,
 									"presentation": 1,
 									"presentation_rect": [
 										16.0,
 										416.0,
-										72.0,
+										35.0,
 										26.0
 									],
-									"parameter_enable": 0,
 									"text": "TRIG",
+									"fontname": "Arial Bold",
+									"fontsize": 8.0,
+									"rounded": 4.0,
+									"bgcolor": [
+										0.16,
+										0.16,
+										0.19,
+										1.0
+									],
+									"textcolor": [
+										0.8,
+										0.82,
+										0.86,
+										1.0
+									],
+									"texton": "TRIG",
+									"textoncolor": [
+										0.08,
+										0.08,
+										0.08,
+										1.0
+									],
+									"bgoncolor": [
+										1.0,
+										0.64,
+										0.12,
+										1.0
+									],
+									"usebgoncolor": 1,
+									"mode": 1
+								}
+							},
+							{
+								"box": {
+									"id": "pop-mode-gate",
+									"maxclass": "textbutton",
+									"patching_rect": [
+										53.0,
+										416.0,
+										35.0,
+										26.0
+									],
+									"numinlets": 1,
+									"numoutlets": 3,
+									"outlettype": [
+										"",
+										"",
+										"int"
+									],
+									"parameter_enable": 0,
+									"presentation": 1,
+									"presentation_rect": [
+										53.0,
+										416.0,
+										35.0,
+										26.0
+									],
+									"text": "GATE",
+									"fontname": "Arial Bold",
+									"fontsize": 8.0,
+									"rounded": 4.0,
+									"bgcolor": [
+										0.16,
+										0.16,
+										0.19,
+										1.0
+									],
+									"textcolor": [
+										0.8,
+										0.82,
+										0.86,
+										1.0
+									],
 									"texton": "GATE",
+									"textoncolor": [
+										0.08,
+										0.08,
+										0.08,
+										1.0
+									],
+									"bgoncolor": [
+										1.0,
+										0.64,
+										0.12,
+										1.0
+									],
+									"usebgoncolor": 1,
 									"mode": 1
 								}
 							},
@@ -4859,26 +4948,6 @@
 							},
 							{
 								"box": {
-									"id": "pop-set-mode",
-									"maxclass": "newobj",
-									"patching_rect": [
-										430.0,
-										900.0,
-										64.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "prepend set",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
 									"id": "pop-set-reverse",
 									"maxclass": "newobj",
 									"patching_rect": [
@@ -5260,30 +5329,10 @@
 							},
 							{
 								"box": {
-									"id": "pop-setcue-mode",
-									"maxclass": "newobj",
-									"patching_rect": [
-										16.0,
-										980.0,
-										126.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "prepend setcue mode",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
 									"id": "pop-setcue-reverse",
 									"maxclass": "newobj",
 									"patching_rect": [
-										146.0,
+										16.0,
 										980.0,
 										126.0,
 										22.0
@@ -5303,7 +5352,7 @@
 									"id": "pop-setcue-pitch",
 									"maxclass": "newobj",
 									"patching_rect": [
-										276.0,
+										146.0,
 										980.0,
 										126.0,
 										22.0
@@ -5323,7 +5372,7 @@
 									"id": "pop-setcue-fadein",
 									"maxclass": "newobj",
 									"patching_rect": [
-										406.0,
+										276.0,
 										980.0,
 										126.0,
 										22.0
@@ -5343,7 +5392,7 @@
 									"id": "pop-setcue-fadeout",
 									"maxclass": "newobj",
 									"patching_rect": [
-										536.0,
+										406.0,
 										980.0,
 										126.0,
 										22.0
@@ -5363,7 +5412,7 @@
 									"id": "pop-setcue-warp",
 									"maxclass": "newobj",
 									"patching_rect": [
-										666.0,
+										536.0,
 										980.0,
 										126.0,
 										22.0
@@ -5383,7 +5432,7 @@
 									"id": "pop-setcue-warpbeats",
 									"maxclass": "newobj",
 									"patching_rect": [
-										796.0,
+										666.0,
 										980.0,
 										126.0,
 										22.0
@@ -5660,6 +5709,188 @@
 							},
 							{
 								"box": {
+									"id": "pop-sel-mode",
+									"maxclass": "newobj",
+									"patching_rect": [
+										430.0,
+										1240.0,
+										70.0,
+										22.0
+									],
+									"numinlets": 1,
+									"numoutlets": 3,
+									"outlettype": [
+										"bang",
+										"bang",
+										"bang"
+									],
+									"text": "sel 0 1",
+									"fontname": "Arial Bold",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-msg-mode-trig-on",
+									"maxclass": "message",
+									"patching_rect": [
+										510.0,
+										1240.0,
+										64.0,
+										22.0
+									],
+									"numinlets": 2,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "set 1",
+									"fontname": "Arial",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-msg-mode-trig-off",
+									"maxclass": "message",
+									"patching_rect": [
+										510.0,
+										1270.0,
+										64.0,
+										22.0
+									],
+									"numinlets": 2,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "set 0",
+									"fontname": "Arial",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-msg-mode-gate-on",
+									"maxclass": "message",
+									"patching_rect": [
+										580.0,
+										1240.0,
+										64.0,
+										22.0
+									],
+									"numinlets": 2,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "set 1",
+									"fontname": "Arial",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-msg-mode-gate-off",
+									"maxclass": "message",
+									"patching_rect": [
+										580.0,
+										1270.0,
+										64.0,
+										22.0
+									],
+									"numinlets": 2,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "set 0",
+									"fontname": "Arial",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-tb-mode-trig",
+									"maxclass": "newobj",
+									"patching_rect": [
+										650.0,
+										1240.0,
+										44.0,
+										22.0
+									],
+									"numinlets": 1,
+									"numoutlets": 1,
+									"outlettype": [
+										"bang"
+									],
+									"text": "t b",
+									"fontname": "Arial Bold",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-tb-mode-gate",
+									"maxclass": "newobj",
+									"patching_rect": [
+										650.0,
+										1270.0,
+										44.0,
+										22.0
+									],
+									"numinlets": 1,
+									"numoutlets": 1,
+									"outlettype": [
+										"bang"
+									],
+									"text": "t b",
+									"fontname": "Arial Bold",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-msg-mode0",
+									"maxclass": "message",
+									"patching_rect": [
+										710.0,
+										1240.0,
+										120.0,
+										22.0
+									],
+									"numinlets": 2,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "setcue mode 0",
+									"fontname": "Arial",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
+									"id": "pop-msg-mode1",
+									"maxclass": "message",
+									"patching_rect": [
+										710.0,
+										1270.0,
+										120.0,
+										22.0
+									],
+									"numinlets": 2,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"text": "setcue mode 1",
+									"fontname": "Arial",
+									"fontsize": 10.0
+								}
+							},
+							{
+								"box": {
 									"id": "pop-key",
 									"maxclass": "newobj",
 									"patching_rect": [
@@ -5906,30 +6137,6 @@
 									],
 									"destination": [
 										"pop-gain",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-insproute",
-										0
-									],
-									"destination": [
-										"pop-set-mode",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-set-mode",
-										0
-									],
-									"destination": [
-										"pop-mode",
 										0
 									]
 								}
@@ -6250,6 +6457,186 @@
 								"patchline": {
 									"source": [
 										"pop-insproute",
+										0
+									],
+									"destination": [
+										"pop-sel-mode",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-sel-mode",
+										0
+									],
+									"destination": [
+										"pop-msg-mode-trig-on",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-sel-mode",
+										0
+									],
+									"destination": [
+										"pop-msg-mode-gate-off",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-sel-mode",
+										1
+									],
+									"destination": [
+										"pop-msg-mode-trig-off",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-sel-mode",
+										1
+									],
+									"destination": [
+										"pop-msg-mode-gate-on",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-msg-mode-trig-on",
+										0
+									],
+									"destination": [
+										"pop-mode-trig",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-msg-mode-trig-off",
+										0
+									],
+									"destination": [
+										"pop-mode-trig",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-msg-mode-gate-on",
+										0
+									],
+									"destination": [
+										"pop-mode-gate",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-msg-mode-gate-off",
+										0
+									],
+									"destination": [
+										"pop-mode-gate",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-mode-trig",
+										0
+									],
+									"destination": [
+										"pop-tb-mode-trig",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-mode-gate",
+										0
+									],
+									"destination": [
+										"pop-tb-mode-gate",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-tb-mode-trig",
+										0
+									],
+									"destination": [
+										"pop-msg-mode0",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-tb-mode-gate",
+										0
+									],
+									"destination": [
+										"pop-msg-mode1",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-msg-mode0",
+										0
+									],
+									"destination": [
+										"pop-snd-setcue",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-msg-mode1",
+										0
+									],
+									"destination": [
+										"pop-snd-setcue",
+										0
+									]
+								}
+							},
+							{
+								"patchline": {
+									"source": [
+										"pop-insproute",
 										14
 									],
 									"destination": [
@@ -6370,30 +6757,6 @@
 								"patchline": {
 									"source": [
 										"pop-prep-pitchquality",
-										0
-									],
-									"destination": [
-										"pop-snd-setcue",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-mode",
-										0
-									],
-									"destination": [
-										"pop-setcue-mode",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-setcue-mode",
 										0
 									],
 									"destination": [

@@ -178,7 +178,7 @@ w projekcie Live. Zmiana **nazwy** natomiast zapisuje nową etykietę zarówno w
 
 | Kontrolka | Atrybut | Działanie |
 |---|---|---|
-| **MODE** (`TRIG`/`GATE`) | `mode` | `TRIG` (Trigger, jak Simpler One-Shot): cue gra cały region do końca, note-off ignorowany. `GATE`: cue gra dopóki pad jest trzymany; puszczenie (note-off) uruchamia wybrzmienie `FADE OUT` i zatrzymuje głos. |
+| **MODE** (`TRIG`/`GATE`) | `mode` | Przełącznik dwusegmentowy jak w Simplerze: oba napisy `TRIG` i `GATE` są zawsze widoczne, aktywny jest podświetlony. Na urządzeniu to `live.tab` (parametr Live `Cue Mode`, enum `TRIG`/`GATE`), w POP-OUT para przycisków `textbutton` synchronizowana z node. `TRIG` (Trigger, jak Simpler One-Shot): cue gra cały region do końca, note-off ignorowany. `GATE`: cue gra dopóki pad jest trzymany; puszczenie (note-off) uruchamia wybrzmienie `FADE OUT` i zatrzymuje głos. |
 | **REV** | `reverse` | Odtwarzanie regionu od końca do początku (ujemny rate `groove~`); playhead idzie w lewo. |
 | **PITCH st** | `pitches[slot]` | Przesunięcie wysokości **wybranego wariantu** cue w półtonach (może być ułamkowe, np. `0.5` = 50 centów), zakres −48…+48. W `VARISPEED` realizowane zmianą prędkości odtwarzania (varispeed), więc zmienia też czas trwania; w `PITCHSHIFT~` przez `pitchshift~` — czas trwania regionu się nie zmienia. W POP-OUT edytuje wariant wybrany strzałkami `< >` / `+ PITCH` / `REMOVE` (panel `PITCH PADS`). |
 | **FADE IN ms** | `fadeIn` | Liniowy fade-in na początku odtwarzanego regionu (0…5000 ms, czas rzeczywisty). |
@@ -236,8 +236,8 @@ W prawym górnym rogu urządzenia (obok tytułu) jest przycisk **POP-OUT** — m
   `Pk/M pad +Nst klawisz`, `+ PITCH` = dodaj wariant, `REMOVE` = usuń wariant, `-12/-1/+1/+12`
   = szybka korekta wybranego wariantu, linia `var keys ... | pads ...` oraz podpowiedź),
   drop WAV bezpośrednio na waveform (pole dropfile nałożone na `pop-wave`; można wrzucić WAV
-  również w oknie), przełącznik
-  `PITCH ALGORITHM` (`VARISPEED`/`PITCHSHIFT~`), menu `PITCH QUALITY` (`basic`/`good`/`better`/`best`). Tło to ciemny `panel` — w patcherze musi być **ostatnim** boksem listy, bo Max rysuje
+  również w oknie), przełącznik `MODE` (`TRIG` | `GATE`, oba widoczne, aktywny podświetlony),
+  przełącznik `PITCH ALGORITHM` (`VARISPEED`/`PITCHSHIFT~`), menu `PITCH QUALITY` (`basic`/`good`/`better`/`best`). Tło to ciemny `panel` — w patcherze musi być **ostatnim** boksem listy, bo Max rysuje
   boksy o wyższym indeksie z tyłu (panel na początku listy zasłoniłby całe okno).
 - **Synchronizacja obu widoków**: stan (lista cue, wybór regionu i wariantu, atrybuty, status, playhead) żyje
   w `node.script`, a obie kopie UI tylko go wyświetlają i wysyłają zdarzenia:
@@ -315,6 +315,9 @@ obj-wave (jsui cueview.js) -> node.script   # select <i>, click <i>, moved <i> <
 obj-btn-del -> message delselected -> node.script          # DEL (docked)
 pop-del -> message delselected -> #0waveevents -> node.script  # DELETE CUE (POP-OUT)
 live.* inspektor -> prepend setcue <param> -> node.script
+obj-mode (docked live.tab) -> prepend setcue mode -> node.script   # outlet 0 = indeks 0/1 (TRIG/GATE)
+  # w POP-OUT: pop-mode-trig/pop-mode-gate (textbutton) -> t b -> message setcue mode 0/1 -> #0setcue -> node;
+  #   node -> pop-insproute mode -> pop-sel-mode (sel 0 1) -> set 0/1 na oba przyciski
 obj-pitchmode (docked live.text) -> prepend setpitchmode -> node.script
   # w POP-OUT: pop-pitchmode -> prepend setpitchmode -> send #0setcue -> node.script
 obj-pitchquality (docked live.menu) -> prepend setpitchquality -> node.script
@@ -352,6 +355,7 @@ node.script -> route to_ui to_play to_rate to_env to_buf to_wave to_status to_in
                name -> pole nazwy na urządzeniu i w POP-OUT; title/info/slotinfo/variantinfo tylko POP-OUT;
                slotinfo -> odczyt `Pk/M pad +Nst klawisz` w panelu PITCH PADS;
                variantinfo -> linia `var keys ... | pads ...` w panelu PITCH PADS;
+               mode -> live.tab `MODE` na urządzeniu oraz (przez pop-sel-mode) para przycisków TRIG/GATE w POP-OUT;
                pitchmode -> live.text `Pitch Algorithm` na urządzeniu i kopia w POP-OUT;
                pitchquality -> live.menu `Pitch Quality` na urządzeniu i umenu w POP-OUT;
                nameclear -> message clear -> pole nazwy (brak wyboru)

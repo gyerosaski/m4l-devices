@@ -164,7 +164,7 @@ POP_WINDOW_MSG = (
 )
 
 POP_INSP = [
-    ("mode", "pop-mode"), ("reverse", "pop-reverse"), ("pitch", "pop-pitch"),
+    ("mode", None), ("reverse", "pop-reverse"), ("pitch", "pop-pitch"),
     ("fadein", "pop-fadein"), ("fadeout", "pop-fadeout"), ("warp", "pop-warp"),
     ("warpbeats", "pop-warpbeats"), ("title", "pop-insplabel"), ("name", "pop-name"),
     ("info", "pop-inspinfo"), ("pitchmode", "pop-pitchmode"),
@@ -172,7 +172,7 @@ POP_INSP = [
     ("variantinfo", "pop-ps-vinfo"),
 ]
 POP_CTRL = [
-    ("pop-mode", "mode"), ("pop-reverse", "reverse"), ("pop-pitch", "pitch"),
+    ("pop-reverse", "reverse"), ("pop-pitch", "pitch"),
     ("pop-fadein", "fadein"), ("pop-fadeout", "fadeout"), ("pop-warp", "warp"),
     ("pop-warpbeats", "warpbeats"),
 ]
@@ -241,10 +241,24 @@ def build_pop_patcher():
     ]:
         boxes.append(live_label(bid, rect, text))
 
-    boxes.append(live_ui(
-        "pop-mode", "live.text", [16, 416, 72, 26], 2, ["", ""], None,
-        text="TRIG", texton="GATE", mode=1,
-    ))
+    # MODE as a Simpler-style two-segment switch: both options stay visible, selected is highlighted.
+    # Non-parameter buttons in POP-OUT; node syncs their states via pop-insproute "mode" -> pop-sel-mode.
+    mode_on_bg = [1.0, 0.64, 0.12, 1.0]
+    mode_off_bg = [0.16, 0.16, 0.19, 1.0]
+    mode_on_fg = [0.08, 0.08, 0.08, 1.0]
+    mode_off_fg = [0.80, 0.82, 0.86, 1.0]
+    # Standard Max textbuttons (mode=1 toggle) render reliably in the detached Max window,
+    # unlike non-parameter live.text controls. Node syncs them via pop-sel-mode.
+    for bid, rect, label in [
+        ("pop-mode-trig", [16, 416, 35, 26], "TRIG"),
+        ("pop-mode-gate", [53, 416, 35, 26], "GATE"),
+    ]:
+        boxes.append(textbutton_box(
+            bid, rect, label, fontsize=8.0,
+            bgcolor=mode_off_bg, textcolor=mode_off_fg,
+            texton=label, textoncolor=mode_on_fg, bgoncolor=mode_on_bg,
+            usebgoncolor=1, mode=1,
+        ))
     boxes.append(live_ui("pop-reverse", "live.toggle", [96, 416, 30, 26], 1, [""], None))
     boxes.append(number_box("pop-pitch", [134, 416, 80, 26]))
     boxes.append(number_box("pop-fadein", [224, 416, 76, 26]))
@@ -341,6 +355,8 @@ def build_pop_patcher():
         [430, 860, 660, 22], 1, 16, [""] * 16,
     ))
     for k, (name, target) in enumerate(POP_INSP):
+        if name == "mode":
+            continue  # mode updates two pop-mode-* buttons via pop-sel-mode (see lines below)
         boxes.append(newobj("pop-set-" + name, "prepend set", [430 + k * 62, 900, 64, 22]))
     boxes.append(message("pop-msg-nameclear", "clear", [430, 1110, 70, 22]))
     boxes.append(newobj("pop-route-text", "route text", [100, 1140, 90, 22], 1, 2, ["", ""]))
@@ -364,6 +380,17 @@ def build_pop_patcher():
     boxes.append(message("pop-msg-adjm1", "adjustpitch -1", [600, 1180, 120, 22]))
     boxes.append(message("pop-msg-adjp1", "adjustpitch 1", [730, 1180, 120, 22]))
     boxes.append(message("pop-msg-adjp12", "adjustpitch 12", [860, 1180, 120, 22]))
+    # MODE selector: node "mode <0|1>" -> sel 0 1 -> sets the two buttons; clicking either
+    # button sends "setcue mode 0/1" to node (TRIG button always requests trigger, GATE gate).
+    boxes.append(newobj("pop-sel-mode", "sel 0 1", [430, 1240, 70, 22], 1, 3, ["bang", "bang", "bang"]))
+    boxes.append(message("pop-msg-mode-trig-on", "set 1", [510, 1240, 64, 22]))
+    boxes.append(message("pop-msg-mode-trig-off", "set 0", [510, 1270, 64, 22]))
+    boxes.append(message("pop-msg-mode-gate-on", "set 1", [580, 1240, 64, 22]))
+    boxes.append(message("pop-msg-mode-gate-off", "set 0", [580, 1270, 64, 22]))
+    boxes.append(newobj("pop-tb-mode-trig", "t b", [650, 1240, 44, 22], 1, 1, ["bang"]))
+    boxes.append(newobj("pop-tb-mode-gate", "t b", [650, 1270, 44, 22], 1, 1, ["bang"]))
+    boxes.append(message("pop-msg-mode0", "setcue mode 0", [710, 1240, 120, 22]))
+    boxes.append(message("pop-msg-mode1", "setcue mode 1", [710, 1270, 120, 22]))
     # numpad modifier keys while the POP-OUT window itself has keyboard focus
     boxes.append(newobj("pop-key", "key", [40, 1240, 50, 22], 0, 4, ["int", "int", "int", "int"]))
     boxes.append(newobj("pop-keyup", "keyup", [100, 1240, 50, 22], 0, 4, ["int", "int", "int", "int"]))
@@ -385,9 +412,26 @@ def build_pop_patcher():
         line("pop-prep-gain", 0, "pop-gain", 0),
     ]
     for k, (name, target) in enumerate(POP_INSP):
+        if name == "mode":
+            continue  # wired separately to pop-sel-mode (two-button switch)
         lines.append(line("pop-insproute", k, "pop-set-" + name, 0))
         lines.append(line("pop-set-" + name, 0, target, 0))
     lines += [
+        line("pop-insproute", 0, "pop-sel-mode", 0),
+        line("pop-sel-mode", 0, "pop-msg-mode-trig-on", 0),
+        line("pop-sel-mode", 0, "pop-msg-mode-gate-off", 0),
+        line("pop-sel-mode", 1, "pop-msg-mode-trig-off", 0),
+        line("pop-sel-mode", 1, "pop-msg-mode-gate-on", 0),
+        line("pop-msg-mode-trig-on", 0, "pop-mode-trig", 0),
+        line("pop-msg-mode-trig-off", 0, "pop-mode-trig", 0),
+        line("pop-msg-mode-gate-on", 0, "pop-mode-gate", 0),
+        line("pop-msg-mode-gate-off", 0, "pop-mode-gate", 0),
+        line("pop-mode-trig", 0, "pop-tb-mode-trig", 0),
+        line("pop-mode-gate", 0, "pop-tb-mode-gate", 0),
+        line("pop-tb-mode-trig", 0, "pop-msg-mode0", 0),
+        line("pop-tb-mode-gate", 0, "pop-msg-mode1", 0),
+        line("pop-msg-mode0", 0, "pop-snd-setcue", 0),
+        line("pop-msg-mode1", 0, "pop-snd-setcue", 0),
         line("pop-insproute", len(POP_INSP), "pop-msg-nameclear", 0),
         line("pop-msg-nameclear", 0, "pop-name", 0),
         # editable name field: SET button bangs the field; Enter also outputs (keymode 1).
@@ -530,52 +574,55 @@ def build_boxes(dev=False):
     ))
 
     # ---- cue inspector (compact row inside the 169 px strip; live.* = Live parameters) ----
-    boxes.append(live_label("lbl-mode", [12, 137, 44, 10], "MODE"))
-    boxes.append(live_label("lbl-rev", [60, 137, 22, 10], "REV"))
-    boxes.append(live_label("lbl-pitch", [86, 137, 44, 10], "PITCH"))
-    boxes.append(live_label("lbl-fadein", [134, 137, 44, 10], "FADE IN"))
-    boxes.append(live_label("lbl-fadeout", [182, 137, 44, 10], "FADE OUT"))
-    boxes.append(live_label("lbl-warp", [230, 137, 24, 10], "WARP"))
-    boxes.append(live_label("lbl-beats", [258, 137, 36, 10], "BEATS"))
+    boxes.append(live_label("lbl-mode", [12, 137, 68, 10], "MODE"))
+    boxes.append(live_label("lbl-rev", [82, 137, 22, 10], "REV"))
+    boxes.append(live_label("lbl-pitch", [106, 137, 40, 10], "PITCH"))
+    boxes.append(live_label("lbl-fadein", [148, 137, 42, 10], "FADE IN"))
+    boxes.append(live_label("lbl-fadeout", [192, 137, 42, 10], "FADE OUT"))
+    boxes.append(live_label("lbl-warp", [236, 137, 24, 10], "WARP"))
+    boxes.append(live_label("lbl-beats", [262, 137, 32, 10], "BEATS"))
     boxes.append(live_label("lbl-gain", [338, 142, 28, 12], "GAIN"))
     boxes.append(live_label("lbl-pitchalg", [368, 137, 52, 10], "PITCH ALG"))
     boxes.append(live_label("lbl-pitchqual", [424, 137, 42, 10], "QUALITY"))
 
+    # Simpler-style two-segment MODE switch (TRIG | GATE): both options visible, Live parameter
+    # "Cue Mode" stays the single automatable parameter. live.tab outlet 0 = index 0/1.
     boxes.append(live_ui(
-        "obj-mode", "live.text", [12, 147, 44, 20], 2, ["", ""],
-        param_valueof("Cue Mode", "Mode", 0, 1, 0, ptype=2, enum=["trigger", "gate"]),
-        text="TRIG", texton="GATE", mode=1, fontsize=8.5,
+        "obj-mode", "live.tab", [12, 147, 68, 20], 3, ["", "", "float"],
+        param_valueof("Cue Mode", "Mode", 0, 1, 0, ptype=2, enum=["TRIG", "GATE"]),
+        fontname="Arial Bold", fontsize=8.0,
+        num_lines_patching=1, num_lines_presentation=1, multiline=0,
     ))
     boxes.append(live_ui(
-        "obj-reverse", "live.toggle", [60, 147, 22, 20], 1, [""],
+        "obj-reverse", "live.toggle", [82, 147, 22, 20], 1, [""],
         param_valueof("Cue Reverse", "Reverse", 0, 1, 0, ptype=2, enum=["off", "on"]),
     ))
     boxes.append(live_ui(
-        "obj-pitch", "live.numbox", [86, 147, 44, 20], 2, ["", "float"],
+        "obj-pitch", "live.numbox", [106, 147, 40, 20], 2, ["", "float"],
         param_valueof("Cue Pitch", "Pitch", -48, 48, 0),
         fontsize=8.5,
     ))
     boxes.append(live_ui(
-        "obj-fadein", "live.numbox", [134, 147, 44, 20], 2, ["", "float"],
+        "obj-fadein", "live.numbox", [148, 147, 42, 20], 2, ["", "float"],
         param_valueof("Cue Fade In", "Fade In", 0, 5000, 0),
         fontsize=8.5,
     ))
     boxes.append(live_ui(
-        "obj-fadeout", "live.numbox", [182, 147, 44, 20], 2, ["", "float"],
+        "obj-fadeout", "live.numbox", [192, 147, 42, 20], 2, ["", "float"],
         param_valueof("Cue Fade Out", "Fade Out", 0, 5000, 0),
         fontsize=8.5,
     ))
     boxes.append(live_ui(
-        "obj-warp", "live.toggle", [230, 147, 24, 20], 1, [""],
+        "obj-warp", "live.toggle", [236, 147, 24, 20], 1, [""],
         param_valueof("Cue Warp", "Warp", 0, 1, 0, ptype=2, enum=["off", "on"]),
     ))
     boxes.append(live_ui(
-        "obj-warpbeats", "live.numbox", [258, 147, 36, 20], 2, ["", "float"],
+        "obj-warpbeats", "live.numbox", [262, 147, 32, 20], 2, ["", "float"],
         param_valueof("Cue Warp Beats", "Warp Beats", 0, 64, 0),
         fontsize=8.5,
     ))
     boxes.append(live_ui(
-        "obj-gain", "live.dial", [298, 132, 36, 36], 2, ["", "float"],
+        "obj-gain", "live.dial", [296, 132, 36, 36], 2, ["", "float"],
         param_valueof("Gain", "Gain", 0, 2, 1.0),
         fontsize=8.0,
     ))
@@ -1122,6 +1169,8 @@ def main(argv=None):
         ("obj-qualpre", 0, "obj-pitchL", 0), ("obj-qualpre", 0, "obj-pitchR", 0),
         ("obj-groove", 0, "obj-pitchL", 0), ("obj-groove", 1, "obj-pitchR", 0),
         ("obj-addL", 0, "obj-mulL", 0), ("obj-addR", 0, "obj-mulR", 0),
+        ("obj-mode", 0, "obj-setcue-mode", 0),
+        ("obj-insproute", 0, "obj-set-mode", 0), ("obj-set-mode", 0, "obj-mode", 0),
     ]:
         assert required in root_lines, f"missing required line {required}"
     # old direct groove~->mul lines would sum with the dry/wet mix and double the signal
@@ -1130,6 +1179,7 @@ def main(argv=None):
     # waveform drop target: one dropfile overlay per waveform, click-through so the jsui
     # still receives region clicks/drags, wired to the same parse path
     by_id = {bx["box"]["id"]: bx["box"] for bx in p["boxes"]}
+    assert by_id["obj-mode"]["maxclass"] == "live.tab", "docked MODE must be a two-segment live.tab switch"
     assert by_id["obj-drop"]["ignoreclick"] == 1, "docked waveform dropfile must ignore clicks"
     assert by_id["obj-drop"]["presentation_rect"] == by_id["obj-wave"]["presentation_rect"], \
         "docked dropfile must cover exactly the waveform"
@@ -1166,9 +1216,23 @@ def main(argv=None):
         ("pop-msg-adjm1", 0, "pop-snd-waveev", 0),
         ("pop-msg-adjp1", 0, "pop-snd-waveev", 0),
         ("pop-msg-adjp12", 0, "pop-snd-waveev", 0),
+        ("pop-mode-trig", 0, "pop-tb-mode-trig", 0),
+        ("pop-mode-gate", 0, "pop-tb-mode-gate", 0),
+        ("pop-tb-mode-trig", 0, "pop-msg-mode0", 0),
+        ("pop-tb-mode-gate", 0, "pop-msg-mode1", 0),
+        ("pop-msg-mode0", 0, "pop-snd-setcue", 0),
+        ("pop-msg-mode1", 0, "pop-snd-setcue", 0),
+        ("pop-insproute", 0, "pop-sel-mode", 0),
+        ("pop-sel-mode", 0, "pop-msg-mode-trig-on", 0),
+        ("pop-sel-mode", 0, "pop-msg-mode-gate-off", 0),
+        ("pop-sel-mode", 1, "pop-msg-mode-trig-off", 0),
+        ("pop-sel-mode", 1, "pop-msg-mode-gate-on", 0),
     ]:
-        assert required in pop_lines, f"missing required popup pitch-pad line {required}"
+        assert required in pop_lines, f"missing required popup line {required}"
     pop_by_id = {bx["box"]["id"]: bx["box"] for bx in pop["boxes"]}
+    for bid in ("pop-mode-trig", "pop-mode-gate"):
+        assert pop_by_id[bid]["maxclass"] == "textbutton" and pop_by_id[bid].get("mode") == 1, \
+            f"{bid} must be a toggle textbutton"
     assert pop_by_id["pop-drop"]["ignoreclick"] == 1, "popup waveform dropfile must ignore clicks"
     assert pop_by_id["pop-drop"]["presentation_rect"] == pop_by_id["pop-wave"]["presentation_rect"], \
         "popup dropfile must cover exactly the waveform"
