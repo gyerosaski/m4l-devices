@@ -156,15 +156,17 @@ Cue pointy do WAV tworzy towarzyszące narzędzie `wavcues.py`
     (crossfade dry/wet 5 ms) obowiązuje od następnego zagrania; wybór algorytmu i jakości jest
     zapisywany w stanie projektu (także przed wczytaniem WAV).
 - **Wysokość device view w Live jest stała: 169 px.** Dlatego interfejs na urządzeniu jest
-  kompaktowy (tytuł + pole nazwy z SET/DEL i ikoną POP-OUT `⧉`, waveform 456×70 na całą
+  kompaktowy (tytuł + pole nazwy z SET/DEL i ikoną POP-OUT `⧉`, waveform 456×66 na całą
   szerokość z nałożonym polem dropfile, pasek statusu, wiersz inspektora; wszystko
-  w `y <= 168`). Waveform jest nieco niższy (70 px zamiast 86 px), żeby zmieścić
-  dwupoziomowe przełączniki `MODE` i `PITCH ALG` nad wierszem kontrolek. Wszystkie
-  kontrolki inspektora mają jedną wysokość 36 px, a labelki (uppercase, ten sam font)
-  są wyśrodkowane nad swoimi kontrolkami. Pitch-related kontrolki (`PITCH`, `PITCH ALG`,
-  `QUALITY`) są zgrupowane obok siebie po prawej stronie, oddzielone większym odstępem.
-  Pełny widok — większy waveform, nagłówek inspektora z nazwą cue i lista cue — znajduje
-  się w oknie **POP-OUT**.
+  w `y <= 168`). Waveform jest nieco niższy (66 px zamiast 86 px), żeby zmieścić
+  dwupoziomowe przełączniki `MODE` i `PITCH ALG`, wiersz kontrolek i 4 px marginesu
+  między labelkami a kontrolkami. Wszystkie kontrolki inspektora mają jedną wysokość
+  36 px, a labelki (uppercase, ten sam font) są wyśrodkowane nad swoimi kontrolkami
+  i odklejone od nich o 4 px. Pitch-related kontrolki (`PITCH`, `PITCH ALG`, `QUALITY`)
+  są zgrupowane obok siebie, a `GAIN` jest ostatnią kontrolką po prawej stronie
+  (własna nazwa `live.dial` jest ukryta przez `showname 0`, więc widoczny jest tylko
+  jeden label `GAIN`). Pełny widok — większy waveform, nagłówek inspektora z nazwą cue
+  i lista cue — znajduje się w oknie **POP-OUT**.
 
 ## Inspektor cue (atrybuty per cue)
 
@@ -259,7 +261,12 @@ W prawym górnym rogu urządzenia (obok tytułu) jest przycisk **POP-OUT** — m
 - **Inspektor w oknie** to kopie kontrolek **bez `parameter_enable`** (żeby nie tworzyć
   drugiego zestawu parametrów Live o tych samych nazwach). Automatyzacja Live nadal działa
   przez kontrolki urządzenia; edycja w oknie zmienia te same atrybuty cue w node i od razu
-  odświeża kontrolki na urządzeniu (i odwrotnie).
+  odświeża kontrolki na urządzeniu (i odwrotnie). Z tego powodu przełączniki `MODE`
+  i `PITCH ALG` mają inną implementację w obu widokach: w urządzeniu to `live.tab`
+  (muszą być parametrami Live `Cue Mode` / `Pitch Algorithm`), a w POP-OUT para
+  standardowych `textbutton` (nie-parametrowy `live.tab` nie renderuje etykiet,
+  a `live.text` w oknie pływającym nie odświeżał stanu przez `set`). Wygląd i zachowanie
+  są identyczne, a stan synchronizuje node.
 - **Gain**: w oknie jest zwykły pokrętło Maksa (`dial`, 0…2) zsynchronizowane z `live.dial Gain`
   na urządzeniu (`#0gainui` w jedną stronę, `#0popgain` w drugą); parametrem Live pozostaje
   tylko `Gain` na urządzeniu.

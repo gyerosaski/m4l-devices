@@ -575,42 +575,42 @@ def build_boxes(dev=False):
     # ignoreclick=1 keeps file drops working while mouse clicks/drags pass through to
     # the jsui below (region click/play, double-click edits, edge drags, zoom).
     boxes.append(box(
-        "obj-drop", "dropfile", [12, 26, 456, 70],
+        "obj-drop", "dropfile", [12, 26, 456, 66],
         numinlets=1, numoutlets=2, outlettype=["", ""], types=[],
         rounded=4.0, bordercolor=[0.45, 0.45, 0.45, 1.0], ignoreclick=1,
-        presentation=1, presentation_rect=[12, 26, 456, 70],
+        presentation=1, presentation_rect=[12, 26, 456, 66],
     ))
     # custom jsui waveform view: waveform + ALL cue regions + active highlight + playhead
     # (no grid/ruler/ticks - see cueview.js)
     boxes.append(box(
-        "obj-wave", "jsui", [12, 26, 456, 70],
+        "obj-wave", "jsui", [12, 26, 456, 66],
         numinlets=1, numoutlets=1, outlettype=[""],
         filename="cueview.js", border=0, ignoreclick=0, parameter_enable=0,
-        presentation=1, presentation_rect=[12, 26, 456, 70],
+        presentation=1, presentation_rect=[12, 26, 456, 66],
     ))
     # single-line playback position / selected cue readout
     boxes.append(box(
-        "obj-pos", "textedit", [12, 100, 456, 18],
+        "obj-pos", "textedit", [12, 96, 456, 18],
         numinlets=1, numoutlets=4, outlettype=["", "int", "", ""],
         text="ready",
         readonly=1, fontname="Consolas", fontsize=10.0, wordwrap=0, autoscroll=1,
         bgcolor=[0.07, 0.07, 0.07, 1.0], textcolor=[1.0, 0.85, 0.4, 1.0],
-        rounded=4.0, presentation=1, presentation_rect=[12, 100, 456, 18],
+        rounded=4.0, presentation=1, presentation_rect=[12, 96, 456, 18],
     ))
 
     # ---- cue inspector (compact row inside the 169 px strip; live.* = Live parameters) ----
-    # Uniform 36 px control height; centered labels directly above each control.
-    # Order groups pitch controls together on the right: PITCH, PITCH ALG, QUALITY.
-    boxes.append(live_label("lbl-mode", [12, 122, 44, 10], "MODE"))
-    boxes.append(live_label("lbl-rev", [60, 122, 24, 10], "REV"))
-    boxes.append(live_label("lbl-fadein", [88, 122, 44, 10], "FADE IN"))
-    boxes.append(live_label("lbl-fadeout", [136, 122, 44, 10], "FADE OUT"))
-    boxes.append(live_label("lbl-warp", [184, 122, 26, 10], "WARP"))
-    boxes.append(live_label("lbl-beats", [214, 122, 36, 10], "BEATS"))
-    boxes.append(live_label("lbl-gain", [254, 122, 36, 10], "GAIN"))
-    boxes.append(live_label("lbl-pitch", [302, 122, 44, 10], "PITCH"))
-    boxes.append(live_label("lbl-pitchalg", [350, 122, 64, 10], "PITCH ALG"))
-    boxes.append(live_label("lbl-pitchqual", [418, 122, 50, 10], "QUALITY"))
+    # Uniform 36 px control height; centered labels above each control with a 4 px gap.
+    # Order: ... pitch group (PITCH, PITCH ALG, QUALITY), then GAIN as the last control.
+    boxes.append(live_label("lbl-mode", [12, 118, 44, 10], "MODE"))
+    boxes.append(live_label("lbl-rev", [60, 118, 24, 10], "REV"))
+    boxes.append(live_label("lbl-fadein", [88, 118, 44, 10], "FADE IN"))
+    boxes.append(live_label("lbl-fadeout", [136, 118, 44, 10], "FADE OUT"))
+    boxes.append(live_label("lbl-warp", [184, 118, 26, 10], "WARP"))
+    boxes.append(live_label("lbl-beats", [214, 118, 36, 10], "BEATS"))
+    boxes.append(live_label("lbl-pitch", [258, 118, 44, 10], "PITCH"))
+    boxes.append(live_label("lbl-pitchalg", [306, 118, 64, 10], "PITCH ALG"))
+    boxes.append(live_label("lbl-pitchqual", [374, 118, 50, 10], "QUALITY"))
+    boxes.append(live_label("lbl-gain", [432, 118, 36, 10], "GAIN"))
 
     # Simpler-style vertical switches: options stacked and glued together (2 rows).
     # Live parameters "Cue Mode" and "Pitch Algorithm" stay single automatable params;
@@ -646,17 +646,12 @@ def build_boxes(dev=False):
         fontsize=8.0,
     ))
     boxes.append(live_ui(
-        "obj-gain", "live.dial", [254, 132, 36, 36], 2, ["", "float"],
-        param_valueof("Gain", "Gain", 0, 2, 1.0),
-        fontsize=8.0,
-    ))
-    boxes.append(live_ui(
-        "obj-pitch", "live.numbox", [302, 132, 44, 36], 2, ["", "float"],
+        "obj-pitch", "live.numbox", [258, 132, 44, 36], 2, ["", "float"],
         param_valueof("Cue Pitch", "Pitch", -48, 48, 0),
         fontsize=8.0,
     ))
     boxes.append(live_ui(
-        "obj-pitchmode", "live.tab", [350, 132, 64, 36], 3, ["", "", "float"],
+        "obj-pitchmode", "live.tab", [306, 132, 64, 36], 3, ["", "", "float"],
         param_valueof("Pitch Algorithm", "Pitch Alg", 0, 1, 0, ptype=2,
                       enum=["VARISPEED", "PITCHSHIFT~"]),
         fontname="Arial Bold", fontsize=8.0,
@@ -664,10 +659,17 @@ def build_boxes(dev=False):
         spacing_x=0.0, spacing_y=0.0,
     ))
     boxes.append(live_ui(
-        "obj-pitchquality", "live.menu", [418, 132, 50, 36], 3, ["", "", "float"],
+        "obj-pitchquality", "live.menu", [374, 132, 50, 36], 3, ["", "", "float"],
         param_valueof("Pitch Quality", "Pitch Quality", 0, 3, 0, ptype=2,
                       enum=["BASIC", "GOOD", "BETTER", "BEST"]),
         fontsize=8.0,
+    ))
+    # GAIN is the last control on the right; its built-in parameter name is hidden
+    # (showname=0) so only the centered custom label "GAIN" is visible.
+    boxes.append(live_ui(
+        "obj-gain", "live.dial", [432, 132, 36, 36], 2, ["", "float"],
+        param_valueof("Gain", "Gain", 0, 2, 1.0),
+        fontsize=8.0, showname=0,
     ))
 
     # ---------------- patcher logic (hidden in Live, visible in Max editor) ----------------
@@ -1216,9 +1218,13 @@ def main(argv=None):
     assert by_id["obj-mode"]["maxclass"] == "live.tab", "docked MODE must be a two-segment live.tab switch"
     assert by_id["obj-pitchmode"]["maxclass"] == "live.tab", \
         "docked PITCH ALG must be a two-segment live.tab switch"
-    for cid in ("obj-mode", "obj-reverse", "obj-fadein", "obj-fadeout", "obj-warp",
-                "obj-warpbeats", "obj-gain", "obj-pitch", "obj-pitchmode", "obj-pitchquality"):
+    ctrl_ids = ("obj-mode", "obj-reverse", "obj-fadein", "obj-fadeout", "obj-warp",
+                "obj-warpbeats", "obj-pitch", "obj-pitchmode", "obj-pitchquality", "obj-gain")
+    for cid in ctrl_ids:
         assert by_id[cid]["presentation_rect"][3] == 36.0, f"{cid} must have uniform 36 px height"
+    assert by_id["obj-gain"].get("showname") == 0, "Gain dial must not draw its own duplicate label"
+    assert by_id["obj-gain"]["presentation_rect"][0] == max(
+        by_id[c]["presentation_rect"][0] for c in ctrl_ids), "GAIN must be the rightmost control"
     assert by_id["obj-drop"]["ignoreclick"] == 1, "docked waveform dropfile must ignore clicks"
     assert by_id["obj-drop"]["presentation_rect"] == by_id["obj-wave"]["presentation_rect"], \
         "docked dropfile must cover exactly the waveform"

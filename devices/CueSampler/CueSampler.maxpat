@@ -263,7 +263,7 @@
 						12.0,
 						26.0,
 						456.0,
-						70.0
+						66.0
 					],
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -285,7 +285,7 @@
 						12,
 						26,
 						456,
-						70
+						66
 					]
 				}
 			},
@@ -297,7 +297,7 @@
 						12.0,
 						26.0,
 						456.0,
-						70.0
+						66.0
 					],
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -313,7 +313,7 @@
 						12,
 						26,
 						456,
-						70
+						66
 					]
 				}
 			},
@@ -323,7 +323,7 @@
 					"maxclass": "textedit",
 					"patching_rect": [
 						12.0,
-						100.0,
+						96.0,
 						456.0,
 						18.0
 					],
@@ -357,7 +357,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						12,
-						100,
+						96,
 						456,
 						18
 					]
@@ -369,7 +369,7 @@
 					"maxclass": "live.comment",
 					"patching_rect": [
 						12.0,
-						122.0,
+						118.0,
 						44.0,
 						10.0
 					],
@@ -379,7 +379,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						12.0,
-						122.0,
+						118.0,
 						44.0,
 						10.0
 					],
@@ -402,7 +402,7 @@
 					"maxclass": "live.comment",
 					"patching_rect": [
 						60.0,
-						122.0,
+						118.0,
 						24.0,
 						10.0
 					],
@@ -412,7 +412,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						60.0,
-						122.0,
+						118.0,
 						24.0,
 						10.0
 					],
@@ -435,7 +435,7 @@
 					"maxclass": "live.comment",
 					"patching_rect": [
 						88.0,
-						122.0,
+						118.0,
 						44.0,
 						10.0
 					],
@@ -445,7 +445,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						88.0,
-						122.0,
+						118.0,
 						44.0,
 						10.0
 					],
@@ -468,7 +468,7 @@
 					"maxclass": "live.comment",
 					"patching_rect": [
 						136.0,
-						122.0,
+						118.0,
 						44.0,
 						10.0
 					],
@@ -478,7 +478,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						136.0,
-						122.0,
+						118.0,
 						44.0,
 						10.0
 					],
@@ -501,7 +501,7 @@
 					"maxclass": "live.comment",
 					"patching_rect": [
 						184.0,
-						122.0,
+						118.0,
 						26.0,
 						10.0
 					],
@@ -511,7 +511,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						184.0,
-						122.0,
+						118.0,
 						26.0,
 						10.0
 					],
@@ -534,7 +534,7 @@
 					"maxclass": "live.comment",
 					"patching_rect": [
 						214.0,
-						122.0,
+						118.0,
 						36.0,
 						10.0
 					],
@@ -544,7 +544,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						214.0,
-						122.0,
+						118.0,
 						36.0,
 						10.0
 					],
@@ -563,44 +563,11 @@
 			},
 			{
 				"box": {
-					"id": "lbl-gain",
-					"maxclass": "live.comment",
-					"patching_rect": [
-						254.0,
-						122.0,
-						36.0,
-						10.0
-					],
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"presentation": 1,
-					"presentation_rect": [
-						254.0,
-						122.0,
-						36.0,
-						10.0
-					],
-					"parameter_enable": 0,
-					"text": "GAIN",
-					"fontsize": 8.0,
-					"fontname": "Arial",
-					"textcolor": [
-						0.58,
-						0.6,
-						0.64,
-						1.0
-					],
-					"textjustification": 1
-				}
-			},
-			{
-				"box": {
 					"id": "lbl-pitch",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						302.0,
-						122.0,
+						258.0,
+						118.0,
 						44.0,
 						10.0
 					],
@@ -609,8 +576,8 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						302.0,
-						122.0,
+						258.0,
+						118.0,
 						44.0,
 						10.0
 					],
@@ -632,8 +599,8 @@
 					"id": "lbl-pitchalg",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						350.0,
-						122.0,
+						306.0,
+						118.0,
 						64.0,
 						10.0
 					],
@@ -642,8 +609,8 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						350.0,
-						122.0,
+						306.0,
+						118.0,
 						64.0,
 						10.0
 					],
@@ -665,8 +632,8 @@
 					"id": "lbl-pitchqual",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						418.0,
-						122.0,
+						374.0,
+						118.0,
 						50.0,
 						10.0
 					],
@@ -675,13 +642,46 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						418.0,
-						122.0,
+						374.0,
+						118.0,
 						50.0,
 						10.0
 					],
 					"parameter_enable": 0,
 					"text": "QUALITY",
+					"fontsize": 8.0,
+					"fontname": "Arial",
+					"textcolor": [
+						0.58,
+						0.6,
+						0.64,
+						1.0
+					],
+					"textjustification": 1
+				}
+			},
+			{
+				"box": {
+					"id": "lbl-gain",
+					"maxclass": "live.comment",
+					"patching_rect": [
+						432.0,
+						118.0,
+						36.0,
+						10.0
+					],
+					"numinlets": 1,
+					"numoutlets": 0,
+					"outlettype": [],
+					"presentation": 1,
+					"presentation_rect": [
+						432.0,
+						118.0,
+						36.0,
+						10.0
+					],
+					"parameter_enable": 0,
+					"text": "GAIN",
 					"fontsize": 8.0,
 					"fontname": "Arial",
 					"textcolor": [
@@ -962,52 +962,10 @@
 			},
 			{
 				"box": {
-					"id": "obj-gain",
-					"maxclass": "live.dial",
-					"patching_rect": [
-						254.0,
-						132.0,
-						36.0,
-						36.0
-					],
-					"numinlets": 1,
-					"numoutlets": 2,
-					"outlettype": [
-						"",
-						"float"
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						254.0,
-						132.0,
-						36.0,
-						36.0
-					],
-					"parameter_enable": 1,
-					"saved_attribute_attributes": {
-						"valueof": {
-							"parameter_longname": "Gain",
-							"parameter_shortname": "Gain",
-							"parameter_type": 0,
-							"parameter_mmin": 0.0,
-							"parameter_mmax": 2.0,
-							"parameter_initial_enable": 1,
-							"parameter_initial": [
-								1.0
-							],
-							"parameter_unitstyle": 0.0
-						}
-					},
-					"varname": "Gain",
-					"fontsize": 8.0
-				}
-			},
-			{
-				"box": {
 					"id": "obj-pitch",
 					"maxclass": "live.numbox",
 					"patching_rect": [
-						302.0,
+						258.0,
 						132.0,
 						44.0,
 						36.0
@@ -1020,7 +978,7 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						302.0,
+						258.0,
 						132.0,
 						44.0,
 						36.0
@@ -1049,7 +1007,7 @@
 					"id": "obj-pitchmode",
 					"maxclass": "live.tab",
 					"patching_rect": [
-						350.0,
+						306.0,
 						132.0,
 						64.0,
 						36.0
@@ -1063,7 +1021,7 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						350.0,
+						306.0,
 						132.0,
 						64.0,
 						36.0
@@ -1102,7 +1060,7 @@
 					"id": "obj-pitchquality",
 					"maxclass": "live.menu",
 					"patching_rect": [
-						418.0,
+						374.0,
 						132.0,
 						50.0,
 						36.0
@@ -1116,7 +1074,7 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						418.0,
+						374.0,
 						132.0,
 						50.0,
 						36.0
@@ -1144,6 +1102,49 @@
 					},
 					"varname": "Pitch_Quality",
 					"fontsize": 8.0
+				}
+			},
+			{
+				"box": {
+					"id": "obj-gain",
+					"maxclass": "live.dial",
+					"patching_rect": [
+						432.0,
+						132.0,
+						36.0,
+						36.0
+					],
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						"float"
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						432.0,
+						132.0,
+						36.0,
+						36.0
+					],
+					"parameter_enable": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "Gain",
+							"parameter_shortname": "Gain",
+							"parameter_type": 0,
+							"parameter_mmin": 0.0,
+							"parameter_mmax": 2.0,
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								1.0
+							],
+							"parameter_unitstyle": 0.0
+						}
+					},
+					"varname": "Gain",
+					"fontsize": 8.0,
+					"showname": 0
 				}
 			},
 			{
