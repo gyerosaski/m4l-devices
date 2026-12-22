@@ -156,8 +156,10 @@ def number_box(bid, prect, **kw):
     )
 
 
+POP_W, POP_H = 1000, 660  # detached window interface size (pop-panel / presentation bounds)
+POP_X, POP_Y = 120, 120   # initial screen position of the detached window
 POP_WINDOW_MSG = (
-    "window flags float grow zoom, window size 120 120 1170 860, "
+    f"window flags float grow zoom, window size {POP_X} {POP_Y} {POP_X + POP_W} {POP_Y + POP_H}, "
     "window exec, presentation 1, front"
 )
 
@@ -440,7 +442,7 @@ def build_pop_patcher():
     # Background panel MUST be last in the box list: Max draws higher-index boxes behind
     # lower-index ones, so putting it first would cover the whole window (blank screen).
     boxes.append(panel_box("pop-ps-panel", [632, 446, 352, 204], [0.18, 0.18, 0.21, 1.0]))
-    boxes.append(panel_box("pop-panel", [0, 0, 1000, 660], [0.13, 0.13, 0.14, 1.0]))
+    boxes.append(panel_box("pop-panel", [0, 0, POP_W, POP_H], [0.13, 0.13, 0.14, 1.0]))
 
     return {
         "fileversion": 1,
@@ -1174,6 +1176,16 @@ def main(argv=None):
     pop_ids = [bx["box"]["id"] for bx in pop["boxes"]]
     assert pop_ids[-1] == "pop-panel", "pop-panel must stay last (drawn behind everything)"
     assert pop_ids.index("pop-ps-panel") < pop_ids.index("pop-panel"), "pitch panel must sit in front of pop-panel"
+    # detached window size must exactly equal the interface bounds (no extra blank margins)
+    for bx in pop["boxes"]:
+        b = bx["box"]
+        if b.get("presentation") == 1 and "presentation_rect" in b:
+            r = b["presentation_rect"]
+            assert r[0] >= 0 and r[1] >= 0 and r[0] + r[2] <= POP_W + 0.001 and r[1] + r[3] <= POP_H + 0.001, \
+                f"popup UI {b['id']} outside {POP_W}x{POP_H}: {r}"
+    assert POP_WINDOW_MSG.startswith(
+        f"window flags float grow zoom, window size {POP_X} {POP_Y} {POP_X + POP_W} {POP_Y + POP_H},"), \
+        "detached window size must match the popup interface bounds"
     print("popup boxes:", len(pop["boxes"]), "lines:", len(pop["lines"]))
     print("sanity: all patchlines (root + pop-up subpatcher) reference valid boxes/outlets")
 

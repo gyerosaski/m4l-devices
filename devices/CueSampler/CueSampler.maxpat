@@ -4677,7 +4677,7 @@
 									"outlettype": [
 										""
 									],
-									"text": "window flags float grow zoom, window size 120 120 1170 860, window exec, presentation 1, front",
+									"text": "window flags float grow zoom, window size 120 120 1120 780, window exec, presentation 1, front",
 									"fontname": "Arial",
 									"fontsize": 10.0
 								}

@@ -221,8 +221,10 @@ W prawym górnym rogu urządzenia (obok tytułu) jest przycisk **POP-OUT** — m
 - **POP-OUT** otwiera subpatcher `p cuepop` w osobnym oknie pływającym
   (`pcontrol` → `p cuepop`). Konfiguracja okna jest wysyłana **dopiero po kliknięciu POP-OUT**
   (nie ma `loadbang` w popupie): `receive #0popsetup` → `delay 60` → `thispatcher`
-  `window flags float grow zoom, window size 120 120 1170 860, window exec, presentation 1, front`.
-  Dzięki temu przy starcie urządzenia nic się nie otwiera i nie konfiguruje.
+  `window flags float grow zoom, window size 120 120 1120 780, window exec, presentation 1, front`.
+  Rozmiar okna (1120−120 = 1000 × 780−120 = 660) jest dokładnie równy interfejsowi
+  (`pop-panel` 1000×660), bez pustych marginesów. Dzięki temu przy starcie urządzenia nic się
+  nie otwiera i nie konfiguruje.
   Flagi `float` (nie wyrywa Live z pełnego ekranu) oraz `grow zoom` pozwalają rozciągnąć okno
   myszą za krawędź — okno można powiększyć np. na cały drugi monitor.
 - **Zamknięcie okna** następuje przyciskiem `X` na pasku tytułu odłączonego okna (nie ma
@@ -363,7 +365,7 @@ pitch <factor> -> sig~ -> pitchshift~ L/R prawy inlet
 
 POP-OUT -> message open -> pcontrol -> p cuepop   (okno pływające; zamykanie X okna)
 POP-OUT dodatkowo -> send #0popsetup -> receive #0popsetup w popupie -> delay 60 -> thispatcher
-          (window flags float grow zoom, window size 120 120 1170 860,
+          (window flags float grow zoom, window size 120 120 1120 780,  # = panel 1000x660
            window exec, presentation 1, front)
           # brak loadbangu w popupie: nic nie startuje przy ładowaniu urządzenia
 root -> popup:  send #0ui / #0wave / #0status / #0insp -> receive w p cuepop
