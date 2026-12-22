@@ -155,10 +155,12 @@ Cue pointy do WAV tworzy towarzyszące narzędzie `wavcues.py`
     (crossfade dry/wet 5 ms) obowiązuje od następnego zagrania; wybór algorytmu i jakości jest
     zapisywany w stanie projektu (także przed wczytaniem WAV).
 - **Wysokość device view w Live jest stała: 169 px.** Dlatego interfejs na urządzeniu jest
-  kompaktowy (tytuł + pole nazwy z SET/DEL i ikoną POP-OUT `⧉`, waveform na całą szerokość
-  z nałożonym polem dropfile, pasek statusu, wiersz inspektora;
-  wszystko w `y <= 168`). Pełny widok — większy waveform, nagłówek inspektora z nazwą cue
-  i lista cue — znajduje się w oknie **POP-OUT**.
+  kompaktowy (tytuł + pole nazwy z SET/DEL i ikoną POP-OUT `⧉`, waveform 456×70 na całą
+  szerokość z nałożonym polem dropfile, pasek statusu, wiersz inspektora z pionowym
+  przełącznikiem MODE; wszystko w `y <= 168`). Waveform jest nieco niższy (70 px zamiast
+  86 px), żeby zmieścić dwupoziomowy przełącznik `TRIG`/`GATE` nad wierszem kontrolek.
+  Pełny widok — większy waveform, nagłówek inspektora z nazwą cue i lista cue — znajduje
+  się w oknie **POP-OUT**.
 
 ## Inspektor cue (atrybuty per cue)
 
@@ -178,7 +180,7 @@ w projekcie Live. Zmiana **nazwy** natomiast zapisuje nową etykietę zarówno w
 
 | Kontrolka | Atrybut | Działanie |
 |---|---|---|
-| **MODE** (`TRIG`/`GATE`) | `mode` | Przełącznik dwusegmentowy jak w Simplerze: oba napisy `TRIG` i `GATE` są zawsze widoczne, aktywny jest podświetlony. Na urządzeniu to `live.tab` (parametr Live `Cue Mode`, enum `TRIG`/`GATE`), w POP-OUT para przycisków `textbutton` synchronizowana z node. `TRIG` (Trigger, jak Simpler One-Shot): cue gra cały region do końca, note-off ignorowany. `GATE`: cue gra dopóki pad jest trzymany; puszczenie (note-off) uruchamia wybrzmienie `FADE OUT` i zatrzymuje głos. |
+| **MODE** (`TRIG`/`GATE`) | `mode` | Przełącznik jak w Simplerze: dwie opcje jeden pod drugą, przyklejone do siebie (`TRIG` na górze, `GATE` pod spodem), oba napisy zawsze widoczne, aktywna opcja podświetlona. Na urządzeniu to `live.tab` (2 wiersze, parametr Live `Cue Mode`, enum `TRIG`/`GATE`), w POP-OUT para przycisków `textbutton` jeden pod drugim, synchronizowana z node. `TRIG` (Trigger, jak Simpler One-Shot): cue gra cały region do końca, note-off ignorowany. `GATE`: cue gra dopóki pad jest trzymany; puszczenie (note-off) uruchamia wybrzmienie `FADE OUT` i zatrzymuje głos. |
 | **REV** | `reverse` | Odtwarzanie regionu od końca do początku (ujemny rate `groove~`); playhead idzie w lewo. |
 | **PITCH st** | `pitches[slot]` | Przesunięcie wysokości **wybranego wariantu** cue w półtonach (może być ułamkowe, np. `0.5` = 50 centów), zakres −48…+48. W `VARISPEED` realizowane zmianą prędkości odtwarzania (varispeed), więc zmienia też czas trwania; w `PITCHSHIFT~` przez `pitchshift~` — czas trwania regionu się nie zmienia. W POP-OUT edytuje wariant wybrany strzałkami `< >` / `+ PITCH` / `REMOVE` (panel `PITCH PADS`). |
 | **FADE IN ms** | `fadeIn` | Liniowy fade-in na początku odtwarzanego regionu (0…5000 ms, czas rzeczywisty). |
@@ -230,13 +232,13 @@ W prawym górnym rogu urządzenia (obok tytułu) jest przycisk **POP-OUT** — m
 - **Zamknięcie okna** następuje przyciskiem `X` na pasku tytułu odłączonego okna (nie ma
   osobnego przycisku `CLOSE` ani na urządzeniu, ani w oknie); ponowne **POP-OUT** otwiera je
   z powrotem. Po ponownym otwarciu projektu okno jest zamknięte.
-- Okno zawiera powiększony interfejs: waveform `jsui` 968×300, pasek pozycji, cały inspektor
+- Okno zawiera powiększony interfejs: waveform `jsui` 968×288, pasek pozycji, cały inspektor
   cue z nagłówkiem/nazwą (`SET NAME`) i odczytem, `DELETE CUE` (usuwa wybrany region),
   listę cue, panel `PITCH PADS` (po prawej liście: `<`/`>` wybór wariantu, odczyt
   `Pk/M pad +Nst klawisz`, `+ PITCH` = dodaj wariant, `REMOVE` = usuń wariant, `-12/-1/+1/+12`
   = szybka korekta wybranego wariantu, linia `var keys ... | pads ...` oraz podpowiedź),
   drop WAV bezpośrednio na waveform (pole dropfile nałożone na `pop-wave`; można wrzucić WAV
-  również w oknie), przełącznik `MODE` (`TRIG` | `GATE`, oba widoczne, aktywny podświetlony),
+  również w oknie), pionowy przełącznik `MODE` (`TRIG` nad `GATE`, przyklejone, oba widoczne, wybrany podświetlony),
   przełącznik `PITCH ALGORITHM` (`VARISPEED`/`PITCHSHIFT~`), menu `PITCH QUALITY` (`basic`/`good`/`better`/`best`). Tło to ciemny `panel` — w patcherze musi być **ostatnim** boksem listy, bo Max rysuje
   boksy o wyższym indeksie z tyłu (panel na początku listy zasłoniłby całe okno).
 - **Synchronizacja obu widoków**: stan (lista cue, wybór regionu i wariantu, atrybuty, status, playhead) żyje

@@ -263,7 +263,7 @@
 						12.0,
 						26.0,
 						456.0,
-						86.0
+						70.0
 					],
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -285,7 +285,7 @@
 						12,
 						26,
 						456,
-						86
+						70
 					]
 				}
 			},
@@ -297,7 +297,7 @@
 						12.0,
 						26.0,
 						456.0,
-						86.0
+						70.0
 					],
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -313,7 +313,7 @@
 						12,
 						26,
 						456,
-						86
+						70
 					]
 				}
 			},
@@ -323,7 +323,7 @@
 					"maxclass": "textedit",
 					"patching_rect": [
 						12.0,
-						116.0,
+						100.0,
 						456.0,
 						18.0
 					],
@@ -357,7 +357,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						12,
-						116,
+						100,
 						456,
 						18
 					]
@@ -369,8 +369,8 @@
 					"maxclass": "live.comment",
 					"patching_rect": [
 						12.0,
-						137.0,
-						68.0,
+						122.0,
+						44.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -379,8 +379,8 @@
 					"presentation": 1,
 					"presentation_rect": [
 						12.0,
-						137.0,
-						68.0,
+						122.0,
+						44.0,
 						10.0
 					],
 					"parameter_enable": 0,
@@ -401,8 +401,8 @@
 					"id": "lbl-rev",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						82.0,
-						137.0,
+						60.0,
+						122.0,
 						22.0,
 						10.0
 					],
@@ -411,8 +411,8 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						82.0,
-						137.0,
+						60.0,
+						122.0,
 						22.0,
 						10.0
 					],
@@ -434,9 +434,9 @@
 					"id": "lbl-pitch",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						106.0,
-						137.0,
-						40.0,
+						86.0,
+						122.0,
+						44.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -444,9 +444,9 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						106.0,
-						137.0,
-						40.0,
+						86.0,
+						122.0,
+						44.0,
 						10.0
 					],
 					"parameter_enable": 0,
@@ -467,9 +467,9 @@
 					"id": "lbl-fadein",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						148.0,
-						137.0,
-						42.0,
+						134.0,
+						122.0,
+						44.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -477,9 +477,9 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						148.0,
-						137.0,
-						42.0,
+						134.0,
+						122.0,
+						44.0,
 						10.0
 					],
 					"parameter_enable": 0,
@@ -500,9 +500,9 @@
 					"id": "lbl-fadeout",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						192.0,
-						137.0,
-						42.0,
+						182.0,
+						122.0,
+						44.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -510,9 +510,9 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						192.0,
-						137.0,
-						42.0,
+						182.0,
+						122.0,
+						44.0,
 						10.0
 					],
 					"parameter_enable": 0,
@@ -533,8 +533,8 @@
 					"id": "lbl-warp",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						236.0,
-						137.0,
+						230.0,
+						122.0,
 						24.0,
 						10.0
 					],
@@ -543,8 +543,8 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						236.0,
-						137.0,
+						230.0,
+						122.0,
 						24.0,
 						10.0
 					],
@@ -566,9 +566,9 @@
 					"id": "lbl-beats",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						262.0,
-						137.0,
-						32.0,
+						258.0,
+						122.0,
+						36.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -576,9 +576,9 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						262.0,
-						137.0,
-						32.0,
+						258.0,
+						122.0,
+						36.0,
 						10.0
 					],
 					"parameter_enable": 0,
@@ -633,7 +633,7 @@
 					"maxclass": "live.comment",
 					"patching_rect": [
 						368.0,
-						137.0,
+						122.0,
 						52.0,
 						10.0
 					],
@@ -643,7 +643,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						368.0,
-						137.0,
+						122.0,
 						52.0,
 						10.0
 					],
@@ -666,7 +666,7 @@
 					"maxclass": "live.comment",
 					"patching_rect": [
 						424.0,
-						137.0,
+						122.0,
 						42.0,
 						10.0
 					],
@@ -676,7 +676,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						424.0,
-						137.0,
+						122.0,
 						42.0,
 						10.0
 					],
@@ -699,9 +699,9 @@
 					"maxclass": "live.tab",
 					"patching_rect": [
 						12.0,
-						147.0,
-						68.0,
-						20.0
+						132.0,
+						44.0,
+						36.0
 					],
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -713,9 +713,9 @@
 					"presentation": 1,
 					"presentation_rect": [
 						12.0,
-						147.0,
-						68.0,
-						20.0
+						132.0,
+						44.0,
+						36.0
 					],
 					"parameter_enable": 1,
 					"saved_attribute_attributes": {
@@ -738,10 +738,12 @@
 					},
 					"varname": "Cue_Mode",
 					"fontname": "Arial Bold",
-					"fontsize": 8.0,
-					"num_lines_patching": 1,
-					"num_lines_presentation": 1,
-					"multiline": 0
+					"fontsize": 7.5,
+					"num_lines_patching": 2,
+					"num_lines_presentation": 2,
+					"multiline": 1,
+					"spacing_x": 0.0,
+					"spacing_y": 0.0
 				}
 			},
 			{
@@ -749,8 +751,8 @@
 					"id": "obj-reverse",
 					"maxclass": "live.toggle",
 					"patching_rect": [
-						82.0,
-						147.0,
+						60.0,
+						140.0,
 						22.0,
 						20.0
 					],
@@ -761,8 +763,8 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						82.0,
-						147.0,
+						60.0,
+						140.0,
 						22.0,
 						20.0
 					],
@@ -793,9 +795,9 @@
 					"id": "obj-pitch",
 					"maxclass": "live.numbox",
 					"patching_rect": [
-						106.0,
-						147.0,
-						40.0,
+						86.0,
+						140.0,
+						44.0,
 						20.0
 					],
 					"numinlets": 1,
@@ -806,9 +808,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						106.0,
-						147.0,
-						40.0,
+						86.0,
+						140.0,
+						44.0,
 						20.0
 					],
 					"parameter_enable": 1,
@@ -835,9 +837,9 @@
 					"id": "obj-fadein",
 					"maxclass": "live.numbox",
 					"patching_rect": [
-						148.0,
-						147.0,
-						42.0,
+						134.0,
+						140.0,
+						44.0,
 						20.0
 					],
 					"numinlets": 1,
@@ -848,9 +850,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						148.0,
-						147.0,
-						42.0,
+						134.0,
+						140.0,
+						44.0,
 						20.0
 					],
 					"parameter_enable": 1,
@@ -877,9 +879,9 @@
 					"id": "obj-fadeout",
 					"maxclass": "live.numbox",
 					"patching_rect": [
-						192.0,
-						147.0,
-						42.0,
+						182.0,
+						140.0,
+						44.0,
 						20.0
 					],
 					"numinlets": 1,
@@ -890,9 +892,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						192.0,
-						147.0,
-						42.0,
+						182.0,
+						140.0,
+						44.0,
 						20.0
 					],
 					"parameter_enable": 1,
@@ -919,8 +921,8 @@
 					"id": "obj-warp",
 					"maxclass": "live.toggle",
 					"patching_rect": [
-						236.0,
-						147.0,
+						230.0,
+						140.0,
 						24.0,
 						20.0
 					],
@@ -931,8 +933,8 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						236.0,
-						147.0,
+						230.0,
+						140.0,
 						24.0,
 						20.0
 					],
@@ -963,9 +965,9 @@
 					"id": "obj-warpbeats",
 					"maxclass": "live.numbox",
 					"patching_rect": [
-						262.0,
-						147.0,
-						32.0,
+						258.0,
+						140.0,
+						36.0,
 						20.0
 					],
 					"numinlets": 1,
@@ -976,9 +978,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						262.0,
-						147.0,
-						32.0,
+						258.0,
+						140.0,
+						36.0,
 						20.0
 					],
 					"parameter_enable": 1,
@@ -1005,7 +1007,7 @@
 					"id": "obj-gain",
 					"maxclass": "live.dial",
 					"patching_rect": [
-						296.0,
+						298.0,
 						132.0,
 						36.0,
 						36.0
@@ -1018,7 +1020,7 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						296.0,
+						298.0,
 						132.0,
 						36.0,
 						36.0
@@ -1048,7 +1050,7 @@
 					"maxclass": "live.text",
 					"patching_rect": [
 						368.0,
-						147.0,
+						140.0,
 						52.0,
 						20.0
 					],
@@ -1061,7 +1063,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						368.0,
-						147.0,
+						140.0,
 						52.0,
 						20.0
 					],
@@ -1097,7 +1099,7 @@
 					"maxclass": "live.menu",
 					"patching_rect": [
 						424.0,
-						147.0,
+						140.0,
 						42.0,
 						20.0
 					],
@@ -1111,7 +1113,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						424.0,
-						147.0,
+						140.0,
 						42.0,
 						20.0
 					],
@@ -3102,7 +3104,7 @@
 										16.0,
 										38.0,
 										968.0,
-										300.0
+										288.0
 									],
 									"numinlets": 1,
 									"numoutlets": 2,
@@ -3124,7 +3126,7 @@
 										16,
 										38,
 										968,
-										300
+										288
 									]
 								}
 							},
@@ -3136,7 +3138,7 @@
 										16.0,
 										38.0,
 										968.0,
-										300.0
+										288.0
 									],
 									"numinlets": 1,
 									"numoutlets": 1,
@@ -3152,7 +3154,7 @@
 										16,
 										38,
 										968,
-										300
+										288
 									]
 								}
 							},
@@ -3162,7 +3164,7 @@
 									"maxclass": "textedit",
 									"patching_rect": [
 										16.0,
-										344.0,
+										332.0,
 										968.0,
 										24.0
 									],
@@ -3196,7 +3198,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										16,
-										344,
+										332,
 										968,
 										24
 									]
@@ -3208,7 +3210,7 @@
 									"maxclass": "live.comment",
 									"patching_rect": [
 										16.0,
-										376.0,
+										364.0,
 										86.0,
 										18.0
 									],
@@ -3218,7 +3220,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										16.0,
-										376.0,
+										364.0,
 										86.0,
 										18.0
 									],
@@ -3241,7 +3243,7 @@
 									"maxclass": "textedit",
 									"patching_rect": [
 										106.0,
-										375.0,
+										363.0,
 										330.0,
 										22.0
 									],
@@ -3276,7 +3278,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										106.0,
-										375.0,
+										363.0,
 										330.0,
 										22.0
 									],
@@ -3289,7 +3291,7 @@
 									"maxclass": "textbutton",
 									"patching_rect": [
 										442.0,
-										375.0,
+										363.0,
 										92.0,
 										22.0
 									],
@@ -3304,7 +3306,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										442.0,
-										375.0,
+										363.0,
 										92.0,
 										22.0
 									],
@@ -3332,7 +3334,7 @@
 									"maxclass": "live.comment",
 									"patching_rect": [
 										544.0,
-										378.0,
+										366.0,
 										440.0,
 										18.0
 									],
@@ -3342,7 +3344,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										544.0,
-										378.0,
+										366.0,
 										440.0,
 										18.0
 									],
@@ -3365,7 +3367,7 @@
 									"maxclass": "live.comment",
 									"patching_rect": [
 										16.0,
-										400.0,
+										388.0,
 										72.0,
 										12.0
 									],
@@ -3375,7 +3377,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										16.0,
-										400.0,
+										388.0,
 										72.0,
 										12.0
 									],
@@ -3398,7 +3400,7 @@
 									"maxclass": "live.comment",
 									"patching_rect": [
 										96.0,
-										400.0,
+										388.0,
 										30.0,
 										12.0
 									],
@@ -3408,7 +3410,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										96.0,
-										400.0,
+										388.0,
 										30.0,
 										12.0
 									],
@@ -3431,7 +3433,7 @@
 									"maxclass": "live.comment",
 									"patching_rect": [
 										134.0,
-										400.0,
+										388.0,
 										80.0,
 										12.0
 									],
@@ -3441,7 +3443,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										134.0,
-										400.0,
+										388.0,
 										80.0,
 										12.0
 									],
@@ -3464,7 +3466,7 @@
 									"maxclass": "live.comment",
 									"patching_rect": [
 										224.0,
-										400.0,
+										388.0,
 										76.0,
 										12.0
 									],
@@ -3474,7 +3476,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										224.0,
-										400.0,
+										388.0,
 										76.0,
 										12.0
 									],
@@ -3497,7 +3499,7 @@
 									"maxclass": "live.comment",
 									"patching_rect": [
 										310.0,
-										400.0,
+										388.0,
 										76.0,
 										12.0
 									],
@@ -3507,7 +3509,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										310.0,
-										400.0,
+										388.0,
 										76.0,
 										12.0
 									],
@@ -3530,7 +3532,7 @@
 									"maxclass": "live.comment",
 									"patching_rect": [
 										396.0,
-										400.0,
+										388.0,
 										30.0,
 										12.0
 									],
@@ -3540,7 +3542,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										396.0,
-										400.0,
+										388.0,
 										30.0,
 										12.0
 									],
@@ -3563,7 +3565,7 @@
 									"maxclass": "live.comment",
 									"patching_rect": [
 										434.0,
-										400.0,
+										388.0,
 										66.0,
 										12.0
 									],
@@ -3573,7 +3575,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										434.0,
-										400.0,
+										388.0,
 										66.0,
 										12.0
 									],
@@ -3596,7 +3598,7 @@
 									"maxclass": "live.comment",
 									"patching_rect": [
 										520.0,
-										400.0,
+										388.0,
 										60.0,
 										12.0
 									],
@@ -3606,7 +3608,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										520.0,
-										400.0,
+										388.0,
 										60.0,
 										12.0
 									],
@@ -3629,7 +3631,7 @@
 									"maxclass": "live.comment",
 									"patching_rect": [
 										600.0,
-										400.0,
+										388.0,
 										170.0,
 										12.0
 									],
@@ -3639,7 +3641,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										600.0,
-										400.0,
+										388.0,
 										170.0,
 										12.0
 									],
@@ -3662,7 +3664,7 @@
 									"maxclass": "live.comment",
 									"patching_rect": [
 										780.0,
-										400.0,
+										388.0,
 										150.0,
 										12.0
 									],
@@ -3672,7 +3674,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										780.0,
-										400.0,
+										388.0,
 										150.0,
 										12.0
 									],
@@ -3695,8 +3697,8 @@
 									"maxclass": "textbutton",
 									"patching_rect": [
 										16.0,
-										416.0,
-										35.0,
+										404.0,
+										72.0,
 										26.0
 									],
 									"numinlets": 1,
@@ -3710,14 +3712,14 @@
 									"presentation": 1,
 									"presentation_rect": [
 										16.0,
-										416.0,
-										35.0,
+										404.0,
+										72.0,
 										26.0
 									],
 									"text": "TRIG",
 									"fontname": "Arial Bold",
 									"fontsize": 8.0,
-									"rounded": 4.0,
+									"rounded": 2.0,
 									"bgcolor": [
 										0.16,
 										0.16,
@@ -3752,9 +3754,9 @@
 									"id": "pop-mode-gate",
 									"maxclass": "textbutton",
 									"patching_rect": [
-										53.0,
-										416.0,
-										35.0,
+										16.0,
+										430.0,
+										72.0,
 										26.0
 									],
 									"numinlets": 1,
@@ -3767,15 +3769,15 @@
 									"parameter_enable": 0,
 									"presentation": 1,
 									"presentation_rect": [
-										53.0,
-										416.0,
-										35.0,
+										16.0,
+										430.0,
+										72.0,
 										26.0
 									],
 									"text": "GATE",
 									"fontname": "Arial Bold",
 									"fontsize": 8.0,
-									"rounded": 4.0,
+									"rounded": 2.0,
 									"bgcolor": [
 										0.16,
 										0.16,
@@ -3811,7 +3813,7 @@
 									"maxclass": "live.toggle",
 									"patching_rect": [
 										96.0,
-										416.0,
+										404.0,
 										30.0,
 										26.0
 									],
@@ -3823,7 +3825,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										96.0,
-										416.0,
+										404.0,
 										30.0,
 										26.0
 									],
@@ -3836,7 +3838,7 @@
 									"maxclass": "number",
 									"patching_rect": [
 										134.0,
-										416.0,
+										404.0,
 										80.0,
 										26.0
 									],
@@ -3850,7 +3852,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										134.0,
-										416.0,
+										404.0,
 										80.0,
 										26.0
 									],
@@ -3882,7 +3884,7 @@
 									"maxclass": "number",
 									"patching_rect": [
 										224.0,
-										416.0,
+										404.0,
 										76.0,
 										26.0
 									],
@@ -3896,7 +3898,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										224.0,
-										416.0,
+										404.0,
 										76.0,
 										26.0
 									],
@@ -3928,7 +3930,7 @@
 									"maxclass": "number",
 									"patching_rect": [
 										310.0,
-										416.0,
+										404.0,
 										76.0,
 										26.0
 									],
@@ -3942,7 +3944,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										310.0,
-										416.0,
+										404.0,
 										76.0,
 										26.0
 									],
@@ -3974,7 +3976,7 @@
 									"maxclass": "live.toggle",
 									"patching_rect": [
 										396.0,
-										416.0,
+										404.0,
 										30.0,
 										26.0
 									],
@@ -3986,7 +3988,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										396.0,
-										416.0,
+										404.0,
 										30.0,
 										26.0
 									],
@@ -3999,7 +4001,7 @@
 									"maxclass": "number",
 									"patching_rect": [
 										434.0,
-										416.0,
+										404.0,
 										66.0,
 										26.0
 									],
@@ -4013,7 +4015,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										434.0,
-										416.0,
+										404.0,
 										66.0,
 										26.0
 									],
@@ -4045,7 +4047,7 @@
 									"maxclass": "dial",
 									"patching_rect": [
 										520.0,
-										410.0,
+										406.0,
 										48.0,
 										48.0
 									],
@@ -4079,7 +4081,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										520,
-										410,
+										406,
 										48,
 										48
 									]
@@ -4091,7 +4093,7 @@
 									"maxclass": "live.text",
 									"patching_rect": [
 										600.0,
-										416.0,
+										404.0,
 										170.0,
 										26.0
 									],
@@ -4104,7 +4106,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										600.0,
-										416.0,
+										404.0,
 										170.0,
 										26.0
 									],
@@ -4121,7 +4123,7 @@
 									"maxclass": "umenu",
 									"patching_rect": [
 										780.0,
-										416.0,
+										404.0,
 										120.0,
 										26.0
 									],
@@ -4158,7 +4160,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										780,
-										416,
+										404,
 										120,
 										26
 									]

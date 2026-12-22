@@ -112,11 +112,12 @@ def live_label(bid, prect, text):
 
 def textbutton_box(bid, prect, text, fontsize=10.0, bgcolor=None, textcolor=None,
                    fontname="Arial Bold", **kw):
+    rounded = kw.pop("rounded", 4.0)
     return box(
         bid, "textbutton", prect,
         numinlets=1, numoutlets=3, outlettype=["", "", "int"],
         parameter_enable=0, presentation=1, presentation_rect=[float(v) for v in prect],
-        text=text, fontname=fontname, fontsize=fontsize, rounded=4.0,
+        text=text, fontname=fontname, fontsize=fontsize, rounded=rounded,
         bgcolor=bgcolor or [0.22, 0.24, 0.28, 1.0],
         textcolor=textcolor or [0.95, 0.95, 0.95, 1.0], **kw
     )
@@ -200,90 +201,89 @@ def build_pop_patcher():
     # ignoreclick=1 keeps file drops working while mouse clicks/drags pass through to
     # the jsui below (region click/play, double-click edits, edge drags, zoom).
     boxes.append(box(
-        "pop-drop", "dropfile", [16, 38, 968, 300],
+        "pop-drop", "dropfile", [16, 38, 968, 288],
         numinlets=1, numoutlets=2, outlettype=["", ""], types=[],
         rounded=4.0, bordercolor=[0.45, 0.45, 0.45, 1.0], ignoreclick=1,
-        presentation=1, presentation_rect=[16, 38, 968, 300],
+        presentation=1, presentation_rect=[16, 38, 968, 288],
     ))
     boxes.append(box(
-        "pop-wave", "jsui", [16, 38, 968, 300],
+        "pop-wave", "jsui", [16, 38, 968, 288],
         numinlets=1, numoutlets=1, outlettype=[""],
         filename="cueview.js", border=0, ignoreclick=0, parameter_enable=0,
-        presentation=1, presentation_rect=[16, 38, 968, 300],
+        presentation=1, presentation_rect=[16, 38, 968, 288],
     ))
     boxes.append(box(
-        "pop-pos", "textedit", [16, 344, 968, 24],
+        "pop-pos", "textedit", [16, 332, 968, 24],
         numinlets=1, numoutlets=4, outlettype=["", "int", "", ""],
         text="ready", readonly=1, fontname="Consolas", fontsize=12.0,
         wordwrap=0, autoscroll=1, bgcolor=[0.07, 0.07, 0.07, 1.0],
         textcolor=[1.0, 0.85, 0.4, 1.0], rounded=4.0,
-        presentation=1, presentation_rect=[16, 344, 968, 24],
+        presentation=1, presentation_rect=[16, 332, 968, 24],
     ))
 
     # ---- inspector row ----
-    boxes.append(live_comment("pop-insplabel", [16, 376, 86, 18], "No cue selected",
+    boxes.append(live_comment("pop-insplabel", [16, 364, 86, 18], "No cue selected",
                               fontsize=11.0, textcolor=[1.0, 0.9, 0.6, 1.0]))
-    boxes.append(text_field_box("pop-name", [106, 375, 330, 22]))
-    boxes.append(textbutton_box("pop-setname", [442, 375, 92, 22], "SET NAME", fontsize=9.0))
-    boxes.append(live_comment("pop-inspinfo", [544, 378, 440, 18], "", fontsize=10.0,
+    boxes.append(text_field_box("pop-name", [106, 363, 330, 22]))
+    boxes.append(textbutton_box("pop-setname", [442, 363, 92, 22], "SET NAME", fontsize=9.0))
+    boxes.append(live_comment("pop-inspinfo", [544, 366, 440, 18], "", fontsize=10.0,
                               textjustification=2, textcolor=[0.72, 0.78, 0.85, 1.0]))
     for bid, rect, text in [
-        ("pop-lbl-mode", [16, 400, 72, 12], "MODE"),
-        ("pop-lbl-rev", [96, 400, 30, 12], "REV"),
-        ("pop-lbl-pitch", [134, 400, 80, 12], "PITCH st"),
-        ("pop-lbl-fadein", [224, 400, 76, 12], "FADE IN ms"),
-        ("pop-lbl-fadeout", [310, 400, 76, 12], "FADE OUT ms"),
-        ("pop-lbl-warp", [396, 400, 30, 12], "WARP"),
-        ("pop-lbl-beats", [434, 400, 66, 12], "BEATS"),
-        ("pop-lbl-gain", [520, 400, 60, 12], "GAIN"),
-        ("pop-lbl-pitchalg", [600, 400, 170, 12], "PITCH ALGORITHM"),
-        ("pop-lbl-pitchqual", [780, 400, 150, 12], "PITCH QUALITY"),
+        ("pop-lbl-mode", [16, 388, 72, 12], "MODE"),
+        ("pop-lbl-rev", [96, 388, 30, 12], "REV"),
+        ("pop-lbl-pitch", [134, 388, 80, 12], "PITCH st"),
+        ("pop-lbl-fadein", [224, 388, 76, 12], "FADE IN ms"),
+        ("pop-lbl-fadeout", [310, 388, 76, 12], "FADE OUT ms"),
+        ("pop-lbl-warp", [396, 388, 30, 12], "WARP"),
+        ("pop-lbl-beats", [434, 388, 66, 12], "BEATS"),
+        ("pop-lbl-gain", [520, 388, 60, 12], "GAIN"),
+        ("pop-lbl-pitchalg", [600, 388, 170, 12], "PITCH ALGORITHM"),
+        ("pop-lbl-pitchqual", [780, 388, 150, 12], "PITCH QUALITY"),
     ]:
         boxes.append(live_label(bid, rect, text))
 
-    # MODE as a Simpler-style two-segment switch: both options stay visible, selected is highlighted.
-    # Non-parameter buttons in POP-OUT; node syncs their states via pop-insproute "mode" -> pop-sel-mode.
+    # MODE as a Simpler-style vertical switch: TRIG and GATE stacked, glued together.
+    # Standard Max textbuttons (mode=1 toggle) render reliably in the detached Max window.
+    # Node syncs their states via pop-insproute "mode" -> pop-sel-mode.
     mode_on_bg = [1.0, 0.64, 0.12, 1.0]
     mode_off_bg = [0.16, 0.16, 0.19, 1.0]
     mode_on_fg = [0.08, 0.08, 0.08, 1.0]
     mode_off_fg = [0.80, 0.82, 0.86, 1.0]
-    # Standard Max textbuttons (mode=1 toggle) render reliably in the detached Max window,
-    # unlike non-parameter live.text controls. Node syncs them via pop-sel-mode.
     for bid, rect, label in [
-        ("pop-mode-trig", [16, 416, 35, 26], "TRIG"),
-        ("pop-mode-gate", [53, 416, 35, 26], "GATE"),
+        ("pop-mode-trig", [16, 404, 72, 26], "TRIG"),
+        ("pop-mode-gate", [16, 430, 72, 26], "GATE"),
     ]:
         boxes.append(textbutton_box(
             bid, rect, label, fontsize=8.0,
             bgcolor=mode_off_bg, textcolor=mode_off_fg,
             texton=label, textoncolor=mode_on_fg, bgoncolor=mode_on_bg,
-            usebgoncolor=1, mode=1,
+            usebgoncolor=1, mode=1, rounded=2.0,
         ))
-    boxes.append(live_ui("pop-reverse", "live.toggle", [96, 416, 30, 26], 1, [""], None))
-    boxes.append(number_box("pop-pitch", [134, 416, 80, 26]))
-    boxes.append(number_box("pop-fadein", [224, 416, 76, 26]))
-    boxes.append(number_box("pop-fadeout", [310, 416, 76, 26]))
-    boxes.append(live_ui("pop-warp", "live.toggle", [396, 416, 30, 26], 1, [""], None))
-    boxes.append(number_box("pop-warpbeats", [434, 416, 66, 26]))
+    boxes.append(live_ui("pop-reverse", "live.toggle", [96, 404, 30, 26], 1, [""], None))
+    boxes.append(number_box("pop-pitch", [134, 404, 80, 26]))
+    boxes.append(number_box("pop-fadein", [224, 404, 76, 26]))
+    boxes.append(number_box("pop-fadeout", [310, 404, 76, 26]))
+    boxes.append(live_ui("pop-warp", "live.toggle", [396, 404, 30, 26], 1, [""], None))
+    boxes.append(number_box("pop-warpbeats", [434, 404, 66, 26]))
     boxes.append(box(
-        "pop-gain", "dial", [520, 410, 48, 48],
+        "pop-gain", "dial", [520, 406, 48, 48],
         numinlets=1, numoutlets=1, outlettype=["float"], parameter_enable=0,
         min=0.0, max=2.0, size=256.0,
         bgcolor=[0.2, 0.2, 0.22, 1.0], needlecolor=[1.0, 0.85, 0.4, 1.0],
         outlinecolor=[0.6, 0.6, 0.6, 1.0],
-        presentation=1, presentation_rect=[520, 410, 48, 48],
+        presentation=1, presentation_rect=[520, 406, 48, 48],
     ))
     boxes.append(live_ui(
-        "pop-pitchmode", "live.text", [600, 416, 170, 26], 2, ["", ""], None,
+        "pop-pitchmode", "live.text", [600, 404, 170, 26], 2, ["", ""], None,
         text="VARISPEED", texton="PITCHSHIFT~", mode=1, fontsize=9.0,
     ))
     boxes.append(box(
-        "pop-pitchquality", "umenu", [780, 416, 120, 26],
+        "pop-pitchquality", "umenu", [780, 404, 120, 26],
         numinlets=1, numoutlets=3, outlettype=["int", "", ""],
         items=["basic", ",", "good", ",", "better", ",", "best"],
         parameter_enable=0, fontsize=9.0,
         bgcolor=[0.16, 0.16, 0.19, 1.0], textcolor=[0.96, 0.96, 0.96, 1.0],
-        presentation=1, presentation_rect=[780, 416, 120, 26],
+        presentation=1, presentation_rect=[780, 404, 120, 26],
     ))
 
     # ---- cue list ----
@@ -550,89 +550,91 @@ def build_boxes(dev=False):
     # ignoreclick=1 keeps file drops working while mouse clicks/drags pass through to
     # the jsui below (region click/play, double-click edits, edge drags, zoom).
     boxes.append(box(
-        "obj-drop", "dropfile", [12, 26, 456, 86],
+        "obj-drop", "dropfile", [12, 26, 456, 70],
         numinlets=1, numoutlets=2, outlettype=["", ""], types=[],
         rounded=4.0, bordercolor=[0.45, 0.45, 0.45, 1.0], ignoreclick=1,
-        presentation=1, presentation_rect=[12, 26, 456, 86],
+        presentation=1, presentation_rect=[12, 26, 456, 70],
     ))
     # custom jsui waveform view: waveform + ALL cue regions + active highlight + playhead
     # (no grid/ruler/ticks - see cueview.js)
     boxes.append(box(
-        "obj-wave", "jsui", [12, 26, 456, 86],
+        "obj-wave", "jsui", [12, 26, 456, 70],
         numinlets=1, numoutlets=1, outlettype=[""],
         filename="cueview.js", border=0, ignoreclick=0, parameter_enable=0,
-        presentation=1, presentation_rect=[12, 26, 456, 86],
+        presentation=1, presentation_rect=[12, 26, 456, 70],
     ))
     # single-line playback position / selected cue readout
     boxes.append(box(
-        "obj-pos", "textedit", [12, 116, 456, 18],
+        "obj-pos", "textedit", [12, 100, 456, 18],
         numinlets=1, numoutlets=4, outlettype=["", "int", "", ""],
         text="ready",
         readonly=1, fontname="Consolas", fontsize=10.0, wordwrap=0, autoscroll=1,
         bgcolor=[0.07, 0.07, 0.07, 1.0], textcolor=[1.0, 0.85, 0.4, 1.0],
-        rounded=4.0, presentation=1, presentation_rect=[12, 116, 456, 18],
+        rounded=4.0, presentation=1, presentation_rect=[12, 100, 456, 18],
     ))
 
     # ---- cue inspector (compact row inside the 169 px strip; live.* = Live parameters) ----
-    boxes.append(live_label("lbl-mode", [12, 137, 68, 10], "MODE"))
-    boxes.append(live_label("lbl-rev", [82, 137, 22, 10], "REV"))
-    boxes.append(live_label("lbl-pitch", [106, 137, 40, 10], "PITCH"))
-    boxes.append(live_label("lbl-fadein", [148, 137, 42, 10], "FADE IN"))
-    boxes.append(live_label("lbl-fadeout", [192, 137, 42, 10], "FADE OUT"))
-    boxes.append(live_label("lbl-warp", [236, 137, 24, 10], "WARP"))
-    boxes.append(live_label("lbl-beats", [262, 137, 32, 10], "BEATS"))
+    boxes.append(live_label("lbl-mode", [12, 122, 44, 10], "MODE"))
+    boxes.append(live_label("lbl-rev", [60, 122, 22, 10], "REV"))
+    boxes.append(live_label("lbl-pitch", [86, 122, 44, 10], "PITCH"))
+    boxes.append(live_label("lbl-fadein", [134, 122, 44, 10], "FADE IN"))
+    boxes.append(live_label("lbl-fadeout", [182, 122, 44, 10], "FADE OUT"))
+    boxes.append(live_label("lbl-warp", [230, 122, 24, 10], "WARP"))
+    boxes.append(live_label("lbl-beats", [258, 122, 36, 10], "BEATS"))
     boxes.append(live_label("lbl-gain", [338, 142, 28, 12], "GAIN"))
-    boxes.append(live_label("lbl-pitchalg", [368, 137, 52, 10], "PITCH ALG"))
-    boxes.append(live_label("lbl-pitchqual", [424, 137, 42, 10], "QUALITY"))
+    boxes.append(live_label("lbl-pitchalg", [368, 122, 52, 10], "PITCH ALG"))
+    boxes.append(live_label("lbl-pitchqual", [424, 122, 42, 10], "QUALITY"))
 
-    # Simpler-style two-segment MODE switch (TRIG | GATE): both options visible, Live parameter
-    # "Cue Mode" stays the single automatable parameter. live.tab outlet 0 = index 0/1.
+    # Simpler-style vertical MODE switch (TRIG above GATE, glued together): both options
+    # visible, selected highlighted. Live parameter "Cue Mode" stays the single automatable
+    # parameter; live.tab outlet 0 = index 0/1. num_lines=2 stacks the two rows.
     boxes.append(live_ui(
-        "obj-mode", "live.tab", [12, 147, 68, 20], 3, ["", "", "float"],
+        "obj-mode", "live.tab", [12, 132, 44, 36], 3, ["", "", "float"],
         param_valueof("Cue Mode", "Mode", 0, 1, 0, ptype=2, enum=["TRIG", "GATE"]),
-        fontname="Arial Bold", fontsize=8.0,
-        num_lines_patching=1, num_lines_presentation=1, multiline=0,
+        fontname="Arial Bold", fontsize=7.5,
+        num_lines_patching=2, num_lines_presentation=2, multiline=1,
+        spacing_x=0.0, spacing_y=0.0,
     ))
     boxes.append(live_ui(
-        "obj-reverse", "live.toggle", [82, 147, 22, 20], 1, [""],
+        "obj-reverse", "live.toggle", [60, 140, 22, 20], 1, [""],
         param_valueof("Cue Reverse", "Reverse", 0, 1, 0, ptype=2, enum=["off", "on"]),
     ))
     boxes.append(live_ui(
-        "obj-pitch", "live.numbox", [106, 147, 40, 20], 2, ["", "float"],
+        "obj-pitch", "live.numbox", [86, 140, 44, 20], 2, ["", "float"],
         param_valueof("Cue Pitch", "Pitch", -48, 48, 0),
         fontsize=8.5,
     ))
     boxes.append(live_ui(
-        "obj-fadein", "live.numbox", [148, 147, 42, 20], 2, ["", "float"],
+        "obj-fadein", "live.numbox", [134, 140, 44, 20], 2, ["", "float"],
         param_valueof("Cue Fade In", "Fade In", 0, 5000, 0),
         fontsize=8.5,
     ))
     boxes.append(live_ui(
-        "obj-fadeout", "live.numbox", [192, 147, 42, 20], 2, ["", "float"],
+        "obj-fadeout", "live.numbox", [182, 140, 44, 20], 2, ["", "float"],
         param_valueof("Cue Fade Out", "Fade Out", 0, 5000, 0),
         fontsize=8.5,
     ))
     boxes.append(live_ui(
-        "obj-warp", "live.toggle", [236, 147, 24, 20], 1, [""],
+        "obj-warp", "live.toggle", [230, 140, 24, 20], 1, [""],
         param_valueof("Cue Warp", "Warp", 0, 1, 0, ptype=2, enum=["off", "on"]),
     ))
     boxes.append(live_ui(
-        "obj-warpbeats", "live.numbox", [262, 147, 32, 20], 2, ["", "float"],
+        "obj-warpbeats", "live.numbox", [258, 140, 36, 20], 2, ["", "float"],
         param_valueof("Cue Warp Beats", "Warp Beats", 0, 64, 0),
         fontsize=8.5,
     ))
     boxes.append(live_ui(
-        "obj-gain", "live.dial", [296, 132, 36, 36], 2, ["", "float"],
+        "obj-gain", "live.dial", [298, 132, 36, 36], 2, ["", "float"],
         param_valueof("Gain", "Gain", 0, 2, 1.0),
         fontsize=8.0,
     ))
     boxes.append(live_ui(
-        "obj-pitchmode", "live.text", [368, 147, 52, 20], 2, ["", ""],
+        "obj-pitchmode", "live.text", [368, 140, 52, 20], 2, ["", ""],
         param_valueof("Pitch Algorithm", "Pitch Alg", 0, 1, 0, ptype=2, enum=["varispeed", "pitchshift"]),
         text="VARISPEED", texton="PITCHSHIFT~", mode=1, fontsize=7.0,
     ))
     boxes.append(live_ui(
-        "obj-pitchquality", "live.menu", [424, 147, 42, 20], 3, ["", "", "float"],
+        "obj-pitchquality", "live.menu", [424, 140, 42, 20], 3, ["", "", "float"],
         param_valueof("Pitch Quality", "Pitch Quality", 0, 3, 0, ptype=2,
                       enum=["basic", "good", "better", "best"]),
         fontsize=7.5,
@@ -1233,6 +1235,10 @@ def main(argv=None):
     for bid in ("pop-mode-trig", "pop-mode-gate"):
         assert pop_by_id[bid]["maxclass"] == "textbutton" and pop_by_id[bid].get("mode") == 1, \
             f"{bid} must be a toggle textbutton"
+    mr1 = pop_by_id["pop-mode-trig"]["presentation_rect"]
+    mr2 = pop_by_id["pop-mode-gate"]["presentation_rect"]
+    assert mr1[0] == mr2[0] and mr1[2] == mr2[2] and abs(mr1[1] + mr1[3] - mr2[1]) < 0.001, \
+        "popup MODE options must be stacked directly on top of each other (no gap)"
     assert pop_by_id["pop-drop"]["ignoreclick"] == 1, "popup waveform dropfile must ignore clicks"
     assert pop_by_id["pop-drop"]["presentation_rect"] == pop_by_id["pop-wave"]["presentation_rect"], \
         "popup dropfile must cover exactly the waveform"
