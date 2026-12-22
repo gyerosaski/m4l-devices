@@ -45,8 +45,11 @@ Wymagania: Ableton Live 12 Suite (Max for Live + Node for Max, dołączone do Su
 1. W Live: **Places → Add Folder** i wskaż folder tego device'a
    (`D:\repozytoria\m4l-devices\devices\CueSampler`).
 2. Przeciągnij `CueSampler.amxd` na ścieżkę **MIDI** (to instrument).
-3. Przeciągnij WAV z markerami (`cue ` + `LIST(adtl)`) na pole **dropfile** w urządzeniu
-   (albo z przeglądarki Live). Device parsuje chunki, ładuje audio do `buffer~ cueaudio 0 2`
+3. Przeciągnij WAV z markerami (`cue ` + `LIST(adtl)`) na **obszar waveformu** w urządzeniu
+   (albo w oknie POP-OUT; działa też przeciąganie z przeglądarki Live). Osobnych pól dropfile
+   nie ma — dropfile jest przezroczystym dla kliknięć polem nałożonym na waveform
+   (`ignoreclick 1`, więc klikanie i edycja regionów nadal działają). Device parsuje chunki,
+   ładuje audio do `buffer~ cueaudio 0 2`
    i ładuje cue (pełna lista cue jest w oknie POP-OUT; na urządzeniu widać status/wybrany cue).
    Jeśli w projekcie Live (stanie urządzenia) są zapisane atrybuty dla
    pliku o tej samej nazwie, są one automatycznie nakładane na cue (szczegóły: „Zapis atrybutów
@@ -152,8 +155,8 @@ Cue pointy do WAV tworzy towarzyszące narzędzie `wavcues.py`
     (crossfade dry/wet 5 ms) obowiązuje od następnego zagrania; wybór algorytmu i jakości jest
     zapisywany w stanie projektu (także przed wczytaniem WAV).
 - **Wysokość device view w Live jest stała: 169 px.** Dlatego interfejs na urządzeniu jest
-  kompaktowy (tytuł + pole nazwy z SET/DEL i ikoną POP-OUT `⧉`, dropfile + waveform,
-  pasek statusu, wiersz inspektora;
+  kompaktowy (tytuł + pole nazwy z SET/DEL i ikoną POP-OUT `⧉`, waveform na całą szerokość
+  z nałożonym polem dropfile, pasek statusu, wiersz inspektora;
   wszystko w `y <= 168`). Pełny widok — większy waveform, nagłówek inspektora z nazwą cue
   i lista cue — znajduje się w oknie **POP-OUT**.
 
@@ -225,19 +228,20 @@ W prawym górnym rogu urządzenia (obok tytułu) jest przycisk **POP-OUT** — m
 - **Zamknięcie okna** następuje przyciskiem `X` na pasku tytułu odłączonego okna (nie ma
   osobnego przycisku `CLOSE` ani na urządzeniu, ani w oknie); ponowne **POP-OUT** otwiera je
   z powrotem. Po ponownym otwarciu projektu okno jest zamknięte.
-- Okno zawiera powiększony interfejs: waveform `jsui` 856×300, pasek pozycji, cały inspektor
+- Okno zawiera powiększony interfejs: waveform `jsui` 968×300, pasek pozycji, cały inspektor
   cue z nagłówkiem/nazwą (`SET NAME`) i odczytem, `DELETE CUE` (usuwa wybrany region),
   listę cue, panel `PITCH PADS` (po prawej liście: `<`/`>` wybór wariantu, odczyt
   `Pk/M pad +Nst klawisz`, `+ PITCH` = dodaj wariant, `REMOVE` = usuń wariant, `-12/-1/+1/+12`
   = szybka korekta wybranego wariantu, linia `var keys ... | pads ...` oraz podpowiedź),
-  pole dropfile (można wrzucić WAV również w oknie), przełącznik
+  drop WAV bezpośrednio na waveform (pole dropfile nałożone na `pop-wave`; można wrzucić WAV
+  również w oknie), przełącznik
   `PITCH ALGORITHM` (`VARISPEED`/`PITCHSHIFT~`), menu `PITCH QUALITY` (`basic`/`good`/`better`/`best`). Tło to ciemny `panel` — w patcherze musi być **ostatnim** boksem listy, bo Max rysuje
   boksy o wyższym indeksie z tyłu (panel na początku listy zasłoniłby całe okno).
 - **Synchronizacja obu widoków**: stan (lista cue, wybór regionu i wariantu, atrybuty, status, playhead) żyje
   w `node.script`, a obie kopie UI tylko go wyświetlają i wysyłają zdarzenia:
   - node → oba widoki: `send #0ui / #0wave / #0status / #0insp` → `receive ...` w popupie
     (docked dostaje te same komunikaty bezpośrednio),
-  - popup → node: `pop-wave` → `#0waveevents`, inspektor → `#0setcue`, name field → `prepend rename` → `#0waveevents`, `pop-pitchmode` → `prepend setpitchmode` → `#0setcue`, `pop-pitchquality` → `prepend setpitchquality` → `#0setcue`, dropfile → `#0drop`;
+  - popup → node: `pop-wave` → `#0waveevents`, inspektor → `#0setcue`, name field → `prepend rename` → `#0waveevents`, `pop-pitchmode` → `prepend setpitchmode` → `#0setcue`, `pop-pitchquality` → `prepend setpitchquality` → `#0setcue`, `pop-drop` (dropfile na waveformie) → `#0drop`;
     panel `PITCH PADS` → `pop-ps-*` → message (`slotstep ±1`, `addpitch`, `removepitch`, `adjustpitch ±delta`) → `#0waveevents`; `pop-key`/`pop-keyup` (numpad przy fokusie POP-OUT) → `prepend keydown/keyup` → `#0waveevents`.
   Dzięki temu clicked region, playhead, aktywny cue, lista, inspektor i status są identyczne
   w obu oknach, niezależnie od tego, w którym edytujesz.
@@ -279,7 +283,7 @@ Live set / preset (.als/.adv)  ==  parametr "CueSampler State" (blob) pattrstora
   `pattrstorage` (wpycha zapisane dane do `pattr`) → `delay 200` → `bang` do `pattr` →
   `state <symbol>` → node. Node trzyma odebrany stan jako `projectState`.
 - `buffer~` nie jest zapisywany w projekcie, więc po ponownym otwarciu seta WAV trzeba
-  ponownie wrzucić na dropfile (ta sama nazwa pliku co przy zapisie). Przy `parse` atrybuty
+  ponownie wrzucić na waveform (ta sama nazwa pliku co przy zapisie). Przy `parse` atrybuty
   ze stanu projektu są nakładane: po indeksie, gdy liczba cue jest zgodna, inaczej po
   etykiecie lub czasie startu (±50 ms). Stan dla innej nazwy pliku jest ignorowany.
 - Po wczytaniu WAV (i po każdej edycji atrybutów / przesunięciu granic) node wysyła
@@ -291,7 +295,8 @@ Live set / preset (.als/.adv)  ==  parametr "CueSampler State" (blob) pattrstora
 ## Komunikaty (patch)
 
 ```
-dropfile -> prepend parse -> node.script cuesampler.js @autostart 1
+obj-drop (dropfile na obj-wave, ignoreclick 1) -> prepend parse -> node.script cuesampler.js @autostart 1
+pop-drop (dropfile na pop-wave, ignoreclick 1) -> send #0drop -> receive #0drop -> prepend parse
 notein -> pack i i -> prepend note -> node.script     # vel 0 = note-off (Gate release);
                                                       # nuty w bloku wariantów = przytrzymywany modyfikator
 key -> prepend keydown -> node.script                 # numpad 1..9/0/./+ (fokus device'a)

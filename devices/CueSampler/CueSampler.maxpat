@@ -262,8 +262,8 @@
 					"patching_rect": [
 						12.0,
 						26.0,
-						84.0,
-						54.0
+						456.0,
+						86.0
 					],
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -279,38 +279,14 @@
 						0.45,
 						1.0
 					],
+					"ignoreclick": 1,
 					"presentation": 1,
 					"presentation_rect": [
 						12,
 						26,
-						84,
-						54
+						456,
+						86
 					]
-				}
-			},
-			{
-				"box": {
-					"id": "obj-hint",
-					"maxclass": "live.comment",
-					"patching_rect": [
-						12.0,
-						84.0,
-						84.0,
-						30.0
-					],
-					"numinlets": 1,
-					"numoutlets": 0,
-					"text": "Drop WAV\nclick = play\ndbl-click = edit",
-					"textjustification": 0,
-					"presentation": 1,
-					"presentation_rect": [
-						12,
-						84,
-						84,
-						30
-					],
-					"fontsize": 7.0,
-					"parameter_enable": 0
 				}
 			},
 			{
@@ -318,9 +294,9 @@
 					"id": "obj-wave",
 					"maxclass": "jsui",
 					"patching_rect": [
-						104.0,
+						12.0,
 						26.0,
-						364.0,
+						456.0,
 						86.0
 					],
 					"numinlets": 1,
@@ -334,9 +310,9 @@
 					"parameter_enable": 0,
 					"presentation": 1,
 					"presentation_rect": [
-						104,
+						12,
 						26,
-						364,
+						456,
 						86
 					]
 				}
@@ -3123,8 +3099,8 @@
 									"patching_rect": [
 										16.0,
 										38.0,
-										96.0,
-										64.0
+										968.0,
+										300.0
 									],
 									"numinlets": 1,
 									"numoutlets": 2,
@@ -3140,46 +3116,14 @@
 										0.45,
 										1.0
 									],
+									"ignoreclick": 1,
 									"presentation": 1,
 									"presentation_rect": [
 										16,
 										38,
-										96,
-										64
+										968,
+										300
 									]
-								}
-							},
-							{
-								"box": {
-									"id": "pop-hint",
-									"maxclass": "live.comment",
-									"patching_rect": [
-										16.0,
-										108.0,
-										96.0,
-										190.0
-									],
-									"numinlets": 1,
-									"numoutlets": 0,
-									"outlettype": [],
-									"presentation": 1,
-									"presentation_rect": [
-										16.0,
-										108.0,
-										96.0,
-										190.0
-									],
-									"parameter_enable": 0,
-									"text": "Drop WAV here\n\nPads from C3\n= regions only\n(pitches never\nshift pads)\n\nclick = play pad\ndbl-click = add/split\ndbl-click edge = merge\nAlt+dbl = delete\nname + SET = rename\n\nPITCH PADS:\n< > = choose variant\n+ PITCH = add\nREMOVE = drop\nhold variant key\n+ press pad",
-									"fontsize": 8.0,
-									"fontname": "Arial",
-									"textcolor": [
-										0.72,
-										0.75,
-										0.8,
-										1.0
-									],
-									"textjustification": 0
 								}
 							},
 							{
@@ -3187,9 +3131,9 @@
 									"id": "pop-wave",
 									"maxclass": "jsui",
 									"patching_rect": [
-										128.0,
+										16.0,
 										38.0,
-										856.0,
+										968.0,
 										300.0
 									],
 									"numinlets": 1,
@@ -3203,9 +3147,9 @@
 									"parameter_enable": 0,
 									"presentation": 1,
 									"presentation_rect": [
-										128,
+										16,
 										38,
-										856,
+										968,
 										300
 									]
 								}
@@ -3215,9 +3159,9 @@
 									"id": "pop-pos",
 									"maxclass": "textedit",
 									"patching_rect": [
-										128.0,
+										16.0,
 										344.0,
-										856.0,
+										968.0,
 										24.0
 									],
 									"numinlets": 1,
@@ -3249,9 +3193,9 @@
 									"rounded": 4.0,
 									"presentation": 1,
 									"presentation_rect": [
-										128,
+										16,
 										344,
-										856,
+										968,
 										24
 									]
 								}

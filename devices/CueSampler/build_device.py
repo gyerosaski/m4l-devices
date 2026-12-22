@@ -194,33 +194,28 @@ def build_pop_patcher():
                                 bgcolor=[0.38, 0.18, 0.18, 1.0]))
 
     # ---- file / waveform / status ----
+    # Drop WAV directly on the waveform: the dropfile overlay matches the jsui rect.
+    # ignoreclick=1 keeps file drops working while mouse clicks/drags pass through to
+    # the jsui below (region click/play, double-click edits, edge drags, zoom).
     boxes.append(box(
-        "pop-drop", "dropfile", [16, 38, 96, 64],
+        "pop-drop", "dropfile", [16, 38, 968, 300],
         numinlets=1, numoutlets=2, outlettype=["", ""], types=[],
-        rounded=4.0, bordercolor=[0.45, 0.45, 0.45, 1.0],
-        presentation=1, presentation_rect=[16, 38, 96, 64],
-    ))
-    boxes.append(live_comment(
-        "pop-hint", [16, 108, 96, 190],
-        "Drop WAV here\n\nPads from C3\n= regions only\n(pitches never\nshift pads)\n\n"
-        "click = play pad\ndbl-click = add/split\ndbl-click edge = merge\nAlt+dbl = delete\n"
-        "name + SET = rename\n\nPITCH PADS:\n< > = choose variant\n+ PITCH = add\nREMOVE = drop\n"
-        "hold variant key\n+ press pad",
-        fontsize=8.0,
+        rounded=4.0, bordercolor=[0.45, 0.45, 0.45, 1.0], ignoreclick=1,
+        presentation=1, presentation_rect=[16, 38, 968, 300],
     ))
     boxes.append(box(
-        "pop-wave", "jsui", [128, 38, 856, 300],
+        "pop-wave", "jsui", [16, 38, 968, 300],
         numinlets=1, numoutlets=1, outlettype=[""],
         filename="cueview.js", border=0, ignoreclick=0, parameter_enable=0,
-        presentation=1, presentation_rect=[128, 38, 856, 300],
+        presentation=1, presentation_rect=[16, 38, 968, 300],
     ))
     boxes.append(box(
-        "pop-pos", "textedit", [128, 344, 856, 24],
+        "pop-pos", "textedit", [16, 344, 968, 24],
         numinlets=1, numoutlets=4, outlettype=["", "int", "", ""],
         text="ready", readonly=1, fontname="Consolas", fontsize=12.0,
         wordwrap=0, autoscroll=1, bgcolor=[0.07, 0.07, 0.07, 1.0],
         textcolor=[1.0, 0.85, 0.4, 1.0], rounded=4.0,
-        presentation=1, presentation_rect=[128, 344, 856, 24],
+        presentation=1, presentation_rect=[16, 344, 968, 24],
     ))
 
     # ---- inspector row ----
@@ -505,26 +500,22 @@ def build_boxes(dev=False):
     boxes.append(textbutton_box("obj-btn-pop", [426, 3, 28, 20], "⧉", fontsize=10.0,
                                 fontname="Segoe UI Symbol",
                                 annotation="POP-OUT (detached window)"))
+    # Drop WAV directly on the waveform: dropfile overlay matching the jsui rect.
+    # ignoreclick=1 keeps file drops working while mouse clicks/drags pass through to
+    # the jsui below (region click/play, double-click edits, edge drags, zoom).
     boxes.append(box(
-        "obj-drop", "dropfile", [12, 26, 84, 54],
+        "obj-drop", "dropfile", [12, 26, 456, 86],
         numinlets=1, numoutlets=2, outlettype=["", ""], types=[],
-        rounded=4.0, bordercolor=[0.45, 0.45, 0.45, 1.0],
-        presentation=1, presentation_rect=[12, 26, 84, 54],
-    ))
-    boxes.append(box(
-        "obj-hint", "live.comment", [12, 84, 84, 30],
-        numinlets=1, numoutlets=0,
-        text="Drop WAV\nclick = play\ndbl-click = edit",
-        textjustification=0, presentation=1, presentation_rect=[12, 84, 84, 30],
-        fontsize=7.0, parameter_enable=0,
+        rounded=4.0, bordercolor=[0.45, 0.45, 0.45, 1.0], ignoreclick=1,
+        presentation=1, presentation_rect=[12, 26, 456, 86],
     ))
     # custom jsui waveform view: waveform + ALL cue regions + active highlight + playhead
     # (no grid/ruler/ticks - see cueview.js)
     boxes.append(box(
-        "obj-wave", "jsui", [104, 26, 364, 86],
+        "obj-wave", "jsui", [12, 26, 456, 86],
         numinlets=1, numoutlets=1, outlettype=[""],
         filename="cueview.js", border=0, ignoreclick=0, parameter_enable=0,
-        presentation=1, presentation_rect=[104, 26, 364, 86],
+        presentation=1, presentation_rect=[12, 26, 456, 86],
     ))
     # single-line playback position / selected cue readout
     boxes.append(box(
@@ -1134,6 +1125,13 @@ def main(argv=None):
     # old direct groove~->mul lines would sum with the dry/wet mix and double the signal
     for forbidden in [("obj-groove", 0, "obj-mulL", 0), ("obj-groove", 1, "obj-mulR", 0)]:
         assert forbidden not in root_lines, f"obsolete direct audio line {forbidden}"
+    # waveform drop target: one dropfile overlay per waveform, click-through so the jsui
+    # still receives region clicks/drags, wired to the same parse path
+    by_id = {bx["box"]["id"]: bx["box"] for bx in p["boxes"]}
+    assert by_id["obj-drop"]["ignoreclick"] == 1, "docked waveform dropfile must ignore clicks"
+    assert by_id["obj-drop"]["presentation_rect"] == by_id["obj-wave"]["presentation_rect"], \
+        "docked dropfile must cover exactly the waveform"
+    assert ("obj-drop", 0, "obj-parse", 0) in root_lines, "docked waveform drop not wired"
     # docked device view is fixed at 169 px: every visible root box must end at y <= 168
     for bx in p["boxes"]:
         b = bx["box"]
@@ -1168,6 +1166,11 @@ def main(argv=None):
         ("pop-msg-adjp12", 0, "pop-snd-waveev", 0),
     ]:
         assert required in pop_lines, f"missing required popup pitch-pad line {required}"
+    pop_by_id = {bx["box"]["id"]: bx["box"] for bx in pop["boxes"]}
+    assert pop_by_id["pop-drop"]["ignoreclick"] == 1, "popup waveform dropfile must ignore clicks"
+    assert pop_by_id["pop-drop"]["presentation_rect"] == pop_by_id["pop-wave"]["presentation_rect"], \
+        "popup dropfile must cover exactly the waveform"
+    assert ("pop-drop", 0, "pop-snd-drop", 0) in pop_lines, "popup waveform drop not wired"
     pop_ids = [bx["box"]["id"] for bx in pop["boxes"]]
     assert pop_ids[-1] == "pop-panel", "pop-panel must stay last (drawn behind everything)"
     assert pop_ids.index("pop-ps-panel") < pop_ids.index("pop-panel"), "pitch panel must sit in front of pop-panel"
