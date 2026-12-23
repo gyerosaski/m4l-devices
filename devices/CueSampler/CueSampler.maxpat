@@ -58,7 +58,7 @@
 					"maxclass": "live.comment",
 					"patching_rect": [
 						12.0,
-						4.0,
+						23.0,
 						62.0,
 						18.0
 					],
@@ -69,7 +69,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						12,
-						4,
+						23,
 						62,
 						18
 					],
@@ -83,7 +83,7 @@
 					"maxclass": "textedit",
 					"patching_rect": [
 						78.0,
-						3.0,
+						22.0,
 						252.0,
 						20.0
 					],
@@ -118,7 +118,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						78.0,
-						3.0,
+						22.0,
 						252.0,
 						20.0
 					],
@@ -134,7 +134,7 @@
 					"maxclass": "textbutton",
 					"patching_rect": [
 						334.0,
-						3.0,
+						22.0,
 						38.0,
 						20.0
 					],
@@ -149,7 +149,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						334.0,
-						3.0,
+						22.0,
 						38.0,
 						20.0
 					],
@@ -180,7 +180,7 @@
 					"maxclass": "textbutton",
 					"patching_rect": [
 						376.0,
-						3.0,
+						22.0,
 						46.0,
 						20.0
 					],
@@ -195,7 +195,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						376.0,
-						3.0,
+						22.0,
 						46.0,
 						20.0
 					],
@@ -226,7 +226,7 @@
 					"maxclass": "textbutton",
 					"patching_rect": [
 						426.0,
-						3.0,
+						22.0,
 						28.0,
 						20.0
 					],
@@ -241,7 +241,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						426.0,
-						3.0,
+						22.0,
 						28.0,
 						20.0
 					],
@@ -268,79 +268,11 @@
 			},
 			{
 				"box": {
-					"id": "obj-drop",
-					"maxclass": "dropfile",
-					"patching_rect": [
-						12.0,
-						26.0,
-						456.0,
-						66.0
-					],
-					"numinlets": 1,
-					"numoutlets": 2,
-					"outlettype": [
-						"",
-						""
-					],
-					"types": [],
-					"rounded": 4.0,
-					"bordercolor": [
-						0.45,
-						0.45,
-						0.45,
-						1.0
-					],
-					"ignoreclick": 1,
-					"presentation": 1,
-					"presentation_rect": [
-						12,
-						26,
-						456,
-						66
-					],
-					"annotation_name": "Waveform",
-					"annotation": "Drop a WAV with cue markers here. Click a region to play/select; double-click to add/split; drag an edge to move; Ctrl+wheel to zoom.",
-					"hint": "Drop a WAV with cue markers here. Click a region to play/select; double-click to add/split; drag an edge to move; Ctrl+wheel to zoom."
-				}
-			},
-			{
-				"box": {
-					"id": "obj-wave",
-					"maxclass": "jsui",
-					"patching_rect": [
-						12.0,
-						26.0,
-						456.0,
-						66.0
-					],
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"filename": "cueview.js",
-					"border": 0,
-					"ignoreclick": 0,
-					"parameter_enable": 0,
-					"presentation": 1,
-					"presentation_rect": [
-						12,
-						26,
-						456,
-						66
-					],
-					"annotation_name": "Waveform",
-					"annotation": "Drop a WAV with cue markers here. Click a region to play/select; double-click to add/split; drag an edge to move; Ctrl+wheel to zoom.",
-					"hint": "Drop a WAV with cue markers here. Click a region to play/select; double-click to add/split; drag an edge to move; Ctrl+wheel to zoom."
-				}
-			},
-			{
-				"box": {
 					"id": "obj-pos",
 					"maxclass": "textedit",
 					"patching_rect": [
 						12.0,
-						96.0,
+						2.0,
 						456.0,
 						18.0
 					],
@@ -374,10 +306,78 @@
 					"presentation": 1,
 					"presentation_rect": [
 						12,
-						96,
+						2,
 						456,
 						18
 					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-drop",
+					"maxclass": "dropfile",
+					"patching_rect": [
+						12.0,
+						46.0,
+						456.0,
+						66.0
+					],
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						""
+					],
+					"types": [],
+					"rounded": 4.0,
+					"bordercolor": [
+						0.45,
+						0.45,
+						0.45,
+						1.0
+					],
+					"ignoreclick": 1,
+					"presentation": 1,
+					"presentation_rect": [
+						12,
+						46,
+						456,
+						66
+					],
+					"annotation_name": "Waveform",
+					"annotation": "Drop a WAV with cue markers here. Click a region to play/select; double-click to add/split; drag an edge to move; Ctrl+wheel to zoom.",
+					"hint": "Drop a WAV with cue markers here. Click a region to play/select; double-click to add/split; drag an edge to move; Ctrl+wheel to zoom."
+				}
+			},
+			{
+				"box": {
+					"id": "obj-wave",
+					"maxclass": "jsui",
+					"patching_rect": [
+						12.0,
+						46.0,
+						456.0,
+						66.0
+					],
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"filename": "cueview.js",
+					"border": 0,
+					"ignoreclick": 0,
+					"parameter_enable": 0,
+					"presentation": 1,
+					"presentation_rect": [
+						12,
+						46,
+						456,
+						66
+					],
+					"annotation_name": "Waveform",
+					"annotation": "Drop a WAV with cue markers here. Click a region to play/select; double-click to add/split; drag an edge to move; Ctrl+wheel to zoom.",
+					"hint": "Drop a WAV with cue markers here. Click a region to play/select; double-click to add/split; drag an edge to move; Ctrl+wheel to zoom."
 				}
 			},
 			{
@@ -386,7 +386,7 @@
 					"maxclass": "live.comment",
 					"patching_rect": [
 						12.0,
-						118.0,
+						116.0,
 						44.0,
 						10.0
 					],
@@ -396,7 +396,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						12.0,
-						118.0,
+						116.0,
 						44.0,
 						10.0
 					],
@@ -419,7 +419,7 @@
 					"maxclass": "live.comment",
 					"patching_rect": [
 						64.0,
-						118.0,
+						116.0,
 						26.0,
 						10.0
 					],
@@ -429,7 +429,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						64.0,
-						118.0,
+						116.0,
 						26.0,
 						10.0
 					],
@@ -452,7 +452,7 @@
 					"maxclass": "live.comment",
 					"patching_rect": [
 						98.0,
-						118.0,
+						116.0,
 						54.0,
 						10.0
 					],
@@ -462,7 +462,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						98.0,
-						118.0,
+						116.0,
 						54.0,
 						10.0
 					],
@@ -485,7 +485,7 @@
 					"maxclass": "live.comment",
 					"patching_rect": [
 						160.0,
-						118.0,
+						116.0,
 						54.0,
 						10.0
 					],
@@ -495,7 +495,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						160.0,
-						118.0,
+						116.0,
 						54.0,
 						10.0
 					],
@@ -518,7 +518,7 @@
 					"maxclass": "live.comment",
 					"patching_rect": [
 						230.0,
-						118.0,
+						116.0,
 						54.0,
 						10.0
 					],
@@ -528,7 +528,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						230.0,
-						118.0,
+						116.0,
 						54.0,
 						10.0
 					],
@@ -551,7 +551,7 @@
 					"maxclass": "live.comment",
 					"patching_rect": [
 						292.0,
-						118.0,
+						116.0,
 						66.0,
 						10.0
 					],
@@ -561,7 +561,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						292.0,
-						118.0,
+						116.0,
 						66.0,
 						10.0
 					],
@@ -584,7 +584,7 @@
 					"maxclass": "live.comment",
 					"patching_rect": [
 						366.0,
-						118.0,
+						116.0,
 						54.0,
 						10.0
 					],
@@ -594,7 +594,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						366.0,
-						118.0,
+						116.0,
 						54.0,
 						10.0
 					],
@@ -617,7 +617,7 @@
 					"maxclass": "live.comment",
 					"patching_rect": [
 						428.0,
-						118.0,
+						116.0,
 						40.0,
 						10.0
 					],
@@ -627,7 +627,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						428.0,
-						118.0,
+						116.0,
 						40.0,
 						10.0
 					],
@@ -650,7 +650,7 @@
 					"maxclass": "live.tab",
 					"patching_rect": [
 						12.0,
-						132.0,
+						130.0,
 						44.0,
 						36.0
 					],
@@ -664,7 +664,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						12.0,
-						132.0,
+						130.0,
 						44.0,
 						36.0
 					],
@@ -706,7 +706,7 @@
 					"maxclass": "live.toggle",
 					"patching_rect": [
 						64.0,
-						132.0,
+						130.0,
 						26.0,
 						36.0
 					],
@@ -718,7 +718,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						64.0,
-						132.0,
+						130.0,
 						26.0,
 						36.0
 					],
@@ -753,7 +753,7 @@
 					"maxclass": "live.numbox",
 					"patching_rect": [
 						98.0,
-						132.0,
+						130.0,
 						54.0,
 						36.0
 					],
@@ -766,7 +766,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						98.0,
-						132.0,
+						130.0,
 						54.0,
 						36.0
 					],
@@ -798,7 +798,7 @@
 					"maxclass": "live.numbox",
 					"patching_rect": [
 						160.0,
-						132.0,
+						130.0,
 						54.0,
 						36.0
 					],
@@ -811,7 +811,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						160.0,
-						132.0,
+						130.0,
 						54.0,
 						36.0
 					],
@@ -843,7 +843,7 @@
 					"maxclass": "live.numbox",
 					"patching_rect": [
 						230.0,
-						132.0,
+						130.0,
 						54.0,
 						36.0
 					],
@@ -856,7 +856,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						230.0,
-						132.0,
+						130.0,
 						54.0,
 						36.0
 					],
@@ -888,7 +888,7 @@
 					"maxclass": "live.tab",
 					"patching_rect": [
 						292.0,
-						132.0,
+						130.0,
 						66.0,
 						36.0
 					],
@@ -902,7 +902,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						292.0,
-						132.0,
+						130.0,
 						66.0,
 						36.0
 					],
@@ -944,7 +944,7 @@
 					"maxclass": "live.menu",
 					"patching_rect": [
 						366.0,
-						132.0,
+						130.0,
 						54.0,
 						36.0
 					],
@@ -958,7 +958,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						366.0,
-						132.0,
+						130.0,
 						54.0,
 						36.0
 					],
@@ -996,7 +996,7 @@
 					"maxclass": "live.dial",
 					"patching_rect": [
 						428.0,
-						132.0,
+						130.0,
 						40.0,
 						36.0
 					],
@@ -1009,7 +1009,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						428.0,
-						132.0,
+						130.0,
 						40.0,
 						36.0
 					],
@@ -2718,7 +2718,7 @@
 									"maxclass": "live.comment",
 									"patching_rect": [
 										16.0,
-										10.0,
+										40.0,
 										760.0,
 										18.0
 									],
@@ -2728,7 +2728,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										16.0,
-										10.0,
+										40.0,
 										760.0,
 										18.0
 									],
@@ -2751,7 +2751,7 @@
 									"maxclass": "textbutton",
 									"patching_rect": [
 										780.0,
-										8.0,
+										38.0,
 										110.0,
 										22.0
 									],
@@ -2766,7 +2766,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										780.0,
-										8.0,
+										38.0,
 										110.0,
 										22.0
 									],
@@ -2793,79 +2793,11 @@
 							},
 							{
 								"box": {
-									"id": "pop-drop",
-									"maxclass": "dropfile",
-									"patching_rect": [
-										16.0,
-										38.0,
-										968.0,
-										342.0
-									],
-									"numinlets": 1,
-									"numoutlets": 2,
-									"outlettype": [
-										"",
-										""
-									],
-									"types": [],
-									"rounded": 4.0,
-									"bordercolor": [
-										0.45,
-										0.45,
-										0.45,
-										1.0
-									],
-									"ignoreclick": 1,
-									"presentation": 1,
-									"presentation_rect": [
-										16,
-										38,
-										968,
-										342
-									],
-									"annotation_name": "Waveform",
-									"annotation": "Drop a WAV with cue markers here. Click a region to play/select; double-click to add/split; drag an edge to move; Alt+double-click to delete; Ctrl+wheel to zoom.",
-									"hint": "Drop a WAV with cue markers here. Click a region to play/select; double-click to add/split; drag an edge to move; Alt+double-click to delete; Ctrl+wheel to zoom."
-								}
-							},
-							{
-								"box": {
-									"id": "pop-wave",
-									"maxclass": "jsui",
-									"patching_rect": [
-										16.0,
-										38.0,
-										968.0,
-										342.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"filename": "cueview.js",
-									"border": 0,
-									"ignoreclick": 0,
-									"parameter_enable": 0,
-									"presentation": 1,
-									"presentation_rect": [
-										16,
-										38,
-										968,
-										342
-									],
-									"annotation_name": "Waveform",
-									"annotation": "Drop a WAV with cue markers here. Click a region to play/select; double-click to add/split; drag an edge to move; Alt+double-click to delete; Ctrl+wheel to zoom.",
-									"hint": "Drop a WAV with cue markers here. Click a region to play/select; double-click to add/split; drag an edge to move; Alt+double-click to delete; Ctrl+wheel to zoom."
-								}
-							},
-							{
-								"box": {
 									"id": "pop-pos",
 									"maxclass": "textedit",
 									"patching_rect": [
 										16.0,
-										386.0,
+										8.0,
 										968.0,
 										24.0
 									],
@@ -2899,10 +2831,78 @@
 									"presentation": 1,
 									"presentation_rect": [
 										16,
-										386,
+										8,
 										968,
 										24
 									]
+								}
+							},
+							{
+								"box": {
+									"id": "pop-drop",
+									"maxclass": "dropfile",
+									"patching_rect": [
+										16.0,
+										66.0,
+										968.0,
+										338.0
+									],
+									"numinlets": 1,
+									"numoutlets": 2,
+									"outlettype": [
+										"",
+										""
+									],
+									"types": [],
+									"rounded": 4.0,
+									"bordercolor": [
+										0.45,
+										0.45,
+										0.45,
+										1.0
+									],
+									"ignoreclick": 1,
+									"presentation": 1,
+									"presentation_rect": [
+										16,
+										66,
+										968,
+										338
+									],
+									"annotation_name": "Waveform",
+									"annotation": "Drop a WAV with cue markers here. Click a region to play/select; double-click to add/split; drag an edge to move; Alt+double-click to delete; Ctrl+wheel to zoom.",
+									"hint": "Drop a WAV with cue markers here. Click a region to play/select; double-click to add/split; drag an edge to move; Alt+double-click to delete; Ctrl+wheel to zoom."
+								}
+							},
+							{
+								"box": {
+									"id": "pop-wave",
+									"maxclass": "jsui",
+									"patching_rect": [
+										16.0,
+										66.0,
+										968.0,
+										338.0
+									],
+									"numinlets": 1,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"filename": "cueview.js",
+									"border": 0,
+									"ignoreclick": 0,
+									"parameter_enable": 0,
+									"presentation": 1,
+									"presentation_rect": [
+										16,
+										66,
+										968,
+										338
+									],
+									"annotation_name": "Waveform",
+									"annotation": "Drop a WAV with cue markers here. Click a region to play/select; double-click to add/split; drag an edge to move; Alt+double-click to delete; Ctrl+wheel to zoom.",
+									"hint": "Drop a WAV with cue markers here. Click a region to play/select; double-click to add/split; drag an edge to move; Alt+double-click to delete; Ctrl+wheel to zoom."
 								}
 							},
 							{
@@ -2911,7 +2911,7 @@
 									"maxclass": "live.comment",
 									"patching_rect": [
 										16.0,
-										416.0,
+										410.0,
 										86.0,
 										18.0
 									],
@@ -2921,7 +2921,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										16.0,
-										416.0,
+										410.0,
 										86.0,
 										18.0
 									],
@@ -2944,7 +2944,7 @@
 									"maxclass": "textedit",
 									"patching_rect": [
 										106.0,
-										413.0,
+										407.0,
 										330.0,
 										22.0
 									],
@@ -2979,7 +2979,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										106.0,
-										413.0,
+										407.0,
 										330.0,
 										22.0
 									],
@@ -2995,7 +2995,7 @@
 									"maxclass": "textbutton",
 									"patching_rect": [
 										442.0,
-										413.0,
+										407.0,
 										92.0,
 										22.0
 									],
@@ -3010,7 +3010,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										442.0,
-										413.0,
+										407.0,
 										92.0,
 										22.0
 									],
@@ -3041,7 +3041,7 @@
 									"maxclass": "live.comment",
 									"patching_rect": [
 										544.0,
-										416.0,
+										410.0,
 										440.0,
 										18.0
 									],
@@ -3051,7 +3051,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										544.0,
-										416.0,
+										410.0,
 										440.0,
 										18.0
 									],

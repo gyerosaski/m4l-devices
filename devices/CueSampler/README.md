@@ -155,9 +155,9 @@ Cue pointy do WAV tworzy towarzyszące narzędzie `wavcues.py`
     (crossfade dry/wet 5 ms) obowiązuje od następnego zagrania; wybór algorytmu i jakości jest
     zapisywany w stanie projektu (także przed wczytaniem WAV).
 - **Wysokość device view w Live jest stała: 169 px.** Dlatego interfejs na urządzeniu jest
-  kompaktowy (tytuł + pole nazwy z SET/DEL i ikoną POP-OUT `⧉`, waveform 456×66 na całą
-  szerokość z nałożonym polem dropfile, pasek statusu, wiersz inspektora; wszystko
-  w `y <= 168`). Waveform jest nieco niższy (66 px zamiast 86 px), żeby zmieścić
+  kompaktowy: **pasek statusu (`ready` / odczyt cue) na samej górze**, pod nim wiersz tytułu
+  (pole nazwy z SET/DEL i ikoną POP-OUT `⧉`), waveform 456×66 na całą szerokość z nałożonym
+  polem dropfile, a pod nim wiersz inspektora; wszystko w `y <= 168`. Waveform jest nieco niższy (66 px zamiast 86 px), żeby zmieścić
   dwupoziomowe przełączniki `MODE` i `PITCH ALG`, wiersz kontrolek i 4 px marginesu
   między labelkami a kontrolkami. Wszystkie kontrolki inspektora mają jedną wysokość
   36 px, a labelki (uppercase, ten sam font) są wyśrodkowane nad swoimi kontrolkami
@@ -241,8 +241,9 @@ W prawym górnym rogu urządzenia (obok tytułu) jest przycisk **POP-OUT** — m
   scalanie, przesuwanie granic, zmiana nazwy, drop WAV, pitch pads). Nie ma w nim wiersza
   inspektora (`MODE`, `REV`, `FADE IN/OUT`, `PITCH`, `PITCH ALG`, `QUALITY`, `GAIN`) — te
   atrybuty edytuje się tylko na urządzeniu.
-  Zawiera: powiększony waveform `jsui` 968×342 (z nałożonym dropfile), pasek pozycji, nagłówek
-  wybranego cue z polem nazwy (`SET NAME`) i odczytem `x<rate> <czas> s`, przycisk `DELETE CUE`,
+  Zawiera: **pasek statusu na samej górze**, pod nim nagłówek okna z `DELETE CUE`, powiększony
+  waveform `jsui` 968×338 (z nałożonym dropfile), nagłówek wybranego cue z polem nazwy
+  (`SET NAME`) i odczytem `x<rate> <czas> s`,
   pełną listę cue oraz panel `PITCH PADS` (po prawej liście: `<`/`>` wybór wariantu, odczyt
   `Pk/M pad +Nst klawisz`, `+ PITCH` = dodaj wariant, `REMOVE` = usuń wariant,
   `-12/-1/+1/+12` = korekta wybranego wariantu, linia `var keys ... | pads ...` oraz podpowiedź).

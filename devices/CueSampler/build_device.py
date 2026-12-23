@@ -238,42 +238,42 @@ def build_pop_patcher():
     lines = []
 
     # ---- header (background panel is appended LAST: higher box index = further back) ----
-    boxes.append(live_comment("pop-title", [16, 10, 760, 18], "CueSampler - detached window",
+    boxes.append(live_comment("pop-title", [16, 40, 760, 18], "CueSampler - detached window",
                               fontsize=12.0, textcolor=[0.95, 0.9, 0.75, 1.0]))
-    boxes.append(textbutton_box("pop-del", [780, 8, 110, 22], "DELETE CUE", fontsize=9.0,
+    boxes.append(textbutton_box("pop-del", [780, 38, 110, 22], "DELETE CUE", fontsize=9.0,
                                 bgcolor=[0.38, 0.18, 0.18, 1.0]))
 
-    # ---- file / waveform / status ----
-    # Drop WAV directly on the waveform: the dropfile overlay matches the jsui rect.
-    # ignoreclick=1 keeps file drops working while mouse clicks/drags pass through to
-    # the jsui below (region click/play, double-click edits, edge drags, zoom).
+    # ---- status bar (top) / waveform / inspector header ----
     boxes.append(box(
-        "pop-drop", "dropfile", [16, 38, 968, 342],
-        numinlets=1, numoutlets=2, outlettype=["", ""], types=[],
-        rounded=4.0, bordercolor=[0.45, 0.45, 0.45, 1.0], ignoreclick=1,
-        presentation=1, presentation_rect=[16, 38, 968, 342],
-    ))
-    boxes.append(box(
-        "pop-wave", "jsui", [16, 38, 968, 342],
-        numinlets=1, numoutlets=1, outlettype=[""],
-        filename="cueview.js", border=0, ignoreclick=0, parameter_enable=0,
-        presentation=1, presentation_rect=[16, 38, 968, 342],
-    ))
-    boxes.append(box(
-        "pop-pos", "textedit", [16, 386, 968, 24],
+        "pop-pos", "textedit", [16, 8, 968, 24],
         numinlets=1, numoutlets=4, outlettype=["", "int", "", ""],
         text="ready", readonly=1, fontname="Consolas", fontsize=12.0,
         wordwrap=0, autoscroll=1, bgcolor=[0.07, 0.07, 0.07, 1.0],
         textcolor=[1.0, 0.85, 0.4, 1.0], rounded=4.0,
-        presentation=1, presentation_rect=[16, 386, 968, 24],
+        presentation=1, presentation_rect=[16, 8, 968, 24],
+    ))
+    # Drop WAV directly on the waveform: the dropfile overlay matches the jsui rect.
+    # ignoreclick=1 keeps file drops working while mouse clicks/drags pass through to
+    # the jsui below (region click/play, double-click edits, edge drags, zoom).
+    boxes.append(box(
+        "pop-drop", "dropfile", [16, 66, 968, 338],
+        numinlets=1, numoutlets=2, outlettype=["", ""], types=[],
+        rounded=4.0, bordercolor=[0.45, 0.45, 0.45, 1.0], ignoreclick=1,
+        presentation=1, presentation_rect=[16, 66, 968, 338],
+    ))
+    boxes.append(box(
+        "pop-wave", "jsui", [16, 66, 968, 338],
+        numinlets=1, numoutlets=1, outlettype=[""],
+        filename="cueview.js", border=0, ignoreclick=0, parameter_enable=0,
+        presentation=1, presentation_rect=[16, 66, 968, 338],
     ))
 
     # ---- region header: selected cue, rename field, delete (waveform operations only) ----
-    boxes.append(live_comment("pop-insplabel", [16, 416, 86, 18], "No cue selected",
+    boxes.append(live_comment("pop-insplabel", [16, 410, 86, 18], "No cue selected",
                               fontsize=11.0, textcolor=[1.0, 0.9, 0.6, 1.0]))
-    boxes.append(text_field_box("pop-name", [106, 413, 330, 22]))
-    boxes.append(textbutton_box("pop-setname", [442, 413, 92, 22], "SET NAME", fontsize=9.0))
-    boxes.append(live_comment("pop-inspinfo", [544, 416, 440, 18], "", fontsize=10.0,
+    boxes.append(text_field_box("pop-name", [106, 407, 330, 22]))
+    boxes.append(textbutton_box("pop-setname", [442, 407, 92, 22], "SET NAME", fontsize=9.0))
+    boxes.append(live_comment("pop-inspinfo", [544, 410, 440, 18], "", fontsize=10.0,
                               textjustification=2, textcolor=[0.72, 0.78, 0.85, 1.0]))
 
     # ---- cue list ----
@@ -471,89 +471,89 @@ def build_boxes(dev=False):
     # clipped (and does not scroll in Live). Keep the docked UI inside y <= 168;
     # the full-size view (bigger waveform, inspector header, cue list) is in POP-OUT.
     boxes.append(box(
-        "obj-title", "live.comment", [12, 4, 62, 18],
+        "obj-title", "live.comment", [12, 23, 62, 18],
         numinlets=1, numoutlets=0, text="CueSampler",
-        textjustification=0, presentation=1, presentation_rect=[12, 4, 62, 18],
+        textjustification=0, presentation=1, presentation_rect=[12, 23, 62, 18],
         fontsize=10.0, parameter_enable=0,
     ))
-    boxes.append(text_field_box("obj-name", [78, 3, 252, 20], fontsize=10.0))
-    boxes.append(textbutton_box("obj-btn-setname", [334, 3, 38, 20], "SET", fontsize=8.5))
-    boxes.append(textbutton_box("obj-btn-del", [376, 3, 46, 20], "DEL", fontsize=8.5,
+    boxes.append(text_field_box("obj-name", [78, 22, 252, 20], fontsize=10.0))
+    boxes.append(textbutton_box("obj-btn-setname", [334, 22, 38, 20], "SET", fontsize=8.5))
+    boxes.append(textbutton_box("obj-btn-del", [376, 22, 46, 20], "DEL", fontsize=8.5,
                                 bgcolor=[0.38, 0.18, 0.18, 1.0]))
     # POP-OUT icon (two joined squares). Arial lacks U+29C9; Segoe UI Symbol ships it on Windows.
-    boxes.append(textbutton_box("obj-btn-pop", [426, 3, 28, 20], "⧉", fontsize=10.0,
+    boxes.append(textbutton_box("obj-btn-pop", [426, 22, 28, 20], "⧉", fontsize=10.0,
                                 fontname="Segoe UI Symbol",
                                 annotation="POP-OUT (detached window)"))
-    # Drop WAV directly on the waveform: dropfile overlay matching the jsui rect.
-    # ignoreclick=1 keeps file drops working while mouse clicks/drags pass through to
-    # the jsui below (region click/play, double-click edits, edge drags, zoom).
+    # single-line playback position / selected cue readout: status bar at the very top
     boxes.append(box(
-        "obj-drop", "dropfile", [12, 26, 456, 66],
-        numinlets=1, numoutlets=2, outlettype=["", ""], types=[],
-        rounded=4.0, bordercolor=[0.45, 0.45, 0.45, 1.0], ignoreclick=1,
-        presentation=1, presentation_rect=[12, 26, 456, 66],
-    ))
-    # custom jsui waveform view: waveform + ALL cue regions + active highlight + playhead
-    # (no grid/ruler/ticks - see cueview.js)
-    boxes.append(box(
-        "obj-wave", "jsui", [12, 26, 456, 66],
-        numinlets=1, numoutlets=1, outlettype=[""],
-        filename="cueview.js", border=0, ignoreclick=0, parameter_enable=0,
-        presentation=1, presentation_rect=[12, 26, 456, 66],
-    ))
-    # single-line playback position / selected cue readout
-    boxes.append(box(
-        "obj-pos", "textedit", [12, 96, 456, 18],
+        "obj-pos", "textedit", [12, 2, 456, 18],
         numinlets=1, numoutlets=4, outlettype=["", "int", "", ""],
         text="ready",
         readonly=1, fontname="Consolas", fontsize=10.0, wordwrap=0, autoscroll=1,
         bgcolor=[0.07, 0.07, 0.07, 1.0], textcolor=[1.0, 0.85, 0.4, 1.0],
-        rounded=4.0, presentation=1, presentation_rect=[12, 96, 456, 18],
+        rounded=4.0, presentation=1, presentation_rect=[12, 2, 456, 18],
+    ))
+    # Drop WAV directly on the waveform: dropfile overlay matching the jsui rect.
+    # ignoreclick=1 keeps file drops working while mouse clicks/drags pass through to
+    # the jsui below (region click/play, double-click edits, edge drags, zoom).
+    boxes.append(box(
+        "obj-drop", "dropfile", [12, 46, 456, 66],
+        numinlets=1, numoutlets=2, outlettype=["", ""], types=[],
+        rounded=4.0, bordercolor=[0.45, 0.45, 0.45, 1.0], ignoreclick=1,
+        presentation=1, presentation_rect=[12, 46, 456, 66],
+    ))
+    # custom jsui waveform view: waveform + ALL cue regions + active highlight + playhead
+    # (no grid/ruler/ticks - see cueview.js)
+    boxes.append(box(
+        "obj-wave", "jsui", [12, 46, 456, 66],
+        numinlets=1, numoutlets=1, outlettype=[""],
+        filename="cueview.js", border=0, ignoreclick=0, parameter_enable=0,
+        presentation=1, presentation_rect=[12, 46, 456, 66],
     ))
 
     # ---- cue inspector (compact row inside the 169 px strip; live.* = Live parameters) ----
     # Uniform 36 px control height; centered labels above each control with a 4 px gap.
     # Order: ... pitch group (PITCH, PITCH ALG, QUALITY), then GAIN as the last control.
-    boxes.append(live_label("lbl-mode", [12, 118, 44, 10], "MODE"))
-    boxes.append(live_label("lbl-rev", [64, 118, 26, 10], "REV"))
-    boxes.append(live_label("lbl-fadein", [98, 118, 54, 10], "FADE IN"))
-    boxes.append(live_label("lbl-fadeout", [160, 118, 54, 10], "FADE OUT"))
-    boxes.append(live_label("lbl-pitch", [230, 118, 54, 10], "PITCH"))
-    boxes.append(live_label("lbl-pitchalg", [292, 118, 66, 10], "PITCH ALG"))
-    boxes.append(live_label("lbl-pitchqual", [366, 118, 54, 10], "QUALITY"))
-    boxes.append(live_label("lbl-gain", [428, 118, 40, 10], "GAIN"))
+    boxes.append(live_label("lbl-mode", [12, 116, 44, 10], "MODE"))
+    boxes.append(live_label("lbl-rev", [64, 116, 26, 10], "REV"))
+    boxes.append(live_label("lbl-fadein", [98, 116, 54, 10], "FADE IN"))
+    boxes.append(live_label("lbl-fadeout", [160, 116, 54, 10], "FADE OUT"))
+    boxes.append(live_label("lbl-pitch", [230, 116, 54, 10], "PITCH"))
+    boxes.append(live_label("lbl-pitchalg", [292, 116, 66, 10], "PITCH ALG"))
+    boxes.append(live_label("lbl-pitchqual", [366, 116, 54, 10], "QUALITY"))
+    boxes.append(live_label("lbl-gain", [428, 116, 40, 10], "GAIN"))
 
     # Simpler-style vertical switches: options stacked and glued together (2 rows).
     # Live parameters "Cue Mode" and "Pitch Algorithm" stay single automatable params;
     # live.tab outlet 0 = index 0/1. num_lines=2 stacks the rows.
     boxes.append(live_ui(
-        "obj-mode", "live.tab", [12, 132, 44, 36], 3, ["", "", "float"],
+        "obj-mode", "live.tab", [12, 130, 44, 36], 3, ["", "", "float"],
         param_valueof("Cue Mode", "Mode", 0, 1, 0, ptype=2, enum=["TRIG", "GATE"]),
         fontname="Arial Bold", fontsize=8.0,
         num_lines_patching=2, num_lines_presentation=2, multiline=1,
         spacing_x=0.0, spacing_y=0.0,
     ))
     boxes.append(live_ui(
-        "obj-reverse", "live.toggle", [64, 132, 26, 36], 1, [""],
+        "obj-reverse", "live.toggle", [64, 130, 26, 36], 1, [""],
         param_valueof("Cue Reverse", "Reverse", 0, 1, 0, ptype=2, enum=["off", "on"]),
     ))
     boxes.append(live_ui(
-        "obj-fadein", "live.numbox", [98, 132, 54, 36], 2, ["", "float"],
+        "obj-fadein", "live.numbox", [98, 130, 54, 36], 2, ["", "float"],
         param_valueof("Cue Fade In", "Fade In", 0, 5000, 0),
         fontsize=8.0,
     ))
     boxes.append(live_ui(
-        "obj-fadeout", "live.numbox", [160, 132, 54, 36], 2, ["", "float"],
+        "obj-fadeout", "live.numbox", [160, 130, 54, 36], 2, ["", "float"],
         param_valueof("Cue Fade Out", "Fade Out", 0, 5000, 0),
         fontsize=8.0,
     ))
     boxes.append(live_ui(
-        "obj-pitch", "live.numbox", [230, 132, 54, 36], 2, ["", "float"],
+        "obj-pitch", "live.numbox", [230, 130, 54, 36], 2, ["", "float"],
         param_valueof("Cue Pitch", "Pitch", -48, 48, 0),
         fontsize=8.0,
     ))
     boxes.append(live_ui(
-        "obj-pitchmode", "live.tab", [292, 132, 66, 36], 3, ["", "", "float"],
+        "obj-pitchmode", "live.tab", [292, 130, 66, 36], 3, ["", "", "float"],
         param_valueof("Pitch Algorithm", "Pitch Alg", 0, 1, 0, ptype=2,
                       enum=["VARISPEED", "PITCHSHIFT~"]),
         fontname="Arial Bold", fontsize=8.0,
@@ -561,7 +561,7 @@ def build_boxes(dev=False):
         spacing_x=0.0, spacing_y=0.0,
     ))
     boxes.append(live_ui(
-        "obj-pitchquality", "live.menu", [366, 132, 54, 36], 3, ["", "", "float"],
+        "obj-pitchquality", "live.menu", [366, 130, 54, 36], 3, ["", "", "float"],
         param_valueof("Pitch Quality", "Pitch Quality", 0, 3, 0, ptype=2,
                       enum=["BASIC", "GOOD", "BETTER", "BEST"]),
         fontsize=8.0,
@@ -569,7 +569,7 @@ def build_boxes(dev=False):
     # GAIN is the last control on the right; its built-in parameter name is hidden
     # (showname=0) so only the centered custom label "GAIN" is visible.
     boxes.append(live_ui(
-        "obj-gain", "live.dial", [428, 132, 40, 36], 2, ["", "float"],
+        "obj-gain", "live.dial", [428, 130, 40, 36], 2, ["", "float"],
         param_valueof("Gain", "Gain", 0, 2, 1.0),
         fontsize=8.0, showname=0,
     ))
@@ -1156,8 +1156,15 @@ def main(argv=None):
     ):
         assert gone not in pop_by_id, f"{gone} must be removed from the POP-OUT UI"
     assert not any("warp" in k for k in pop_by_id), "no Warp boxes may remain in POP-OUT"
-    assert pop_by_id["pop-wave"]["presentation_rect"][3] == 342.0, \
-        "POP-OUT waveform should use the space freed by the removed inspector row"
+    assert pop_by_id["pop-wave"]["presentation_rect"][3] == 338.0, \
+        "POP-OUT waveform should fill the space above the region header"
+    pos_r = by_id["obj-pos"]["presentation_rect"]
+    title_r = by_id["obj-title"]["presentation_rect"]
+    assert pos_r[1] + pos_r[3] <= title_r[1], "docked status bar must be at the very top"
+    pop_pos_r = pop_by_id["pop-pos"]["presentation_rect"]
+    pop_title_r = pop_by_id["pop-title"]["presentation_rect"]
+    assert pop_pos_r[1] + pop_pos_r[3] <= pop_title_r[1], \
+        "POP-OUT status bar must be at the very top"
     assert pop_by_id["pop-drop"]["ignoreclick"] == 1, "popup waveform dropfile must ignore clicks"
     assert pop_by_id["pop-drop"]["presentation_rect"] == pop_by_id["pop-wave"]["presentation_rect"], \
         "popup dropfile must cover exactly the waveform"
