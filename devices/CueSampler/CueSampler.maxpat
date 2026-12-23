@@ -2799,7 +2799,7 @@
 										16.0,
 										38.0,
 										968.0,
-										288.0
+										342.0
 									],
 									"numinlets": 1,
 									"numoutlets": 2,
@@ -2821,7 +2821,7 @@
 										16,
 										38,
 										968,
-										288
+										342
 									],
 									"annotation_name": "Waveform",
 									"annotation": "Drop a WAV with cue markers here. Click a region to play/select; double-click to add/split; drag an edge to move; Alt+double-click to delete; Ctrl+wheel to zoom.",
@@ -2836,7 +2836,7 @@
 										16.0,
 										38.0,
 										968.0,
-										288.0
+										342.0
 									],
 									"numinlets": 1,
 									"numoutlets": 1,
@@ -2852,7 +2852,7 @@
 										16,
 										38,
 										968,
-										288
+										342
 									],
 									"annotation_name": "Waveform",
 									"annotation": "Drop a WAV with cue markers here. Click a region to play/select; double-click to add/split; drag an edge to move; Alt+double-click to delete; Ctrl+wheel to zoom.",
@@ -2865,7 +2865,7 @@
 									"maxclass": "textedit",
 									"patching_rect": [
 										16.0,
-										332.0,
+										386.0,
 										968.0,
 										24.0
 									],
@@ -2899,7 +2899,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										16,
-										332,
+										386,
 										968,
 										24
 									]
@@ -2911,7 +2911,7 @@
 									"maxclass": "live.comment",
 									"patching_rect": [
 										16.0,
-										364.0,
+										416.0,
 										86.0,
 										18.0
 									],
@@ -2921,7 +2921,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										16.0,
-										364.0,
+										416.0,
 										86.0,
 										18.0
 									],
@@ -2944,7 +2944,7 @@
 									"maxclass": "textedit",
 									"patching_rect": [
 										106.0,
-										363.0,
+										413.0,
 										330.0,
 										22.0
 									],
@@ -2979,7 +2979,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										106.0,
-										363.0,
+										413.0,
 										330.0,
 										22.0
 									],
@@ -2995,7 +2995,7 @@
 									"maxclass": "textbutton",
 									"patching_rect": [
 										442.0,
-										363.0,
+										413.0,
 										92.0,
 										22.0
 									],
@@ -3010,7 +3010,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										442.0,
-										363.0,
+										413.0,
 										92.0,
 										22.0
 									],
@@ -3041,7 +3041,7 @@
 									"maxclass": "live.comment",
 									"patching_rect": [
 										544.0,
-										366.0,
+										416.0,
 										440.0,
 										18.0
 									],
@@ -3051,7 +3051,7 @@
 									"presentation": 1,
 									"presentation_rect": [
 										544.0,
-										366.0,
+										416.0,
 										440.0,
 										18.0
 									],
@@ -3066,790 +3066,6 @@
 										0.85,
 										1.0
 									]
-								}
-							},
-							{
-								"box": {
-									"id": "pop-lbl-mode",
-									"maxclass": "live.comment",
-									"patching_rect": [
-										16.0,
-										388.0,
-										84.0,
-										12.0
-									],
-									"numinlets": 1,
-									"numoutlets": 0,
-									"outlettype": [],
-									"presentation": 1,
-									"presentation_rect": [
-										16.0,
-										388.0,
-										84.0,
-										12.0
-									],
-									"parameter_enable": 0,
-									"text": "MODE",
-									"fontsize": 8.0,
-									"fontname": "Arial",
-									"textcolor": [
-										0.58,
-										0.6,
-										0.64,
-										1.0
-									],
-									"textjustification": 1
-								}
-							},
-							{
-								"box": {
-									"id": "pop-lbl-rev",
-									"maxclass": "live.comment",
-									"patching_rect": [
-										110.0,
-										388.0,
-										44.0,
-										12.0
-									],
-									"numinlets": 1,
-									"numoutlets": 0,
-									"outlettype": [],
-									"presentation": 1,
-									"presentation_rect": [
-										110.0,
-										388.0,
-										44.0,
-										12.0
-									],
-									"parameter_enable": 0,
-									"text": "REV",
-									"fontsize": 8.0,
-									"fontname": "Arial",
-									"textcolor": [
-										0.58,
-										0.6,
-										0.64,
-										1.0
-									],
-									"textjustification": 1
-								}
-							},
-							{
-								"box": {
-									"id": "pop-lbl-fadein",
-									"maxclass": "live.comment",
-									"patching_rect": [
-										164.0,
-										388.0,
-										124.0,
-										12.0
-									],
-									"numinlets": 1,
-									"numoutlets": 0,
-									"outlettype": [],
-									"presentation": 1,
-									"presentation_rect": [
-										164.0,
-										388.0,
-										124.0,
-										12.0
-									],
-									"parameter_enable": 0,
-									"text": "FADE IN",
-									"fontsize": 8.0,
-									"fontname": "Arial",
-									"textcolor": [
-										0.58,
-										0.6,
-										0.64,
-										1.0
-									],
-									"textjustification": 1
-								}
-							},
-							{
-								"box": {
-									"id": "pop-lbl-fadeout",
-									"maxclass": "live.comment",
-									"patching_rect": [
-										298.0,
-										388.0,
-										124.0,
-										12.0
-									],
-									"numinlets": 1,
-									"numoutlets": 0,
-									"outlettype": [],
-									"presentation": 1,
-									"presentation_rect": [
-										298.0,
-										388.0,
-										124.0,
-										12.0
-									],
-									"parameter_enable": 0,
-									"text": "FADE OUT",
-									"fontsize": 8.0,
-									"fontname": "Arial",
-									"textcolor": [
-										0.58,
-										0.6,
-										0.64,
-										1.0
-									],
-									"textjustification": 1
-								}
-							},
-							{
-								"box": {
-									"id": "pop-lbl-gain",
-									"maxclass": "live.comment",
-									"patching_rect": [
-										432.0,
-										388.0,
-										64.0,
-										12.0
-									],
-									"numinlets": 1,
-									"numoutlets": 0,
-									"outlettype": [],
-									"presentation": 1,
-									"presentation_rect": [
-										432.0,
-										388.0,
-										64.0,
-										12.0
-									],
-									"parameter_enable": 0,
-									"text": "GAIN",
-									"fontsize": 8.0,
-									"fontname": "Arial",
-									"textcolor": [
-										0.58,
-										0.6,
-										0.64,
-										1.0
-									],
-									"textjustification": 1
-								}
-							},
-							{
-								"box": {
-									"id": "pop-lbl-pitch",
-									"maxclass": "live.comment",
-									"patching_rect": [
-										520.0,
-										388.0,
-										124.0,
-										12.0
-									],
-									"numinlets": 1,
-									"numoutlets": 0,
-									"outlettype": [],
-									"presentation": 1,
-									"presentation_rect": [
-										520.0,
-										388.0,
-										124.0,
-										12.0
-									],
-									"parameter_enable": 0,
-									"text": "PITCH",
-									"fontsize": 8.0,
-									"fontname": "Arial",
-									"textcolor": [
-										0.58,
-										0.6,
-										0.64,
-										1.0
-									],
-									"textjustification": 1
-								}
-							},
-							{
-								"box": {
-									"id": "pop-lbl-pitchalg",
-									"maxclass": "live.comment",
-									"patching_rect": [
-										654.0,
-										388.0,
-										152.0,
-										12.0
-									],
-									"numinlets": 1,
-									"numoutlets": 0,
-									"outlettype": [],
-									"presentation": 1,
-									"presentation_rect": [
-										654.0,
-										388.0,
-										152.0,
-										12.0
-									],
-									"parameter_enable": 0,
-									"text": "PITCH ALG",
-									"fontsize": 8.0,
-									"fontname": "Arial",
-									"textcolor": [
-										0.58,
-										0.6,
-										0.64,
-										1.0
-									],
-									"textjustification": 1
-								}
-							},
-							{
-								"box": {
-									"id": "pop-lbl-pitchqual",
-									"maxclass": "live.comment",
-									"patching_rect": [
-										816.0,
-										388.0,
-										168.0,
-										12.0
-									],
-									"numinlets": 1,
-									"numoutlets": 0,
-									"outlettype": [],
-									"presentation": 1,
-									"presentation_rect": [
-										816.0,
-										388.0,
-										168.0,
-										12.0
-									],
-									"parameter_enable": 0,
-									"text": "QUALITY",
-									"fontsize": 8.0,
-									"fontname": "Arial",
-									"textcolor": [
-										0.58,
-										0.6,
-										0.64,
-										1.0
-									],
-									"textjustification": 1
-								}
-							},
-							{
-								"box": {
-									"id": "pop-mode-trig",
-									"maxclass": "textbutton",
-									"patching_rect": [
-										16.0,
-										404.0,
-										84.0,
-										21.0
-									],
-									"numinlets": 1,
-									"numoutlets": 3,
-									"outlettype": [
-										"",
-										"",
-										"int"
-									],
-									"parameter_enable": 0,
-									"presentation": 1,
-									"presentation_rect": [
-										16.0,
-										404.0,
-										84.0,
-										21.0
-									],
-									"text": "TRIG",
-									"fontname": "Arial Bold",
-									"fontsize": 8.0,
-									"rounded": 2.0,
-									"bgcolor": [
-										0.16,
-										0.16,
-										0.19,
-										1.0
-									],
-									"textcolor": [
-										0.8,
-										0.82,
-										0.86,
-										1.0
-									],
-									"texton": "TRIG",
-									"textoncolor": [
-										0.08,
-										0.08,
-										0.08,
-										1.0
-									],
-									"bgoncolor": [
-										1.0,
-										0.64,
-										0.12,
-										1.0
-									],
-									"usebgoncolor": 1,
-									"mode": 1,
-									"annotation_name": "TRIG",
-									"annotation": "Trigger mode: play the whole region and ignore note-off.",
-									"hint": "Trigger mode: play the whole region and ignore note-off."
-								}
-							},
-							{
-								"box": {
-									"id": "pop-mode-gate",
-									"maxclass": "textbutton",
-									"patching_rect": [
-										16.0,
-										425.0,
-										84.0,
-										21.0
-									],
-									"numinlets": 1,
-									"numoutlets": 3,
-									"outlettype": [
-										"",
-										"",
-										"int"
-									],
-									"parameter_enable": 0,
-									"presentation": 1,
-									"presentation_rect": [
-										16.0,
-										425.0,
-										84.0,
-										21.0
-									],
-									"text": "GATE",
-									"fontname": "Arial Bold",
-									"fontsize": 8.0,
-									"rounded": 2.0,
-									"bgcolor": [
-										0.16,
-										0.16,
-										0.19,
-										1.0
-									],
-									"textcolor": [
-										0.8,
-										0.82,
-										0.86,
-										1.0
-									],
-									"texton": "GATE",
-									"textoncolor": [
-										0.08,
-										0.08,
-										0.08,
-										1.0
-									],
-									"bgoncolor": [
-										1.0,
-										0.64,
-										0.12,
-										1.0
-									],
-									"usebgoncolor": 1,
-									"mode": 1,
-									"annotation_name": "GATE",
-									"annotation": "Gate mode: play while the pad is held; note-off fades out.",
-									"hint": "Gate mode: play while the pad is held; note-off fades out."
-								}
-							},
-							{
-								"box": {
-									"id": "pop-pitchmode-var",
-									"maxclass": "textbutton",
-									"patching_rect": [
-										654.0,
-										404.0,
-										152.0,
-										21.0
-									],
-									"numinlets": 1,
-									"numoutlets": 3,
-									"outlettype": [
-										"",
-										"",
-										"int"
-									],
-									"parameter_enable": 0,
-									"presentation": 1,
-									"presentation_rect": [
-										654.0,
-										404.0,
-										152.0,
-										21.0
-									],
-									"text": "VARISPEED",
-									"fontname": "Arial Bold",
-									"fontsize": 8.0,
-									"rounded": 2.0,
-									"bgcolor": [
-										0.16,
-										0.16,
-										0.19,
-										1.0
-									],
-									"textcolor": [
-										0.8,
-										0.82,
-										0.86,
-										1.0
-									],
-									"texton": "VARISPEED",
-									"textoncolor": [
-										0.08,
-										0.08,
-										0.08,
-										1.0
-									],
-									"bgoncolor": [
-										1.0,
-										0.64,
-										0.12,
-										1.0
-									],
-									"usebgoncolor": 1,
-									"mode": 1,
-									"annotation_name": "VARISPEED",
-									"annotation": "Pitch algorithm: playback speed changes pitch and duration.",
-									"hint": "Pitch algorithm: playback speed changes pitch and duration."
-								}
-							},
-							{
-								"box": {
-									"id": "pop-pitchmode-shift",
-									"maxclass": "textbutton",
-									"patching_rect": [
-										654.0,
-										425.0,
-										152.0,
-										21.0
-									],
-									"numinlets": 1,
-									"numoutlets": 3,
-									"outlettype": [
-										"",
-										"",
-										"int"
-									],
-									"parameter_enable": 0,
-									"presentation": 1,
-									"presentation_rect": [
-										654.0,
-										425.0,
-										152.0,
-										21.0
-									],
-									"text": "PITCHSHIFT~",
-									"fontname": "Arial Bold",
-									"fontsize": 8.0,
-									"rounded": 2.0,
-									"bgcolor": [
-										0.16,
-										0.16,
-										0.19,
-										1.0
-									],
-									"textcolor": [
-										0.8,
-										0.82,
-										0.86,
-										1.0
-									],
-									"texton": "PITCHSHIFT~",
-									"textoncolor": [
-										0.08,
-										0.08,
-										0.08,
-										1.0
-									],
-									"bgoncolor": [
-										1.0,
-										0.64,
-										0.12,
-										1.0
-									],
-									"usebgoncolor": 1,
-									"mode": 1,
-									"annotation_name": "PITCHSHIFT~",
-									"annotation": "Pitch algorithm: pitchshift~ shifts pitch and keeps duration.",
-									"hint": "Pitch algorithm: pitchshift~ shifts pitch and keeps duration."
-								}
-							},
-							{
-								"box": {
-									"id": "pop-reverse",
-									"maxclass": "live.toggle",
-									"patching_rect": [
-										110.0,
-										404.0,
-										44.0,
-										42.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"presentation": 1,
-									"presentation_rect": [
-										110.0,
-										404.0,
-										44.0,
-										42.0
-									],
-									"parameter_enable": 0,
-									"annotation_name": "REV",
-									"annotation": "Reverse playback of the selected region.",
-									"hint": "Reverse playback of the selected region."
-								}
-							},
-							{
-								"box": {
-									"id": "pop-fadein",
-									"maxclass": "number",
-									"patching_rect": [
-										164.0,
-										404.0,
-										124.0,
-										42.0
-									],
-									"numinlets": 1,
-									"numoutlets": 2,
-									"outlettype": [
-										"",
-										"bang"
-									],
-									"parameter_enable": 0,
-									"presentation": 1,
-									"presentation_rect": [
-										164.0,
-										404.0,
-										124.0,
-										42.0
-									],
-									"fontname": "Arial",
-									"fontsize": 8.0,
-									"bgcolor": [
-										0.16,
-										0.16,
-										0.19,
-										1.0
-									],
-									"textcolor": [
-										0.95,
-										0.95,
-										0.95,
-										1.0
-									],
-									"tricolor": [
-										0.55,
-										0.55,
-										0.55,
-										1.0
-									],
-									"annotation_name": "FADE IN",
-									"annotation": "Fade-in time in ms (0-5000).",
-									"hint": "Fade-in time in ms (0-5000)."
-								}
-							},
-							{
-								"box": {
-									"id": "pop-fadeout",
-									"maxclass": "number",
-									"patching_rect": [
-										298.0,
-										404.0,
-										124.0,
-										42.0
-									],
-									"numinlets": 1,
-									"numoutlets": 2,
-									"outlettype": [
-										"",
-										"bang"
-									],
-									"parameter_enable": 0,
-									"presentation": 1,
-									"presentation_rect": [
-										298.0,
-										404.0,
-										124.0,
-										42.0
-									],
-									"fontname": "Arial",
-									"fontsize": 8.0,
-									"bgcolor": [
-										0.16,
-										0.16,
-										0.19,
-										1.0
-									],
-									"textcolor": [
-										0.95,
-										0.95,
-										0.95,
-										1.0
-									],
-									"tricolor": [
-										0.55,
-										0.55,
-										0.55,
-										1.0
-									],
-									"annotation_name": "FADE OUT",
-									"annotation": "Fade-out time in ms (0-5000); also Gate release time.",
-									"hint": "Fade-out time in ms (0-5000); also Gate release time."
-								}
-							},
-							{
-								"box": {
-									"id": "pop-gain",
-									"maxclass": "dial",
-									"patching_rect": [
-										443.0,
-										404.0,
-										42.0,
-										42.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										"float"
-									],
-									"parameter_enable": 0,
-									"min": 0.0,
-									"max": 2.0,
-									"size": 256.0,
-									"bgcolor": [
-										0.2,
-										0.2,
-										0.22,
-										1.0
-									],
-									"needlecolor": [
-										1.0,
-										0.85,
-										0.4,
-										1.0
-									],
-									"outlinecolor": [
-										0.6,
-										0.6,
-										0.6,
-										1.0
-									],
-									"presentation": 1,
-									"presentation_rect": [
-										443,
-										404,
-										42,
-										42
-									],
-									"annotation_name": "GAIN",
-									"annotation": "Device output gain (0-2).",
-									"hint": "Device output gain (0-2)."
-								}
-							},
-							{
-								"box": {
-									"id": "pop-pitch",
-									"maxclass": "number",
-									"patching_rect": [
-										520.0,
-										404.0,
-										124.0,
-										42.0
-									],
-									"numinlets": 1,
-									"numoutlets": 2,
-									"outlettype": [
-										"",
-										"bang"
-									],
-									"parameter_enable": 0,
-									"presentation": 1,
-									"presentation_rect": [
-										520.0,
-										404.0,
-										124.0,
-										42.0
-									],
-									"fontname": "Arial",
-									"fontsize": 8.0,
-									"bgcolor": [
-										0.16,
-										0.16,
-										0.19,
-										1.0
-									],
-									"textcolor": [
-										0.95,
-										0.95,
-										0.95,
-										1.0
-									],
-									"tricolor": [
-										0.55,
-										0.55,
-										0.55,
-										1.0
-									],
-									"annotation_name": "PITCH",
-									"annotation": "Pitch offset in semitones for the selected pitch variant (-48 to +48).",
-									"hint": "Pitch offset in semitones for the selected pitch variant (-48 to +48)."
-								}
-							},
-							{
-								"box": {
-									"id": "pop-pitchquality",
-									"maxclass": "umenu",
-									"patching_rect": [
-										816.0,
-										404.0,
-										168.0,
-										42.0
-									],
-									"numinlets": 1,
-									"numoutlets": 3,
-									"outlettype": [
-										"int",
-										"",
-										""
-									],
-									"items": [
-										"BASIC",
-										",",
-										"GOOD",
-										",",
-										"BETTER",
-										",",
-										"BEST"
-									],
-									"parameter_enable": 0,
-									"fontsize": 8.0,
-									"bgcolor": [
-										0.16,
-										0.16,
-										0.19,
-										1.0
-									],
-									"textcolor": [
-										0.96,
-										0.96,
-										0.96,
-										1.0
-									],
-									"presentation": 1,
-									"presentation_rect": [
-										816,
-										404,
-										168,
-										42
-									],
-									"annotation_name": "QUALITY",
-									"annotation": "pitchshift~ quality: BASIC, GOOD, BETTER or BEST.",
-									"hint": "pitchshift~ quality: BASIC, GOOD, BETTER or BEST."
 								}
 							},
 							{
@@ -4420,7 +3636,7 @@
 										86.0
 									],
 									"parameter_enable": 0,
-									"text": "Hold variant key + press region pad. No modifier = variant 1.\nMIDI variant keys = octave above region pads (see line above).\nNumpad: 1..9, 0=10, .=11, +=12 (NumLock on; device/POP-OUT focus).\nVariant keys alone never play; releasing them never stops a note.\nPITCH st edits the selected variant. ADD/REMOVE/+/- edit the list.\nPads stay at C3 + region index; adding variants never shifts pads.",
+									"text": "Hold variant key + press region pad. No modifier = variant 1.\nMIDI variant keys = octave above region pads (see line above).\nNumpad: 1..9, 0=10, .=11, +=12 (NumLock on; device/POP-OUT focus).\nVariant keys alone never play; releasing them never stops a note.\nPITCH PADS:\n< > = choose variant\n+ PITCH = add / REMOVE = delete\n± buttons = change pitch st\nhold variant key\n+ press pad",
 									"fontsize": 8.0,
 									"fontname": "Arial",
 									"textcolor": [
@@ -4611,26 +3827,6 @@
 							},
 							{
 								"box": {
-									"id": "pop-rcv-gainui",
-									"maxclass": "newobj",
-									"patching_rect": [
-										560.0,
-										820.0,
-										130.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "receive #0gainui",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
 									"id": "pop-insproute",
 									"maxclass": "newobj",
 									"patching_rect": [
@@ -4640,15 +3836,8 @@
 										22.0
 									],
 									"numinlets": 1,
-									"numoutlets": 14,
+									"numoutlets": 7,
 									"outlettype": [
-										"",
-										"",
-										"",
-										"",
-										"",
-										"",
-										"",
 										"",
 										"",
 										"",
@@ -4657,87 +3846,7 @@
 										"",
 										""
 									],
-									"text": "route mode reverse pitch fadein fadeout title name info pitchmode pitchquality slotinfo variantinfo nameclear",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-set-reverse",
-									"maxclass": "newobj",
-									"patching_rect": [
-										492.0,
-										900.0,
-										64.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "prepend set",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-set-pitch",
-									"maxclass": "newobj",
-									"patching_rect": [
-										554.0,
-										900.0,
-										64.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "prepend set",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-set-fadein",
-									"maxclass": "newobj",
-									"patching_rect": [
-										616.0,
-										900.0,
-										64.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "prepend set",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-set-fadeout",
-									"maxclass": "newobj",
-									"patching_rect": [
-										678.0,
-										900.0,
-										64.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "prepend set",
+									"text": "route title name info slotinfo variantinfo nameclear",
 									"fontname": "Arial Bold",
 									"fontsize": 10.0
 								}
@@ -4747,7 +3856,7 @@
 									"id": "pop-set-title",
 									"maxclass": "newobj",
 									"patching_rect": [
-										740.0,
+										430.0,
 										900.0,
 										64.0,
 										22.0
@@ -4767,7 +3876,7 @@
 									"id": "pop-set-name",
 									"maxclass": "newobj",
 									"patching_rect": [
-										802.0,
+										492.0,
 										900.0,
 										64.0,
 										22.0
@@ -4787,27 +3896,7 @@
 									"id": "pop-set-info",
 									"maxclass": "newobj",
 									"patching_rect": [
-										864.0,
-										900.0,
-										64.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "prepend set",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-set-pitchquality",
-									"maxclass": "newobj",
-									"patching_rect": [
-										988.0,
+										554.0,
 										900.0,
 										64.0,
 										22.0
@@ -4827,7 +3916,7 @@
 									"id": "pop-set-slotinfo",
 									"maxclass": "newobj",
 									"patching_rect": [
-										1050.0,
+										616.0,
 										900.0,
 										64.0,
 										22.0
@@ -4847,7 +3936,7 @@
 									"id": "pop-set-variantinfo",
 									"maxclass": "newobj",
 									"patching_rect": [
-										1112.0,
+										678.0,
 										900.0,
 										64.0,
 										22.0
@@ -4925,146 +4014,6 @@
 							},
 							{
 								"box": {
-									"id": "pop-prep-gain",
-									"maxclass": "newobj",
-									"patching_rect": [
-										560.0,
-										940.0,
-										80.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "prepend set",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-prep-pitchquality",
-									"maxclass": "newobj",
-									"patching_rect": [
-										760.0,
-										1140.0,
-										150.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "prepend setpitchquality",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-setcue-reverse",
-									"maxclass": "newobj",
-									"patching_rect": [
-										16.0,
-										980.0,
-										126.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "prepend setcue reverse",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-setcue-pitch",
-									"maxclass": "newobj",
-									"patching_rect": [
-										146.0,
-										980.0,
-										126.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "prepend setcue pitch",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-setcue-fadein",
-									"maxclass": "newobj",
-									"patching_rect": [
-										276.0,
-										980.0,
-										126.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "prepend setcue fadein",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-setcue-fadeout",
-									"maxclass": "newobj",
-									"patching_rect": [
-										406.0,
-										980.0,
-										126.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "prepend setcue fadeout",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-snd-setcue",
-									"maxclass": "newobj",
-									"patching_rect": [
-										16.0,
-										1020.0,
-										130.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "send #0setcue",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
 									"id": "pop-snd-waveev",
 									"maxclass": "newobj",
 									"patching_rect": [
@@ -5100,26 +4049,6 @@
 									],
 									"text": "delselected",
 									"fontname": "Arial",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-snd-popgain",
-									"maxclass": "newobj",
-									"patching_rect": [
-										320.0,
-										1020.0,
-										130.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "send #0popgain",
-									"fontname": "Arial Bold",
 									"fontsize": 10.0
 								}
 							},
@@ -5299,370 +4228,6 @@
 										""
 									],
 									"text": "adjustpitch 12",
-									"fontname": "Arial",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-sel-mode",
-									"maxclass": "newobj",
-									"patching_rect": [
-										430.0,
-										1240.0,
-										70.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 3,
-									"outlettype": [
-										"bang",
-										"bang",
-										"bang"
-									],
-									"text": "sel 0 1",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-msg-mode-trig-on",
-									"maxclass": "message",
-									"patching_rect": [
-										510.0,
-										1240.0,
-										64.0,
-										22.0
-									],
-									"numinlets": 2,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "set 1",
-									"fontname": "Arial",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-msg-mode-trig-off",
-									"maxclass": "message",
-									"patching_rect": [
-										510.0,
-										1270.0,
-										64.0,
-										22.0
-									],
-									"numinlets": 2,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "set 0",
-									"fontname": "Arial",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-msg-mode-gate-on",
-									"maxclass": "message",
-									"patching_rect": [
-										580.0,
-										1240.0,
-										64.0,
-										22.0
-									],
-									"numinlets": 2,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "set 1",
-									"fontname": "Arial",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-msg-mode-gate-off",
-									"maxclass": "message",
-									"patching_rect": [
-										580.0,
-										1270.0,
-										64.0,
-										22.0
-									],
-									"numinlets": 2,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "set 0",
-									"fontname": "Arial",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-tb-mode-trig",
-									"maxclass": "newobj",
-									"patching_rect": [
-										650.0,
-										1240.0,
-										44.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										"bang"
-									],
-									"text": "t b",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-tb-mode-gate",
-									"maxclass": "newobj",
-									"patching_rect": [
-										650.0,
-										1270.0,
-										44.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										"bang"
-									],
-									"text": "t b",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-msg-mode0",
-									"maxclass": "message",
-									"patching_rect": [
-										710.0,
-										1240.0,
-										120.0,
-										22.0
-									],
-									"numinlets": 2,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "setcue mode 0",
-									"fontname": "Arial",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-msg-mode1",
-									"maxclass": "message",
-									"patching_rect": [
-										710.0,
-										1270.0,
-										120.0,
-										22.0
-									],
-									"numinlets": 2,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "setcue mode 1",
-									"fontname": "Arial",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-sel-pitchmode",
-									"maxclass": "newobj",
-									"patching_rect": [
-										430.0,
-										1300.0,
-										70.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 3,
-									"outlettype": [
-										"bang",
-										"bang",
-										"bang"
-									],
-									"text": "sel 0 1",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-msg-pitch-var-on",
-									"maxclass": "message",
-									"patching_rect": [
-										510.0,
-										1300.0,
-										64.0,
-										22.0
-									],
-									"numinlets": 2,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "set 1",
-									"fontname": "Arial",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-msg-pitch-var-off",
-									"maxclass": "message",
-									"patching_rect": [
-										510.0,
-										1330.0,
-										64.0,
-										22.0
-									],
-									"numinlets": 2,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "set 0",
-									"fontname": "Arial",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-msg-pitch-shift-on",
-									"maxclass": "message",
-									"patching_rect": [
-										580.0,
-										1300.0,
-										64.0,
-										22.0
-									],
-									"numinlets": 2,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "set 1",
-									"fontname": "Arial",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-msg-pitch-shift-off",
-									"maxclass": "message",
-									"patching_rect": [
-										580.0,
-										1330.0,
-										64.0,
-										22.0
-									],
-									"numinlets": 2,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "set 0",
-									"fontname": "Arial",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-tb-pitch-var",
-									"maxclass": "newobj",
-									"patching_rect": [
-										650.0,
-										1300.0,
-										44.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										"bang"
-									],
-									"text": "t b",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-tb-pitch-shift",
-									"maxclass": "newobj",
-									"patching_rect": [
-										650.0,
-										1330.0,
-										44.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										"bang"
-									],
-									"text": "t b",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-msg-pitchmode0",
-									"maxclass": "message",
-									"patching_rect": [
-										710.0,
-										1300.0,
-										140.0,
-										22.0
-									],
-									"numinlets": 2,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "setpitchmode 0",
-									"fontname": "Arial",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-msg-pitchmode1",
-									"maxclass": "message",
-									"patching_rect": [
-										710.0,
-										1330.0,
-										140.0,
-										22.0
-									],
-									"numinlets": 2,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "setpitchmode 1",
 									"fontname": "Arial",
 									"fontsize": 10.0
 								}
@@ -5898,128 +4463,8 @@
 							{
 								"patchline": {
 									"source": [
-										"pop-rcv-gainui",
-										0
-									],
-									"destination": [
-										"pop-prep-gain",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-prep-gain",
-										0
-									],
-									"destination": [
-										"pop-gain",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
 										"pop-insproute",
-										1
-									],
-									"destination": [
-										"pop-set-reverse",
 										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-set-reverse",
-										0
-									],
-									"destination": [
-										"pop-reverse",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-insproute",
-										2
-									],
-									"destination": [
-										"pop-set-pitch",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-set-pitch",
-										0
-									],
-									"destination": [
-										"pop-pitch",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-insproute",
-										3
-									],
-									"destination": [
-										"pop-set-fadein",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-set-fadein",
-										0
-									],
-									"destination": [
-										"pop-fadein",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-insproute",
-										4
-									],
-									"destination": [
-										"pop-set-fadeout",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-set-fadeout",
-										0
-									],
-									"destination": [
-										"pop-fadeout",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-insproute",
-										5
 									],
 									"destination": [
 										"pop-set-title",
@@ -6043,7 +4488,7 @@
 								"patchline": {
 									"source": [
 										"pop-insproute",
-										6
+										1
 									],
 									"destination": [
 										"pop-set-name",
@@ -6067,7 +4512,7 @@
 								"patchline": {
 									"source": [
 										"pop-insproute",
-										7
+										2
 									],
 									"destination": [
 										"pop-set-info",
@@ -6091,31 +4536,7 @@
 								"patchline": {
 									"source": [
 										"pop-insproute",
-										9
-									],
-									"destination": [
-										"pop-set-pitchquality",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-set-pitchquality",
-										0
-									],
-									"destination": [
-										"pop-pitchquality",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-insproute",
-										10
+										3
 									],
 									"destination": [
 										"pop-set-slotinfo",
@@ -6139,7 +4560,7 @@
 								"patchline": {
 									"source": [
 										"pop-insproute",
-										11
+										4
 									],
 									"destination": [
 										"pop-set-variantinfo",
@@ -6163,367 +4584,7 @@
 								"patchline": {
 									"source": [
 										"pop-insproute",
-										0
-									],
-									"destination": [
-										"pop-sel-mode",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-sel-mode",
-										0
-									],
-									"destination": [
-										"pop-msg-mode-trig-on",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-sel-mode",
-										0
-									],
-									"destination": [
-										"pop-msg-mode-gate-off",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-sel-mode",
-										1
-									],
-									"destination": [
-										"pop-msg-mode-trig-off",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-sel-mode",
-										1
-									],
-									"destination": [
-										"pop-msg-mode-gate-on",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-msg-mode-trig-on",
-										0
-									],
-									"destination": [
-										"pop-mode-trig",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-msg-mode-trig-off",
-										0
-									],
-									"destination": [
-										"pop-mode-trig",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-msg-mode-gate-on",
-										0
-									],
-									"destination": [
-										"pop-mode-gate",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-msg-mode-gate-off",
-										0
-									],
-									"destination": [
-										"pop-mode-gate",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-mode-trig",
-										0
-									],
-									"destination": [
-										"pop-tb-mode-trig",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-mode-gate",
-										0
-									],
-									"destination": [
-										"pop-tb-mode-gate",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-tb-mode-trig",
-										0
-									],
-									"destination": [
-										"pop-msg-mode0",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-tb-mode-gate",
-										0
-									],
-									"destination": [
-										"pop-msg-mode1",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-msg-mode0",
-										0
-									],
-									"destination": [
-										"pop-snd-setcue",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-msg-mode1",
-										0
-									],
-									"destination": [
-										"pop-snd-setcue",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-insproute",
-										8
-									],
-									"destination": [
-										"pop-sel-pitchmode",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-sel-pitchmode",
-										0
-									],
-									"destination": [
-										"pop-msg-pitch-var-on",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-sel-pitchmode",
-										0
-									],
-									"destination": [
-										"pop-msg-pitch-shift-off",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-sel-pitchmode",
-										1
-									],
-									"destination": [
-										"pop-msg-pitch-var-off",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-sel-pitchmode",
-										1
-									],
-									"destination": [
-										"pop-msg-pitch-shift-on",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-msg-pitch-var-on",
-										0
-									],
-									"destination": [
-										"pop-pitchmode-var",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-msg-pitch-var-off",
-										0
-									],
-									"destination": [
-										"pop-pitchmode-var",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-msg-pitch-shift-on",
-										0
-									],
-									"destination": [
-										"pop-pitchmode-shift",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-msg-pitch-shift-off",
-										0
-									],
-									"destination": [
-										"pop-pitchmode-shift",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-pitchmode-var",
-										0
-									],
-									"destination": [
-										"pop-tb-pitch-var",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-pitchmode-shift",
-										0
-									],
-									"destination": [
-										"pop-tb-pitch-shift",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-tb-pitch-var",
-										0
-									],
-									"destination": [
-										"pop-msg-pitchmode0",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-tb-pitch-shift",
-										0
-									],
-									"destination": [
-										"pop-msg-pitchmode1",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-msg-pitchmode0",
-										0
-									],
-									"destination": [
-										"pop-snd-setcue",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-msg-pitchmode1",
-										0
-									],
-									"destination": [
-										"pop-snd-setcue",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-insproute",
-										12
+										5
 									],
 									"destination": [
 										"pop-msg-nameclear",
@@ -6606,143 +4667,11 @@
 							{
 								"patchline": {
 									"source": [
-										"pop-pitchquality",
-										0
-									],
-									"destination": [
-										"pop-prep-pitchquality",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-prep-pitchquality",
-										0
-									],
-									"destination": [
-										"pop-snd-setcue",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-reverse",
-										0
-									],
-									"destination": [
-										"pop-setcue-reverse",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-setcue-reverse",
-										0
-									],
-									"destination": [
-										"pop-snd-setcue",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-pitch",
-										0
-									],
-									"destination": [
-										"pop-setcue-pitch",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-setcue-pitch",
-										0
-									],
-									"destination": [
-										"pop-snd-setcue",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-fadein",
-										0
-									],
-									"destination": [
-										"pop-setcue-fadein",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-setcue-fadein",
-										0
-									],
-									"destination": [
-										"pop-snd-setcue",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-fadeout",
-										0
-									],
-									"destination": [
-										"pop-setcue-fadeout",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-setcue-fadeout",
-										0
-									],
-									"destination": [
-										"pop-snd-setcue",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
 										"pop-wave",
 										0
 									],
 									"destination": [
 										"pop-snd-waveev",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-gain",
-										0
-									],
-									"destination": [
-										"pop-snd-popgain",
 										0
 									]
 								}
@@ -7183,86 +5112,6 @@
 						""
 					],
 					"text": "receive #0drop",
-					"fontname": "Arial Bold",
-					"fontsize": 10.0
-				}
-			},
-			{
-				"box": {
-					"id": "obj-rcv-setcue",
-					"maxclass": "newobj",
-					"patching_rect": [
-						680.0,
-						940.0,
-						130.0,
-						22.0
-					],
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"text": "receive #0setcue",
-					"fontname": "Arial Bold",
-					"fontsize": 10.0
-				}
-			},
-			{
-				"box": {
-					"id": "obj-rcv-popgain",
-					"maxclass": "newobj",
-					"patching_rect": [
-						680.0,
-						970.0,
-						130.0,
-						22.0
-					],
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"text": "receive #0popgain",
-					"fontname": "Arial Bold",
-					"fontsize": 10.0
-				}
-			},
-			{
-				"box": {
-					"id": "obj-prep-gain",
-					"maxclass": "newobj",
-					"patching_rect": [
-						830.0,
-						970.0,
-						80.0,
-						22.0
-					],
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"text": "prepend set",
-					"fontname": "Arial Bold",
-					"fontsize": 10.0
-				}
-			},
-			{
-				"box": {
-					"id": "obj-snd-gainui",
-					"maxclass": "newobj",
-					"patching_rect": [
-						510.0,
-						1000.0,
-						110.0,
-						22.0
-					],
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"text": "send #0gainui",
 					"fontname": "Arial Bold",
 					"fontsize": 10.0
 				}
@@ -8825,78 +6674,6 @@
 					],
 					"destination": [
 						"obj-parse",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-rcv-setcue",
-						0
-					],
-					"destination": [
-						"obj-node",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-rcv-popgain",
-						0
-					],
-					"destination": [
-						"obj-gainline",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-rcv-popgain",
-						0
-					],
-					"destination": [
-						"obj-prep-gain",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-prep-gain",
-						0
-					],
-					"destination": [
-						"obj-gain",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-gain",
-						0
-					],
-					"destination": [
-						"obj-snd-gainui",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-gain1",
-						0
-					],
-					"destination": [
-						"obj-snd-gainui",
 						0
 					]
 				}
