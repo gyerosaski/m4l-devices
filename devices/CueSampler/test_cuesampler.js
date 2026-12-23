@@ -11,26 +11,21 @@ const cp = require(path.join(__dirname, 'cuesampler.js'));
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cuesampler_test_'));
 
 // ---- computePlayback ----
-let c = { startMs: 1000, endMs: 2000, pitch: 0, reverse: false, warpBeats: 0 };
-let pb = cp.computePlayback(c, 120);
+let c = { startMs: 1000, endMs: 2000, pitch: 0, reverse: false };
+let pb = cp.computePlayback(c);
 assert.strictEqual(pb.absRate, 1); assert.strictEqual(pb.dirSign, 1); assert.strictEqual(pb.playDurMs, 1000);
-c.pitches = [12]; pb = cp.computePlayback(c, 120);
+c.pitches = [12]; pb = cp.computePlayback(c);
 assert.strictEqual(pb.absRate, 2); assert.strictEqual(pb.playDurMs, 500);
-c.pitches = [-12]; pb = cp.computePlayback(c, 120);
+c.pitches = [-12]; pb = cp.computePlayback(c);
 assert.strictEqual(pb.absRate, 0.5); assert.strictEqual(pb.playDurMs, 2000);
-c.pitches = [0.5]; pb = cp.computePlayback(c, 120);
+c.pitches = [0.5]; pb = cp.computePlayback(c);
 assert(Math.abs(pb.pitchFactor - Math.pow(2, 0.5 / 12)) < 1e-12);
-c.pitches = [0]; c.reverse = true; pb = cp.computePlayback(c, 120);
+c.pitches = [0]; c.reverse = true; pb = cp.computePlayback(c);
 assert.strictEqual(pb.dirSign, -1); assert.strictEqual(pb.playDurMs, 1000);
-c.reverse = false; c.warpBeats = 4; pb = cp.computePlayback(c, 120);
-assert.strictEqual(pb.warpRate, 0.5); assert.strictEqual(pb.playDurMs, 2000);
-c.warpBeats = 1; c.startMs = 0; c.endMs = 5000; pb = cp.computePlayback(c, 120);
-assert.strictEqual(pb.warpRate, 4); assert.strictEqual(pb.playDurMs, 1250);
-pb = cp.computePlayback(c, null); assert.strictEqual(pb.warpRate, 1);
-c.pitches = [48]; c.warpBeats = 0; pb = cp.computePlayback(c, 120);
+c.reverse = false; c.pitches = [48]; pb = cp.computePlayback(c);
 assert.strictEqual(pb.absRate, 8);
 
-// ---- pitchshift~ mode: pitch independent of duration; warp stays Re-Pitch rate ----
+// ---- pitchshift~ mode: pitch independent of duration ----
 assert.strictEqual(cp.parsePitchMode(0), 0);
 assert.strictEqual(cp.parsePitchMode(1), 1);
 assert.strictEqual(cp.parsePitchMode('pitchshift'), 1);
@@ -56,42 +51,31 @@ assert.strictEqual(cp.pitchQualityName(2), 'better');
 assert.strictEqual(cp.pitchQualityName('best'), 'best');
 assert.strictEqual(cp.pitchQualityName(null), 'basic');
 
-let psCue = { startMs: 1000, endMs: 2000, pitch: 12, reverse: false, warpBeats: 0 };
-let psPb = cp.computePlayback(psCue, 120, 1);
+let psCue = { startMs: 1000, endMs: 2000, pitch: 12, reverse: false };
+let psPb = cp.computePlayback(psCue, 1);
 assert.strictEqual(psPb.pitchMode, 1);
 assert.strictEqual(psPb.absRate, 1);
 assert.strictEqual(psPb.grooveRate, 1);
 assert.strictEqual(psPb.pitchShiftFactor, 2);
 assert.strictEqual(psPb.playDurMs, 1000);
-psCue.pitches = [-12]; psPb = cp.computePlayback(psCue, 120, 1);
+psCue.pitches = [-12]; psPb = cp.computePlayback(psCue, 1);
 assert.strictEqual(psPb.absRate, 1);
 assert.strictEqual(psPb.pitchShiftFactor, 0.5);
 assert.strictEqual(psPb.playDurMs, 1000);
-psCue.pitches = [12]; psCue.reverse = true; psPb = cp.computePlayback(psCue, 120, 1);
+psCue.pitches = [12]; psCue.reverse = true; psPb = cp.computePlayback(psCue, 1);
 assert.strictEqual(psPb.dirSign, -1);
 assert.strictEqual(psPb.absRate, 1);
 assert.strictEqual(psPb.pitchShiftFactor, 2);
 assert.strictEqual(psPb.playDurMs, 1000);
-psCue.reverse = false; psCue.warpBeats = 4; psCue.startMs = 0; psCue.endMs = 1000;
-psPb = cp.computePlayback(psCue, 120, 1);
-assert.strictEqual(psPb.warpRate, 0.5);
-assert.strictEqual(psPb.absRate, 0.5);
-assert.strictEqual(psPb.pitchShiftFactor, 2);
-assert.strictEqual(psPb.playDurMs, 2000);
-let vsPb = cp.computePlayback(psCue, 120, 0);
-assert.strictEqual(vsPb.warpRate, 0.5);
-assert.strictEqual(vsPb.absRate, 1);
-assert.strictEqual(vsPb.pitchShiftFactor, 1);
-assert.strictEqual(vsPb.playDurMs, 1000);
-psCue.warpBeats = 0; psCue.pitches = [48]; psPb = cp.computePlayback(psCue, 120, 1);
+psCue.reverse = false; psCue.pitches = [48]; psPb = cp.computePlayback(psCue, 1);
 assert.strictEqual(psPb.pitchShiftFactor, 8);
-psCue.pitches = [-48]; psPb = cp.computePlayback(psCue, 120, 1);
+psCue.pitches = [-48]; psPb = cp.computePlayback(psCue, 1);
 assert.strictEqual(psPb.pitchShiftFactor, 0.125);
-psCue.pitches = [0]; psPb = cp.computePlayback(psCue, 120, 'pitchshift');
+psCue.pitches = [0]; psPb = cp.computePlayback(psCue, 'pitchshift');
 assert.strictEqual(psPb.absRate, 1);
 assert.strictEqual(psPb.pitchShiftFactor, 1);
 assert.strictEqual(psPb.playDurMs, 1000);
-assert.strictEqual(cp.computePlayback(psCue, 120, 'varispeed').pitchMode, 0);
+assert.strictEqual(cp.computePlayback(psCue, 'varispeed').pitchMode, 0);
 
 // ---- buildEnvelope ----
 let e = cp.buildEnvelope(0.5, 1000, 10, 100);
@@ -110,8 +94,9 @@ assert(Math.abs(total(cp.buildEnvelope(0.7, 75, 50, 50)) - 75) < 1e-6);
 
 // ---- sanitizeAttrs ----
 let a = cp.sanitizeAttrs({ mode: 'gate', reverse: 1, pitch_semitones: 3.456, fade_in_ms: 9000, fade_out_ms: -5, warp_beats: 100 });
-assert.deepStrictEqual(a, { mode: 'gate', reverse: true, pitches: [3.46], fadeIn: 5000, fadeOut: 0, warpBeats: 64 });
-assert.deepStrictEqual(cp.sanitizeAttrs(null), { mode: 'trigger', reverse: false, pitches: [0], fadeIn: 0, fadeOut: 0, warpBeats: 0 });
+assert.deepStrictEqual(a, { mode: 'gate', reverse: true, pitches: [3.46], fadeIn: 5000, fadeOut: 0 });
+assert.strictEqual(a.warpBeats, undefined); // legacy warp_beats is ignored
+assert.deepStrictEqual(cp.sanitizeAttrs(null), { mode: 'trigger', reverse: false, pitches: [0], fadeIn: 0, fadeOut: 0 });
 
 // ---- WAV cue write/parse roundtrip ----
 const wav = path.join(tmp, 'test.wav');
@@ -141,7 +126,7 @@ assert.strictEqual(Math.round(res.cues[2].endMs), 2000);
 // ---- project state: build -> encode -> decode -> apply ----
 res.cues.forEach(x => Object.assign(x, cp.defaultCueAttrs()));
 res.cues[1].mode = 'gate'; res.cues[1].reverse = true; res.cues[1].pitches = [-5.5];
-res.cues[1].fadeIn = 12; res.cues[1].fadeOut = 80; res.cues[1].warpBeats = 2;
+res.cues[1].fadeIn = 12; res.cues[1].fadeOut = 80;
 const st = cp.buildProjectState(wav, res.cues);
 assert.strictEqual(st.v, 2);
 assert.strictEqual(st.source, 'test.wav');
@@ -153,7 +138,7 @@ assert.strictEqual(st.cues[1].reverse, true);
 assert.deepStrictEqual(st.cues[1].pitches, [-5.5]);
 assert.strictEqual(st.cues[1].fade_in_ms, 12);
 assert.strictEqual(st.cues[1].fade_out_ms, 80);
-assert.strictEqual(st.cues[1].warp_beats, 2);
+assert.strictEqual('warp_beats' in st.cues[1], false);
 assert.strictEqual(st.cues[0].mode, 'trigger');
 assert.strictEqual(st.cues[2].label, 'hat / żółć');
 
@@ -173,7 +158,7 @@ assert.strictEqual(res2.cues[1].mode, 'gate');
 assert.strictEqual(res2.cues[1].reverse, true);
 assert.strictEqual(res2.cues[1].pitches[0], -5.5);
 assert.strictEqual(res2.cues[1].fadeOut, 80);
-assert.strictEqual(res2.cues[1].warpBeats, 2);
+assert.strictEqual(res2.cues[1].warpBeats, undefined);
 assert.strictEqual(res2.cues[0].fadeIn, 0);
 
 // same basename from another folder -> applies
@@ -221,11 +206,11 @@ assert.strictEqual(res2.cues[1].mode, 'trigger');
 res2.cues.forEach(x => Object.assign(x, cp.defaultCueAttrs()));
 const st3 = { v: 1, source: 'test.wav', cues: [
     { label: 'renamed', start_ms: 520, fade_out_ms: 33 },
-    { label: 'x', start_ms: 1270, warp_beats: 4 },
+    { label: 'x', start_ms: 1270, warp_beats: 4 }, // legacy warp field is ignored
 ] };
 assert.strictEqual(cp.applyProjectStateToCues(wav, res2.cues, st3), 2);
 assert.strictEqual(res2.cues[1].fadeOut, 33);
-assert.strictEqual(res2.cues[2].warpBeats, 4);
+assert.strictEqual(res2.cues[2].warpBeats, undefined);
 
 // ---- region structural edits: add/split, merge boundary, remove ----
 const SR2 = 48000;
@@ -234,7 +219,7 @@ const SR2 = 48000;
 let editCues = cp.parseWavCues(wav).cues;
 editCues.forEach((x) => Object.assign(x, cp.defaultCueAttrs()));
 editCues[1].mode = 'gate'; editCues[1].reverse = true; editCues[1].pitches = [7];
-editCues[1].fadeIn = 20; editCues[1].fadeOut = 30; editCues[1].warpBeats = 2;
+editCues[1].fadeIn = 20; editCues[1].fadeOut = 30;
 let addRes = cp.addRegionAt(editCues, 750, { sampleRate: SR2, totalFrames: SR2 * 2, baseNote: 60 });
 assert.strictEqual(addRes.ok, true);
 assert.strictEqual(addRes.kind, 'split');
@@ -249,14 +234,14 @@ assert.strictEqual(editCues[1].mode, 'gate');
 assert.strictEqual(editCues[1].reverse, true);
 assert.strictEqual(editCues[1].pitches[0], 7);
 assert.strictEqual(editCues[1].fadeIn, 20);
-assert.strictEqual(editCues[1].warpBeats, 2);
+assert.strictEqual(editCues[1].warpBeats, undefined);
 assert.strictEqual(editCues[2].startSample, 36000);
 assert.strictEqual(editCues[2].endSample, 48000);
 assert.strictEqual(editCues[2].mode, 'trigger');
 assert.strictEqual(editCues[2].reverse, false);
 assert.strictEqual(editCues[2].pitches[0], 0);
 assert.strictEqual(editCues[2].fadeIn, 0);
-assert.strictEqual(editCues[2].warpBeats, 0);
+assert.strictEqual(editCues[2].warpBeats, undefined);
 assert.deepStrictEqual(editCues.map((x) => x.note), [60, 61, 62, 63]);
 assert.deepStrictEqual(editCues.map((x) => x.index), [1, 2, 3, 4]);
 assert.strictEqual(editCues[3].label, 'hat / żółć');
@@ -556,20 +541,20 @@ assert.strictEqual(cp.addPitchSlot(padCues, 9).ok, false);
 assert.strictEqual(cp.removePitchSlot(padCues, 9, 0).ok, false);
 
 // per-variant playback math (override): varispeed changes duration, pitchshift~ does not
-let ovCue = { startMs: 0, endMs: 1000, pitches: [0, 12, -12], warpBeats: 0 };
-let ov = cp.computePlayback(ovCue, 120, 0, 12);
+let ovCue = { startMs: 0, endMs: 1000, pitches: [0, 12, -12] };
+let ov = cp.computePlayback(ovCue, 0, 12);
 assert.strictEqual(ov.absRate, 2);
 assert.strictEqual(ov.playDurMs, 500);
 assert.strictEqual(ov.pitchShiftFactor, 1);
-ov = cp.computePlayback(ovCue, 120, 1, 12);
+ov = cp.computePlayback(ovCue, 1, 12);
 assert.strictEqual(ov.absRate, 1);
 assert.strictEqual(ov.pitchShiftFactor, 2);
 assert.strictEqual(ov.playDurMs, 1000);
-assert.strictEqual(cp.computePlayback(ovCue, 120, 1, -12).pitchShiftFactor, 0.5);
-assert.strictEqual(cp.computePlayback(ovCue, 120, 0).absRate, 1);
-assert.strictEqual(cp.computePlayback(ovCue, 120, 0, 48).absRate, 8);
-assert.strictEqual(cp.computePlayback(ovCue, 120, 1, 48).absRate, 1);
-assert.strictEqual(cp.computePlayback(ovCue, 120, 1, 48).pitchShiftFactor, 8);
+assert.strictEqual(cp.computePlayback(ovCue, 1, -12).pitchShiftFactor, 0.5);
+assert.strictEqual(cp.computePlayback(ovCue, 0).absRate, 1);
+assert.strictEqual(cp.computePlayback(ovCue, 0, 48).absRate, 8);
+assert.strictEqual(cp.computePlayback(ovCue, 1, 48).absRate, 1);
+assert.strictEqual(cp.computePlayback(ovCue, 1, 48).pitchShiftFactor, 8);
 
 // pitch variants in project state (v2) + legacy v1 migration + sanitization
 let multiCues = [cp.makeCue('vox', 0, 1000, SR2), cp.makeCue('snare', 1000, 2000, SR2)];

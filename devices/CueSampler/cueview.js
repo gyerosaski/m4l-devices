@@ -27,7 +27,7 @@
  *   attrsClear
  *   bufferchanged
  *   addcue <index> <startMs> <endMs> <url-encoded label>
- *   cueattrs <index> <mode> <reverse> <pitch> <warpBeats> <fadeIn> <fadeOut>
+ *   cueattrs <index> <mode> <reverse> <pitch> <fadeIn> <fadeOut>
  *   cuepitches <index> <count> <p0> <p1> ...  (pitch-pad offsets for the badge)
  *   select <index>          (-1 = none) white frame around the inspected cue
  *   active <index>          (-1 = none)
@@ -140,13 +140,12 @@ function attrsClear() {
     mgraphics.redraw();
 }
 
-function cueattrs(idx, mode, reverse, pitch, warpbeats, fadein, fadeout) {
+function cueattrs(idx, mode, reverse, pitch, fadein, fadeout) {
     var i = Number(idx);
     attrs[i] = {
         mode: String(mode || 'trigger'),
         reverse: !!Number(reverse),
         pitch: Number(pitch) || 0,
-        warpBeats: Number(warpbeats) || 0,
         fadeIn: Number(fadein) || 0,
         fadeOut: Number(fadeout) || 0
     };
@@ -685,7 +684,6 @@ function paint() {
                 if (at.mode === 'gate') head.push('GATE');
                 if (at.reverse) head.push('REV');
             }
-            var tail = (at && at.warpBeats > 0) ? ['W' + at.warpBeats] : [];
             var pLong = '', pShort = '';
             if (plist.length > 1) {
                 var offs = [];
@@ -701,18 +699,18 @@ function paint() {
             }
             var btxt = '';
             if (pLong) {
-                var cand = head.concat([pLong], tail).join(' ');
+                var cand = head.concat([pLong]).join(' ');
                 if (rw > mgraphics.text_measure(cand)[0] + 8) btxt = cand;
                 else {
-                    var cand2 = head.concat([pShort], tail).join(' ');
+                    var cand2 = head.concat([pShort]).join(' ');
                     if (rw > mgraphics.text_measure(cand2)[0] + 8) btxt = cand2;
                     else {
-                        var cand3 = head.concat(tail).join(' ');
+                        var cand3 = head.join(' ');
                         if (cand3 && rw > mgraphics.text_measure(cand3)[0] + 8) btxt = cand3;
                     }
                 }
             } else {
-                var cand4 = head.concat(tail).join(' ');
+                var cand4 = head.join(' ');
                 if (cand4 && rw > mgraphics.text_measure(cand4)[0] + 8) btxt = cand4;
             }
             if (btxt) {

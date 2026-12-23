@@ -112,7 +112,7 @@ const dominant = (samples, sr, onset, t0, t1, fa, fb) => {
 // Live's LOM exposes the long names set in build_device.py param_valueof (Cue Mode, Cue Pitch, ...).
 const ALL_PARAMS = {
   "Cue Mode": 0, "Cue Reverse": 0, "Cue Pitch": 0, "Cue Fade In": 0, "Cue Fade Out": 0,
-  "Cue Warp": 0, "Cue Warp Beats": 0, Gain: 1, "Test Edit": 0,
+  Gain: 1, "Test Edit": 0,
   "Pitch Algorithm": 0, "Pitch Quality": 0,
 };
 
@@ -176,21 +176,6 @@ const CASES = [
       return {
         ok: first.ok && second.ok,
         detail: `early 880/440=${first.a.toFixed(3)}/${first.b.toFixed(3)} late 440/880=${second.a.toFixed(3)}/${second.b.toFixed(3)}`,
-      };
-    },
-  },
-  {
-    name: "Warp 1 beat at 120 BPM squeezes 1 s cue into 0.5 s (varispeed 2x)",
-    fixture: 2,
-    settings: { "Cue Warp": 1, "Cue Warp Beats": 1 },
-    expect(a) {
-      // rate 2: 440 -> 880 Hz for the first half (0..0.25 s), 880 -> 1760 Hz for the second
-      const first = dominant(a.ch0, a.sr, a.onset, 0.05, 0.19, 880, 440);
-      const second = dominant(a.ch0, a.sr, a.onset, 0.29, 0.43, 1760, 880);
-      const late = rms(a.ch0, a.sr, a.onset, 0.68, 0.90);
-      return {
-        ok: first.ok && second.ok && late < 0.01,
-        detail: `first 880/440=${first.a.toFixed(3)}/${first.b.toFixed(3)} second 1760/880=${second.a.toFixed(3)}/${second.b.toFixed(3)} late=${late.toFixed(3)}`,
       };
     },
   },

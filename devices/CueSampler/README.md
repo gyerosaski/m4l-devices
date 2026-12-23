@@ -10,8 +10,8 @@ i pozwala grać regiony padami MIDI lub kliknięciem, dodawać/dzielić i usuwa�
 przesuwać granice regionów (ze zapisem do WAV) i przybliżać waveform jak w Samplerze Abletona.
 
 Dodatkowo każdy cue ma atrybuty w stylu Simplera (Trigger/Gate, Fade In/Out,
-Reverse, Pitch) oraz Warp (dopasowanie długości cue do tempa Live), edytowane
-w panelu inspektora; kontrolki są parametrami Live (automatyzacja).
+Reverse, Pitch), edytowane w panelu inspektora; kontrolki są parametrami Live
+(automatyzacja).
 Każdy region może mieć do **12 wariantów wysokości (Pitch)** wybieranych przy grze
 klawiszem-modyfikatorem — na klawiaturze MIDI klawiszem z oktawy powyżej padów regionów,
 a z klawiatury numerycznej cyframi `1`–`9`, `0`, `.`, `+`. Pady regionów pozostają
@@ -20,7 +20,7 @@ Atrybuty cue i warianty są zapisywane **tylko w projekcie Live / presetach urz�
 (`pattrstorage` w stanie device'a) — device nie tworzy ani nie czyta żadnych
 plików obok WAV. Globalny wybór algorytmu pitch shiftu (`Pitch Algorithm`:
 `VARISPEED` / `PITCHSHIFT~`) i jakości `pitchshift~` (`Pitch Quality`:
-`basic` / `good` / `better` / `best`) również jest zapisywany w stanie projektu
+`BASIC` / `GOOD` / `BETTER` / `BEST`) również jest zapisywany w stanie projektu
 i dotyczy wszystkich regionów.
 
 Device ma też przycisk **POP-OUT** (ikona `⧉` na końcu wiersza tytułu) otwierający
@@ -113,7 +113,7 @@ Cue pointy do WAV tworzy towarzyszące narzędzie `wavcues.py`
 - Wszystkie regiony są widoczne na waveformie zawsze (także bez odtwarzania), aktywny
   jest jaśniejszy, wybrany ma białą ramkę; playhead to żółta linia; brak siatki/linijki/ticków.
   Ustawione atrybuty cue są pokazywane jako badge na dole regionu (`GATE`, `REV`, `+3st` dla
-  jednego wariantu, `P4: 0 +3 +5 +7` lub `P×4` dla wielu wariantów, `W4`).
+  jednego wariantu, `P4: 0 +3 +5 +7` lub `P×4` dla wielu wariantów).
 - **Warianty pitchu (pitch variants) regionu** — każdy region ma listę `pitches` (1–12 wartości
   w półtonach, −48…+48; pierwsza to Pitch wariantu 1). Pady regionów są **stałe**:
   `C3 = cue 1, C#3 = cue 2, ...` — dodanie, usunięcie ani zmiana wariantu nie przesuwa
@@ -147,8 +147,7 @@ Cue pointy do WAV tworzy towarzyszące narzędzie `wavcues.py`
   - `VARISPEED` (domyślny): `Pitch` zmienia prędkość `groove~`, więc zmienia wysokość
     i czas trwania (jak dotychczas); tor `pitchshift~` jest wyciszony.
   - `PITCHSHIFT~`: `Pitch` jest realizowany przez dwa obiekty `pitchshift~` (L/R), a `groove~`
-    gra z prędkością wynikającą tylko z `Warp` — wysokość nie zmienia już czasu trwania
-    regionu. `Warp` nadal działa jak Re-Pitch (jego rate wpływa na wysokość).
+    gra z prędkością 1× — wysokość nie zmienia już czasu trwania regionu.
   - **`QUALITY`** (`BASIC` / `GOOD` / `BETTER` / `BEST`) wybiera `quality`
     obu obiektów `pitchshift~`; zmiana działa od razu (także w trakcie gry) i jest zapisywana
     w stanie projektu jako `pitch_quality`. W trybie `VARISPEED` nie ma wpływu na dźwięk.
@@ -172,8 +171,8 @@ Cue pointy do WAV tworzy towarzyszące narzędzie `wavcues.py`
 
 Inspektor edytuje **wybrany cue** i jego **wybrany wariant pitchu**. W device view w wierszu
 tytułu jest pole nazwy + `SET`, a pod paskiem statusu kompaktowy wiersz atrybutów
-(`MODE`, `REV`, `FADE IN`, `FADE OUT`, `WARP`, `BEATS`, `GAIN`,
-`PITCH`, `PITCH ALG`, `QUALITY`); wybrany cue widać w pasku statusu jako
+(`MODE`, `REV`, `FADE IN`, `FADE OUT`, `PITCH`, `PITCH ALG`, `QUALITY`, `GAIN`);
+wybrany cue widać w pasku statusu jako
 `cue n/N Pk/M label +3st x<rate> <czas>s` (dla jednego wariantu bez `Pk/M`). Wybór wariantu
 zmienia się przez zagranie wariantu klawiszem-modyfikatorem (wybiera się wtedy region + wariant),
 strzałki `< >` w POP-OUT albo kliknięcie regionu (ten sam region odtwarza wybrany wariant,
@@ -191,7 +190,6 @@ w projekcie Live. Zmiana **nazwy** natomiast zapisuje nową etykietę zarówno w
 | **PITCH** | `pitches[slot]` | Przesunięcie wysokości **wybranego wariantu** cue w półtonach (może być ułamkowe, np. `0.5` = 50 centów), zakres −48…+48. W `VARISPEED` realizowane zmianą prędkości odtwarzania (varispeed), więc zmienia też czas trwania; w `PITCHSHIFT~` przez `pitchshift~` — czas trwania regionu się nie zmienia. W POP-OUT edytuje wariant wybrany strzałkami `< >` / `+ PITCH` / `REMOVE` (panel `PITCH PADS`). |
 | **FADE IN** | `fadeIn` | Liniowy fade-in na początku odtwarzanego regionu (0…5000 ms, czas rzeczywisty). |
 | **FADE OUT** | `fadeOut` | Liniowy fade-out kończący się dokładnie na końcu regionu (0…5000 ms). W trybie Gate to również czas wybrzmienia po puszczeniu pada. |
-| **WARP** + **BEATS** | `warpBeats` | Gdy `BEATS > 0`: region jest odtwarzany tak, aby trwał `BEATS` ćwierćnut w aktualnym tempie Live (varispeed / Re-Pitch, rate clamp 0.25–4×). `WARP` off ustawia `BEATS = 0`; wpisanie `BEATS > 0` włącza Warp. Wymaga tempa z hosta (Live). |
 | **GAIN** (pokrętło) | — | Globalne wzmocnienie wyjścia (0…2, domyślnie 1), z wygładzaniem ~20 ms. Działa także na już grający głos. |
 | **PITCH ALG** (`VARISPEED`/`PITCHSHIFT~`) | globalny `pitch_mode` | Pionowy przełącznik (2 wiersze, przyklejone): `VARISPEED` na górze, `PITCHSHIFT~` na dole, oba widoczne, aktywny podświetlony. Wybór algorytmu pitch shiftu dla wszystkich regionów (szczegóły w „Zachowanie”). Nie jest atrybutem pojedynczego cue — zapisywany w stanie projektu jako `pitch_mode`. |
 | **QUALITY** | globalny `pitch_quality` | Jakość `pitchshift~`: `BASIC`, `GOOD`, `BETTER`, `BEST`. Dotyczy obu obiektów `pitchshift~` (L/R), działa od razu; zapisywana w stanie projektu jako `pitch_quality`. W trybie `VARISPEED` bez efektu. |
@@ -202,16 +200,16 @@ Uwagi:
 - Kliknięcie regionu w trybie Gate traktowane jest jak pełne przytrzymanie (gra do końca regionu).
 - Pojedynczy głos (monofoniczny): nowy trigger przejmuje głos.
 - Warianty regionu są zapisywane w stanie projektu (`v: 2`); `Cue Pitch` dotyczy wybranego
-  wariantu, a `MODE`, `REV`, `FADE`, `WARP`, `BEATS` i nazwa — całego regionu (wszystkich wariantów).
-- Wartości domyślne (`trigger`, bez reverse, pitch 0, fade 0, warp 0, jeden wariant `[0]`) dają
+  wariantu, a `MODE`, `REV`, `FADE` i nazwa — całego regionu (wszystkich wariantów).
+- Wartości domyślne (`trigger`, bez reverse, pitch 0, fade 0, jeden wariant `[0]`) dają
   zachowanie jak przed zmianami (poza nowym silnikiem odtwarzania opartym o `groove~`).
 
 ## Automatyzacja w Live
 
 Kontrolki inspektora, `PITCH ALG`, `QUALITY` oraz `GAIN` to obiekty `live.*` w prezentacji, więc są parametrami
 urządzenia widocznymi na liście automatyzacji i zapisywanymi w presecie Live:
-`Cue Mode`, `Cue Reverse`, `Cue Pitch`, `Cue Fade In`, `Cue Fade Out`, `Cue Warp`,
-`Cue Warp Beats`, `Pitch Algorithm`, `Pitch Quality`, `Gain`.
+`Cue Mode`, `Cue Reverse`, `Cue Pitch`, `Cue Fade In`, `Cue Fade Out`,
+`Pitch Algorithm`, `Pitch Quality`, `Gain`.
 
 Parametry `Cue *` są współdzielone przez urządzenie i dotyczą **aktualnie wybranego cue /
 wariantu** (przy zmianie wyboru wartość jest przełączana na atrybuty tego cue/wariantu).
@@ -293,7 +291,7 @@ Live set / preset (.als/.adv)  ==  parametr "CueSampler State" (blob) pattrstora
   (`@paraminitmode 1`), `@savemode 0 @autorestore 0` — dzięki temu Live zapisuje cały stan
   storage wewnątrz zestawu i presetów urządzenia, bez plików JSON/XML i bez okienek zapisu.
 - Stan to jeden symbol: URL-zakodowany JSON `{ v: 2, source, pitch_mode, pitch_quality, cues: [...] }` z atrybutami
-  wszystkich cue (`mode`, `reverse`, `pitches`, `fade_in_ms`, `fade_out_ms`, `warp_beats`)
+  wszystkich cue (`mode`, `reverse`, `pitches`, `fade_in_ms`, `fade_out_ms`)
   oraz nazwą pliku (`source`), etykietami i czasami `start_ms`/`end_ms` do dopasowania;
   `pitches` to lista wariantów wysokości (1–12 wartości). Dekoder przyjmuje też starszy stan
   `v: 1` i mapuje stare `pitch` na `pitches: [pitch]`; przy wczytywaniu `pitches` jest
@@ -325,10 +323,6 @@ key -> prepend keydown -> node.script                 # numpad 1..9/0/./+ (fokus
 keyup -> prepend keyup -> node.script
   # w POP-OUT: pop-key/pop-keyup -> prepend keydown/keyup -> #0waveevents -> node (fokus POP-OUT)
 plugsync~ -> change -> prepend transport -> node.script       # transport 0/1
-plugsync~ (6. outlet, samples/beat) -> change 0.1 -> prepend samplesperbeat -> node.script
-sig~ 1000 -> mstosamps~ -> snapshot~ 500 -> change -> prepend samplerate -> node.script
-                                                      # 1000 ms = sample rate in Hz
-                                                      # (samplerate~ nie istnieje w Max runtime Live)
 midiin -> midiparse -> route 123 -> prepend cc123 -> node.script
 obj-wave (jsui cueview.js) -> node.script   # select <i>, click <i>, moved <i> <startMs> <endMs>
                                            # addregion <ms>, delboundary <ms>, delregion <i>
@@ -363,7 +357,7 @@ node.script -> route to_ui to_play to_rate to_env to_buf to_wave to_status to_in
   to_env    <target> <ms> <target> <ms> ... -> line~ (obwiednia: fade in/hold/fade out, gate release)
   to_buf    read <path>                     -> buffer~ cueaudio 0 2
   to_wave   clear | clearcues | attrsClear | bufferchanged | addcue <i> <startMs> <endMs> <label URL-encoded>
-            | cueattrs <i> <mode> <rev> <pitch> <warpBeats> <fadeIn> <fadeOut>
+            | cueattrs <i> <mode> <rev> <pitch> <fadeIn> <fadeOut>
             | cuepitches <i> <count> <p0> <p1> ...   # lista wariantów do badge
             | select <i> | active <i> | playhead <ms>
             (clearcues czyści regiony/atrybuty/selekcję bez resetowania zoomu i cache peaks;
@@ -371,7 +365,7 @@ node.script -> route to_ui to_play to_rate to_env to_buf to_wave to_status to_in
   to_status set <text>                      -> textedit na urządzeniu + send #0status do popupu
   to_insp   title <text> | name <text> | nameclear 1 | pitchmode <0|1> | pitchquality <0..3>
             | slotinfo <text> | variantinfo <text> | info <text>
-            | mode|reverse|pitch|fadein|fadeout|warp|warpbeats <value>
+            | mode|reverse|pitch|fadein|fadeout <value>
             -> route -> prepend set -> controlki (bez pętli zwrotnej);
                name -> pole nazwy na urządzeniu i w POP-OUT; title/info/slotinfo/variantinfo tylko POP-OUT;
                slotinfo -> odczyt `Pk/M pad +Nst klawisz` w panelu PITCH PADS;
@@ -411,16 +405,12 @@ Uwagi techniczne:
   zmienia czasów regionów w WAV.
 - `groove~` nie ma `stop`/`start` race jak `play~`: przy triggerze nie wysyłamy `stop`,
   tylko nową pozycję; `stop` wysyłany jest dopiero po zakończeniu (lub po release w Gate).
-- Tempo Live: `plugsync~` 6. outlet podaje samples/beat, a `sig~ 1000` → `mstosamps~` →
-  `snapshot~ 500` podaje sample rate w Hz (`samplerate~` nie istnieje w runtime Maxa w Live);
-  `bpm = 60 * sampleRate / samplesPerBeat`.
 - Pitch shift: dwa mono `pitchshift~` (L/R) pracują równolegle z torem suchym `groove~`.
   `dryline`/`wetline` (`line~`) przełączają crossfade 5 ms przy triggerze na podstawie
   `to_dsp dry/wet`; dzięki temu zmiana `Pitch Algorithm` w trakcie gry nie ucina ani nie
   zmienia aktualnie grającego głosu — nowy tryb działa od następnego zagrania. W trybie
   `VARISPEED` `to_dsp pitch 1`, w `PITCHSHIFT~` `to_dsp pitch <2^(pitch/12)>`, a `computePlayback`
-  rozdziela `groove~` rate (`warpRate`) od faktora `pitchshift~` (czas trwania nie zależy od
-  `Pitch`). Obiekty `pitchshift~` są dostępne w runtime Maxa dołączonym do Live 12.4.17
+  rozdziela `groove~` rate od faktora `pitchshift~` (czas trwania nie zależy od `Pitch`). Obiekty `pitchshift~` są dostępne w runtime Maxa dołączonym do Live 12.4.17
   (sprawdzone testem in-Live). Jakość ustawia `to_dsp quality <name>` → `prepend quality` →
   komunikat `quality <name>` do obu `pitchshift~` (`basic`/`good`/`better`/`best`);
   wybór jest synchronizowany między docked `live.menu` a popupowym `umenu`.
@@ -428,7 +418,7 @@ Uwagi techniczne:
   czasu jest robione ręcznie, bez metod ES6+. Lista wariantów przychodzi osobnym komunikatem
   `cuepitches <i> <count> <p0> ...`; badge rysuje pełną listę (`P4: 0 +3 +5 +7`), gdy mieści
   się w regionie, inaczej skrót `P×4`, a przy zbyt wąskim regionie zostaje część wspólna
-  (`GATE`, `REV`, `W4`).
+  (`GATE`, `REV`).
 - Warianty (Pitch) i modyfikatory: `pitches` należy do regionu (max 12); pady regionów to
   zawsze `baseNote + indeks`. `assignNotesList` ustawia nuty regionów, a `buildVariantLayout`
   wyznacza `variantBase = base + 12 * max(1, ceil(N/12))` i mapę `byNote` (nuta → numer wariantu
@@ -460,7 +450,7 @@ Uwagi techniczne:
 Oprócz testów headless (`test_cuesampler.js`) device ma test akceptacyjny w prawdziwym Live:
 `tests/live/cuesampler-check.js`. Nagrywa audio z toru CueSamplera (Post FX) przez
 AbletonOSC z forka harnessu (`https://github.com/gyerosaski/ableton-live-test-harness`,
-`docs/windows.md`) i sprawdza Trigger/Gate, Fade In/Out, Reverse, Pitch +12, Warp,
+`docs/windows.md`) i sprawdza Trigger/Gate, Fade In/Out, Reverse, Pitch +12,
 `Pitch Algorithm` = `PITCHSHIFT~` z `Pitch Quality` = `best` (Pitch +12 bez skracania 1 s cue), edycję regionów
 (split + usunięcie, split + scalenie), zmianę nazwy (normalizacja + zapis do WAV), wariant pitchu
 2 przez trzymany klawisz `C#4` + pad `C3` (880 Hz, 0,5 s) oraz brak wariantu przy samym padzie

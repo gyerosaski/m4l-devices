@@ -62,9 +62,6 @@ Uwagi Windows (zweryfikowane na Live 12.4.17):
 - Live blokuje plik nagrania (`EBUSY`) aż do usunięcia tracku nagrywającego, dlatego check
   najpierw nagrywa wszystkie przypadki, potem usuwa tracki i dopiero czyta/analizuje WAV-y.
 - LOM zwraca **long names** parametrów (`Cue Mode`, `Test Fixture`, ...), nie krótkie nazwy.
-- `plugsync~` 6. outlet w Live 12.4.17 zwraca BPM bezpośrednio (nie samples/beat jak w
-  referencji) — `cuesampler.js` wykrywa oba warianty; tempo jest cyklicznie odświeżane
-  (`speedlim 1000`), niezależnie od tego czy transport gra.
 - Dev build kopiuje fixture'y do `%TEMP%\cuesampler-dev-fixtures` przed załadowaniem, żeby
   edycje regionów w testach (`Test Edit`: 1 = split, 2 = delete selected, 3 = merge,
   4 = rename selected to `Refren — żółć`, 5 = append & select pitch variant, 6 = remove
@@ -87,7 +84,6 @@ Uwagi Windows (zweryfikowane na Live 12.4.17):
 | 2-variant cue without modifier (same setup, default clip: C3 only) | still plays variant 1 (440 Hz, full 1 s; late energy present) — a plain pad is always variant 1 |
 | Pitchshift~ +12 st (`Pitch Algorithm` = 1, `Pitch Quality` = best) | frequency doubles for the whole 1 s cue (440→880 then 880→1760 Hz), no shortening; energy still present late; `quality best` message accepted without Max errors |
 | Reverse (`two-tones.wav`) | 880 Hz first, then 440 Hz |
-| Warp, 1 beat @ 120 BPM | 1 s cue squeezed to 0.5 s (varispeed 2×: 440→880, 880→1760 Hz) |
 | Fade In 300 ms | first 100 ms clearly quieter than body |
 | Fade Out 300 ms | last part clearly quieter than body |
 | Split + delete left (`two-tones.wav`) | after split at 500 ms and deleting cue 1, the remaining right region becomes cue 1 (note 60) and plays only 880 Hz for 0.5 s |

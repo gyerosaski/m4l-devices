@@ -45,7 +45,7 @@
 		"enablehscroll": 1,
 		"enablevscroll": 1,
 		"devicewidth": 480.0,
-		"description": "Play semantic cue points stored in WAV cue chunks via MIDI notes; per-cue Gate/Fade/Reverse/Pitch/Warp inspector; global varispeed/pitchshift~ pitch algorithm.",
+		"description": "Play semantic cue points stored in WAV cue chunks via MIDI notes; per-cue Gate/Fade/Reverse/Pitch inspector; global varispeed/pitchshift~ pitch algorithm.",
 		"digest": "",
 		"tags": "",
 		"style": "",
@@ -418,9 +418,9 @@
 					"id": "lbl-rev",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						60.0,
+						64.0,
 						118.0,
-						24.0,
+						26.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -428,9 +428,9 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						60.0,
+						64.0,
 						118.0,
-						24.0,
+						26.0,
 						10.0
 					],
 					"parameter_enable": 0,
@@ -451,9 +451,9 @@
 					"id": "lbl-fadein",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						88.0,
+						98.0,
 						118.0,
-						44.0,
+						54.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -461,9 +461,9 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						88.0,
+						98.0,
 						118.0,
-						44.0,
+						54.0,
 						10.0
 					],
 					"parameter_enable": 0,
@@ -484,9 +484,9 @@
 					"id": "lbl-fadeout",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						136.0,
+						160.0,
 						118.0,
-						44.0,
+						54.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -494,9 +494,9 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						136.0,
+						160.0,
 						118.0,
-						44.0,
+						54.0,
 						10.0
 					],
 					"parameter_enable": 0,
@@ -514,78 +514,12 @@
 			},
 			{
 				"box": {
-					"id": "lbl-warp",
-					"maxclass": "live.comment",
-					"patching_rect": [
-						184.0,
-						118.0,
-						26.0,
-						10.0
-					],
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"presentation": 1,
-					"presentation_rect": [
-						184.0,
-						118.0,
-						26.0,
-						10.0
-					],
-					"parameter_enable": 0,
-					"text": "WARP",
-					"fontsize": 8.0,
-					"fontname": "Arial",
-					"textcolor": [
-						0.58,
-						0.6,
-						0.64,
-						1.0
-					],
-					"textjustification": 1
-				}
-			},
-			{
-				"box": {
-					"id": "lbl-beats",
-					"maxclass": "live.comment",
-					"patching_rect": [
-						214.0,
-						118.0,
-						36.0,
-						10.0
-					],
-					"numinlets": 1,
-					"numoutlets": 0,
-					"outlettype": [],
-					"presentation": 1,
-					"presentation_rect": [
-						214.0,
-						118.0,
-						36.0,
-						10.0
-					],
-					"parameter_enable": 0,
-					"text": "BEATS",
-					"fontsize": 8.0,
-					"fontname": "Arial",
-					"textcolor": [
-						0.58,
-						0.6,
-						0.64,
-						1.0
-					],
-					"textjustification": 1
-				}
-			},
-			{
-				"box": {
 					"id": "lbl-pitch",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						258.0,
+						230.0,
 						118.0,
-						44.0,
+						54.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -593,9 +527,9 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						258.0,
+						230.0,
 						118.0,
-						44.0,
+						54.0,
 						10.0
 					],
 					"parameter_enable": 0,
@@ -616,9 +550,9 @@
 					"id": "lbl-pitchalg",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						306.0,
+						292.0,
 						118.0,
-						64.0,
+						66.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -626,9 +560,9 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						306.0,
+						292.0,
 						118.0,
-						64.0,
+						66.0,
 						10.0
 					],
 					"parameter_enable": 0,
@@ -649,9 +583,9 @@
 					"id": "lbl-pitchqual",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						374.0,
+						366.0,
 						118.0,
-						50.0,
+						54.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -659,9 +593,9 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						374.0,
+						366.0,
 						118.0,
-						50.0,
+						54.0,
 						10.0
 					],
 					"parameter_enable": 0,
@@ -682,9 +616,9 @@
 					"id": "lbl-gain",
 					"maxclass": "live.comment",
 					"patching_rect": [
-						432.0,
+						428.0,
 						118.0,
-						36.0,
+						40.0,
 						10.0
 					],
 					"numinlets": 1,
@@ -692,9 +626,9 @@
 					"outlettype": [],
 					"presentation": 1,
 					"presentation_rect": [
-						432.0,
+						428.0,
 						118.0,
-						36.0,
+						40.0,
 						10.0
 					],
 					"parameter_enable": 0,
@@ -771,9 +705,9 @@
 					"id": "obj-reverse",
 					"maxclass": "live.toggle",
 					"patching_rect": [
-						60.0,
+						64.0,
 						132.0,
-						24.0,
+						26.0,
 						36.0
 					],
 					"numinlets": 1,
@@ -783,9 +717,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						60.0,
+						64.0,
 						132.0,
-						24.0,
+						26.0,
 						36.0
 					],
 					"parameter_enable": 1,
@@ -818,9 +752,9 @@
 					"id": "obj-fadein",
 					"maxclass": "live.numbox",
 					"patching_rect": [
-						88.0,
+						98.0,
 						132.0,
-						44.0,
+						54.0,
 						36.0
 					],
 					"numinlets": 1,
@@ -831,9 +765,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						88.0,
+						98.0,
 						132.0,
-						44.0,
+						54.0,
 						36.0
 					],
 					"parameter_enable": 1,
@@ -863,9 +797,9 @@
 					"id": "obj-fadeout",
 					"maxclass": "live.numbox",
 					"patching_rect": [
-						136.0,
+						160.0,
 						132.0,
-						44.0,
+						54.0,
 						36.0
 					],
 					"numinlets": 1,
@@ -876,9 +810,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						136.0,
+						160.0,
 						132.0,
-						44.0,
+						54.0,
 						36.0
 					],
 					"parameter_enable": 1,
@@ -905,104 +839,12 @@
 			},
 			{
 				"box": {
-					"id": "obj-warp",
-					"maxclass": "live.toggle",
-					"patching_rect": [
-						184.0,
-						132.0,
-						26.0,
-						36.0
-					],
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						184.0,
-						132.0,
-						26.0,
-						36.0
-					],
-					"parameter_enable": 1,
-					"saved_attribute_attributes": {
-						"valueof": {
-							"parameter_longname": "Cue Warp",
-							"parameter_shortname": "Warp",
-							"parameter_type": 2,
-							"parameter_mmin": 0.0,
-							"parameter_mmax": 1.0,
-							"parameter_initial_enable": 1,
-							"parameter_initial": [
-								0
-							],
-							"parameter_unitstyle": 0.0,
-							"parameter_enum": [
-								"off",
-								"on"
-							]
-						}
-					},
-					"varname": "Cue_Warp",
-					"annotation_name": "WARP",
-					"annotation": "Warp selected region to fit BEATS at host tempo.",
-					"hint": "Warp selected region to fit BEATS at host tempo."
-				}
-			},
-			{
-				"box": {
-					"id": "obj-warpbeats",
-					"maxclass": "live.numbox",
-					"patching_rect": [
-						214.0,
-						132.0,
-						36.0,
-						36.0
-					],
-					"numinlets": 1,
-					"numoutlets": 2,
-					"outlettype": [
-						"",
-						"float"
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						214.0,
-						132.0,
-						36.0,
-						36.0
-					],
-					"parameter_enable": 1,
-					"saved_attribute_attributes": {
-						"valueof": {
-							"parameter_longname": "Cue Warp Beats",
-							"parameter_shortname": "Warp Beats",
-							"parameter_type": 0,
-							"parameter_mmin": 0.0,
-							"parameter_mmax": 64.0,
-							"parameter_initial_enable": 1,
-							"parameter_initial": [
-								0
-							],
-							"parameter_unitstyle": 0.0
-						}
-					},
-					"varname": "Cue_Warp_Beats",
-					"fontsize": 8.0,
-					"annotation_name": "BEATS",
-					"annotation": "Warp length in beats (0 = Warp off).",
-					"hint": "Warp length in beats (0 = Warp off)."
-				}
-			},
-			{
-				"box": {
 					"id": "obj-pitch",
 					"maxclass": "live.numbox",
 					"patching_rect": [
-						258.0,
+						230.0,
 						132.0,
-						44.0,
+						54.0,
 						36.0
 					],
 					"numinlets": 1,
@@ -1013,9 +855,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						258.0,
+						230.0,
 						132.0,
-						44.0,
+						54.0,
 						36.0
 					],
 					"parameter_enable": 1,
@@ -1045,9 +887,9 @@
 					"id": "obj-pitchmode",
 					"maxclass": "live.tab",
 					"patching_rect": [
-						306.0,
+						292.0,
 						132.0,
-						64.0,
+						66.0,
 						36.0
 					],
 					"numinlets": 1,
@@ -1059,9 +901,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						306.0,
+						292.0,
 						132.0,
-						64.0,
+						66.0,
 						36.0
 					],
 					"parameter_enable": 1,
@@ -1101,9 +943,9 @@
 					"id": "obj-pitchquality",
 					"maxclass": "live.menu",
 					"patching_rect": [
-						374.0,
+						366.0,
 						132.0,
-						50.0,
+						54.0,
 						36.0
 					],
 					"numinlets": 1,
@@ -1115,9 +957,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						374.0,
+						366.0,
 						132.0,
-						50.0,
+						54.0,
 						36.0
 					],
 					"parameter_enable": 1,
@@ -1153,9 +995,9 @@
 					"id": "obj-gain",
 					"maxclass": "live.dial",
 					"patching_rect": [
-						432.0,
+						428.0,
 						132.0,
-						36.0,
+						40.0,
 						36.0
 					],
 					"numinlets": 1,
@@ -1166,9 +1008,9 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						432.0,
+						428.0,
 						132.0,
-						36.0,
+						40.0,
 						36.0
 					],
 					"parameter_enable": 1,
@@ -1281,10 +1123,8 @@
 						22.0
 					],
 					"numinlets": 1,
-					"numoutlets": 14,
+					"numoutlets": 12,
 					"outlettype": [
-						"",
-						"",
 						"",
 						"",
 						"",
@@ -1298,7 +1138,7 @@
 						"",
 						""
 					],
-					"text": "route mode reverse pitch fadein fadeout warp warpbeats name pitchmode pitchquality slotinfo variantinfo nameclear",
+					"text": "route mode reverse pitch fadein fadeout name pitchmode pitchquality slotinfo variantinfo nameclear",
 					"fontname": "Arial Bold",
 					"fontsize": 10.0
 				}
@@ -1405,7 +1245,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-set-warp",
+					"id": "obj-set-name",
 					"maxclass": "newobj",
 					"patching_rect": [
 						1010.0,
@@ -1425,7 +1265,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-set-warpbeats",
+					"id": "obj-set-pitchmode",
 					"maxclass": "newobj",
 					"patching_rect": [
 						1072.0,
@@ -1445,7 +1285,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-set-name",
+					"id": "obj-set-pitchquality",
 					"maxclass": "newobj",
 					"patching_rect": [
 						700.0,
@@ -1465,50 +1305,10 @@
 			},
 			{
 				"box": {
-					"id": "obj-set-pitchmode",
-					"maxclass": "newobj",
-					"patching_rect": [
-						762.0,
-						374.0,
-						64.0,
-						22.0
-					],
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"text": "prepend set",
-					"fontname": "Arial Bold",
-					"fontsize": 10.0
-				}
-			},
-			{
-				"box": {
-					"id": "obj-set-pitchquality",
-					"maxclass": "newobj",
-					"patching_rect": [
-						824.0,
-						374.0,
-						64.0,
-						22.0
-					],
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"text": "prepend set",
-					"fontname": "Arial Bold",
-					"fontsize": 10.0
-				}
-			},
-			{
-				"box": {
 					"id": "obj-msg-nameclear",
 					"maxclass": "message",
 					"patching_rect": [
-						1444.0,
+						1320.0,
 						340.0,
 						70.0,
 						22.0
@@ -1746,46 +1546,6 @@
 						""
 					],
 					"text": "prepend setcue fadeout",
-					"fontname": "Arial Bold",
-					"fontsize": 10.0
-				}
-			},
-			{
-				"box": {
-					"id": "obj-setcue-warp",
-					"maxclass": "newobj",
-					"patching_rect": [
-						680.0,
-						680.0,
-						124.0,
-						22.0
-					],
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"text": "prepend setcue warp",
-					"fontname": "Arial Bold",
-					"fontsize": 10.0
-				}
-			},
-			{
-				"box": {
-					"id": "obj-setcue-warpbeats",
-					"maxclass": "newobj",
-					"patching_rect": [
-						808.0,
-						680.0,
-						124.0,
-						22.0
-					],
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"text": "prepend setcue warpbeats",
 					"fontname": "Arial Bold",
 					"fontsize": 10.0
 				}
@@ -2526,126 +2286,6 @@
 						""
 					],
 					"text": "prepend transport",
-					"fontname": "Arial Bold",
-					"fontsize": 10.0
-				}
-			},
-			{
-				"box": {
-					"id": "obj-spbchange",
-					"maxclass": "newobj",
-					"patching_rect": [
-						290.0,
-						595.0,
-						80.0,
-						22.0
-					],
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						"float"
-					],
-					"text": "speedlim 1000",
-					"fontname": "Arial Bold",
-					"fontsize": 10.0
-				}
-			},
-			{
-				"box": {
-					"id": "obj-spbpre",
-					"maxclass": "newobj",
-					"patching_rect": [
-						390.0,
-						595.0,
-						140.0,
-						22.0
-					],
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"text": "prepend samplesperbeat",
-					"fontname": "Arial Bold",
-					"fontsize": 10.0
-				}
-			},
-			{
-				"box": {
-					"id": "obj-srateconst",
-					"maxclass": "newobj",
-					"patching_rect": [
-						160.0,
-						630.0,
-						70.0,
-						22.0
-					],
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						"signal"
-					],
-					"text": "sig~ 1000",
-					"fontname": "Arial Bold",
-					"fontsize": 10.0
-				}
-			},
-			{
-				"box": {
-					"id": "obj-mstosamps",
-					"maxclass": "newobj",
-					"patching_rect": [
-						240.0,
-						630.0,
-						80.0,
-						22.0
-					],
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						"signal"
-					],
-					"text": "mstosamps~",
-					"fontname": "Arial Bold",
-					"fontsize": 10.0
-				}
-			},
-			{
-				"box": {
-					"id": "obj-srsnap",
-					"maxclass": "newobj",
-					"patching_rect": [
-						330.0,
-						630.0,
-						90.0,
-						22.0
-					],
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						"float"
-					],
-					"text": "snapshot~ 500",
-					"fontname": "Arial Bold",
-					"fontsize": 10.0
-				}
-			},
-			{
-				"box": {
-					"id": "obj-srpre",
-					"maxclass": "newobj",
-					"patching_rect": [
-						430.0,
-						630.0,
-						130.0,
-						22.0
-					],
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"text": "prepend samplerate",
 					"fontname": "Arial Bold",
 					"fontsize": 10.0
 				}
@@ -3435,7 +3075,7 @@
 									"patching_rect": [
 										16.0,
 										388.0,
-										72.0,
+										84.0,
 										12.0
 									],
 									"numinlets": 1,
@@ -3445,7 +3085,7 @@
 									"presentation_rect": [
 										16.0,
 										388.0,
-										72.0,
+										84.0,
 										12.0
 									],
 									"parameter_enable": 0,
@@ -3466,9 +3106,9 @@
 									"id": "pop-lbl-rev",
 									"maxclass": "live.comment",
 									"patching_rect": [
-										98.0,
+										110.0,
 										388.0,
-										36.0,
+										44.0,
 										12.0
 									],
 									"numinlets": 1,
@@ -3476,9 +3116,9 @@
 									"outlettype": [],
 									"presentation": 1,
 									"presentation_rect": [
-										98.0,
+										110.0,
 										388.0,
-										36.0,
+										44.0,
 										12.0
 									],
 									"parameter_enable": 0,
@@ -3499,9 +3139,9 @@
 									"id": "pop-lbl-fadein",
 									"maxclass": "live.comment",
 									"patching_rect": [
-										144.0,
+										164.0,
 										388.0,
-										96.0,
+										124.0,
 										12.0
 									],
 									"numinlets": 1,
@@ -3509,9 +3149,9 @@
 									"outlettype": [],
 									"presentation": 1,
 									"presentation_rect": [
-										144.0,
+										164.0,
 										388.0,
-										96.0,
+										124.0,
 										12.0
 									],
 									"parameter_enable": 0,
@@ -3532,9 +3172,9 @@
 									"id": "pop-lbl-fadeout",
 									"maxclass": "live.comment",
 									"patching_rect": [
-										250.0,
+										298.0,
 										388.0,
-										96.0,
+										124.0,
 										12.0
 									],
 									"numinlets": 1,
@@ -3542,9 +3182,9 @@
 									"outlettype": [],
 									"presentation": 1,
 									"presentation_rect": [
-										250.0,
+										298.0,
 										388.0,
-										96.0,
+										124.0,
 										12.0
 									],
 									"parameter_enable": 0,
@@ -3562,78 +3202,12 @@
 							},
 							{
 								"box": {
-									"id": "pop-lbl-warp",
-									"maxclass": "live.comment",
-									"patching_rect": [
-										356.0,
-										388.0,
-										44.0,
-										12.0
-									],
-									"numinlets": 1,
-									"numoutlets": 0,
-									"outlettype": [],
-									"presentation": 1,
-									"presentation_rect": [
-										356.0,
-										388.0,
-										44.0,
-										12.0
-									],
-									"parameter_enable": 0,
-									"text": "WARP",
-									"fontsize": 8.0,
-									"fontname": "Arial",
-									"textcolor": [
-										0.58,
-										0.6,
-										0.64,
-										1.0
-									],
-									"textjustification": 1
-								}
-							},
-							{
-								"box": {
-									"id": "pop-lbl-beats",
-									"maxclass": "live.comment",
-									"patching_rect": [
-										410.0,
-										388.0,
-										84.0,
-										12.0
-									],
-									"numinlets": 1,
-									"numoutlets": 0,
-									"outlettype": [],
-									"presentation": 1,
-									"presentation_rect": [
-										410.0,
-										388.0,
-										84.0,
-										12.0
-									],
-									"parameter_enable": 0,
-									"text": "BEATS",
-									"fontsize": 8.0,
-									"fontname": "Arial",
-									"textcolor": [
-										0.58,
-										0.6,
-										0.64,
-										1.0
-									],
-									"textjustification": 1
-								}
-							},
-							{
-								"box": {
 									"id": "pop-lbl-gain",
 									"maxclass": "live.comment",
 									"patching_rect": [
-										504.0,
+										432.0,
 										388.0,
-										48.0,
+										64.0,
 										12.0
 									],
 									"numinlets": 1,
@@ -3641,9 +3215,9 @@
 									"outlettype": [],
 									"presentation": 1,
 									"presentation_rect": [
-										504.0,
+										432.0,
 										388.0,
-										48.0,
+										64.0,
 										12.0
 									],
 									"parameter_enable": 0,
@@ -3664,9 +3238,9 @@
 									"id": "pop-lbl-pitch",
 									"maxclass": "live.comment",
 									"patching_rect": [
-										600.0,
+										520.0,
 										388.0,
-										96.0,
+										124.0,
 										12.0
 									],
 									"numinlets": 1,
@@ -3674,9 +3248,9 @@
 									"outlettype": [],
 									"presentation": 1,
 									"presentation_rect": [
-										600.0,
+										520.0,
 										388.0,
-										96.0,
+										124.0,
 										12.0
 									],
 									"parameter_enable": 0,
@@ -3697,9 +3271,9 @@
 									"id": "pop-lbl-pitchalg",
 									"maxclass": "live.comment",
 									"patching_rect": [
-										706.0,
+										654.0,
 										388.0,
-										124.0,
+										152.0,
 										12.0
 									],
 									"numinlets": 1,
@@ -3707,9 +3281,9 @@
 									"outlettype": [],
 									"presentation": 1,
 									"presentation_rect": [
-										706.0,
+										654.0,
 										388.0,
-										124.0,
+										152.0,
 										12.0
 									],
 									"parameter_enable": 0,
@@ -3730,9 +3304,9 @@
 									"id": "pop-lbl-pitchqual",
 									"maxclass": "live.comment",
 									"patching_rect": [
-										840.0,
+										816.0,
 										388.0,
-										144.0,
+										168.0,
 										12.0
 									],
 									"numinlets": 1,
@@ -3740,9 +3314,9 @@
 									"outlettype": [],
 									"presentation": 1,
 									"presentation_rect": [
-										840.0,
+										816.0,
 										388.0,
-										144.0,
+										168.0,
 										12.0
 									],
 									"parameter_enable": 0,
@@ -3765,7 +3339,7 @@
 									"patching_rect": [
 										16.0,
 										404.0,
-										72.0,
+										84.0,
 										21.0
 									],
 									"numinlets": 1,
@@ -3780,7 +3354,7 @@
 									"presentation_rect": [
 										16.0,
 										404.0,
-										72.0,
+										84.0,
 										21.0
 									],
 									"text": "TRIG",
@@ -3826,7 +3400,7 @@
 									"patching_rect": [
 										16.0,
 										425.0,
-										72.0,
+										84.0,
 										21.0
 									],
 									"numinlets": 1,
@@ -3841,7 +3415,7 @@
 									"presentation_rect": [
 										16.0,
 										425.0,
-										72.0,
+										84.0,
 										21.0
 									],
 									"text": "GATE",
@@ -3885,9 +3459,9 @@
 									"id": "pop-pitchmode-var",
 									"maxclass": "textbutton",
 									"patching_rect": [
-										706.0,
+										654.0,
 										404.0,
-										124.0,
+										152.0,
 										21.0
 									],
 									"numinlets": 1,
@@ -3900,9 +3474,9 @@
 									"parameter_enable": 0,
 									"presentation": 1,
 									"presentation_rect": [
-										706.0,
+										654.0,
 										404.0,
-										124.0,
+										152.0,
 										21.0
 									],
 									"text": "VARISPEED",
@@ -3946,9 +3520,9 @@
 									"id": "pop-pitchmode-shift",
 									"maxclass": "textbutton",
 									"patching_rect": [
-										706.0,
+										654.0,
 										425.0,
-										124.0,
+										152.0,
 										21.0
 									],
 									"numinlets": 1,
@@ -3961,9 +3535,9 @@
 									"parameter_enable": 0,
 									"presentation": 1,
 									"presentation_rect": [
-										706.0,
+										654.0,
 										425.0,
-										124.0,
+										152.0,
 										21.0
 									],
 									"text": "PITCHSHIFT~",
@@ -4007,9 +3581,9 @@
 									"id": "pop-reverse",
 									"maxclass": "live.toggle",
 									"patching_rect": [
-										98.0,
+										110.0,
 										404.0,
-										36.0,
+										44.0,
 										42.0
 									],
 									"numinlets": 1,
@@ -4019,9 +3593,9 @@
 									],
 									"presentation": 1,
 									"presentation_rect": [
-										98.0,
+										110.0,
 										404.0,
-										36.0,
+										44.0,
 										42.0
 									],
 									"parameter_enable": 0,
@@ -4035,9 +3609,9 @@
 									"id": "pop-fadein",
 									"maxclass": "number",
 									"patching_rect": [
-										144.0,
+										164.0,
 										404.0,
-										96.0,
+										124.0,
 										42.0
 									],
 									"numinlets": 1,
@@ -4049,9 +3623,9 @@
 									"parameter_enable": 0,
 									"presentation": 1,
 									"presentation_rect": [
-										144.0,
+										164.0,
 										404.0,
-										96.0,
+										124.0,
 										42.0
 									],
 									"fontname": "Arial",
@@ -4084,9 +3658,9 @@
 									"id": "pop-fadeout",
 									"maxclass": "number",
 									"patching_rect": [
-										250.0,
+										298.0,
 										404.0,
-										96.0,
+										124.0,
 										42.0
 									],
 									"numinlets": 1,
@@ -4098,9 +3672,9 @@
 									"parameter_enable": 0,
 									"presentation": 1,
 									"presentation_rect": [
-										250.0,
+										298.0,
 										404.0,
-										96.0,
+										124.0,
 										42.0
 									],
 									"fontname": "Arial",
@@ -4130,87 +3704,10 @@
 							},
 							{
 								"box": {
-									"id": "pop-warp",
-									"maxclass": "live.toggle",
-									"patching_rect": [
-										356.0,
-										404.0,
-										44.0,
-										42.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"presentation": 1,
-									"presentation_rect": [
-										356.0,
-										404.0,
-										44.0,
-										42.0
-									],
-									"parameter_enable": 0,
-									"annotation_name": "WARP",
-									"annotation": "Warp selected region to fit BEATS at host tempo.",
-									"hint": "Warp selected region to fit BEATS at host tempo."
-								}
-							},
-							{
-								"box": {
-									"id": "pop-warpbeats",
-									"maxclass": "number",
-									"patching_rect": [
-										410.0,
-										404.0,
-										84.0,
-										42.0
-									],
-									"numinlets": 1,
-									"numoutlets": 2,
-									"outlettype": [
-										"",
-										"bang"
-									],
-									"parameter_enable": 0,
-									"presentation": 1,
-									"presentation_rect": [
-										410.0,
-										404.0,
-										84.0,
-										42.0
-									],
-									"fontname": "Arial",
-									"fontsize": 8.0,
-									"bgcolor": [
-										0.16,
-										0.16,
-										0.19,
-										1.0
-									],
-									"textcolor": [
-										0.95,
-										0.95,
-										0.95,
-										1.0
-									],
-									"tricolor": [
-										0.55,
-										0.55,
-										0.55,
-										1.0
-									],
-									"annotation_name": "BEATS",
-									"annotation": "Warp length in beats (0 = Warp off).",
-									"hint": "Warp length in beats (0 = Warp off)."
-								}
-							},
-							{
-								"box": {
 									"id": "pop-gain",
 									"maxclass": "dial",
 									"patching_rect": [
-										507.0,
+										443.0,
 										404.0,
 										42.0,
 										42.0
@@ -4244,7 +3741,7 @@
 									],
 									"presentation": 1,
 									"presentation_rect": [
-										507,
+										443,
 										404,
 										42,
 										42
@@ -4259,9 +3756,9 @@
 									"id": "pop-pitch",
 									"maxclass": "number",
 									"patching_rect": [
-										600.0,
+										520.0,
 										404.0,
-										96.0,
+										124.0,
 										42.0
 									],
 									"numinlets": 1,
@@ -4273,9 +3770,9 @@
 									"parameter_enable": 0,
 									"presentation": 1,
 									"presentation_rect": [
-										600.0,
+										520.0,
 										404.0,
-										96.0,
+										124.0,
 										42.0
 									],
 									"fontname": "Arial",
@@ -4308,9 +3805,9 @@
 									"id": "pop-pitchquality",
 									"maxclass": "umenu",
 									"patching_rect": [
-										840.0,
+										816.0,
 										404.0,
-										144.0,
+										168.0,
 										42.0
 									],
 									"numinlets": 1,
@@ -4345,9 +3842,9 @@
 									],
 									"presentation": 1,
 									"presentation_rect": [
-										840,
+										816,
 										404,
-										144,
+										168,
 										42
 									],
 									"annotation_name": "QUALITY",
@@ -5143,10 +4640,8 @@
 										22.0
 									],
 									"numinlets": 1,
-									"numoutlets": 16,
+									"numoutlets": 14,
 									"outlettype": [
-										"",
-										"",
 										"",
 										"",
 										"",
@@ -5162,7 +4657,7 @@
 										"",
 										""
 									],
-									"text": "route mode reverse pitch fadein fadeout warp warpbeats title name info pitchmode pitchquality slotinfo variantinfo nameclear",
+									"text": "route mode reverse pitch fadein fadeout title name info pitchmode pitchquality slotinfo variantinfo nameclear",
 									"fontname": "Arial Bold",
 									"fontsize": 10.0
 								}
@@ -5249,7 +4744,7 @@
 							},
 							{
 								"box": {
-									"id": "pop-set-warp",
+									"id": "pop-set-title",
 									"maxclass": "newobj",
 									"patching_rect": [
 										740.0,
@@ -5269,7 +4764,7 @@
 							},
 							{
 								"box": {
-									"id": "pop-set-warpbeats",
+									"id": "pop-set-name",
 									"maxclass": "newobj",
 									"patching_rect": [
 										802.0,
@@ -5289,7 +4784,7 @@
 							},
 							{
 								"box": {
-									"id": "pop-set-title",
+									"id": "pop-set-info",
 									"maxclass": "newobj",
 									"patching_rect": [
 										864.0,
@@ -5309,27 +4804,7 @@
 							},
 							{
 								"box": {
-									"id": "pop-set-name",
-									"maxclass": "newobj",
-									"patching_rect": [
-										926.0,
-										900.0,
-										64.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "prepend set",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-set-info",
+									"id": "pop-set-pitchquality",
 									"maxclass": "newobj",
 									"patching_rect": [
 										988.0,
@@ -5349,30 +4824,10 @@
 							},
 							{
 								"box": {
-									"id": "pop-set-pitchquality",
-									"maxclass": "newobj",
-									"patching_rect": [
-										1112.0,
-										900.0,
-										64.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "prepend set",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
 									"id": "pop-set-slotinfo",
 									"maxclass": "newobj",
 									"patching_rect": [
-										1174.0,
+										1050.0,
 										900.0,
 										64.0,
 										22.0
@@ -5392,7 +4847,7 @@
 									"id": "pop-set-variantinfo",
 									"maxclass": "newobj",
 									"patching_rect": [
-										1236.0,
+										1112.0,
 										900.0,
 										64.0,
 										22.0
@@ -5584,46 +5039,6 @@
 										""
 									],
 									"text": "prepend setcue fadeout",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-setcue-warp",
-									"maxclass": "newobj",
-									"patching_rect": [
-										536.0,
-										980.0,
-										126.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "prepend setcue warp",
-									"fontname": "Arial Bold",
-									"fontsize": 10.0
-								}
-							},
-							{
-								"box": {
-									"id": "pop-setcue-warpbeats",
-									"maxclass": "newobj",
-									"patching_rect": [
-										666.0,
-										980.0,
-										126.0,
-										22.0
-									],
-									"numinlets": 1,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"text": "prepend setcue warpbeats",
 									"fontname": "Arial Bold",
 									"fontsize": 10.0
 								}
@@ -6607,54 +6022,6 @@
 										5
 									],
 									"destination": [
-										"pop-set-warp",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-set-warp",
-										0
-									],
-									"destination": [
-										"pop-warp",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-insproute",
-										6
-									],
-									"destination": [
-										"pop-set-warpbeats",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-set-warpbeats",
-										0
-									],
-									"destination": [
-										"pop-warpbeats",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-insproute",
-										7
-									],
-									"destination": [
 										"pop-set-title",
 										0
 									]
@@ -6676,7 +6043,7 @@
 								"patchline": {
 									"source": [
 										"pop-insproute",
-										8
+										6
 									],
 									"destination": [
 										"pop-set-name",
@@ -6700,7 +6067,7 @@
 								"patchline": {
 									"source": [
 										"pop-insproute",
-										9
+										7
 									],
 									"destination": [
 										"pop-set-info",
@@ -6724,7 +6091,7 @@
 								"patchline": {
 									"source": [
 										"pop-insproute",
-										11
+										9
 									],
 									"destination": [
 										"pop-set-pitchquality",
@@ -6748,7 +6115,7 @@
 								"patchline": {
 									"source": [
 										"pop-insproute",
-										12
+										10
 									],
 									"destination": [
 										"pop-set-slotinfo",
@@ -6772,7 +6139,7 @@
 								"patchline": {
 									"source": [
 										"pop-insproute",
-										13
+										11
 									],
 									"destination": [
 										"pop-set-variantinfo",
@@ -6976,7 +6343,7 @@
 								"patchline": {
 									"source": [
 										"pop-insproute",
-										10
+										8
 									],
 									"destination": [
 										"pop-sel-pitchmode",
@@ -7156,7 +6523,7 @@
 								"patchline": {
 									"source": [
 										"pop-insproute",
-										14
+										12
 									],
 									"destination": [
 										"pop-msg-nameclear",
@@ -7348,54 +6715,6 @@
 								"patchline": {
 									"source": [
 										"pop-setcue-fadeout",
-										0
-									],
-									"destination": [
-										"pop-snd-setcue",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-warp",
-										0
-									],
-									"destination": [
-										"pop-setcue-warp",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-setcue-warp",
-										0
-									],
-									"destination": [
-										"pop-snd-setcue",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-warpbeats",
-										0
-									],
-									"destination": [
-										"pop-setcue-warpbeats",
-										0
-									]
-								}
-							},
-							{
-								"patchline": {
-									"source": [
-										"pop-setcue-warpbeats",
 										0
 									],
 									"destination": [
@@ -8077,54 +7396,6 @@
 						5
 					],
 					"destination": [
-						"obj-set-warp",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-set-warp",
-						0
-					],
-					"destination": [
-						"obj-warp",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-insproute",
-						6
-					],
-					"destination": [
-						"obj-set-warpbeats",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-set-warpbeats",
-						0
-					],
-					"destination": [
-						"obj-warpbeats",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-insproute",
-						7
-					],
-					"destination": [
 						"obj-set-name",
 						0
 					]
@@ -8146,7 +7417,7 @@
 				"patchline": {
 					"source": [
 						"obj-insproute",
-						8
+						6
 					],
 					"destination": [
 						"obj-set-pitchmode",
@@ -8170,7 +7441,7 @@
 				"patchline": {
 					"source": [
 						"obj-insproute",
-						9
+						7
 					],
 					"destination": [
 						"obj-set-pitchquality",
@@ -8194,7 +7465,7 @@
 				"patchline": {
 					"source": [
 						"obj-insproute",
-						12
+						10
 					],
 					"destination": [
 						"obj-msg-nameclear",
@@ -8434,54 +7705,6 @@
 				"patchline": {
 					"source": [
 						"obj-setcue-fadeout",
-						0
-					],
-					"destination": [
-						"obj-node",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-warp",
-						0
-					],
-					"destination": [
-						"obj-setcue-warp",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-setcue-warp",
-						0
-					],
-					"destination": [
-						"obj-node",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-warpbeats",
-						0
-					],
-					"destination": [
-						"obj-setcue-warpbeats",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-setcue-warpbeats",
 						0
 					],
 					"destination": [
@@ -9273,90 +8496,6 @@
 			{
 				"patchline": {
 					"source": [
-						"obj-sync",
-						5
-					],
-					"destination": [
-						"obj-spbchange",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-spbchange",
-						0
-					],
-					"destination": [
-						"obj-spbpre",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-spbpre",
-						0
-					],
-					"destination": [
-						"obj-node",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-srateconst",
-						0
-					],
-					"destination": [
-						"obj-mstosamps",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-mstosamps",
-						0
-					],
-					"destination": [
-						"obj-srsnap",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-srsnap",
-						0
-					],
-					"destination": [
-						"obj-srpre",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-srpre",
-						0
-					],
-					"destination": [
-						"obj-node",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
 						"obj-midiin",
 						0
 					],
@@ -9787,16 +8926,6 @@
 			"obj-fadeout": [
 				"Fade Out",
 				"Cue Fade Out",
-				0
-			],
-			"obj-warp": [
-				"Warp",
-				"Cue Warp",
-				0
-			],
-			"obj-warpbeats": [
-				"Warp Beats",
-				"Cue Warp Beats",
 				0
 			],
 			"obj-gain": [

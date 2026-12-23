@@ -167,16 +167,14 @@ POP_WINDOW_MSG = (
 
 POP_INSP = [
     ("mode", None), ("reverse", "pop-reverse"), ("pitch", "pop-pitch"),
-    ("fadein", "pop-fadein"), ("fadeout", "pop-fadeout"), ("warp", "pop-warp"),
-    ("warpbeats", "pop-warpbeats"), ("title", "pop-insplabel"), ("name", "pop-name"),
-    ("info", "pop-inspinfo"), ("pitchmode", None),
+    ("fadein", "pop-fadein"), ("fadeout", "pop-fadeout"), ("title", "pop-insplabel"),
+    ("name", "pop-name"), ("info", "pop-inspinfo"), ("pitchmode", None),
     ("pitchquality", "pop-pitchquality"), ("slotinfo", "pop-ps-info"),
     ("variantinfo", "pop-ps-vinfo"),
 ]
 POP_CTRL = [
     ("pop-reverse", "reverse"), ("pop-pitch", "pitch"),
-    ("pop-fadein", "fadein"), ("pop-fadeout", "fadeout"), ("pop-warp", "warp"),
-    ("pop-warpbeats", "warpbeats"),
+    ("pop-fadein", "fadein"), ("pop-fadeout", "fadeout"),
 ]
 
 # Hover hints: annotation/annotation_name feed Live's Info View; hint is the Max
@@ -195,8 +193,6 @@ DOCKED_HINTS = {
     "obj-reverse": ("REV", "Reverse playback of the selected region."),
     "obj-fadein": ("FADE IN", "Fade-in time in ms (0-5000)."),
     "obj-fadeout": ("FADE OUT", "Fade-out time in ms (0-5000); also Gate release time."),
-    "obj-warp": ("WARP", "Warp selected region to fit BEATS at host tempo."),
-    "obj-warpbeats": ("BEATS", "Warp length in beats (0 = Warp off)."),
     "obj-pitch": ("PITCH", "Pitch offset in semitones for the selected pitch variant (-48 to +48)."),
     "obj-pitchmode": ("PITCH ALG", "VARISPEED changes pitch with playback speed. "
                                    "PITCHSHIFT~ shifts pitch and keeps the duration."),
@@ -219,8 +215,6 @@ POPUP_HINTS = {
     "pop-reverse": ("REV", "Reverse playback of the selected region."),
     "pop-fadein": ("FADE IN", "Fade-in time in ms (0-5000)."),
     "pop-fadeout": ("FADE OUT", "Fade-out time in ms (0-5000); also Gate release time."),
-    "pop-warp": ("WARP", "Warp selected region to fit BEATS at host tempo."),
-    "pop-warpbeats": ("BEATS", "Warp length in beats (0 = Warp off)."),
     "pop-pitch": ("PITCH", "Pitch offset in semitones for the selected pitch variant (-48 to +48)."),
     "pop-pitchmode-var": ("VARISPEED", "Pitch algorithm: playback speed changes pitch and duration."),
     "pop-pitchmode-shift": ("PITCHSHIFT~", "Pitch algorithm: pitchshift~ shifts pitch and keeps duration."),
@@ -299,16 +293,14 @@ def build_pop_patcher():
     boxes.append(live_comment("pop-inspinfo", [544, 366, 440, 18], "", fontsize=10.0,
                               textjustification=2, textcolor=[0.72, 0.78, 0.85, 1.0]))
     for bid, rect, text in [
-        ("pop-lbl-mode", [16, 388, 72, 12], "MODE"),
-        ("pop-lbl-rev", [98, 388, 36, 12], "REV"),
-        ("pop-lbl-fadein", [144, 388, 96, 12], "FADE IN"),
-        ("pop-lbl-fadeout", [250, 388, 96, 12], "FADE OUT"),
-        ("pop-lbl-warp", [356, 388, 44, 12], "WARP"),
-        ("pop-lbl-beats", [410, 388, 84, 12], "BEATS"),
-        ("pop-lbl-gain", [504, 388, 48, 12], "GAIN"),
-        ("pop-lbl-pitch", [600, 388, 96, 12], "PITCH"),
-        ("pop-lbl-pitchalg", [706, 388, 124, 12], "PITCH ALG"),
-        ("pop-lbl-pitchqual", [840, 388, 144, 12], "QUALITY"),
+        ("pop-lbl-mode", [16, 388, 84, 12], "MODE"),
+        ("pop-lbl-rev", [110, 388, 44, 12], "REV"),
+        ("pop-lbl-fadein", [164, 388, 124, 12], "FADE IN"),
+        ("pop-lbl-fadeout", [298, 388, 124, 12], "FADE OUT"),
+        ("pop-lbl-gain", [432, 388, 64, 12], "GAIN"),
+        ("pop-lbl-pitch", [520, 388, 124, 12], "PITCH"),
+        ("pop-lbl-pitchalg", [654, 388, 152, 12], "PITCH ALG"),
+        ("pop-lbl-pitchqual", [816, 388, 168, 12], "QUALITY"),
     ]:
         boxes.append(live_label(bid, rect, text))
 
@@ -322,10 +314,10 @@ def build_pop_patcher():
     mode_on_fg = [0.08, 0.08, 0.08, 1.0]
     mode_off_fg = [0.80, 0.82, 0.86, 1.0]
     for bid, rect, label in [
-        ("pop-mode-trig", [16, 404, 72, 21], "TRIG"),
-        ("pop-mode-gate", [16, 425, 72, 21], "GATE"),
-        ("pop-pitchmode-var", [706, 404, 124, 21], "VARISPEED"),
-        ("pop-pitchmode-shift", [706, 425, 124, 21], "PITCHSHIFT~"),
+        ("pop-mode-trig", [16, 404, 84, 21], "TRIG"),
+        ("pop-mode-gate", [16, 425, 84, 21], "GATE"),
+        ("pop-pitchmode-var", [654, 404, 152, 21], "VARISPEED"),
+        ("pop-pitchmode-shift", [654, 425, 152, 21], "PITCHSHIFT~"),
     ]:
         boxes.append(textbutton_box(
             bid, rect, label, fontsize=8.0,
@@ -333,28 +325,26 @@ def build_pop_patcher():
             texton=label, textoncolor=mode_on_fg, bgoncolor=mode_on_bg,
             usebgoncolor=1, mode=1, rounded=2.0,
         ))
-    boxes.append(live_ui("pop-reverse", "live.toggle", [98, 404, 36, 42], 1, [""], None))
-    boxes.append(number_box("pop-fadein", [144, 404, 96, 42]))
-    boxes.append(number_box("pop-fadeout", [250, 404, 96, 42]))
-    boxes.append(live_ui("pop-warp", "live.toggle", [356, 404, 44, 42], 1, [""], None))
-    boxes.append(number_box("pop-warpbeats", [410, 404, 84, 42]))
+    boxes.append(live_ui("pop-reverse", "live.toggle", [110, 404, 44, 42], 1, [""], None))
+    boxes.append(number_box("pop-fadein", [164, 404, 124, 42]))
+    boxes.append(number_box("pop-fadeout", [298, 404, 124, 42]))
     boxes.append(box(
-        "pop-gain", "dial", [507, 404, 42, 42],
+        "pop-gain", "dial", [443, 404, 42, 42],
         numinlets=1, numoutlets=1, outlettype=["float"], parameter_enable=0,
         min=0.0, max=2.0, size=256.0,
         bgcolor=[0.2, 0.2, 0.22, 1.0], needlecolor=[1.0, 0.85, 0.4, 1.0],
         outlinecolor=[0.6, 0.6, 0.6, 1.0],
-        presentation=1, presentation_rect=[507, 404, 42, 42],
+        presentation=1, presentation_rect=[443, 404, 42, 42],
     ))
     # pitch-related group: PITCH, PITCH ALG, QUALITY next to each other
-    boxes.append(number_box("pop-pitch", [600, 404, 96, 42]))
+    boxes.append(number_box("pop-pitch", [520, 404, 124, 42]))
     boxes.append(box(
-        "pop-pitchquality", "umenu", [840, 404, 144, 42],
+        "pop-pitchquality", "umenu", [816, 404, 168, 42],
         numinlets=1, numoutlets=3, outlettype=["int", "", ""],
         items=["BASIC", ",", "GOOD", ",", "BETTER", ",", "BEST"],
         parameter_enable=0, fontsize=8.0,
         bgcolor=[0.16, 0.16, 0.19, 1.0], textcolor=[0.96, 0.96, 0.96, 1.0],
-        presentation=1, presentation_rect=[840, 404, 144, 42],
+        presentation=1, presentation_rect=[816, 404, 168, 42],
     ))
 
     # ---- cue list ----
@@ -422,8 +412,8 @@ def build_pop_patcher():
     boxes.append(newobj("pop-rcv-insp", "receive #0insp", [430, 820, 120, 22], 1, 1, [""]))
     boxes.append(newobj("pop-rcv-gainui", "receive #0gainui", [560, 820, 130, 22], 1, 1, [""]))
     boxes.append(newobj(
-        "pop-insproute", "route mode reverse pitch fadein fadeout warp warpbeats title name info pitchmode pitchquality slotinfo variantinfo nameclear",
-        [430, 860, 660, 22], 1, 16, [""] * 16,
+        "pop-insproute", "route mode reverse pitch fadein fadeout title name info pitchmode pitchquality slotinfo variantinfo nameclear",
+        [430, 860, 660, 22], 1, 14, [""] * 14,
     ))
     for k, (name, target) in enumerate(POP_INSP):
         if name in ("mode", "pitchmode"):
@@ -513,7 +503,7 @@ def build_pop_patcher():
         line("pop-tb-mode-gate", 0, "pop-msg-mode1", 0),
         line("pop-msg-mode0", 0, "pop-snd-setcue", 0),
         line("pop-msg-mode1", 0, "pop-snd-setcue", 0),
-        line("pop-insproute", 10, "pop-sel-pitchmode", 0),
+        line("pop-insproute", 8, "pop-sel-pitchmode", 0),
         line("pop-sel-pitchmode", 0, "pop-msg-pitch-var-on", 0),
         line("pop-sel-pitchmode", 0, "pop-msg-pitch-shift-off", 0),
         line("pop-sel-pitchmode", 1, "pop-msg-pitch-var-off", 0),
@@ -672,15 +662,13 @@ def build_boxes(dev=False):
     # Uniform 36 px control height; centered labels above each control with a 4 px gap.
     # Order: ... pitch group (PITCH, PITCH ALG, QUALITY), then GAIN as the last control.
     boxes.append(live_label("lbl-mode", [12, 118, 44, 10], "MODE"))
-    boxes.append(live_label("lbl-rev", [60, 118, 24, 10], "REV"))
-    boxes.append(live_label("lbl-fadein", [88, 118, 44, 10], "FADE IN"))
-    boxes.append(live_label("lbl-fadeout", [136, 118, 44, 10], "FADE OUT"))
-    boxes.append(live_label("lbl-warp", [184, 118, 26, 10], "WARP"))
-    boxes.append(live_label("lbl-beats", [214, 118, 36, 10], "BEATS"))
-    boxes.append(live_label("lbl-pitch", [258, 118, 44, 10], "PITCH"))
-    boxes.append(live_label("lbl-pitchalg", [306, 118, 64, 10], "PITCH ALG"))
-    boxes.append(live_label("lbl-pitchqual", [374, 118, 50, 10], "QUALITY"))
-    boxes.append(live_label("lbl-gain", [432, 118, 36, 10], "GAIN"))
+    boxes.append(live_label("lbl-rev", [64, 118, 26, 10], "REV"))
+    boxes.append(live_label("lbl-fadein", [98, 118, 54, 10], "FADE IN"))
+    boxes.append(live_label("lbl-fadeout", [160, 118, 54, 10], "FADE OUT"))
+    boxes.append(live_label("lbl-pitch", [230, 118, 54, 10], "PITCH"))
+    boxes.append(live_label("lbl-pitchalg", [292, 118, 66, 10], "PITCH ALG"))
+    boxes.append(live_label("lbl-pitchqual", [366, 118, 54, 10], "QUALITY"))
+    boxes.append(live_label("lbl-gain", [428, 118, 40, 10], "GAIN"))
 
     # Simpler-style vertical switches: options stacked and glued together (2 rows).
     # Live parameters "Cue Mode" and "Pitch Algorithm" stay single automatable params;
@@ -693,35 +681,26 @@ def build_boxes(dev=False):
         spacing_x=0.0, spacing_y=0.0,
     ))
     boxes.append(live_ui(
-        "obj-reverse", "live.toggle", [60, 132, 24, 36], 1, [""],
+        "obj-reverse", "live.toggle", [64, 132, 26, 36], 1, [""],
         param_valueof("Cue Reverse", "Reverse", 0, 1, 0, ptype=2, enum=["off", "on"]),
     ))
     boxes.append(live_ui(
-        "obj-fadein", "live.numbox", [88, 132, 44, 36], 2, ["", "float"],
+        "obj-fadein", "live.numbox", [98, 132, 54, 36], 2, ["", "float"],
         param_valueof("Cue Fade In", "Fade In", 0, 5000, 0),
         fontsize=8.0,
     ))
     boxes.append(live_ui(
-        "obj-fadeout", "live.numbox", [136, 132, 44, 36], 2, ["", "float"],
+        "obj-fadeout", "live.numbox", [160, 132, 54, 36], 2, ["", "float"],
         param_valueof("Cue Fade Out", "Fade Out", 0, 5000, 0),
         fontsize=8.0,
     ))
     boxes.append(live_ui(
-        "obj-warp", "live.toggle", [184, 132, 26, 36], 1, [""],
-        param_valueof("Cue Warp", "Warp", 0, 1, 0, ptype=2, enum=["off", "on"]),
-    ))
-    boxes.append(live_ui(
-        "obj-warpbeats", "live.numbox", [214, 132, 36, 36], 2, ["", "float"],
-        param_valueof("Cue Warp Beats", "Warp Beats", 0, 64, 0),
-        fontsize=8.0,
-    ))
-    boxes.append(live_ui(
-        "obj-pitch", "live.numbox", [258, 132, 44, 36], 2, ["", "float"],
+        "obj-pitch", "live.numbox", [230, 132, 54, 36], 2, ["", "float"],
         param_valueof("Cue Pitch", "Pitch", -48, 48, 0),
         fontsize=8.0,
     ))
     boxes.append(live_ui(
-        "obj-pitchmode", "live.tab", [306, 132, 64, 36], 3, ["", "", "float"],
+        "obj-pitchmode", "live.tab", [292, 132, 66, 36], 3, ["", "", "float"],
         param_valueof("Pitch Algorithm", "Pitch Alg", 0, 1, 0, ptype=2,
                       enum=["VARISPEED", "PITCHSHIFT~"]),
         fontname="Arial Bold", fontsize=8.0,
@@ -729,7 +708,7 @@ def build_boxes(dev=False):
         spacing_x=0.0, spacing_y=0.0,
     ))
     boxes.append(live_ui(
-        "obj-pitchquality", "live.menu", [374, 132, 50, 36], 3, ["", "", "float"],
+        "obj-pitchquality", "live.menu", [366, 132, 54, 36], 3, ["", "", "float"],
         param_valueof("Pitch Quality", "Pitch Quality", 0, 3, 0, ptype=2,
                       enum=["BASIC", "GOOD", "BETTER", "BEST"]),
         fontsize=8.0,
@@ -737,7 +716,7 @@ def build_boxes(dev=False):
     # GAIN is the last control on the right; its built-in parameter name is hidden
     # (showname=0) so only the centered custom label "GAIN" is visible.
     boxes.append(live_ui(
-        "obj-gain", "live.dial", [432, 132, 36, 36], 2, ["", "float"],
+        "obj-gain", "live.dial", [428, 132, 40, 36], 2, ["", "float"],
         param_valueof("Gain", "Gain", 0, 2, 1.0),
         fontsize=8.0, showname=0,
     ))
@@ -758,14 +737,13 @@ def build_boxes(dev=False):
     # title/info go only to the POP-OUT window (see send #0insp further down);
     # name goes to both the docked field and the POP-OUT field.
     boxes.append(newobj(
-        "obj-insproute", "route mode reverse pitch fadein fadeout warp warpbeats name pitchmode pitchquality slotinfo variantinfo nameclear",
-        [700, 300, 650, 22], 1, 14, [""] * 14,
+        "obj-insproute", "route mode reverse pitch fadein fadeout name pitchmode pitchquality slotinfo variantinfo nameclear",
+        [700, 300, 650, 22], 1, 12, [""] * 12,
     ))
     insp_targets = [
         ("mode", "obj-mode"), ("reverse", "obj-reverse"), ("pitch", "obj-pitch"),
-        ("fadein", "obj-fadein"), ("fadeout", "obj-fadeout"), ("warp", "obj-warp"),
-        ("warpbeats", "obj-warpbeats"), ("name", "obj-name"), ("pitchmode", "obj-pitchmode"),
-        ("pitchquality", "obj-pitchquality"),
+        ("fadein", "obj-fadein"), ("fadeout", "obj-fadeout"), ("name", "obj-name"),
+        ("pitchmode", "obj-pitchmode"), ("pitchquality", "obj-pitchquality"),
     ]
     # outlets len(insp_targets) and +1 are slotinfo / variantinfo (shown only in POP-OUT);
     # nameclear follows them.
@@ -808,8 +786,7 @@ def build_boxes(dev=False):
     # --- inspector controls -> node.script ---
     ctrl_params = [
         ("obj-mode", "mode"), ("obj-reverse", "reverse"), ("obj-pitch", "pitch"),
-        ("obj-fadein", "fadein"), ("obj-fadeout", "fadeout"), ("obj-warp", "warp"),
-        ("obj-warpbeats", "warpbeats"),
+        ("obj-fadein", "fadein"), ("obj-fadeout", "fadeout"),
     ]
     for k, (src, pname) in enumerate(ctrl_params):
         boxes.append(newobj("obj-setcue-" + pname, "prepend setcue " + pname, [40 + k * 128, 680, 124, 22]))
@@ -930,35 +907,17 @@ def build_boxes(dev=False):
         line("obj-note", 0, "obj-node", 0),
     ]
 
-    # --- host transport + tempo (plugsync~) ---
+    # --- host transport (plugsync~) ---
     boxes.append(newobj(
         "obj-sync", "plugsync~", [180, 560, 90, 22], 1, 9,
         ["int", "int", "int", "float", "list", "float", "float", "int", "int"],
     ))
     boxes.append(newobj("obj-change", "change", [290, 560, 70, 22], 1, 1, ["int"]))
     boxes.append(newobj("obj-transport", "prepend transport", [380, 560, 130, 22], 1, 1, [""]))
-    # speedlim (not change): node.script starts asynchronously, so the single "changed"
-    # value could be emitted before its handlers exist and be lost forever. With speedlim
-    # and a continuous source the value is re-sent roughly once per second.
-    boxes.append(newobj("obj-spbchange", "speedlim 1000", [290, 595, 80, 22], 1, 1, ["float"]))
-    boxes.append(newobj("obj-spbpre", "prepend samplesperbeat", [390, 595, 140, 22], 1, 1, [""]))
-    # Live sample rate without "samplerate~" (not available in Live's Max runtime):
-    # mstosamps~ converts 1000 ms into samples -> equals the current sample rate in Hz.
-    boxes.append(newobj("obj-srateconst", "sig~ 1000", [160, 630, 70, 22], 1, 1, ["signal"]))
-    boxes.append(newobj("obj-mstosamps", "mstosamps~", [240, 630, 80, 22], 1, 1, ["signal"]))
-    boxes.append(newobj("obj-srsnap", "snapshot~ 500", [330, 630, 90, 22], 1, 1, ["float"]))
-    boxes.append(newobj("obj-srpre", "prepend samplerate", [430, 630, 130, 22], 1, 1, [""]))
     lines += [
         line("obj-sync", 0, "obj-change", 0),      # left outlet: 1 = transport running, 0 = stopped/paused
         line("obj-change", 0, "obj-transport", 0),
         line("obj-transport", 0, "obj-node", 0),   # transport 0 -> stop cue playback
-        line("obj-sync", 5, "obj-spbchange", 0),   # 6th outlet: tempo in samples per beat
-        line("obj-spbchange", 0, "obj-spbpre", 0),
-        line("obj-spbpre", 0, "obj-node", 0),
-        line("obj-srateconst", 0, "obj-mstosamps", 0),
-        line("obj-mstosamps", 0, "obj-srsnap", 0),
-        line("obj-srsnap", 0, "obj-srpre", 0),     # polls every 500 ms, so it survives async node startup
-        line("obj-srpre", 0, "obj-node", 0),
     ]
 
     # --- CC123 (All Notes Off) from Live Stop ---
@@ -1121,8 +1080,6 @@ def build_patcher(dev=False):
         "obj-pitch": ["Pitch", "Cue Pitch", 0],
         "obj-fadein": ["Fade In", "Cue Fade In", 0],
         "obj-fadeout": ["Fade Out", "Cue Fade Out", 0],
-        "obj-warp": ["Warp", "Cue Warp", 0],
-        "obj-warpbeats": ["Warp Beats", "Cue Warp Beats", 0],
         "obj-gain": ["Gain", "Gain", 0],
         "obj-pitchmode": ["Pitch Algorithm", "Pitch Algorithm", 0],
         "obj-pitchquality": ["Pitch Quality", "Pitch Quality", 0],
@@ -1161,7 +1118,7 @@ def build_patcher(dev=False):
             "enablehscroll": 1,
             "enablevscroll": 1,
             "devicewidth": DEVICE_WIDTH,
-            "description": "Play semantic cue points stored in WAV cue chunks via MIDI notes; per-cue Gate/Fade/Reverse/Pitch/Warp inspector; global varispeed/pitchshift~ pitch algorithm.",
+            "description": "Play semantic cue points stored in WAV cue chunks via MIDI notes; per-cue Gate/Fade/Reverse/Pitch inspector; global varispeed/pitchshift~ pitch algorithm.",
             "digest": "",
             "tags": "",
             "style": "",
@@ -1268,7 +1225,7 @@ def main(argv=None):
         ("obj-wave", 0, "obj-node", 0), ("obj-rcv-waveev", 0, "obj-node", 0),
         ("obj-key", 0, "obj-prep-keydown", 0), ("obj-prep-keydown", 0, "obj-node", 0),
         ("obj-keyup", 0, "obj-prep-keyup", 0), ("obj-prep-keyup", 0, "obj-node", 0),
-        ("obj-insproute", 12, "obj-msg-nameclear", 0),
+        ("obj-insproute", 10, "obj-msg-nameclear", 0),
         ("obj-route", 9, "obj-dsproute", 0),
         ("obj-dsproute", 3, "obj-qualpre", 0),
         ("obj-qualpre", 0, "obj-pitchL", 0), ("obj-qualpre", 0, "obj-pitchR", 0),
@@ -1277,7 +1234,7 @@ def main(argv=None):
         ("obj-mode", 0, "obj-setcue-mode", 0),
         ("obj-insproute", 0, "obj-set-mode", 0), ("obj-set-mode", 0, "obj-mode", 0),
         ("obj-pitchmode", 0, "obj-prep-pitchmode", 0),
-        ("obj-insproute", 8, "obj-set-pitchmode", 0), ("obj-set-pitchmode", 0, "obj-pitchmode", 0),
+        ("obj-insproute", 6, "obj-set-pitchmode", 0), ("obj-set-pitchmode", 0, "obj-pitchmode", 0),
     ]:
         assert required in root_lines, f"missing required line {required}"
     # old direct groove~->mul lines would sum with the dry/wet mix and double the signal
@@ -1289,10 +1246,13 @@ def main(argv=None):
     assert by_id["obj-mode"]["maxclass"] == "live.tab", "docked MODE must be a two-segment live.tab switch"
     assert by_id["obj-pitchmode"]["maxclass"] == "live.tab", \
         "docked PITCH ALG must be a two-segment live.tab switch"
-    ctrl_ids = ("obj-mode", "obj-reverse", "obj-fadein", "obj-fadeout", "obj-warp",
-                "obj-warpbeats", "obj-pitch", "obj-pitchmode", "obj-pitchquality", "obj-gain")
+    ctrl_ids = ("obj-mode", "obj-reverse", "obj-fadein", "obj-fadeout",
+                "obj-pitch", "obj-pitchmode", "obj-pitchquality", "obj-gain")
     for cid in ctrl_ids:
         assert by_id[cid]["presentation_rect"][3] == 36.0, f"{cid} must have uniform 36 px height"
+    for gone in ("obj-warp", "obj-warpbeats", "lbl-warp", "lbl-beats"):
+        assert gone not in by_id, f"{gone} (Warp) must be removed from the device UI"
+    assert not any("warp" in k for k in by_id), "no Warp boxes may remain in the device"
     assert by_id["obj-gain"].get("showname") == 0, "Gain dial must not draw its own duplicate label"
     assert by_id["obj-gain"]["presentation_rect"][0] == max(
         by_id[c]["presentation_rect"][0] for c in ctrl_ids), "GAIN must be the rightmost control"
@@ -1349,7 +1309,7 @@ def main(argv=None):
         ("pop-tb-pitch-shift", 0, "pop-msg-pitchmode1", 0),
         ("pop-msg-pitchmode0", 0, "pop-snd-setcue", 0),
         ("pop-msg-pitchmode1", 0, "pop-snd-setcue", 0),
-        ("pop-insproute", 10, "pop-sel-pitchmode", 0),
+        ("pop-insproute", 8, "pop-sel-pitchmode", 0),
         ("pop-sel-pitchmode", 0, "pop-msg-pitch-var-on", 0),
         ("pop-sel-pitchmode", 0, "pop-msg-pitch-shift-off", 0),
         ("pop-sel-pitchmode", 1, "pop-msg-pitch-var-off", 0),
@@ -1369,10 +1329,13 @@ def main(argv=None):
         assert mr1[0] == mr2[0] and mr1[2] == mr2[2] and abs(mr1[1] + mr1[3] - mr2[1]) < 0.001, \
             f"popup {label} options must be stacked directly on top of each other (no gap)"
     for cid in ("pop-mode-trig", "pop-mode-gate", "pop-reverse", "pop-fadein", "pop-fadeout",
-                "pop-warp", "pop-warpbeats", "pop-gain", "pop-pitch", "pop-pitchmode-var",
+                "pop-gain", "pop-pitch", "pop-pitchmode-var",
                 "pop-pitchmode-shift", "pop-pitchquality"):
         assert pop_by_id[cid]["presentation_rect"][3] in (21.0, 42.0), \
             f"{cid} must belong to the uniform 42 px control row"
+    for gone in ("pop-warp", "pop-warpbeats", "pop-lbl-warp", "pop-lbl-beats"):
+        assert gone not in pop_by_id, f"{gone} (Warp) must be removed from the POP-OUT UI"
+    assert not any("warp" in k for k in pop_by_id), "no Warp boxes may remain in POP-OUT"
     assert pop_by_id["pop-drop"]["ignoreclick"] == 1, "popup waveform dropfile must ignore clicks"
     assert pop_by_id["pop-drop"]["presentation_rect"] == pop_by_id["pop-wave"]["presentation_rect"], \
         "popup dropfile must cover exactly the waveform"

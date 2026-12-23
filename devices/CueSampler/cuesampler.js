@@ -25,7 +25,7 @@
  *   delselected             - DEL button: remove currently selected region
  *   setcue <param> <value>  - inspector edit for the selected cue / selected pitch pad:
  *                             mode gate|trigger, reverse 0/1, pitch <st> (selected pad),
- *                             fadein <ms>, fadeout <ms>, warp 0/1, warpbeats <beats>
+ *                             fadein <ms>, fadeout <ms>
  *   rename <label>          - inspector name field for the selected cue (spaces allowed)
  *   slotstep <+1|-1>        - POP-OUT pitch-pad stepper (select previous/next pad, wraps)
  *   setpitchslot <index>    - select pitch pad of the selected cue (absolute index)
@@ -34,8 +34,6 @@
  *   adjustpitch <delta>     - add semitones to the selected pitch pad
  *   transport <0|1>         - Live transport state (0 = stop -> stop playback)
  *   cc123                   - All Notes Off from Live Stop
- *   samplesperbeat <float>  - Live host samples per beat (plugsync~ 6th outlet)
- *   samplerate <float>      - Live host sample rate (samplerate~ -> snapshot~)
  *
  * Per-cue attributes (stored ONLY in the Live project / device presets, via
  * pattrstorage + pattr in the patcher - no sidecar files are read or written):
@@ -46,7 +44,6 @@
  *             modifier key (MIDI selector octave above pads, or numpad), never by shifting pads
  *   fadeIn    fade-in time in ms (wall clock)
  *   fadeOut   fade-out time in ms; in Gate mode also the release time on note-off
- *   warpBeats 0 = off; >0 = region is played so it lasts warpBeats quarter notes at Live tempo
  *
  * Messages to Max (outlet, split by [route to_ui to_play to_rate to_env to_buf to_wave to_status to_insp to_state]):
  *   to_buf     read <path>
@@ -60,7 +57,7 @@
  *   to_ui      clear | append <line>
  *   to_status  set <text>
  *   to_insp    title <text> | nameclear 1 | name <text> | pitchmode <0|1> | pitchquality <0..3>
- *              | slotinfo <text> | variantinfo <text> | mode|reverse|pitch|fadein|fadeout|warp|warpbeats <value>
+ *              | slotinfo <text> | variantinfo <text> | mode|reverse|pitch|fadein|fadeout <value>
  *              | info <text>
  *   to_state   <url-encoded JSON>                      (pattr attrs_json -> pattrstorage store 1)
  *
@@ -206,7 +203,7 @@ function parseWavCues(filePath) {
 // ---------------------------------------------------------------------------
 
 function defaultCueAttrs() {
-    return { mode: 'trigger', reverse: false, pitches: [0], fadeIn: 0, fadeOut: 0, warpBeats: 0 };
+    return { mode: 'trigger', reverse: false, pitches: [0], fadeIn: 0, fadeOut: 0 };
 }
 
 // Pitch variants: each region owns 1..12 pitch variants (semitones, float -48..+48).
@@ -255,8 +252,6 @@ function sanitizeAttrs(src) {
     if (Number.isFinite(fi)) d.fadeIn = Math.round(clamp(fi, 0, 5000));
     const fo = Number(src.fade_out_ms);
     if (Number.isFinite(fo)) d.fadeOut = Math.round(clamp(fo, 0, 5000));
-    const wb = Number(src.warp_beats);
-    if (Number.isFinite(wb)) d.warpBeats = round2(clamp(wb, 0, 64));
     return d;
 }
 
@@ -325,7 +320,6 @@ function buildProjectState(filePath, cueList, opts) {
             pitches: cuePitches(c).slice(),
             fade_in_ms: Math.max(0, Number(c.fadeIn) || 0),
             fade_out_ms: Math.max(0, Number(c.fadeOut) || 0),
-            warp_beats: Math.max(0, Number(c.warpBeats) || 0),
         })),
     };
 }
@@ -369,7 +363,6 @@ function applyProjectStateToCues(filePath, cueList, state) {
                 pitch_semitones: m.pitch,
                 fade_in_ms: m.fade_in_ms,
                 fade_out_ms: m.fade_out_ms,
-                warp_beats: m.warp_beats,
             }));
             applied++;
         }
@@ -708,12 +701,12 @@ function mergeBoundaryAt(cueList, timeMs, opts) {
 // Playback math (pure helpers - unit-testable outside Max)
 // ---------------------------------------------------------------------------
 
-// Rate / direction / real-time duration for a cue given host tempo (BPM, may be null).
+// Rate / direction / real-time duration for a cue.
 // pitchMode: 0/undefined = varispeed, 1 = pitchshift~.
-//   varispeed : groove~ rate = warpRate * pitchFactor (pitch changes duration too)
-//   pitchshift: groove~ rate = warpRate (timing / Re-Pitch warp only);
-//               pitchshift~ factor = pitchFactor (pitch no longer changes duration)
-function computePlayback(c, bpm, pitchMode, pitchOverride) {
+//   varispeed : groove~ rate = pitchFactor (pitch changes duration too)
+//   pitchshift: groove~ rate = 1 (pitch changes do not affect duration);
+//               pitchshift~ factor = pitchFactor
+function computePlayback(c, pitchMode, pitchOverride) {
     const sourceDurMs = Math.max(1, c.endMs - c.startMs);
     let pitch;
     if (pitchOverride !== undefined && pitchOverride !== null && Number.isFinite(Number(pitchOverride))) {
@@ -722,28 +715,20 @@ function computePlayback(c, bpm, pitchMode, pitchOverride) {
         pitch = cuePitch(c, 0);
     }
     const pitchFactor = Math.pow(2, pitch / 12);
-    let warpRate = 1;
-    const wb = Number(c.warpBeats) || 0;
-    const bpmN = Number(bpm);
-    if (wb > 0 && Number.isFinite(bpmN) && bpmN > 0) {
-        const targetMs = wb * 60000 / bpmN;
-        // varispeed (Re-Pitch style): region fills wb beats at Live tempo; clamp 0.25..4x
-        warpRate = clamp(sourceDurMs / targetMs, 0.25, 4);
-    }
     const psMode = parsePitchMode(pitchMode) === 1;
     let absRate;
     let pitchShiftFactor;
     if (psMode) {
-        absRate = clamp(warpRate, 0.125, 8);
+        absRate = 1;
         pitchShiftFactor = clamp(pitchFactor, 0.125, 8);
     } else {
-        absRate = clamp(warpRate * pitchFactor, 0.125, 8);
+        absRate = clamp(pitchFactor, 0.125, 8);
         pitchShiftFactor = 1;
     }
     const dirSign = c.reverse ? -1 : 1;
     const playDurMs = sourceDurMs / absRate;
     return {
-        sourceDurMs: sourceDurMs, pitchFactor: pitchFactor, warpRate: warpRate,
+        sourceDurMs: sourceDurMs, pitchFactor: pitchFactor,
         absRate: absRate, grooveRate: absRate, pitchShiftFactor: pitchShiftFactor,
         pitchMode: psMode ? 1 : 0, dirSign: dirSign, playDurMs: playDurMs,
     };
@@ -783,10 +768,6 @@ let pitchMode = 0; // 0 = varispeed, 1 = pitchshift~ (global, all regions)
 let pitchQuality = 0; // 0 basic, 1 good, 2 better, 3 best (pitchshift~ quality)
 let variantLayout = null; // MIDI variant-selector mapping (see assignNotes)
 let heldModifiers = []; // held variant selectors: [{ id, variant }], last one wins
-
-let tempoBpm = null;
-let liveSampleRate = null;
-let liveSamplesPerBeat = null;
 
 let playTimer = null;
 let playGeneration = 0;
@@ -934,7 +915,6 @@ function cueFlags(c) {
     } else if (Number(list[0])) {
         f.push(fmtPitch(list[0]));
     }
-    if (c.warpBeats > 0) f.push('W' + c.warpBeats + 'b');
     return f.length ? '  [' + f.join(' ') + ']' : '';
 }
 
@@ -1028,7 +1008,7 @@ function sendStatus(text) {
 function sendCueAttrs(i) {
     const c = cues[i];
     if (!c || !maxAPI) return;
-    maxAPI.outlet('to_wave', 'cueattrs', i, c.mode, c.reverse ? 1 : 0, cuePitch(c, 0), c.warpBeats, c.fadeIn, c.fadeOut);
+    maxAPI.outlet('to_wave', 'cueattrs', i, c.mode, c.reverse ? 1 : 0, cuePitch(c, 0), c.fadeIn, c.fadeOut);
 }
 
 // Pitch-pad list for one region (waveform badge, ES5 jsui cueview.js).
@@ -1069,16 +1049,13 @@ function sendInspector() {
         maxAPI.outlet('to_insp', 'pitch', 0);
         maxAPI.outlet('to_insp', 'fadein', 0);
         maxAPI.outlet('to_insp', 'fadeout', 0);
-        maxAPI.outlet('to_insp', 'warp', 0);
-        maxAPI.outlet('to_insp', 'warpbeats', 0);
         return;
     }
     const list = cuePitches(c);
     const slot = currentSlotFor(c);
     const pitch = cuePitch(c, slot);
-    const pb = computePlayback(c, tempoBpm, pitchMode, pitch);
-    const info = 'x' + pb.absRate.toFixed(2) + (c.reverse ? ' rev' : '') + '  ' + (pb.playDurMs / 1000).toFixed(2) + ' s'
-        + (tempoBpm ? '' : '  (no tempo)');
+    const pb = computePlayback(c, pitchMode, pitch);
+    const info = 'x' + pb.absRate.toFixed(2) + (c.reverse ? ' rev' : '') + '  ' + (pb.playDurMs / 1000).toFixed(2) + ' s';
     const vKey = variantKeyName(slot);
     const slotInfo = 'P' + (slot + 1) + '/' + list.length + ' ' + c.noteName + ' ' + fmtPitch(pitch) + (vKey ? ' ' + vKey : '');
     maxAPI.outlet('to_insp', 'title', 'CUE ' + (selectedIdx + 1));
@@ -1093,8 +1070,6 @@ function sendInspector() {
     maxAPI.outlet('to_insp', 'pitch', pitch);
     maxAPI.outlet('to_insp', 'fadein', c.fadeIn);
     maxAPI.outlet('to_insp', 'fadeout', c.fadeOut);
-    maxAPI.outlet('to_insp', 'warp', c.warpBeats > 0 ? 1 : 0);
-    maxAPI.outlet('to_insp', 'warpbeats', c.warpBeats);
 }
 
 // Idle status line: shows the selected cue / pitch variant and effective rate/duration,
@@ -1105,13 +1080,12 @@ function idleStatus() {
     const list = cuePitches(c);
     const slot = currentSlotFor(c);
     const pitch = cuePitch(c, slot);
-    const pb = computePlayback(c, tempoBpm, pitchMode, pitch);
+    const pb = computePlayback(c, pitchMode, pitch);
     const padTag = (list.length > 1 ? ' P' + (slot + 1) + '/' + list.length : '')
         + (Number(pitch) ? ' ' + fmtPitch(pitch) : '');
     return 'cue ' + (selectedIdx + 1) + '/' + cues.length + padTag + '  ' + c.label
         + '  x' + pb.absRate.toFixed(2) + (c.reverse ? ' rev' : '')
-        + '  ' + (pb.playDurMs / 1000).toFixed(2) + 's'
-        + (tempoBpm ? '' : ' (no tempo)') + modifierTag();
+        + '  ' + (pb.playDurMs / 1000).toFixed(2) + 's' + modifierTag();
 }
 
 // Select a region (and optionally a pitch pad). Without an explicit slot, staying on
@@ -1233,7 +1207,7 @@ function triggerCue(idx, velocity, opts) {
     slot = clamp(slot, 0, list.length - 1);
     const slotPitch = list[slot];
     const vel = clamp(Number(velocity) || 0, 0, 127);
-    const pb = computePlayback(c, tempoBpm, pitchMode, slotPitch);
+    const pb = computePlayback(c, pitchMode, slotPitch);
     const level = opts.fromNote ? Math.max(0.02, vel / 127) : 1;
     const fill = c.reverse ? c.endMs : c.startMs;
 
@@ -1886,17 +1860,6 @@ if (maxAPI) {
                 if (!Number.isFinite(v)) return;
                 c.fadeOut = Math.round(clamp(v, 0, 5000));
                 break;
-            case 'warp':
-                if (v) {
-                    if (!(c.warpBeats > 0)) c.warpBeats = 4;
-                } else {
-                    c.warpBeats = 0;
-                }
-                break;
-            case 'warpbeats':
-                if (!Number.isFinite(v)) return;
-                c.warpBeats = round2(clamp(v, 0, 64));
-                break;
             default:
                 changed = false;
         }
@@ -1996,21 +1959,6 @@ if (maxAPI) {
         stopPlayback('ready');
     });
 
-    // Live host tempo: plugsync~ 6th outlet = samples per beat; samplerate~ gives Live sample rate.
-    maxAPI.addHandler('samplesperbeat', (v) => {
-        const n = Number(v);
-        if (!Number.isFinite(n) || n <= 0) return;
-        liveSamplesPerBeat = n;
-        updateTempo();
-    });
-
-    maxAPI.addHandler('samplerate', (v) => {
-        const n = Number(v);
-        if (!Number.isFinite(n) || n <= 0) return;
-        liveSampleRate = n;
-        updateTempo();
-    });
-
     // Live transport state from [plugsync~] -> [change] -> "transport <0|1>"
     // 0 = host transport stopped/paused -> stop cue playback
     maxAPI.addHandler('transport', (state) => {
@@ -2028,26 +1976,6 @@ if (maxAPI) {
         if (voice.playing) stopPlayback(idleStatus());
         else if (heldModifiers.length) { heldModifiers = []; sendStatus(idleStatus()); }
     });
-}
-
-function updateTempo() {
-    if (liveSampleRate && liveSamplesPerBeat && liveSamplesPerBeat > 0) {
-        // Measured on Live 12.4.17 (Win, M4L plugsync~ 6th outlet): the value is already BPM
-        // (e.g. 97 at 97 BPM), although the Max reference describes samples per beat. Older /
-        // other hosts may send samples per beat (>= ~1000 at real audio rates); detect both.
-        if (liveSamplesPerBeat < 1000) {
-            tempoBpm = liveSamplesPerBeat;
-        } else {
-            tempoBpm = 60 * liveSampleRate / liveSamplesPerBeat;
-        }
-    } else {
-        tempoBpm = null;
-    }
-    if (devMode) {
-        hookReport('tempo', Number(liveSampleRate) || 0, Number(liveSamplesPerBeat) || 0,
-            tempoBpm ? Number(tempoBpm) : 0);
-    }
-    if (maxAPI) sendInspector();
 }
 
 module.exports = {
