@@ -17,9 +17,10 @@ m4l-devices/
 │     ├─ build_device.py             # generator .amxd/.maxpat z kodu (Python 3)
 │     ├─ cuesampler.js               # Node for Max (logika, parsowanie, zapis WAV, stan)
 │     ├─ cueview.js                  # jsui/mgraphics (waveform, regiony, playhead)
+│     ├─ cuesampler_ui.js            # jsui/mgraphics (tło Drift, podpisy, wartości, lista cue POP-OUT)
 │     ├─ test_cuesampler.js          # testy headless logiki Node (node test_cuesampler.js)
 │     ├─ tests/live/                 # testy w Ableton Live (harness fork na Windows)
-│     │  ├─ cuesampler-check.js      # nagrywa audio Post FX i sprawdza Trigger/Gate/Fade/Reverse/Pitch/Warp
+│     │  ├─ cuesampler-check.js      # nagrywa audio Post FX i sprawdza Trigger/Gate/Fade/Reverse/Pitch/Pitchshift~
 │     │  ├─ README.md                # wymagania, instalacja Remote Script, uruchomienie
 │     │  └─ fixtures/                # deterministiczne WAV + make_fixtures.js
 │     └─ README.md                   # dokumentacja device'a: funkcje, użycie, komunikaty
@@ -43,7 +44,7 @@ albo się importuje/dołącza przy buildzie, albo jest duplikowany świadomie.
 
 | Device | Opis | Dokumentacja |
 |---|---|---|
-| **CueSampler** | Instrument M4L: gra cue pointy z chunków `cue ` + `LIST(adtl)` WAV padami MIDI lub klikiem po waveformie; edycja granic z zapisem do WAV; inspektor cue (Trigger/Gate, Fade In/Out, Reverse, Pitch, Warp); parametry Live + okno POP-OUT. | [devices/CueSampler/README.md](devices/CueSampler/README.md) |
+| **CueSampler** | Instrument M4L: gra cue pointy z chunków `cue ` + `LIST(adtl)` WAV padami MIDI lub klikiem po waveformie; edycja granic z zapisem do WAV; inspektor cue (Trigger/Gate, Fade In/Out, Reverse, Pitch, Pitch alg, Quality, Gain) w stylu natywnych urządzeń Live 12; parametry Live z podpowiedziami w Info View + okno POP-OUT. | [devices/CueSampler/README.md](devices/CueSampler/README.md) |
 
 ## Szybki start w Live
 

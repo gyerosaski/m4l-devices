@@ -61,9 +61,12 @@ Uwagi Windows (zweryfikowane na Live 12.4.17):
   przed `recordArrangement`.
 - Live blokuje plik nagrania (`EBUSY`) aż do usunięcia tracku nagrywającego, dlatego check
   najpierw nagrywa wszystkie przypadki, potem usuwa tracki i dopiero czyta/analizuje WAV-y.
-- LOM zwraca **long names** parametrów (`Cue Mode`, `Test Fixture`, ...), nie krótkie nazwy.
+- LOM/OSC zwraca **Short Names** parametrów (`Mode`, `Reverse`, `Pitch`, `Fade In`,
+  `Fade Out`, `Pitch Alg`, `Pitch Quality`, `Gain`, `TestFixture`, `TestSelect`, `TestEdit`).
+  Long Names zawierają podpowiedzi Info View (`"ShortName: opis"`) i legacy top-level
+  `parameters` w patcherze zostało usunięte, żeby nie nadpisywało Long Names.
 - Dev build kopiuje fixture'y do `%TEMP%\cuesampler-dev-fixtures` przed załadowaniem, żeby
-  edycje regionów w testach (`Test Edit`: 1 = split, 2 = delete selected, 3 = merge,
+  edycje regionów w testach (`TestEdit`: 1 = split, 2 = delete selected, 3 = merge,
   4 = rename selected to `Refren — żółć`, 5 = append & select pitch variant, 6 = remove
   selected pitch variant) nie modyfikowały plików w repo.
 - Warianty w testach: domyślny trigger clip to krótka nuta 60 (C3); przypadki wariantów
@@ -80,16 +83,16 @@ Uwagi Windows (zweryfikowane na Live 12.4.17):
 | Gate, Fade Out 0 | energy stops right after note-off (125 ms) |
 | Gate, Fade Out 400 | release tail audible during release; silent after ~525 ms + tolerance |
 | Pitch +12 st | frequency doubles (440→880 Hz) and duration halves (0.5 s) — varispeed |
-| Pitch variant 2 (`Test Edit 5`, `Cue Pitch` 12; clip holds C#4 = 73, then C3 pad at 0.25 beat) | the same cue 1 plays at +12 st (880 Hz, 0.5 s); the held modifier key never produces sound; releasing it at 0.75 beat does not stop the note; region pads stay C3/C#3 |
+| Pitch variant 2 (`TestEdit` 5, `Pitch` 12; clip holds C#4 = 73, then C3 pad at 0.25 beat) | the same cue 1 plays at +12 st (880 Hz, 0.5 s); the held modifier key never produces sound; releasing it at 0.75 beat does not stop the note; region pads stay C3/C#3 |
 | 2-variant cue without modifier (same setup, default clip: C3 only) | still plays variant 1 (440 Hz, full 1 s; late energy present) — a plain pad is always variant 1 |
-| Pitchshift~ +12 st (`Pitch Algorithm` = 1, `Pitch Quality` = best) | frequency doubles for the whole 1 s cue (440→880 then 880→1760 Hz), no shortening; energy still present late; `quality best` message accepted without Max errors |
+| Pitchshift~ +12 st (`Pitch Alg` = 1, `Pitch Quality` = 3 / Good..Best) | frequency doubles for the whole 1 s cue (440→880 then 880→1760 Hz), no shortening; energy still present late; `quality best` message accepted without Max errors |
 | Reverse (`two-tones.wav`) | 880 Hz first, then 440 Hz |
 | Fade In 300 ms | first 100 ms clearly quieter than body |
 | Fade Out 300 ms | last part clearly quieter than body |
 | Split + delete left (`two-tones.wav`) | after split at 500 ms and deleting cue 1, the remaining right region becomes cue 1 (note 60) and plays only 880 Hz for 0.5 s |
 | Split + merge boundary (`two-tones.wav`) | merging at the shared 500 ms boundary restores one 1 s cue (440 Hz then 880 Hz) on note 60 |
-| Rename selected region (`ramp.wav`) | `Test Edit 4` normalizes the typed label to `Refren — żółć`, writes it to the temp WAV `labl`/`ltxt` (verified by parsing it), keeps cue geometry and playback energy |
-| Log guard | no new `error` Max messages mentioning jsui/cuesampler/cueview/mfl_device |
+| Rename selected region (`ramp.wav`) | `TestEdit` 4 normalizes the typed label to `Refren — żółć`, writes it to the temp WAV `labl`/`ltxt` (verified by parsing it), keeps cue geometry and playback energy |
+| Log guard | no new `error` Max messages mentioning jsui/cuesampler/cueview/cuesampler_ui/mfl_device |
 
 ## Not covered here
 
@@ -97,9 +100,9 @@ Uwagi Windows (zweryfikowane na Live 12.4.17):
   is macOS-only in the upstream harness.
 - POP-OUT window / inspector clicks / visual layout — needs GUI automation (macOS-only
   `device-ui.js` upstream). The test hook calls `selectCue()` directly instead of clicking
-  the waveform, and `Test Edit` calls the same core helpers as double-click add/split/merge,
-  DEL, rename and pitch-variant add/remove (it does not exercise jsui `ondblclick`, the
-  editable `textedit` name fields, the `SET`/`SET NAME`/`DEL`/`DELETE CUE`/`PITCH PADS`
+  the waveform, and `TestEdit` calls the same core helpers as double-click add/split/merge,
+  Delete, rename and pitch-variant add/remove (it does not exercise jsui `ondblclick`, the
+  editable `textedit` name fields, the `Set`/`Delete`/`Set name`/`Delete cue`/`Pitch pads`
   buttons, or the cursor hit-testing).
 - Numpad variant modifiers (`[key]`/`[keyup]`) — M4L only receives computer keystrokes while
   the device or POP-OUT patcher window has keyboard focus, so the test drives the MIDI variant

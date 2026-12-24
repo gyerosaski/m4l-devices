@@ -25,6 +25,73 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 DEVICE_WIDTH = 480.0
+DEVICE_HEIGHT = 168.0
+
+# Live 12 / Drift palette (tokens from max-for-live-design-principles)
+C_BG = [0.059, 0.059, 0.059, 1.0]          # #0f0f0f
+C_PANEL = [0.071, 0.071, 0.071, 1.0]       # #121212
+C_LINE = [0.141, 0.141, 0.141, 1.0]        # #242424
+C_ORANGE = [1.0, 0.678431, 0.337255, 1.0]  # #ffad56
+C_CYAN = [0.011765, 0.764706, 0.835294, 1.0]  # #03c3d5
+C_SILVER = [0.847059, 0.847059, 0.847059, 1.0]  # #d8d8d8
+C_ROW = [0.760, 0.760, 0.760, 1.0]         # #c2c2c2
+C_MUTED = [0.667, 0.667, 0.667, 1.0]       # #aaaaaa
+C_DIM = [0.520, 0.520, 0.520, 1.0]         # #858585
+C_MENU_BG = [0.149, 0.149, 0.149, 1.0]     # #262626
+C_MENU_BORDER = [0.247, 0.247, 0.247, 1.0]  # #3f3f3f
+C_TOGGLE_OFF = [0.165, 0.165, 0.165, 1.0]  # #2a2a2a
+C_DIAL_RING = [0.298, 0.298, 0.298, 1.0]   # #4c4c4c
+C_NEEDLE = [0.902, 0.902, 0.902, 1.0]      # #e6e6e6
+CLEAR = [0.0, 0.0, 0.0, 0.0]
+
+FONT_SMALL = "Ableton Sans Small"
+FONT_SMALL_BOLD = "Ableton Sans Small Bold"
+
+# Parameter long names carry the Polish Info View hint ("ShortName: description").
+# Live's Info View reads parameter_longname (never a Max `hint` popup), max 48 chars.
+PARAM_HINTS = {
+    "mode": ("Mode: Trigger cały region; Gate trzymany", "Mode",
+             ["Trigger", "Gate"]),
+    "reverse": ("Reverse: odtwarzanie regionu od końca", "Reverse", ["Off", "On"]),
+    "pitch": ("Pitch: przesunięcie wariantu w półtonach", "Pitch", None),
+    "fadein": ("Fade In: czas narastania w ms (0–5000)", "Fade In", None),
+    "fadeout": ("Fade Out: wybrzmienie w ms (też w Gate)", "Fade Out", None),
+    "gain": ("Gain: wzmocnienie wyjścia 0–2 (100%)", "Gain", None),
+    "pitchmode": ("Pitch Alg: Varispeed lub Pitchshift~", "Pitch Alg",
+                  ["Varispeed", "Pitchshift~"]),
+    "pitchquality": ("Quality: jakość pitchshift~ (Basic–Best)", "Pitch Quality",
+                     ["Basic", "Good", "Better", "Best"]),
+}
+
+# Stable Max scripting names (varname) kept from earlier builds even though the
+# Long Name now holds the Info View hint. Short Names stay exact for parameter identity.
+PARAM_VARNAMES = {
+    "mode": "Cue_Mode",
+    "reverse": "Cue_Reverse",
+    "pitch": "Cue_Pitch",
+    "fadein": "Cue_Fade_In",
+    "fadeout": "Cue_Fade_Out",
+    "gain": "Gain",
+    "pitchmode": "Pitch_Algorithm",
+    "pitchquality": "Pitch_Quality",
+}
+
+
+def param_hint(key, initial):
+    longname, shortname, enum = PARAM_HINTS[key]
+    assert len(longname) <= 48, f"parameter_longname too long ({len(longname)}): {longname}"
+    lo = 0.0
+    hi = 1.0
+    ptype = 2 if enum is not None else 0
+    if key == "pitch":
+        lo, hi = -48.0, 48.0
+    elif key == "fadein" or key == "fadeout":
+        lo, hi = 0.0, 5000.0
+    elif key == "gain":
+        lo, hi = 0.0, 2.0
+    elif key == "pitchquality":
+        lo, hi = 0.0, 3.0
+    return param_valueof(longname, shortname, lo, hi, initial, ptype=ptype, enum=enum)
 
 
 def box(bid, maxclass, rect, **kw):
@@ -86,59 +153,57 @@ def live_ui(bid, maxclass, prect, numoutlets, outlettype, valueof=None, prect_hi
     if prect_hidden:
         d.pop("presentation")
         d.pop("presentation_rect")
+    varname = kw.pop("varname", None)
     if valueof is not None:
         d["parameter_enable"] = 1
         d["saved_attribute_attributes"] = {"valueof": valueof}
-        d["varname"] = valueof["parameter_longname"].replace(" ", "_")
+        d["varname"] = varname or valueof["parameter_shortname"].replace(" ", "_")
     else:
         d["parameter_enable"] = 0
     d.update(kw)
     return box(bid, maxclass, prect, **d)
 
 
-def live_comment(bid, prect, text, fontsize=10.0, **kw):
-    kw.setdefault("textcolor", [0.72, 0.75, 0.80, 1.0])
-    kw.setdefault("textjustification", 0)
-    return live_ui(
-        bid, "live.comment", prect, 0, [], None,
-        text=text, fontsize=fontsize, fontname="Arial", **kw
+def jsui_bg(bid, prect, mode, patching_rect=None):
+    """Full-device jsui background layer: FIRST box in boxes, background=1, ignoreclick=1.
+    Foreground live.* controls stay clickable and keep their Info View long names."""
+    return box(
+        bid, "jsui", patching_rect or prect,
+        numinlets=1, numoutlets=1, outlettype=[""],
+        filename="cuesampler_ui.js", jsarguments=[mode],
+        background=1, border=0, ignoreclick=1, parameter_enable=0,
+        presentation=1, presentation_rect=[float(v) for v in prect],
     )
 
 
-def live_label(bid, prect, text):
-    # centered labels above their controls (same x/width as the control)
-    return live_comment(bid, prect, text, fontsize=8.0,
-                        textcolor=[0.58, 0.60, 0.64, 1.0], textjustification=1)
+def live_comment(bid, prect, text, fontsize=9.6, fontname=None, textcolor=None, **kw):
+    kw.setdefault("textcolor", list(textcolor or C_SILVER))
+    kw.setdefault("textjustification", 0)
+    d = dict(text=text, fontsize=fontsize, fontname=fontname or FONT_SMALL)
+    d.update(kw)
+    return live_ui(bid, "live.comment", prect, 0, [], None, **d)
 
 
-def textbutton_box(bid, prect, text, fontsize=10.0, bgcolor=None, textcolor=None,
-                   fontname="Arial Bold", **kw):
-    rounded = kw.pop("rounded", 4.0)
+def textbutton_box(bid, prect, text, fontsize=9.2, bgcolor=None, textcolor=None,
+                   fontname=FONT_SMALL, **kw):
+    rounded = kw.pop("rounded", 3.0)
     return box(
         bid, "textbutton", prect,
         numinlets=1, numoutlets=3, outlettype=["", "", "int"],
         parameter_enable=0, presentation=1, presentation_rect=[float(v) for v in prect],
         text=text, fontname=fontname, fontsize=fontsize, rounded=rounded,
-        bgcolor=bgcolor or [0.22, 0.24, 0.28, 1.0],
-        textcolor=textcolor or [0.95, 0.95, 0.95, 1.0], **kw
+        bgcolor=list(bgcolor or C_MENU_BG),
+        textcolor=list(textcolor or C_SILVER), **kw
     )
 
 
-def panel_box(bid, prect, bgcolor):
-    return box(
-        bid, "panel", prect, numinlets=1, numoutlets=0, mode=0,
-        bgcolor=[float(v) for v in bgcolor],
-        presentation=1, presentation_rect=[float(v) for v in prect],
-    )
-
-
-def text_field_box(bid, prect, **kw):
+def text_field_box(bid, prect, fontsize=9.8, **kw):
     # editable non-parameter text field (name entry): Enter outputs the buffer (keymode 1)
     d = dict(
         numinlets=1, numoutlets=4, outlettype=["", "int", "", ""],
-        text="", keymode=1, outputmode=1, fontname="Arial", fontsize=10.0,
-        wordwrap=0, autoscroll=1,
-        bgcolor=[0.16, 0.16, 0.19, 1.0], textcolor=[0.96, 0.96, 0.96, 1.0],
+        text="", keymode=1, outputmode=1, fontname=FONT_SMALL, fontsize=fontsize,
+        wordwrap=0, autoscroll=1, nosymquotes=1,
+        bgcolor=list(C_MENU_BG), textcolor=list(C_SILVER),
         rounded=3.0, presentation=1, presentation_rect=[float(v) for v in prect],
         parameter_enable=0,
     )
@@ -146,19 +211,7 @@ def text_field_box(bid, prect, **kw):
     return box(bid, "textedit", prect, **d)
 
 
-def number_box(bid, prect, fontsize=8.0, **kw):
-    # standard Max number box (non-parameter): works in the detached window without
-    # creating duplicate Live parameters; range is clamped by node.script
-    return box(
-        bid, "number", prect, numinlets=1, numoutlets=2, outlettype=["", "bang"],
-        parameter_enable=0, presentation=1, presentation_rect=[float(v) for v in prect],
-        fontname="Arial", fontsize=fontsize,
-        bgcolor=[0.16, 0.16, 0.19, 1.0], textcolor=[0.95, 0.95, 0.95, 1.0],
-        tricolor=[0.55, 0.55, 0.55, 1.0], **kw
-    )
-
-
-POP_W, POP_H = 1000, 660  # detached window interface size (pop-panel / presentation bounds)
+POP_W, POP_H = 1000, 660  # detached window interface size (pop-bg presentation bounds)
 POP_X, POP_Y = 120, 120   # initial screen position of the detached window
 POP_WINDOW_MSG = (
     f"window flags float grow zoom, window size {POP_X} {POP_Y} {POP_X + POP_W} {POP_Y + POP_H}, "
@@ -173,57 +226,50 @@ POP_INSP = [
 # Hover hints: annotation/annotation_name feed Live's Info View; hint is the Max
 # locked-patcher pop-up tooltip (used in the detached POP-OUT window).
 DOCKED_HINTS = {
-    "obj-name": ("Region Name", "Name of the selected region. Press SET or Enter to rename."),
-    "obj-btn-setname": ("SET", "Rename selected region to the name in the field."),
-    "obj-btn-del": ("DEL", "Delete the selected region and its pitch variants."),
-    "obj-btn-pop": ("POP-OUT", "Open the detached POP-OUT window."),
-    "obj-drop": ("Waveform", "Drop a WAV with cue markers here. Click a region to play/select; "
-                            "double-click to add/split; drag an edge to move; Ctrl+wheel to zoom."),
-    "obj-wave": ("Waveform", "Drop a WAV with cue markers here. Click a region to play/select; "
-                            "double-click to add/split; drag an edge to move; Ctrl+wheel to zoom."),
-    "obj-mode": ("MODE", "Trigger plays the whole region. Gate plays while the pad is held; "
-                         "note-off uses FADE OUT as release."),
-    "obj-reverse": ("REV", "Reverse playback of the selected region."),
-    "obj-fadein": ("FADE IN", "Fade-in time in ms (0-5000)."),
-    "obj-fadeout": ("FADE OUT", "Fade-out time in ms (0-5000); also Gate release time."),
-    "obj-pitch": ("PITCH", "Pitch offset in semitones for the selected pitch variant (-48 to +48)."),
-    "obj-pitchmode": ("PITCH ALG", "VARISPEED changes pitch with playback speed. "
-                                   "PITCHSHIFT~ shifts pitch and keeps the duration."),
-    "obj-pitchquality": ("QUALITY", "pitchshift~ quality: BASIC, GOOD, BETTER or BEST."),
-    "obj-gain": ("GAIN", "Device output gain (0-2)."),
+    "obj-pos": ("Status", "Playback position, selected cue and held pitch-variant key."),
+    "obj-name": ("Region name", "Name of the selected region. Press Set or Enter to rename."),
+    "obj-btn-setname": ("Set", "Rename the selected region to the name in the field."),
+    "obj-btn-del": ("Delete", "Delete the selected region and its pitch variants."),
+    "obj-btn-pop": ("Pop out", "Open the detached view for waveform and region editing."),
+    "obj-drop": ("Waveform", "Drop a WAV with cue markers here. Click a region to play or select; "
+                            "double-click to add or split; drag an edge to move; Ctrl+wheel to zoom."),
+    "obj-wave": ("Waveform", "Drop a WAV with cue markers here. Click a region to play or select; "
+                            "double-click to add or split; drag an edge to move; Ctrl+wheel to zoom."),
 }
 
 POPUP_HINTS = {
-    "pop-del": ("DELETE CUE", "Delete the selected region and its pitch variants."),
-    "pop-name": ("Region Name", "Name of the selected region. Press SET NAME or Enter to rename."),
-    "pop-setname": ("SET NAME", "Rename selected region to the name in the field."),
-    "pop-drop": ("Waveform", "Drop a WAV with cue markers here. Click a region to play/select; "
-                             "double-click to add/split; drag an edge to move; "
-                             "Alt+double-click to delete; Ctrl+wheel to zoom."),
-    "pop-wave": ("Waveform", "Drop a WAV with cue markers here. Click a region to play/select; "
-                             "double-click to add/split; drag an edge to move; "
-                             "Alt+double-click to delete; Ctrl+wheel to zoom."),
-    "pop-ps-prev": ("Previous Variant", "Select the previous pitch variant of the region."),
-    "pop-ps-next": ("Next Variant", "Select the next pitch variant of the region."),
-    "pop-ps-info": ("Variant", "Selected pitch variant: variant index, pad note and pitch offset."),
-    "pop-ps-add": ("+ PITCH", "Add a pitch variant to the selected region (max 12)."),
-    "pop-ps-del": ("REMOVE", "Remove the selected pitch variant from the region."),
+    "pop-pos": ("Status", "Playback position, selected cue and held pitch-variant key."),
+    "pop-del": ("Delete cue", "Delete the selected region and its pitch variants."),
+    "pop-name": ("Region name", "Name of the selected region. Press Set name or Enter to rename."),
+    "pop-setname": ("Set name", "Rename the selected region to the name in the field."),
+    "pop-drop": ("Waveform", "Drop a WAV with cue markers here. Click a region to play or select; "
+                            "double-click to add or split; drag an edge to move; "
+                            "Alt+double-click to delete; Ctrl+wheel to zoom."),
+    "pop-wave": ("Waveform", "Drop a WAV with cue markers here. Click a region to play or select; "
+                            "double-click to add or split; drag an edge to move; "
+                            "Alt+double-click to delete; Ctrl+wheel to zoom."),
+    "pop-ps-prev": ("Previous variant", "Select the previous pitch variant of the region."),
+    "pop-ps-next": ("Next variant", "Select the next pitch variant of the region."),
+    "pop-ps-info": ("Variant", "Selected pitch variant: index, pad note, pitch offset and variant key."),
+    "pop-ps-add": ("+ Pitch", "Add a pitch variant to the selected region (max 12)."),
+    "pop-ps-del": ("Remove", "Remove the selected pitch variant; the last remaining variant is kept."),
     "pop-ps-m12": ("-12", "Lower the selected pitch variant by 12 semitones."),
     "pop-ps-m1": ("-1", "Lower the selected pitch variant by 1 semitone."),
     "pop-ps-p1": ("+1", "Raise the selected pitch variant by 1 semitone."),
     "pop-ps-p12": ("+12", "Raise the selected pitch variant by 12 semitones."),
-    "pop-ps-vinfo": ("Variant Keys", "MIDI variant keys and region pad notes available for this file."),
+    "pop-ps-vinfo": ("Variant keys", "MIDI variant keys and region pad notes available for this file."),
 }
 
 
 def apply_hints(boxes, hints):
+    # Info View hints for non-parameter controls only: Live shows annotation_name + annotation.
+    # Never set Max's `hint` attribute (it creates a yellow Max popup, not an Info View hint).
     by_id = {bx["box"]["id"]: bx["box"] for bx in boxes}
     for bid, (name, text) in hints.items():
         if bid not in by_id:
             raise AssertionError(f"hint references unknown box {bid}")
         by_id[bid]["annotation_name"] = name
         by_id[bid]["annotation"] = text
-        by_id[bid]["hint"] = text
 
 
 def build_pop_patcher():
@@ -232,25 +278,26 @@ def build_pop_patcher():
     All communication with the root patcher / node.script goes through s/r objects
     named #0... (shared per device instance), so both views stay in sync (state lives
     in node.script). Controls here are non-parameter UI (no duplicate Live parameters);
-    Gain dial is a plain Max dial synced with the docked live.dial Gain.
+    this view is limited to waveform / region / pitch-pad operations.
     """
     boxes = []
     lines = []
 
-    # ---- header (background panel is appended LAST: higher box index = further back) ----
-    boxes.append(live_comment("pop-title", [16, 40, 760, 18], "CueSampler - detached window",
-                              fontsize=12.0, textcolor=[0.95, 0.9, 0.75, 1.0]))
-    boxes.append(textbutton_box("pop-del", [780, 38, 110, 22], "DELETE CUE", fontsize=9.0,
-                                bgcolor=[0.38, 0.18, 0.18, 1.0]))
+    # ---- full-window jsui background: FIRST box, background=1, ignoreclick=1 ----
+    # Draws the Drift-style palette, status bar, header, panels, Pitch pads captions and
+    # compact legend behind every control/waveform. No patcher `panel` boxes are needed.
+    boxes.append(jsui_bg("pop-bg", [0, 0, POP_W, POP_H], "popup", patching_rect=[40, 40, POP_W, POP_H]))
 
-    # ---- status bar (top) / waveform / inspector header ----
+    # ---- header / status bar (very top) ----
+    boxes.append(textbutton_box("pop-del", [856, 36, 128, 24], "Delete cue", fontsize=9.2,
+                                textcolor=C_ORANGE))
     boxes.append(box(
-        "pop-pos", "textedit", [16, 8, 968, 24],
+        "pop-pos", "textedit", [36, 11, 941, 18],
         numinlets=1, numoutlets=4, outlettype=["", "int", "", ""],
-        text="ready", readonly=1, fontname="Consolas", fontsize=12.0,
-        wordwrap=0, autoscroll=1, bgcolor=[0.07, 0.07, 0.07, 1.0],
-        textcolor=[1.0, 0.85, 0.4, 1.0], rounded=4.0,
-        presentation=1, presentation_rect=[16, 8, 968, 24],
+        text="ready", readonly=1, fontname=FONT_SMALL, fontsize=9.6,
+        wordwrap=0, autoscroll=1, nosymquotes=1, bgcolor=list(C_PANEL),
+        textcolor=list(C_SILVER), rounded=0.0,
+        presentation=1, presentation_rect=[36, 11, 941, 18],
     ))
     # Drop WAV directly on the waveform: the dropfile overlay matches the jsui rect.
     # ignoreclick=1 keeps file drops working while mouse clicks/drags pass through to
@@ -258,7 +305,7 @@ def build_pop_patcher():
     boxes.append(box(
         "pop-drop", "dropfile", [16, 66, 968, 338],
         numinlets=1, numoutlets=2, outlettype=["", ""], types=[],
-        rounded=4.0, bordercolor=[0.45, 0.45, 0.45, 1.0], ignoreclick=1,
+        rounded=4.0, bordercolor=list(C_MENU_BORDER), ignoreclick=1,
         presentation=1, presentation_rect=[16, 66, 968, 338],
     ))
     boxes.append(box(
@@ -268,63 +315,51 @@ def build_pop_patcher():
         presentation=1, presentation_rect=[16, 66, 968, 338],
     ))
 
-    # ---- region header: selected cue, rename field, delete (waveform operations only) ----
-    boxes.append(live_comment("pop-insplabel", [16, 410, 86, 18], "No cue selected",
-                              fontsize=11.0, textcolor=[1.0, 0.9, 0.6, 1.0]))
-    boxes.append(text_field_box("pop-name", [106, 407, 330, 22]))
-    boxes.append(textbutton_box("pop-setname", [442, 407, 92, 22], "SET NAME", fontsize=9.0))
-    boxes.append(live_comment("pop-inspinfo", [544, 410, 440, 18], "", fontsize=10.0,
-                              textjustification=2, textcolor=[0.72, 0.78, 0.85, 1.0]))
+    # ---- region header: selected cue, rename field, info (waveform operations only) ----
+    boxes.append(live_comment("pop-insplabel", [16, 408, 96, 20], "No cue selected",
+                              fontsize=10.8, fontname=FONT_SMALL_BOLD, textcolor=C_SILVER))
+    boxes.append(text_field_box("pop-name", [116, 406, 300, 24], fontsize=9.8))
+    boxes.append(textbutton_box("pop-setname", [424, 406, 90, 24], "Set name", fontsize=9.2))
+    boxes.append(live_comment("pop-inspinfo", [520, 408, 464, 20], "", fontsize=9.6,
+                              textjustification=2, textcolor=C_MUTED))
 
-    # ---- cue list ----
-    boxes.append(box(
-        "pop-text", "textedit", [16, 470, 610, 174],
-        numinlets=1, numoutlets=4, outlettype=["", "int", "", ""],
-        text="No cues loaded",
-        readonly=1, fontname="Consolas", fontsize=11.0, wordwrap=0, autoscroll=1,
-        bgcolor=[0.10, 0.10, 0.10, 1.0], textcolor=[0.92, 0.92, 0.92, 1.0],
-        rounded=4.0, presentation=1, presentation_rect=[16, 470, 610, 174],
-    ))
+    # ---- cue list is drawn by pop-bg from to_ui clear / append <line> messages ----
 
-    # ---- pitch pads panel (right of the cue list) ----
-    boxes.append(live_comment("pop-ps-title", [640, 450, 344, 16], "PITCH PADS (selected cue)",
-                              fontsize=9.0, textcolor=[0.72, 0.78, 0.85, 1.0]))
-    boxes.append(textbutton_box("pop-ps-prev", [640, 470, 28, 24], "<", fontsize=10.0))
+    # ---- pitch pads panel (right of the cue list; panel + captions drawn by pop-bg) ----
+    boxes.append(textbutton_box("pop-ps-prev", [644, 478, 34, 26], "<", fontsize=12.0,
+                                textcolor=C_CYAN))
     boxes.append(box(
-        "pop-ps-info", "textedit", [672, 470, 136, 24],
+        "pop-ps-info", "textedit", [684, 478, 244, 26],
         numinlets=1, numoutlets=4, outlettype=["", "int", "", ""],
-        text="P1/1", readonly=1, fontname="Consolas", fontsize=10.0,
-        wordwrap=0, autoscroll=1, bgcolor=[0.07, 0.07, 0.07, 1.0],
-        textcolor=[1.0, 0.85, 0.4, 1.0], rounded=4.0,
-        presentation=1, presentation_rect=[672, 470, 136, 24],
+        text="Variant -", readonly=1, fontname=FONT_SMALL, fontsize=9.6,
+        wordwrap=0, autoscroll=1, nosymquotes=1, bgcolor=list(C_BG),
+        textcolor=list(C_CYAN), rounded=3.0,
+        presentation=1, presentation_rect=[684, 478, 244, 26],
         parameter_enable=0,
     ))
-    boxes.append(textbutton_box("pop-ps-next", [812, 470, 28, 24], ">", fontsize=10.0))
-    boxes.append(textbutton_box("pop-ps-add", [846, 470, 66, 24], "+ PITCH", fontsize=8.5))
-    boxes.append(textbutton_box("pop-ps-del", [916, 470, 60, 24], "REMOVE", fontsize=8.0,
-                                bgcolor=[0.38, 0.18, 0.18, 1.0]))
-    boxes.append(textbutton_box("pop-ps-m12", [640, 502, 54, 24], "-12", fontsize=9.0))
-    boxes.append(textbutton_box("pop-ps-m1", [698, 502, 54, 24], "-1", fontsize=9.0))
-    boxes.append(textbutton_box("pop-ps-p1", [756, 502, 54, 24], "+1", fontsize=9.0))
-    boxes.append(textbutton_box("pop-ps-p12", [814, 502, 54, 24], "+12", fontsize=9.0))
+    boxes.append(textbutton_box("pop-ps-next", [934, 478, 38, 26], ">", fontsize=12.0,
+                                textcolor=C_CYAN))
+    boxes.append(textbutton_box("pop-ps-add", [644, 512, 104, 26], "+ Pitch", fontsize=9.2,
+                                textcolor=C_CYAN))
+    boxes.append(textbutton_box("pop-ps-del", [754, 512, 104, 26], "Remove", fontsize=9.2,
+                                textcolor=C_ORANGE))
+    boxes.append(textbutton_box("pop-ps-m12", [644, 546, 76, 26], "-12", fontsize=9.2,
+                                textcolor=C_CYAN))
+    boxes.append(textbutton_box("pop-ps-m1", [726, 546, 76, 26], "-1", fontsize=9.2,
+                                textcolor=C_CYAN))
+    boxes.append(textbutton_box("pop-ps-p1", [808, 546, 76, 26], "+1", fontsize=9.2,
+                                textcolor=C_CYAN))
+    boxes.append(textbutton_box("pop-ps-p12", [890, 546, 82, 26], "+12", fontsize=9.2,
+                                textcolor=C_CYAN))
     boxes.append(box(
-        "pop-ps-vinfo", "textedit", [640, 530, 336, 18],
+        "pop-ps-vinfo", "textedit", [644, 584, 328, 22],
         numinlets=1, numoutlets=4, outlettype=["", "int", "", ""],
-        text="var keys: -",
-        readonly=1, fontname="Consolas", fontsize=9.0,
-        wordwrap=0, autoscroll=1, bgcolor=[0.10, 0.10, 0.12, 1.0],
-        textcolor=[0.72, 0.80, 0.90, 1.0], rounded=3.0,
-        presentation=1, presentation_rect=[640, 530, 336, 18],
+        text="Variant keys: -",
+        readonly=1, fontname=FONT_SMALL, fontsize=9.0,
+        wordwrap=0, autoscroll=1, nosymquotes=1, bgcolor=list(C_BG),
+        textcolor=list(C_MUTED), rounded=3.0,
+        presentation=1, presentation_rect=[644, 584, 328, 22],
         parameter_enable=0,
-    ))
-    boxes.append(live_comment(
-        "pop-ps-hint", [640, 552, 336, 86],
-        "Hold variant key + press region pad. No modifier = variant 1.\n"
-        "MIDI variant keys = octave above region pads (see line above).\n"
-        "Numpad: 1..9, 0=10, .=11, +=12 (NumLock on; device/POP-OUT focus).\n"
-        "Variant keys alone never play; releasing them never stops a note.\n"
-        "PITCH PADS:\n< > = choose variant\n+ PITCH = add / REMOVE = delete\n± buttons = change pitch st\nhold variant key\n+ press pad",
-        fontsize=8.0, textcolor=[0.72, 0.75, 0.80, 1.0],
     ))
 
     # ---- hidden plumbing (patching coordinates) ----
@@ -371,8 +406,8 @@ def build_pop_patcher():
         line("pop-rcv-setup", 0, "pop-setupdelay", 0),
         line("pop-setupdelay", 0, "pop-winsetup", 0),
         line("pop-winsetup", 0, "pop-thispatcher", 0),
-        # node broadcasts -> popup UI
-        line("pop-rcv-ui", 0, "pop-text", 0),
+        # node broadcasts -> popup UI (cue list is drawn by the pop-bg jsui directly)
+        line("pop-rcv-ui", 0, "pop-bg", 0),
         line("pop-rcv-status", 0, "pop-pos", 0),
         line("pop-rcv-wave", 0, "pop-wave", 0),
         line("pop-rcv-insp", 0, "pop-insproute", 0),
@@ -418,12 +453,8 @@ def build_pop_patcher():
         line("pop-prep-keyup", 0, "pop-snd-waveev", 0),
     ]
 
-    # Panel behind the pitch-pads controls: added after the controls but BEFORE the
-    # global background panel so it sits behind its controls and in front of pop-panel.
-    # Background panel MUST be last in the box list: Max draws higher-index boxes behind
-    # lower-index ones, so putting it first would cover the whole window (blank screen).
-    boxes.append(panel_box("pop-ps-panel", [632, 448, 352, 202], [0.18, 0.18, 0.21, 1.0]))
-    boxes.append(panel_box("pop-panel", [0, 0, POP_W, POP_H], [0.13, 0.13, 0.14, 1.0]))
+    # pop-bg is the FIRST box (background=1, ignoreclick=1) and draws all panels/captions
+    # behind the controls: no patcher `panel` boxes and no Max popup `hint` attributes.
     apply_hints(boxes, POPUP_HINTS)
 
     return {
@@ -467,111 +498,125 @@ def build_boxes(dev=False):
     boxes = []
 
     # ---------------- UI (visible in the Live device panel) ----------------
-    # The Live device strip is FIXED at 169 px height - everything below y = 168 is
-    # clipped (and does not scroll in Live). Keep the docked UI inside y <= 168;
-    # the full-size view (bigger waveform, inspector header, cue list) is in POP-OUT.
+    # Live's device strip is FIXED at 169 px height: everything below y = 168 is
+    # clipped. The full-size waveform/inspector/cue list is in POP-OUT.
+    #
+    # Full-device jsui background layer FIRST (background=1, ignoreclick=1, border=0):
+    # draws the #0f0f0f canvas, status strip, title, captions and Reverse/Gain values
+    # behind native live.* controls. Foreground live.* controls remain real, clickable,
+    # automatable Live parameters.
+    boxes.append(jsui_bg("obj-bg", [0, 0, DEVICE_WIDTH, DEVICE_HEIGHT], "docked",
+                         patching_rect=[40, 120, DEVICE_WIDTH, DEVICE_HEIGHT]))
+
+    # status bar at the very top (obj-bg draws strip + orange dot; textedit sits inside)
     boxes.append(box(
-        "obj-title", "live.comment", [12, 23, 62, 18],
-        numinlets=1, numoutlets=0, text="CueSampler",
-        textjustification=0, presentation=1, presentation_rect=[12, 23, 62, 18],
-        fontsize=10.0, parameter_enable=0,
-    ))
-    boxes.append(text_field_box("obj-name", [78, 22, 252, 20], fontsize=10.0))
-    boxes.append(textbutton_box("obj-btn-setname", [334, 22, 38, 20], "SET", fontsize=8.5))
-    boxes.append(textbutton_box("obj-btn-del", [376, 22, 46, 20], "DEL", fontsize=8.5,
-                                bgcolor=[0.38, 0.18, 0.18, 1.0]))
-    # POP-OUT icon (two joined squares). Arial lacks U+29C9; Segoe UI Symbol ships it on Windows.
-    boxes.append(textbutton_box("obj-btn-pop", [426, 22, 28, 20], "⧉", fontsize=10.0,
-                                fontname="Segoe UI Symbol",
-                                annotation="POP-OUT (detached window)"))
-    # single-line playback position / selected cue readout: status bar at the very top
-    boxes.append(box(
-        "obj-pos", "textedit", [12, 2, 456, 18],
+        "obj-pos", "textedit", [31, 4, 432, 16],
         numinlets=1, numoutlets=4, outlettype=["", "int", "", ""],
         text="ready",
-        readonly=1, fontname="Consolas", fontsize=10.0, wordwrap=0, autoscroll=1,
-        bgcolor=[0.07, 0.07, 0.07, 1.0], textcolor=[1.0, 0.85, 0.4, 1.0],
-        rounded=4.0, presentation=1, presentation_rect=[12, 2, 456, 18],
+        readonly=1, fontname=FONT_SMALL, fontsize=9.4, wordwrap=0, autoscroll=1, nosymquotes=1,
+        bgcolor=list(C_PANEL), textcolor=list(C_SILVER), rounded=0.0,
+        presentation=1, presentation_rect=[31, 4, 432, 16],
     ))
+    # title row: "CueSampler" is drawn by obj-bg; editable name field + buttons here
+    boxes.append(text_field_box("obj-name", [94, 23, 245, 20], fontsize=9.8))
+    boxes.append(textbutton_box("obj-btn-setname", [343, 23, 38, 20], "Set", fontsize=8.8))
+    boxes.append(textbutton_box("obj-btn-del", [385, 23, 46, 20], "Delete", fontsize=8.8,
+                                textcolor=C_ORANGE))
+    # POP-OUT icon (two joined squares). Arial lacks U+29C9; Segoe UI Symbol ships it on Windows.
+    boxes.append(textbutton_box("obj-btn-pop", [437, 23, 28, 20], "⧉", fontsize=10.0,
+                                fontname="Segoe UI Symbol"))
+
     # Drop WAV directly on the waveform: dropfile overlay matching the jsui rect.
     # ignoreclick=1 keeps file drops working while mouse clicks/drags pass through to
     # the jsui below (region click/play, double-click edits, edge drags, zoom).
     boxes.append(box(
-        "obj-drop", "dropfile", [12, 46, 456, 66],
+        "obj-drop", "dropfile", [15, 45, 450, 55],
         numinlets=1, numoutlets=2, outlettype=["", ""], types=[],
-        rounded=4.0, bordercolor=[0.45, 0.45, 0.45, 1.0], ignoreclick=1,
-        presentation=1, presentation_rect=[12, 46, 456, 66],
+        rounded=4.0, bordercolor=list(C_MENU_BORDER), ignoreclick=1,
+        presentation=1, presentation_rect=[15, 45, 450, 55],
     ))
     # custom jsui waveform view: waveform + ALL cue regions + active highlight + playhead
     # (no grid/ruler/ticks - see cueview.js)
     boxes.append(box(
-        "obj-wave", "jsui", [12, 46, 456, 66],
+        "obj-wave", "jsui", [15, 45, 450, 55],
         numinlets=1, numoutlets=1, outlettype=[""],
         filename="cueview.js", border=0, ignoreclick=0, parameter_enable=0,
-        presentation=1, presentation_rect=[12, 46, 456, 66],
+        presentation=1, presentation_rect=[15, 45, 450, 55],
     ))
 
-    # ---- cue inspector (compact row inside the 169 px strip; live.* = Live parameters) ----
-    # Uniform 36 px control height; centered labels above each control with a 4 px gap.
-    # Order: ... pitch group (PITCH, PITCH ALG, QUALITY), then GAIN as the last control.
-    boxes.append(live_label("lbl-mode", [12, 116, 44, 10], "MODE"))
-    boxes.append(live_label("lbl-rev", [64, 116, 26, 10], "REV"))
-    boxes.append(live_label("lbl-fadein", [98, 116, 54, 10], "FADE IN"))
-    boxes.append(live_label("lbl-fadeout", [160, 116, 54, 10], "FADE OUT"))
-    boxes.append(live_label("lbl-pitch", [230, 116, 54, 10], "PITCH"))
-    boxes.append(live_label("lbl-pitchalg", [292, 116, 66, 10], "PITCH ALG"))
-    boxes.append(live_label("lbl-pitchqual", [366, 116, 54, 10], "QUALITY"))
-    boxes.append(live_label("lbl-gain", [428, 116, 40, 10], "GAIN"))
+    # ---- cue inspector row inside the 169 px strip: real native live.* controls ----
+    # Captions are drawn by obj-bg (Ableton Sans Small 9.6 #aaaaaa) above each control.
+    # Order is unchanged: Mode, Reverse, Fade In, Fade Out, Pitch, Pitch Alg, Quality, Gain.
+    # Accents: playback controls orange (#ffad56), pitch group cyan (#03c3d5), output silver.
 
-    # Simpler-style vertical switches: options stacked and glued together (2 rows).
-    # Live parameters "Cue Mode" and "Pitch Algorithm" stay single automatable params;
-    # live.tab outlet 0 = index 0/1. num_lines=2 stacks the rows.
+    # Simpler-style vertical switches: two options stacked and glued (2 rows, spacing 0).
+    # Live parameters stay single automatable enum params; live.tab outlet 0 = index 0/1.
     boxes.append(live_ui(
-        "obj-mode", "live.tab", [12, 130, 44, 36], 3, ["", "", "float"],
-        param_valueof("Cue Mode", "Mode", 0, 1, 0, ptype=2, enum=["TRIG", "GATE"]),
-        fontname="Arial Bold", fontsize=8.0,
+        "obj-mode", "live.tab", [15, 118, 52, 40], 3, ["", "", "float"],
+        param_hint("mode", 0), varname=PARAM_VARNAMES["mode"],
+        fontname=FONT_SMALL, fontsize=8.5, appearance=0, rounded=2.0,
         num_lines_patching=2, num_lines_presentation=2, multiline=1,
         spacing_x=0.0, spacing_y=0.0,
+        bgcolor=list(C_TOGGLE_OFF), bgoncolor=list(C_ORANGE),
+        activebgcolor=list(C_TOGGLE_OFF), activebgoncolor=list(C_ORANGE),
+        textcolor=list(C_MUTED), textoncolor=list(C_BG),
+        bordercolor=list(C_LINE), focusbordercolor=list(C_ORANGE),
     ))
+    # Native 22x22 toggle; caption above and On/Off value below are drawn by obj-bg.
     boxes.append(live_ui(
-        "obj-reverse", "live.toggle", [64, 130, 26, 36], 1, [""],
-        param_valueof("Cue Reverse", "Reverse", 0, 1, 0, ptype=2, enum=["off", "on"]),
+        "obj-reverse", "live.toggle", [75, 127, 22, 22], 1, [""],
+        param_hint("reverse", 0), varname=PARAM_VARNAMES["reverse"],
+        appearance=0, rounded=2.0,
+        bgcolor=list(C_TOGGLE_OFF), activebgcolor=list(C_TOGGLE_OFF),
+        bgoncolor=list(C_ORANGE), activebgoncolor=list(C_ORANGE),
+        bordercolor=list(C_MENU_BORDER), focusbordercolor=list(C_ORANGE),
     ))
+    # live.numbox: dark field, accent value; values in ms / semitones.
+    for bid, key, rect, accent, initial in [
+        ("obj-fadein", "fadein", [105, 126, 52, 24], C_ORANGE, 0),
+        ("obj-fadeout", "fadeout", [165, 126, 52, 24], C_ORANGE, 0),
+        ("obj-pitch", "pitch", [225, 126, 48, 24], C_CYAN, 0),
+    ]:
+        boxes.append(live_ui(
+            bid, "live.numbox", rect, 2, ["", "float"],
+            param_hint(key, initial), varname=PARAM_VARNAMES[key],
+            appearance=0, fontname=FONT_SMALL, fontsize=8.8,
+            activebgcolor=list(C_MENU_BG), textcolor=list(accent),
+            tricolor=list(C_MUTED), tricolor2=list(accent),
+            activetricolor=list(C_MUTED), activetricolor2=list(accent),
+        ))
     boxes.append(live_ui(
-        "obj-fadein", "live.numbox", [98, 130, 54, 36], 2, ["", "float"],
-        param_valueof("Cue Fade In", "Fade In", 0, 5000, 0),
-        fontsize=8.0,
-    ))
-    boxes.append(live_ui(
-        "obj-fadeout", "live.numbox", [160, 130, 54, 36], 2, ["", "float"],
-        param_valueof("Cue Fade Out", "Fade Out", 0, 5000, 0),
-        fontsize=8.0,
-    ))
-    boxes.append(live_ui(
-        "obj-pitch", "live.numbox", [230, 130, 54, 36], 2, ["", "float"],
-        param_valueof("Cue Pitch", "Pitch", -48, 48, 0),
-        fontsize=8.0,
-    ))
-    boxes.append(live_ui(
-        "obj-pitchmode", "live.tab", [292, 130, 66, 36], 3, ["", "", "float"],
-        param_valueof("Pitch Algorithm", "Pitch Alg", 0, 1, 0, ptype=2,
-                      enum=["VARISPEED", "PITCHSHIFT~"]),
-        fontname="Arial Bold", fontsize=8.0,
+        "obj-pitchmode", "live.tab", [281, 118, 66, 40], 3, ["", "", "float"],
+        param_hint("pitchmode", 0), varname=PARAM_VARNAMES["pitchmode"],
+        fontname=FONT_SMALL, fontsize=8.0, appearance=0, rounded=2.0,
         num_lines_patching=2, num_lines_presentation=2, multiline=1,
         spacing_x=0.0, spacing_y=0.0,
+        bgcolor=list(C_TOGGLE_OFF), bgoncolor=list(C_CYAN),
+        activebgcolor=list(C_TOGGLE_OFF), activebgoncolor=list(C_CYAN),
+        textcolor=list(C_MUTED), textoncolor=list(C_BG),
+        bordercolor=list(C_LINE), focusbordercolor=list(C_CYAN),
     ))
     boxes.append(live_ui(
-        "obj-pitchquality", "live.menu", [366, 130, 54, 36], 3, ["", "", "float"],
-        param_valueof("Pitch Quality", "Pitch Quality", 0, 3, 0, ptype=2,
-                      enum=["BASIC", "GOOD", "BETTER", "BEST"]),
-        fontsize=8.0,
+        "obj-pitchquality", "live.menu", [355, 126, 58, 24], 3, ["", "", "float"],
+        param_hint("pitchquality", 0), varname=PARAM_VARNAMES["pitchquality"],
+        appearance=0, fontname=FONT_SMALL, fontsize=9.0,
+        bgcolor=list(C_MENU_BG), activebgcolor=list(C_MENU_BG),
+        bordercolor=list(C_MENU_BORDER), focusbordercolor=list(C_CYAN),
+        textcolor=list(C_SILVER), tricolor=list(C_CYAN),
+        hltcolor=list(C_CYAN), hlttextcolor=list(C_BG),
     ))
-    # GAIN is the last control on the right; its built-in parameter name is hidden
-    # (showname=0) so only the centered custom label "GAIN" is visible.
+    # GAIN is the last control on the right: Free-style live.dial (44x44 hit rect, no
+    # built-in label/number). Caption "Gain" and percent value are drawn by obj-bg.
     boxes.append(live_ui(
-        "obj-gain", "live.dial", [428, 130, 40, 36], 2, ["", "float"],
-        param_valueof("Gain", "Gain", 0, 2, 1.0),
-        fontsize=8.0, showname=0,
+        "obj-gain", "live.dial", [421, 116, 44, 44], 2, ["", "float"],
+        param_hint("gain", 1.0), varname=PARAM_VARNAMES["gain"],
+        appearance=0, showname=0, shownumber=0,
+        activedialcolor=list(C_DIAL_RING), activefgdialcolor=list(C_SILVER),
+        activeneedlecolor=list(C_NEEDLE),
+        dialcolor=list(C_DIAL_RING), fgdialcolor=list(C_SILVER),
+        needlecolor=list(C_NEEDLE),
+        textcolor=list(C_SILVER), bordercolor=list(C_DIAL_RING),
+        triangle=1, tricolor=list(CLEAR),
     ))
 
     # ---------------- patcher logic (hidden in Live, visible in Max editor) ----------------
@@ -612,7 +657,13 @@ def build_boxes(dev=False):
     for k, (name, target) in enumerate(insp_targets):
         lines.append(line("obj-insproute", k, "obj-set-" + name, 0))
         lines.append(line("obj-set-" + name, 0, target, 0))
+    # Reverse state also drives the On/Off caption drawn by the background jsui.
+    boxes.append(newobj("obj-ui-reverse", "prepend ui_reverse", [700, 480, 120, 22]))
+    boxes.append(newobj("obj-ui-gain", "prepend ui_gain", [840, 480, 110, 22]))
+    boxes.append(newobj("obj-gainout", "prepend outputvalue", [980, 480, 130, 22]))
     lines += [
+        line("obj-insproute", 1, "obj-ui-reverse", 0),
+        line("obj-ui-reverse", 0, "obj-bg", 0),
         line("obj-insproute", nameclear_out, "obj-msg-nameclear", 0),
         line("obj-msg-nameclear", 0, "obj-name", 0),
         # editable name field: SET bangs the textedit (outputs buffer); Enter outputs too
@@ -714,6 +765,9 @@ def build_boxes(dev=False):
         line("obj-envline", 0, "obj-envgain", 0),
         line("obj-gainline", 0, "obj-envgain", 1),
         line("obj-gain", 0, "obj-gainline", 0),
+        # Gain value also drives the percent readout drawn by obj-bg.
+        line("obj-gain", 0, "obj-ui-gain", 0),
+        line("obj-ui-gain", 0, "obj-bg", 0),
         line("obj-envgain", 0, "obj-mulL", 1),
         line("obj-envgain", 0, "obj-mulR", 1),
         line("obj-mulL", 0, "obj-plugout", 0),
@@ -835,6 +889,9 @@ def build_boxes(dev=False):
         line("obj-loadbang-state", 0, "obj-recalldelay", 0),
         line("obj-recalldelay", 0, "obj-recallmsg", 0),
         line("obj-recallmsg", 0, "obj-pattrstorage", 0),
+        # Emit the restored Gain value after load so obj-bg shows the real percent.
+        line("obj-ltdev", 0, "obj-gainout", 0),
+        line("obj-gainout", 0, "obj-gain", 0),
         line("obj-ltdev", 0, "obj-bangdelay", 0),
         line("obj-loadbang-state", 0, "obj-bangdelay", 0),
         line("obj-bangdelay", 0, "obj-bangmsg", 0),
@@ -880,7 +937,7 @@ def build_boxes(dev=False):
         boxes.append(live_ui(
             "obj-dev-fixture", "live.dial", [900, 1140, 50, 40], 2, ["", "float"],
             param_valueof("Test Fixture", "TestFixture", 0, 10, 0, unitstyle=1),
-            presentation=0, prect_hidden=True,
+            presentation=0, prect_hidden=True, varname="Test_Fixture",
         ))
         boxes.append(newobj("obj-dev-fixture-pre", "prepend testfixture", [970, 1140, 130, 22]))
         lines += [
@@ -891,7 +948,7 @@ def build_boxes(dev=False):
         boxes.append(live_ui(
             "obj-dev-select", "live.dial", [900, 1190, 50, 40], 2, ["", "float"],
             param_valueof("Test Select", "TestSelect", 0, 32, 0, unitstyle=1),
-            presentation=0, prect_hidden=True,
+            presentation=0, prect_hidden=True, varname="Test_Select",
         ))
         boxes.append(newobj("obj-dev-select-pre", "prepend testselect", [970, 1190, 130, 22]))
         lines += [
@@ -902,7 +959,7 @@ def build_boxes(dev=False):
         boxes.append(live_ui(
             "obj-dev-edit", "live.dial", [900, 1240, 50, 40], 2, ["", "float"],
             param_valueof("Test Edit", "TestEdit", 0, 10, 0, unitstyle=1),
-            presentation=0, prect_hidden=True,
+            presentation=0, prect_hidden=True, varname="Test_Edit",
         ))
         boxes.append(newobj("obj-dev-edit-pre", "prepend testedit", [970, 1240, 130, 22]))
         lines += [
@@ -916,22 +973,6 @@ def build_boxes(dev=False):
 
 def build_patcher(dev=False):
     boxes, lines = build_boxes(dev=dev)
-    parameters = {
-        "obj-mode": ["Mode", "Cue Mode", 0],
-        "obj-reverse": ["Reverse", "Cue Reverse", 0],
-        "obj-pitch": ["Pitch", "Cue Pitch", 0],
-        "obj-fadein": ["Fade In", "Cue Fade In", 0],
-        "obj-fadeout": ["Fade Out", "Cue Fade Out", 0],
-        "obj-gain": ["Gain", "Gain", 0],
-        "obj-pitchmode": ["Pitch Algorithm", "Pitch Algorithm", 0],
-        "obj-pitchquality": ["Pitch Quality", "Pitch Quality", 0],
-    }
-    if dev:
-        parameters.update({
-            "obj-dev-fixture": ["TestFixture", "Test Fixture", 0],
-            "obj-dev-select": ["TestSelect", "Test Select", 0],
-            "obj-dev-edit": ["TestEdit", "Test Edit", 0],
-        })
     return {
         "patcher": {
             "fileversion": 1,
@@ -968,7 +1009,6 @@ def build_patcher(dev=False):
             "title": "CueSampler",
             "boxes": boxes,
             "lines": lines,
-            "parameters": parameters,
             "dependency_cache": [],
             "latency": 0,
             "project": {
@@ -1077,37 +1117,126 @@ def main(argv=None):
         ("obj-insproute", 0, "obj-set-mode", 0), ("obj-set-mode", 0, "obj-mode", 0),
         ("obj-pitchmode", 0, "obj-prep-pitchmode", 0),
         ("obj-insproute", 6, "obj-set-pitchmode", 0), ("obj-set-pitchmode", 0, "obj-pitchmode", 0),
+        ("obj-insproute", 1, "obj-ui-reverse", 0), ("obj-ui-reverse", 0, "obj-bg", 0),
+        ("obj-gain", 0, "obj-ui-gain", 0), ("obj-ui-gain", 0, "obj-bg", 0),
+        ("obj-ltdev", 0, "obj-gainout", 0), ("obj-gainout", 0, "obj-gain", 0),
     ]:
         assert required in root_lines, f"missing required line {required}"
     # old direct groove~->mul lines would sum with the dry/wet mix and double the signal
     for forbidden in [("obj-groove", 0, "obj-mulL", 0), ("obj-groove", 1, "obj-mulR", 0)]:
         assert forbidden not in root_lines, f"obsolete direct audio line {forbidden}"
-    # waveform drop target: one dropfile overlay per waveform, click-through so the jsui
-    # still receives region clicks/drags, wired to the same parse path
+    # ---- Live 12 native-style UI invariants (max-for-live-design-principles) ----
     by_id = {bx["box"]["id"]: bx["box"] for bx in p["boxes"]}
-    assert by_id["obj-mode"]["maxclass"] == "live.tab", "docked MODE must be a two-segment live.tab switch"
+    root_ids = [bx["box"]["id"] for bx in p["boxes"]]
+    assert root_ids[0] == "obj-bg", "full-device jsui background layer must be the FIRST box"
+    # legacy top-level patcher `parameters` overrides Long Names and hides Info View hints
+    assert "parameters" not in p, "remove top-level patcher `parameters` so Info View shows parameter_longname"
+    bg = by_id["obj-bg"]
+    assert bg["maxclass"] == "jsui" and bg["filename"] == "cuesampler_ui.js"
+    assert bg.get("background") == 1, "obj-bg must set background=1"
+    assert bg.get("ignoreclick") == 1, "obj-bg must set ignoreclick=1 so controls stay clickable"
+    assert bg.get("border") == 0 and bg.get("jsarguments") == ["docked"]
+    assert bg["presentation_rect"] == [0.0, 0.0, DEVICE_WIDTH, DEVICE_HEIGHT]
+    assert p["devicewidth"] == DEVICE_WIDTH == 480.0, "docked device width must stay 480 px"
+    # no Max `hint` popups anywhere (Info View uses parameter_longname / annotations)
+    for bx in p["boxes"]:
+        assert "hint" not in bx["box"], f"Max hint popup must not be set on {bx['box']['id']}"
+    assert not any(k.startswith("lbl-") for k in by_id), "captions are drawn by obj-bg, not live.comment"
+    assert "obj-title" not in by_id, "title is drawn by obj-bg"
+    assert by_id["obj-mode"]["maxclass"] == "live.tab", "docked Mode must be a live.tab switch"
     assert by_id["obj-pitchmode"]["maxclass"] == "live.tab", \
-        "docked PITCH ALG must be a two-segment live.tab switch"
+        "docked Pitch alg must be a live.tab switch"
     ctrl_ids = ("obj-mode", "obj-reverse", "obj-fadein", "obj-fadeout",
                 "obj-pitch", "obj-pitchmode", "obj-pitchquality", "obj-gain")
+    ctrl_keys = ("mode", "reverse", "fadein", "fadeout", "pitch", "pitchmode", "pitchquality", "gain")
+    expected_rects = {
+        "obj-mode": [15, 118, 52, 40], "obj-reverse": [75, 127, 22, 22],
+        "obj-fadein": [105, 126, 52, 24], "obj-fadeout": [165, 126, 52, 24],
+        "obj-pitch": [225, 126, 48, 24], "obj-pitchmode": [281, 118, 66, 40],
+        "obj-pitchquality": [355, 126, 58, 24], "obj-gain": [421, 116, 44, 44],
+    }
     for cid in ctrl_ids:
-        assert by_id[cid]["presentation_rect"][3] == 36.0, f"{cid} must have uniform 36 px height"
+        assert by_id[cid]["presentation_rect"] == [float(v) for v in expected_rects[cid]], \
+            f"{cid} moved: {by_id[cid]['presentation_rect']}"
+    # every parameter control carries its Info View hint in parameter_longname (<=48 chars),
+    # has no Max hint, and keeps its stable scripting name (varname)
+    for cid, key in zip(ctrl_ids, ctrl_keys):
+        b = by_id[cid]
+        vo = b["saved_attribute_attributes"]["valueof"]
+        longname, shortname = PARAM_HINTS[key][0], PARAM_HINTS[key][1]
+        assert b.get("parameter_enable") == 1, f"{cid} must stay an automatable Live parameter"
+        assert vo["parameter_longname"] == longname and len(longname) <= 48
+        assert ": " in longname and longname != shortname
+        assert vo["parameter_shortname"] == shortname
+        assert b.get("varname") == PARAM_VARNAMES[key], f"{cid} varname changed"
+        assert b.get("hint") is None
+    # Free-style dial 44x44, no built-in label/number, accent ring/needle colors
+    gain = by_id["obj-gain"]
+    assert gain["maxclass"] == "live.dial" and gain["presentation_rect"] == [421.0, 116.0, 44.0, 44.0]
+    assert gain.get("appearance") == 0 and gain.get("showname") == 0 and gain.get("shownumber") == 0
+    assert gain.get("activedialcolor") == C_DIAL_RING and gain.get("dialcolor") == C_DIAL_RING
+    assert gain.get("activefgdialcolor") == C_SILVER and gain.get("fgdialcolor") == C_SILVER
+    assert gain.get("activeneedlecolor") == C_NEEDLE and gain.get("needlecolor") == C_NEEDLE
+    assert gain["presentation_rect"][0] == max(by_id[c]["presentation_rect"][0] for c in ctrl_ids), \
+        "Gain must be the rightmost control"
+    # native toggle (22x22, dark off + orange on colors)
+    rev = by_id["obj-reverse"]
+    assert rev["maxclass"] == "live.toggle" and rev["presentation_rect"] == [75.0, 127.0, 22.0, 22.0]
+    assert rev.get("appearance") == 0 and rev.get("rounded") == 2.0
+    assert rev.get("bgcolor") == C_TOGGLE_OFF and rev.get("activebgcolor") == C_TOGGLE_OFF
+    assert rev.get("bgoncolor") == C_ORANGE and rev.get("activebgoncolor") == C_ORANGE
+    assert rev.get("bordercolor") == C_MENU_BORDER and rev.get("focusbordercolor") == C_ORANGE
+    # styled menu (dark #262626 bg, cyan accent arrow/highlight)
+    qual = by_id["obj-pitchquality"]
+    assert qual["maxclass"] == "live.menu" and qual["presentation_rect"] == [355.0, 126.0, 58.0, 24.0]
+    assert qual.get("appearance") == 0 and qual.get("fontname") == FONT_SMALL
+    assert qual.get("bgcolor") == C_MENU_BG and qual.get("activebgcolor") == C_MENU_BG
+    assert qual.get("bordercolor") == C_MENU_BORDER and qual.get("focusbordercolor") == C_CYAN
+    assert qual.get("textcolor") == C_SILVER and qual.get("tricolor") == C_CYAN
+    assert qual.get("hltcolor") == C_CYAN and qual.get("hlttextcolor") == C_BG
+    # vertical 2-row glued switches (Mode orange, Pitch alg cyan); sentence-case enum labels
+    for cid, accent, enum in [
+        ("obj-mode", C_ORANGE, ["Trigger", "Gate"]),
+        ("obj-pitchmode", C_CYAN, ["Varispeed", "Pitchshift~"]),
+    ]:
+        tab = by_id[cid]
+        assert tab["maxclass"] == "live.tab"
+        assert tab.get("appearance") == 0 and tab.get("multiline") == 1
+        assert tab.get("num_lines_presentation") == 2 and tab.get("num_lines_patching") == 2
+        assert tab.get("spacing_x") == 0.0 and tab.get("spacing_y") == 0.0
+        assert tab.get("bgcolor") == C_TOGGLE_OFF and tab.get("activebgcolor") == C_TOGGLE_OFF
+        assert tab.get("bgoncolor") == accent and tab.get("activebgoncolor") == accent
+        assert tab.get("textcolor") == C_MUTED and tab.get("textoncolor") == C_BG
+        assert tab.get("bordercolor") == C_LINE and tab.get("focusbordercolor") == accent
+        assert tab["saved_attribute_attributes"]["valueof"]["parameter_enum"] == enum
+    # styled numboxes (playback orange, pitch cyan)
+    for cid, accent in [("obj-fadein", C_ORANGE), ("obj-fadeout", C_ORANGE), ("obj-pitch", C_CYAN)]:
+        nb = by_id[cid]
+        assert nb["maxclass"] == "live.numbox" and nb.get("appearance") == 0
+        assert nb.get("fontname") == FONT_SMALL and nb.get("activebgcolor") == C_MENU_BG
+        assert nb.get("textcolor") == accent and nb.get("activetricolor2") == accent
+        assert nb["presentation_rect"][3] == 24.0
     for gone in ("obj-warp", "obj-warpbeats", "lbl-warp", "lbl-beats"):
         assert gone not in by_id, f"{gone} (Warp) must be removed from the device UI"
     assert not any("warp" in k for k in by_id), "no Warp boxes may remain in the device"
-    assert by_id["obj-gain"].get("showname") == 0, "Gain dial must not draw its own duplicate label"
-    assert by_id["obj-gain"]["presentation_rect"][0] == max(
-        by_id[c]["presentation_rect"][0] for c in ctrl_ids), "GAIN must be the rightmost control"
     assert by_id["obj-drop"]["ignoreclick"] == 1, "docked waveform dropfile must ignore clicks"
     assert by_id["obj-drop"]["presentation_rect"] == by_id["obj-wave"]["presentation_rect"], \
         "docked dropfile must cover exactly the waveform"
+    assert by_id["obj-wave"].get("ignoreclick") == 0, "waveform jsui must receive clicks"
     assert ("obj-drop", 0, "obj-parse", 0) in root_lines, "docked waveform drop not wired"
-    # docked device view is fixed at 169 px: every visible root box must end at y <= 168
+    # status bar at the very top; waveform and control row below
+    pos_r = by_id["obj-pos"]["presentation_rect"]
+    assert pos_r[1] <= 4.0, "docked status bar must sit at the very top"
+    assert pos_r[1] + pos_r[3] <= by_id["obj-name"]["presentation_rect"][1]
+    assert by_id["obj-wave"]["presentation_rect"][1] >= by_id["obj-name"]["presentation_rect"][1] + 16
+    # docked device view is fixed at 169 px: every visible root box must stay inside 480x168
     for bx in p["boxes"]:
         b = bx["box"]
         if b.get("presentation") == 1 and "presentation_rect" in b:
             r = b["presentation_rect"]
-            assert r[1] + r[3] <= 168.001, f"docked UI {b['id']} below 168 px: {r}"
+            assert r[0] >= 0 and r[1] >= 0 and r[0] + r[2] <= DEVICE_WIDTH + 0.001, \
+                f"docked UI {b['id']} outside device width: {r}"
+            assert r[1] + r[3] <= DEVICE_HEIGHT + 0.001, f"docked UI {b['id']} below 168 px: {r}"
     print("boxes:", len(p["boxes"]), "lines:", len(p["lines"]), "title:", p["title"])
     pop = [bx["box"] for bx in p["boxes"] if bx["box"]["id"] == "obj-popsub"][0]["patcher"]
     pop_lines = {(pl["patchline"]["source"][0], pl["patchline"]["source"][1],
@@ -1146,8 +1275,18 @@ def main(argv=None):
     ]:
         assert required in pop_lines, f"missing required popup line {required}"
     pop_by_id = {bx["box"]["id"]: bx["box"] for bx in pop["boxes"]}
+    pop_ids = [bx["box"]["id"] for bx in pop["boxes"]]
+    assert pop_ids[0] == "pop-bg", "popup background jsui must be FIRST box"
+    pbg = pop_by_id["pop-bg"]
+    assert pbg["maxclass"] == "jsui" and pbg["filename"] == "cuesampler_ui.js"
+    assert pbg.get("background") == 1 and pbg.get("ignoreclick") == 1
+    assert pbg.get("border") == 0 and pbg.get("jsarguments") == ["popup"]
+    assert pbg["presentation_rect"] == [0.0, 0.0, float(POP_W), float(POP_H)]
+    for bx in pop["boxes"]:
+        assert "hint" not in bx["box"], f"Max hint popup must not be set on popup {bx['box']['id']}"
     # the detached window is for waveform/region operations only: no attribute inspector row
     for gone in (
+        "pop-title", "pop-text", "pop-panel", "pop-ps-panel", "pop-ps-title", "pop-ps-hint",
         "pop-lbl-mode", "pop-lbl-rev", "pop-lbl-fadein", "pop-lbl-fadeout", "pop-lbl-gain",
         "pop-lbl-pitch", "pop-lbl-pitchalg", "pop-lbl-pitchqual",
         "pop-mode-trig", "pop-mode-gate", "pop-reverse", "pop-fadein", "pop-fadeout",
@@ -1158,20 +1297,16 @@ def main(argv=None):
     assert not any("warp" in k for k in pop_by_id), "no Warp boxes may remain in POP-OUT"
     assert pop_by_id["pop-wave"]["presentation_rect"][3] == 338.0, \
         "POP-OUT waveform should fill the space above the region header"
-    pos_r = by_id["obj-pos"]["presentation_rect"]
-    title_r = by_id["obj-title"]["presentation_rect"]
-    assert pos_r[1] + pos_r[3] <= title_r[1], "docked status bar must be at the very top"
+    assert pop_by_id["pop-wave"].get("ignoreclick") == 0, "popup waveform jsui must receive clicks"
+    assert ("pop-rcv-ui", 0, "pop-bg", 0) in pop_lines, "cue list broadcast must reach pop-bg"
     pop_pos_r = pop_by_id["pop-pos"]["presentation_rect"]
-    pop_title_r = pop_by_id["pop-title"]["presentation_rect"]
-    assert pop_pos_r[1] + pop_pos_r[3] <= pop_title_r[1], \
-        "POP-OUT status bar must be at the very top"
+    assert pop_pos_r[1] <= 11.0, "POP-OUT status bar must be at the very top"
+    assert pop_pos_r[1] + pop_pos_r[3] <= pop_by_id["pop-del"]["presentation_rect"][1]
+    assert pop_by_id["pop-del"]["presentation_rect"][1] + pop_by_id["pop-del"]["presentation_rect"][3] <= 66.0
     assert pop_by_id["pop-drop"]["ignoreclick"] == 1, "popup waveform dropfile must ignore clicks"
     assert pop_by_id["pop-drop"]["presentation_rect"] == pop_by_id["pop-wave"]["presentation_rect"], \
         "popup dropfile must cover exactly the waveform"
     assert ("pop-drop", 0, "pop-snd-drop", 0) in pop_lines, "popup waveform drop not wired"
-    pop_ids = [bx["box"]["id"] for bx in pop["boxes"]]
-    assert pop_ids[-1] == "pop-panel", "pop-panel must stay last (drawn behind everything)"
-    assert pop_ids.index("pop-ps-panel") < pop_ids.index("pop-panel"), "pitch panel must sit in front of pop-panel"
     # detached window size must exactly equal the interface bounds (no extra blank margins)
     for bx in pop["boxes"]:
         b = bx["box"]

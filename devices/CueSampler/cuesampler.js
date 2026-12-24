@@ -22,7 +22,7 @@
  *   addregion <ms>          - double-click on waveform: split region at ms or create in gap
  *   delboundary <ms>        - double-click on shared edge: merge adjacent regions
  *   delregion <index>       - Alt+double-click on region: remove whole region
- *   delselected             - DEL button: remove currently selected region
+ *   delselected             - Delete button: remove currently selected region
  *   setcue <param> <value>  - inspector edit for the selected cue / selected pitch pad:
  *                             mode gate|trigger, reverse 0/1, pitch <st> (selected pad),
  *                             fadein <ms>, fadeout <ms>
@@ -801,7 +801,7 @@ function currentSlotFor(c) {
 
 function fmtPitch(p) {
     const n = round2(Number(p) || 0);
-    return (n > 0 ? '+' : '') + n + 'st';
+    return (n > 0 ? '+' : '') + n + ' st';
 }
 
 function fmtPitchOffset(p) {
@@ -887,15 +887,15 @@ function variantForKeyCode(code) {
 
 function variantInfoText() {
     const n = cues.length;
-    if (!n) return 'var keys: -  | pads: -';
+    if (!n) return 'Variant keys: -  ·  Pads: -';
     const vl = ensureVariantLayout();
     const vb = vl.variantBase;
     const room = vl.maxVariants;
     const keys = room > 0
-        ? ('var keys ' + noteName(vb) + (room > 1 ? '..' + noteName(vb + room - 1) : '') + ' (1..' + room + ')')
-        : 'var keys: none (numpad only)';
-    const pads = noteName(baseNote) + (n > 1 ? '..' + noteName(baseNote + n - 1) : '');
-    return keys + ' | pads ' + pads;
+        ? ('Variant keys ' + noteName(vb) + (room > 1 ? '–' + noteName(vb + room - 1) : '') + ' (1–' + room + ')')
+        : 'Variant keys: none (numpad only)';
+    const pads = noteName(baseNote) + (n > 1 ? '–' + noteName(baseNote + n - 1) : '');
+    return keys + '  ·  Pads ' + pads;
 }
 
 function variantKeyName(slot) {
@@ -907,15 +907,15 @@ function variantKeyName(slot) {
 function cueFlags(c) {
     const f = [];
     const list = cuePitches(c);
-    if (c.mode === 'gate') f.push('GATE');
-    if (c.reverse) f.push('REV');
+    if (c.mode === 'gate') f.push('Gate');
+    if (c.reverse) f.push('Rev');
     if (list.length > 1) {
         const shown = list.slice(0, 6).map((p) => fmtPitchOffset(p)).join(' ');
         f.push('P' + list.length + ': ' + shown + (list.length > 6 ? ' ...' : ''));
     } else if (Number(list[0])) {
         f.push(fmtPitch(list[0]));
     }
-    return f.length ? '  [' + f.join(' ') + ']' : '';
+    return f.length ? '  [' + f.join(' · ') + ']' : '';
 }
 
 function cueNoteLabel(c) {
@@ -930,10 +930,10 @@ function sendDisplay() {
         return;
     }
     const name = currentPath ? currentPath.split(/[\\/]/).pop() : '';
-    maxAPI.outlet('to_ui', 'append', name + '  (' + cues.length + ' cues)');
+    maxAPI.outlet('to_ui', 'append', name + '  ·  ' + cues.length + (cues.length === 1 ? ' cue' : ' cues'));
     cues.forEach((c) => {
-        const noteTxt = cueNoteLabel(c).padEnd(4);
-        const line = noteTxt + ' ' + c.label.padEnd(18) + ' ' + fmtTime(c.startMs) + ' - ' + fmtTime(c.endMs) + cueFlags(c);
+        const line = cueNoteLabel(c) + '  ·  ' + c.label + '  ·  ' + fmtTime(c.startMs)
+            + ' – ' + fmtTime(c.endMs) + cueFlags(c);
         maxAPI.outlet('to_ui', 'append', line);
     });
 }
@@ -1041,7 +1041,7 @@ function sendInspector() {
         maxAPI.outlet('to_insp', 'nameclear', 1);
         maxAPI.outlet('to_insp', 'pitchmode', pitchMode);
         maxAPI.outlet('to_insp', 'pitchquality', pitchQuality);
-        maxAPI.outlet('to_insp', 'slotinfo', '');
+        maxAPI.outlet('to_insp', 'slotinfo', 'Variant -');
         maxAPI.outlet('to_insp', 'variantinfo', variantInfoText());
         maxAPI.outlet('to_insp', 'info', '');
         maxAPI.outlet('to_insp', 'mode', 0);
@@ -1055,10 +1055,12 @@ function sendInspector() {
     const slot = currentSlotFor(c);
     const pitch = cuePitch(c, slot);
     const pb = computePlayback(c, pitchMode, pitch);
-    const info = 'x' + pb.absRate.toFixed(2) + (c.reverse ? ' rev' : '') + '  ' + (pb.playDurMs / 1000).toFixed(2) + ' s';
+    const info = 'Rate x' + pb.absRate.toFixed(2) + '  ·  ' + (pb.playDurMs / 1000).toFixed(2) + ' s'
+        + (c.reverse ? '  ·  Reverse' : '');
     const vKey = variantKeyName(slot);
-    const slotInfo = 'P' + (slot + 1) + '/' + list.length + ' ' + c.noteName + ' ' + fmtPitch(pitch) + (vKey ? ' ' + vKey : '');
-    maxAPI.outlet('to_insp', 'title', 'CUE ' + (selectedIdx + 1));
+    const slotInfo = 'Variant ' + (slot + 1) + '/' + list.length + '  ·  ' + c.noteName
+        + '  ·  ' + fmtPitch(pitch) + (vKey ? '  ·  key ' + vKey : '');
+    maxAPI.outlet('to_insp', 'title', 'Cue ' + (selectedIdx + 1));
     maxAPI.outlet('to_insp', 'name', c.label);
     maxAPI.outlet('to_insp', 'pitchmode', pitchMode);
     maxAPI.outlet('to_insp', 'pitchquality', pitchQuality);
@@ -1183,7 +1185,7 @@ function playTick() {
             const pos = clamp(raw, voice.startMs, voice.endMs);
             maxAPI.outlet('to_wave', 'playhead', pos);
             if (!voice.releasing) {
-                sendStatus('> ' + fmtTime(pos) + '  ' + voice.label + voiceSlotTag() + (voice.gateHeld ? ' [GATE]' : ''));
+                sendStatus('> ' + fmtTime(pos) + '  ' + voice.label + voiceSlotTag() + (voice.gateHeld ? ' [Gate]' : ''));
             }
         }
     }
@@ -1245,7 +1247,7 @@ function triggerCue(idx, velocity, opts) {
     maxAPI.outlet('to_dsp', 'wet', pb.pitchMode ? 1 : 0, 5);
     maxAPI.outlet('to_env', ...buildEnvelope(level, pb.playDurMs, c.fadeIn, c.fadeOut));
     maxAPI.outlet('to_play', fill);
-    sendStatus('> ' + fmtTime(fill) + '  ' + c.label + voiceSlotTag() + (voice.gateHeld ? ' [GATE]' : ''));
+    sendStatus('> ' + fmtTime(fill) + '  ' + c.label + voiceSlotTag() + (voice.gateHeld ? ' [Gate]' : ''));
     playTimer = setInterval(playTick, 40);
 }
 
@@ -1867,6 +1869,9 @@ if (maxAPI) {
         sendCueAttrs(selectedIdx);
         if (pitchChanged) sendCuePitches(selectedIdx);
         sendInspector();
+        // cue list rows also carry Gate / Rev / pitch flags; keep them in sync
+        sendDisplay();
+        if (!voice.playing) sendStatus(idleStatus());
         scheduleStateSave();
     });
 

@@ -66,16 +66,18 @@ var MIN_DUR_MS = 100;      // minimum region length when dragging (ms)
 // Max cursor ids (t_jmouse_cursortype): 1 = arrow, 8 = horizontal resize (<->)
 var CURSOR_ARROW = 1;
 var CURSOR_RESIZE_LR = 8;
-var REGION_COLORS = [
-    [0.25, 0.70, 0.95],   // blue
-    [0.35, 0.85, 0.55],   // green
-    [1.00, 0.65, 0.25],   // orange
-    [0.80, 0.50, 1.00],   // violet
-    [1.00, 0.45, 0.55],   // red/pink
-    [0.30, 0.85, 0.85],   // teal
-    [0.95, 0.85, 0.35],   // yellow
-    [0.65, 0.75, 1.00]    // light blue
-];
+// Live 12 / Drift palette for the waveform panel and region overlays.
+var C_BG = [0.070588, 0.070588, 0.070588, 1.0];      // #121212 visualizer panel
+var C_BORDER = [0.141176, 0.141176, 0.141176, 1.0];  // #242424 panel border
+var C_ORANGE = [1.0, 0.678431, 0.337255, 1.0];       // #ffad56 cue regions
+var C_CYAN = [0.011765, 0.764706, 0.835294, 1.0];    // #03c3d5 playhead / badges
+var C_SILVER = [0.847059, 0.847059, 0.847059, 1.0];  // #d8d8d8 selection / labels
+var C_WAVE = [0.760, 0.760, 0.760, 1.0];             // #c2c2c2 waveform
+var C_LABEL = [0.667, 0.667, 0.667, 1.0];            // #aaaaaa
+var C_MUTED = [0.520, 0.520, 0.520, 1.0];            // #858585
+var F_REG = "Ableton Sans Small";
+var F_BOLD = "Ableton Sans Small Bold";
+var DOT = String.fromCharCode(183);                  // middle dot
 
 var drag = null; // { t0, leftIdx, rightIdx, minT, maxT, curT, moved }
 var hoverEdge = false;
@@ -546,6 +548,13 @@ function onwheel(x, y, scrollx, scrolly, mod1, shift, caps, opt, mod2) {
 // painting
 // ---------------------------------------------------------------------------
 
+function strokePanelBorder(w, h) {
+    mgraphics.set_source_rgba(C_BORDER[0], C_BORDER[1], C_BORDER[2], 1.0);
+    mgraphics.set_line_width(1.0);
+    mgraphics.rectangle(0.5, 0.5, Math.max(1.0, w - 1.0), Math.max(1.0, h - 1.0));
+    mgraphics.stroke();
+}
+
 function paint() {
     var sz = mgraphics.size;
     var w = sz[0];
@@ -554,8 +563,9 @@ function paint() {
 
     mgraphics.relative_coords = 0;
 
-    // background
-    mgraphics.set_source_rgba(0.07, 0.07, 0.07, 1.0);
+    // visualizer panel background (#121212); border is stroked last so regions
+    // never paint over the panel frame
+    mgraphics.set_source_rgba(C_BG[0], C_BG[1], C_BG[2], 1.0);
     mgraphics.rectangle(0, 0, w, h);
     mgraphics.fill();
 
@@ -563,11 +573,14 @@ function paint() {
     var dur = durationMs();
 
     if (dur <= 0) {
-        mgraphics.select_font_face("Arial", "bold");
-        mgraphics.set_font_size(11);
-        mgraphics.set_source_rgba(0.55, 0.55, 0.55, 1.0);
-        mgraphics.move_to(12, h / 2 + 4);
-        mgraphics.show_text("Drop a WAV file with cue markers here");
+        mgraphics.select_font_face(F_REG);
+        mgraphics.set_font_size(9.6);
+        var emptyTxt = "Drop a WAV with cue markers here";
+        var ew = mgraphics.text_measure(emptyTxt)[0];
+        mgraphics.set_source_rgba(C_MUTED[0], C_MUTED[1], C_MUTED[2], 1.0);
+        mgraphics.move_to(Math.max(8.0, (w - ew) / 2.0), h / 2.0 + 3.4);
+        mgraphics.show_text(emptyTxt);
+        strokePanelBorder(w, h);
         return;
     }
 
@@ -596,10 +609,10 @@ function paint() {
 
     if (p) {
         var mid = h * 0.5;
-        var amp = h * 0.44;
+        var amp = h * 0.40;
         var pspan = p.t1 - p.t0;
         if (pspan <= 0) pspan = 1;
-        mgraphics.set_source_rgba(0.55, 0.75, 1.0, 0.85);
+        mgraphics.set_source_rgba(C_WAVE[0], C_WAVE[1], C_WAVE[2], 0.78);
         mgraphics.set_line_width(1.0);
         for (var x = 0; x < w; x++) {
             var ta = viewStart + (x / w) * span;
@@ -624,9 +637,7 @@ function paint() {
         mgraphics.stroke();
     }
 
-    // ---- cue regions (always visible, even when not playing) ----
-    mgraphics.select_font_face("Arial", "bold");
-    mgraphics.set_font_size(9.0);
+    // ---- cue regions (always visible, even when not playing): orange tints ----
     for (var i = 0; i < cues.length; i++) {
         var c = cues[i];
         if (!c) continue;
@@ -637,15 +648,14 @@ function paint() {
         var x1 = Math.min(w, xe);
         var rw = Math.max(1.0, x1 - x0);
         var isActive = (i === activeIdx);
-        var col = REGION_COLORS[i % REGION_COLORS.length];
 
-        // translucent fill
-        mgraphics.set_source_rgba(col[0], col[1], col[2], isActive ? 0.42 : 0.16);
+        // translucent fill (inactive faint orange tint, active stronger)
+        mgraphics.set_source_rgba(C_ORANGE[0], C_ORANGE[1], C_ORANGE[2], isActive ? 0.26 : 0.07);
         mgraphics.rectangle(x0, 0, rw, h);
         mgraphics.fill();
 
         // region edges (only when inside the visible range)
-        mgraphics.set_source_rgba(col[0], col[1], col[2], isActive ? 1.0 : 0.70);
+        mgraphics.set_source_rgba(C_ORANGE[0], C_ORANGE[1], C_ORANGE[2], isActive ? 1.0 : 0.48);
         if (xs >= 0 && xs <= w - 1.5) {
             mgraphics.rectangle(xs, 0, 1.5, h);
             mgraphics.fill();
@@ -656,33 +666,28 @@ function paint() {
         }
 
         // label inside region (if it fits in the visible part)
+        mgraphics.select_font_face(F_BOLD);
+        mgraphics.set_font_size(9.0);
         var tw = mgraphics.text_measure(c.label)[0];
         if (rw > tw + 8) {
-            mgraphics.set_source_rgba(1.0, 1.0, 1.0, isActive ? 1.0 : 0.85);
-            mgraphics.move_to(x0 + 4, 11);
+            mgraphics.set_source_rgba(C_SILVER[0], C_SILVER[1], C_SILVER[2], isActive ? 1.0 : 0.86);
+            mgraphics.move_to(x0 + 4, 11.5);
             mgraphics.show_text(c.label);
         }
 
-        // selection frame (cue shown in the inspector)
-        if (i === selectedIdx) {
-            mgraphics.set_source_rgba(1.0, 1.0, 1.0, 0.92);
-            mgraphics.set_line_width(2.0);
-            mgraphics.rectangle(x0 + 1.5, 1.5, Math.max(1.0, rw - 3.0), Math.max(1.0, h - 3.0));
-            mgraphics.stroke();
-        }
-
         // attribute badges (bottom-left inside the region); multi-pad regions show
-        // their pitch list when it fits, otherwise a compact P×N badge
+        // their pitch list when it fits, otherwise a compact P<N> pads badge.
+        // Sentence case: Gate, Rev, +12 st, P2: 0 +12.
         var at = attrs[i];
         var plist = pitches[i];
         if (!plist || !plist.length) plist = (at && at.pitch) ? [at.pitch] : [];
         if (rw > 26) {
-            mgraphics.select_font_face("Arial", "bold");
-            mgraphics.set_font_size(8.0);
+            mgraphics.select_font_face(F_REG);
+            mgraphics.set_font_size(8.2);
             var head = [];
             if (at) {
-                if (at.mode === 'gate') head.push('GATE');
-                if (at.reverse) head.push('REV');
+                if (at.mode === 'gate') head.push('Gate');
+                if (at.reverse) head.push('Rev');
             }
             var pLong = '', pShort = '';
             if (plist.length > 1) {
@@ -692,54 +697,72 @@ function paint() {
                     offs.push((pv > 0 ? '+' : '') + pv);
                 }
                 pLong = 'P' + plist.length + ': ' + offs.join(' ') + (plist.length > 6 ? ' ...' : '');
-                pShort = 'P' + String.fromCharCode(215) + plist.length;
+                pShort = 'P' + plist.length + ' pads';
             } else if (plist.length === 1 && Number(plist[0])) {
                 var pv1 = Number(plist[0]) || 0;
-                pLong = pShort = (pv1 > 0 ? '+' : '') + pv1 + 'st';
+                pLong = pShort = (pv1 > 0 ? '+' : '') + pv1 + ' st';
             }
+            var sep = '  ' + DOT + '  ';
             var btxt = '';
             if (pLong) {
-                var cand = head.concat([pLong]).join(' ');
+                var cand = head.concat([pLong]).join(sep);
                 if (rw > mgraphics.text_measure(cand)[0] + 8) btxt = cand;
                 else {
-                    var cand2 = head.concat([pShort]).join(' ');
+                    var cand2 = head.concat([pShort]).join(sep);
                     if (rw > mgraphics.text_measure(cand2)[0] + 8) btxt = cand2;
                     else {
-                        var cand3 = head.join(' ');
+                        var cand3 = head.join(sep);
                         if (cand3 && rw > mgraphics.text_measure(cand3)[0] + 8) btxt = cand3;
                     }
                 }
             } else {
-                var cand4 = head.join(' ');
+                var cand4 = head.join(sep);
                 if (cand4 && rw > mgraphics.text_measure(cand4)[0] + 8) btxt = cand4;
             }
             if (btxt) {
-                mgraphics.set_source_rgba(1.0, 0.88, 0.45, 0.95);
-                mgraphics.move_to(x0 + 4, h - 4);
+                var btw = mgraphics.text_measure(btxt)[0];
+                mgraphics.set_source_rgba(0.059, 0.059, 0.059, 0.72);
+                mgraphics.rectangle(x0 + 2.5, h - 14.5, btw + 3.0, 12.0);
+                mgraphics.fill();
+                mgraphics.set_source_rgba(C_CYAN[0], C_CYAN[1], C_CYAN[2], isActive ? 1.0 : 0.86);
+                mgraphics.move_to(x0 + 4, h - 5.0);
                 mgraphics.show_text(btxt);
             }
-            mgraphics.select_font_face("Arial", "bold");
-            mgraphics.set_font_size(9.0);
         }
     }
 
-    // ---- playhead ----
+    // ---- selection frame on top of all regions (cue shown in the inspector) ----
+    if (selectedIdx >= 0 && cues[selectedIdx]) {
+        var sc = cues[selectedIdx];
+        var sx0 = msToX(sc.start);
+        var sx1 = msToX(sc.end);
+        var f0 = Math.max(0, sx0);
+        var f1 = Math.min(w, sx1);
+        if (f1 - f0 > 1.0) {
+            mgraphics.set_source_rgba(C_SILVER[0], C_SILVER[1], C_SILVER[2], 0.95);
+            mgraphics.set_line_width(1.5);
+            mgraphics.rectangle(f0 + 1.25, 1.25, Math.max(1.0, f1 - f0 - 2.5), Math.max(1.0, h - 2.5));
+            mgraphics.stroke();
+        }
+    }
+
+    // ---- playhead: cyan line ----
     if (playheadMs >= 0) {
         var px = msToX(playheadMs);
         if (px >= 0 && px <= w - 1) {
-            mgraphics.set_source_rgba(1.0, 0.95, 0.45, 1.0);
-            mgraphics.set_line_width(2.0);
+            mgraphics.set_source_rgba(C_CYAN[0], C_CYAN[1], C_CYAN[2], 1.0);
+            mgraphics.set_line_width(1.6);
             mgraphics.move_to(px, 0);
             mgraphics.line_to(px, h);
             mgraphics.stroke();
         }
     }
 
-    // ---- dragged marker boundary ----
+    // ---- dragged marker boundary: silver line + time label ----
     if (drag) {
         var dx = msToX(drag.curT);
         if (dx >= 0 && dx <= w - 1) {
-            mgraphics.set_source_rgba(1.0, 1.0, 1.0, 0.95);
+            mgraphics.set_source_rgba(C_SILVER[0], C_SILVER[1], C_SILVER[2], 0.95);
             mgraphics.set_line_width(3.0);
             mgraphics.move_to(dx, 0);
             mgraphics.line_to(dx, h);
@@ -747,17 +770,17 @@ function paint() {
 
             // time label next to the dragged line
             var txt = fmtTime(drag.curT);
-            mgraphics.select_font_face("Consolas", "bold");
-            mgraphics.set_font_size(10.0);
+            mgraphics.select_font_face(F_BOLD);
+            mgraphics.set_font_size(9.6);
             var tw2 = mgraphics.text_measure(txt)[0];
             var tx = dx + 5;
             if (tx + tw2 + 6 > w) tx = dx - tw2 - 7;
             if (tx < 2) tx = 2;
-            mgraphics.set_source_rgba(0.0, 0.0, 0.0, 0.85);
-            mgraphics.rectangle(tx - 3, 2, tw2 + 6, 14);
+            mgraphics.set_source_rgba(C_BG[0], C_BG[1], C_BG[2], 0.92);
+            mgraphics.rectangle(tx - 4, 2, tw2 + 8, 15);
             mgraphics.fill();
-            mgraphics.set_source_rgba(1.0, 1.0, 1.0, 1.0);
-            mgraphics.move_to(tx, 13);
+            mgraphics.set_source_rgba(C_SILVER[0], C_SILVER[1], C_SILVER[2], 1.0);
+            mgraphics.move_to(tx, 13.2);
             mgraphics.show_text(txt);
         }
     }
@@ -765,16 +788,18 @@ function paint() {
     // ---- zoom indicator (only when zoomed in) ----
     if (span < dur - 1) {
         var ztxt = fmtTime(viewStart) + ' - ' + fmtTime(viewEnd) + '  x' + (dur / span).toFixed(1);
-        mgraphics.select_font_face("Consolas", "bold");
+        mgraphics.select_font_face(F_REG);
         mgraphics.set_font_size(9.0);
         var zw = mgraphics.text_measure(ztxt)[0];
-        var zx = w - zw - 6;
-        var zy = h - 5;
-        mgraphics.set_source_rgba(0.0, 0.0, 0.0, 0.75);
-        mgraphics.rectangle(zx - 3, zy - 11, zw + 6, 13);
+        var zx = w - zw - 7;
+        var zy = h - 6.0;
+        mgraphics.set_source_rgba(C_BG[0], C_BG[1], C_BG[2], 0.88);
+        mgraphics.rectangle(zx - 4, zy - 11.0, zw + 8, 14);
         mgraphics.fill();
-        mgraphics.set_source_rgba(0.9, 0.9, 0.9, 1.0);
+        mgraphics.set_source_rgba(C_LABEL[0], C_LABEL[1], C_LABEL[2], 1.0);
         mgraphics.move_to(zx, zy);
         mgraphics.show_text(ztxt);
     }
+
+    strokePanelBorder(w, h);
 }

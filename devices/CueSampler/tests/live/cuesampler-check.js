@@ -109,11 +109,22 @@ const dominant = (samples, sr, onset, t0, t1, fa, fb) => {
 
 // ---- cases ----
 
-// Live's LOM exposes the long names set in build_device.py param_valueof (Cue Mode, Cue Pitch, ...).
+// Live's LOM / OSC exposes parameter Short Names (stable identity). build_device.py puts
+// the Polish Info View hints in parameter_longname ("ShortName: description"), shown by
+// Live's Info View on hover without any Max popup hint (legacy top-level `parameters` removed).
+const P = {
+  mode: "Mode",
+  reverse: "Reverse",
+  pitch: "Pitch",
+  fadeIn: "Fade In",
+  fadeOut: "Fade Out",
+  gain: "Gain",
+  pitchAlg: "Pitch Alg",
+  quality: "Pitch Quality",
+};
 const ALL_PARAMS = {
-  "Cue Mode": 0, "Cue Reverse": 0, "Cue Pitch": 0, "Cue Fade In": 0, "Cue Fade Out": 0,
-  Gain: 1, "Test Edit": 0,
-  "Pitch Algorithm": 0, "Pitch Quality": 0,
+  [P.mode]: 0, [P.reverse]: 0, [P.pitch]: 0, [P.fadeIn]: 0, [P.fadeOut]: 0,
+  [P.gain]: 1, TestEdit: 0, [P.pitchAlg]: 0, [P.quality]: 0,
 };
 
 const CASES = [
@@ -132,7 +143,7 @@ const CASES = [
   {
     name: "Gate stops on note-off (Fade Out 0)",
     fixture: 1,
-    settings: { "Cue Mode": 1, "Cue Fade Out": 0 },
+    settings: { [P.mode]: 1, [P.fadeOut]: 0 },
     expect(a) {
       const early = rms(a.ch0, a.sr, a.onset, 0.02, 0.10);
       const late = rms(a.ch0, a.sr, a.onset, 0.38, 0.80);
@@ -142,7 +153,7 @@ const CASES = [
   {
     name: "Gate release uses Fade Out as release time (400 ms)",
     fixture: 1,
-    settings: { "Cue Mode": 1, "Cue Fade Out": 400 },
+    settings: { [P.mode]: 1, [P.fadeOut]: 400 },
     expect(a) {
       const early = rms(a.ch0, a.sr, a.onset, 0.02, 0.10);
       const releasing = rms(a.ch0, a.sr, a.onset, 0.25, 0.38);
@@ -156,7 +167,7 @@ const CASES = [
   {
     name: "Pitch +12 st doubles frequency (440 -> 880 Hz) and halves duration",
     fixture: 1,
-    settings: { "Cue Pitch": 12 },
+    settings: { [P.pitch]: 12 },
     expect(a) {
       const tone = dominant(a.ch0, a.sr, a.onset, 0.08, 0.32, 880, 440);
       const late = rms(a.ch0, a.sr, a.onset, 0.68, 0.90);
@@ -169,7 +180,7 @@ const CASES = [
   {
     name: "Reverse plays two_tones backwards (880 Hz then 440 Hz)",
     fixture: 2,
-    settings: { "Cue Reverse": 1 },
+    settings: { [P.reverse]: 1 },
     expect(a) {
       const first = dominant(a.ch0, a.sr, a.onset, 0.08, 0.36, 880, 440);
       const second = dominant(a.ch0, a.sr, a.onset, 0.62, 0.90, 440, 880);
@@ -182,7 +193,7 @@ const CASES = [
   {
     name: "Fade In 300 ms makes the start quieter than the body",
     fixture: 1,
-    settings: { "Cue Fade In": 300 },
+    settings: { [P.fadeIn]: 300 },
     expect(a) {
       const early = rms(a.ch0, a.sr, a.onset, 0.02, 0.10);
       const late = rms(a.ch0, a.sr, a.onset, 0.45, 0.62);
@@ -192,7 +203,7 @@ const CASES = [
   {
     name: "Fade Out 300 ms ramps the end down",
     fixture: 1,
-    settings: { "Cue Fade Out": 300 },
+    settings: { [P.fadeOut]: 300 },
     expect(a) {
       const early = rms(a.ch0, a.sr, a.onset, 0.22, 0.42);
       const late = rms(a.ch0, a.sr, a.onset, 0.82, 0.96);
@@ -230,7 +241,7 @@ const CASES = [
     },
   },
   {
-    // ramp.wav (fixture 3 is unused by other cases): Test Edit 4 renames cue 1 with
+    // ramp.wav (fixture 3 is unused by other cases): TestEdit 4 renames cue 1 with
     // extra spaces + Polish chars; node normalizes to "Refren — żółć" and rewrites WAV.
     name: "Rename selected region: normalized label saved in temp WAV labl/ltxt",
     fixture: 3,
@@ -252,8 +263,8 @@ const CASES = [
     },
   },
   {
-    // One region (cue 1 of tones.wav) with two pitch variants [0, +12]: Test Edit 5
-    // adds variant 2 (selected), Cue Pitch 12 sets that selected variant; region pads
+    // One region (cue 1 of tones.wav) with two pitch variants [0, +12]: TestEdit 5
+    // adds variant 2 (selected), Pitch 12 sets that selected variant; region pads
     // stay C3 (cue 1) / C#3 (cue 2); variant selector keys for 2 regions start at C4
     // (C4 = variant 1, C#4 = note 73 = variant 2). Clip holds C#4 modifier from beat 0
     // to 0.75 and presses region pad C3 at beat 0.25 (modifier-first). Releasing the
@@ -266,7 +277,7 @@ const CASES = [
       { pitch: 60, start: 0.25, duration: 0.25, velocity: 100, mute: false },
     ],
     steps: [{ edit: 5 }],
-    settings: { "Cue Pitch": 12 },
+    settings: { [P.pitch]: 12 },
     expect(a) {
       const tone = dominant(a.ch0, a.sr, a.onset, 0.08, 0.30, 880, 440);
       const late = rms(a.ch0, a.sr, a.onset, 0.62, 0.85);
@@ -282,7 +293,7 @@ const CASES = [
     name: "Same 2-variant cue without modifier: C3 pad plays variant 1 (440 Hz, 1 s)",
     fixture: 1,
     steps: [{ edit: 5 }],
-    settings: { "Cue Pitch": 12 },
+    settings: { [P.pitch]: 12 },
     expect(a) {
       const tone = dominant(a.ch0, a.sr, a.onset, 0.08, 0.32, 440, 880);
       const late = rms(a.ch0, a.sr, a.onset, 0.55, 0.85);
@@ -297,7 +308,7 @@ const CASES = [
     // whole 1 s cue (440->880, 880->1760) without halving its duration (unlike varispeed).
     name: "Pitchshift~ +12 st doubles frequency without shortening the 1 s cue (quality best)",
     fixture: 2,
-    settings: { "Pitch Algorithm": 1, "Cue Pitch": 12, "Pitch Quality": 3 },
+    settings: { [P.pitchAlg]: 1, [P.pitch]: 12, [P.quality]: 3 },
     expect(a) {
       const first = dominant(a.ch0, a.sr, a.onset, 0.08, 0.32, 880, 440);
       const second = dominant(a.ch0, a.sr, a.onset, 0.62, 0.90, 1760, 880);
@@ -334,11 +345,11 @@ async function main() {
 
   async function selectCue(n) {
     // reset to 0 first: setting a parameter to its current value emits nothing
-    set("Test Select", 0);
+    set("TestSelect", 0);
     await live.sync();
     await sleep(30);
     const sinceSelect = Date.now();
-    set("Test Select", n);
+    set("TestSelect", n);
     await live.sync();
     await live.waitForHook("status", {
       since: sinceSelect, timeoutMs: 4000,
@@ -346,13 +357,13 @@ async function main() {
     });
   }
 
-  // dev-only Test Edit command (see cuesampler.js): 1 split, 2 delete selected, 3 merge, 4 rename
+  // dev-only TestEdit command (see cuesampler.js): 1 split, 2 delete selected, 3 merge, 4 rename
   async function runEdit(value) {
-    set("Test Edit", 0);
+    set("TestEdit", 0);
     await live.sync();
     await sleep(30);
     const sinceEdit = Date.now();
-    set("Test Edit", value);
+    set("TestEdit", value);
     await live.sync();
     await live.waitForHook("status", {
       since: sinceEdit, timeoutMs: 6000,
@@ -409,11 +420,11 @@ async function main() {
         await live.sync();
         await sleep(40);
 
-        set("Test Fixture", 0);
+        set("TestFixture", 0);
         await live.sync();
         await sleep(30);
         const sinceFixture = Date.now();
-        set("Test Fixture", testCase.fixture);
+        set("TestFixture", testCase.fixture);
         await live.sync();
         const fixtureHook = await live.waitForHook("status", {
           since: sinceFixture, timeoutMs: 8000,
@@ -422,7 +433,7 @@ async function main() {
         const fixtureText = String(fixtureHook.args[0]);
         if (!/^ready -/.test(fixtureText)) throw new Error(`fixture load failed: ${fixtureText}`);
 
-        // reset selection to 0 first: setting Test Select to its current value emits nothing
+        // reset selection to 0 first: setting TestSelect to its current value emits nothing
         await selectCue(1);
 
         for (const step of (testCase.steps || [])) {
