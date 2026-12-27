@@ -89,9 +89,9 @@
 					"id": "obj-pos",
 					"maxclass": "textedit",
 					"patching_rect": [
-						31.0,
-						4.0,
-						432.0,
+						24.0,
+						5.0,
+						442.0,
 						16.0
 					],
 					"numinlets": 1,
@@ -110,27 +110,27 @@
 					"autoscroll": 1,
 					"nosymquotes": 1,
 					"bgcolor": [
-						0.071,
-						0.071,
-						0.071,
+						0.059,
+						0.059,
+						0.059,
 						1.0
 					],
 					"textcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
+						0.76,
+						0.76,
+						0.76,
 						1.0
 					],
 					"rounded": 0.0,
 					"presentation": 1,
 					"presentation_rect": [
-						31,
-						4,
-						432,
+						24,
+						5,
+						442,
 						16
 					],
-					"annotation_name": "Status",
-					"annotation": "Playback position, selected cue and held pitch-variant key."
+					"annotation_name": "Pasek statusu",
+					"annotation": "Pokazuje stan urządzenia, wybrany region i aktualnie trzymany klawisz wariantu."
 				}
 			},
 			{
@@ -138,9 +138,9 @@
 					"id": "obj-name",
 					"maxclass": "textedit",
 					"patching_rect": [
-						94.0,
+						92.0,
 						23.0,
-						245.0,
+						252.0,
 						20.0
 					],
 					"numinlets": 1,
@@ -155,14 +155,14 @@
 					"keymode": 1,
 					"outputmode": 1,
 					"fontname": "Ableton Sans Small",
-					"fontsize": 9.8,
+					"fontsize": 9.6,
 					"wordwrap": 0,
 					"autoscroll": 1,
 					"nosymquotes": 1,
 					"bgcolor": [
-						0.149,
-						0.149,
-						0.149,
+						0.114,
+						0.114,
+						0.114,
 						1.0
 					],
 					"textcolor": [
@@ -174,139 +174,69 @@
 					"rounded": 3.0,
 					"presentation": 1,
 					"presentation_rect": [
-						94.0,
+						92.0,
 						23.0,
-						245.0,
+						252.0,
 						20.0
 					],
 					"parameter_enable": 0,
-					"annotation_name": "Region name",
-					"annotation": "Name of the selected region. Press Set or Enter to rename."
+					"annotation_name": "Nazwa regionu",
+					"annotation": "Pole nazwy wybranego regionu. Naciśnij Set lub Enter, aby zmienić nazwę i zapisać ją w pliku WAV."
 				}
 			},
 			{
 				"box": {
 					"id": "obj-btn-setname",
-					"maxclass": "textbutton",
+					"maxclass": "live.text",
 					"patching_rect": [
-						343.0,
+						348.0,
 						23.0,
 						38.0,
 						20.0
 					],
 					"numinlets": 1,
-					"numoutlets": 3,
+					"numoutlets": 2,
 					"outlettype": [
 						"",
-						"",
-						"int"
+						""
 					],
 					"parameter_enable": 0,
 					"presentation": 1,
 					"presentation_rect": [
-						343.0,
+						348.0,
 						23.0,
 						38.0,
 						20.0
 					],
+					"mode": 0,
+					"appearance": 0,
 					"text": "Set",
+					"texton": "Set",
 					"fontname": "Ableton Sans Small",
-					"fontsize": 8.8,
-					"rounded": 3.0,
+					"fontsize": 9.0,
+					"rounded": 0.0,
 					"bgcolor": [
-						0.149,
-						0.149,
-						0.149,
+						0.114,
+						0.114,
+						0.114,
 						1.0
 					],
-					"textcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
+					"activebgcolor": [
+						0.114,
+						0.114,
+						0.114,
 						1.0
 					],
-					"annotation_name": "Set",
-					"annotation": "Rename the selected region to the name in the field."
-				}
-			},
-			{
-				"box": {
-					"id": "obj-btn-del",
-					"maxclass": "textbutton",
-					"patching_rect": [
-						385.0,
-						23.0,
-						46.0,
-						20.0
-					],
-					"numinlets": 1,
-					"numoutlets": 3,
-					"outlettype": [
-						"",
-						"",
-						"int"
-					],
-					"parameter_enable": 0,
-					"presentation": 1,
-					"presentation_rect": [
-						385.0,
-						23.0,
-						46.0,
-						20.0
-					],
-					"text": "Delete",
-					"fontname": "Ableton Sans Small",
-					"fontsize": 8.8,
-					"rounded": 3.0,
-					"bgcolor": [
-						0.149,
-						0.149,
-						0.149,
-						1.0
-					],
-					"textcolor": [
+					"bgoncolor": [
 						1.0,
 						0.678431,
 						0.337255,
 						1.0
 					],
-					"annotation_name": "Delete",
-					"annotation": "Delete the selected region and its pitch variants."
-				}
-			},
-			{
-				"box": {
-					"id": "obj-btn-pop",
-					"maxclass": "textbutton",
-					"patching_rect": [
-						437.0,
-						23.0,
-						28.0,
-						20.0
-					],
-					"numinlets": 1,
-					"numoutlets": 3,
-					"outlettype": [
-						"",
-						"",
-						"int"
-					],
-					"parameter_enable": 0,
-					"presentation": 1,
-					"presentation_rect": [
-						437.0,
-						23.0,
-						28.0,
-						20.0
-					],
-					"text": "⧉",
-					"fontname": "Segoe UI Symbol",
-					"fontsize": 10.0,
-					"rounded": 3.0,
-					"bgcolor": [
-						0.149,
-						0.149,
-						0.149,
+					"activebgoncolor": [
+						1.0,
+						0.678431,
+						0.337255,
 						1.0
 					],
 					"textcolor": [
@@ -315,8 +245,228 @@
 						0.847059,
 						1.0
 					],
+					"activetextcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"textoffcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"activetextoncolor": [
+						0.059,
+						0.059,
+						0.059,
+						1.0
+					],
+					"bordercolor": [
+						0.251,
+						0.251,
+						0.251,
+						1.0
+					],
+					"focusbordercolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					],
+					"annotation_name": "Set",
+					"annotation": "Zmienia nazwę wybranego regionu na tekst z pola obok. Nowa etykieta trafia do pliku WAV i stanu projektu."
+				}
+			},
+			{
+				"box": {
+					"id": "obj-btn-del",
+					"maxclass": "live.text",
+					"patching_rect": [
+						390.0,
+						23.0,
+						46.0,
+						20.0
+					],
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						""
+					],
+					"parameter_enable": 0,
+					"presentation": 1,
+					"presentation_rect": [
+						390.0,
+						23.0,
+						46.0,
+						20.0
+					],
+					"mode": 0,
+					"appearance": 0,
+					"text": "Delete",
+					"texton": "Delete",
+					"fontname": "Ableton Sans Small",
+					"fontsize": 9.0,
+					"rounded": 0.0,
+					"bgcolor": [
+						0.059,
+						0.059,
+						0.059,
+						1.0
+					],
+					"activebgcolor": [
+						0.059,
+						0.059,
+						0.059,
+						1.0
+					],
+					"bgoncolor": [
+						1.0,
+						0.411765,
+						0.498039,
+						1.0
+					],
+					"activebgoncolor": [
+						1.0,
+						0.411765,
+						0.498039,
+						1.0
+					],
+					"textcolor": [
+						1.0,
+						0.411765,
+						0.498039,
+						1.0
+					],
+					"activetextcolor": [
+						1.0,
+						0.411765,
+						0.498039,
+						1.0
+					],
+					"textoffcolor": [
+						1.0,
+						0.411765,
+						0.498039,
+						1.0
+					],
+					"activetextoncolor": [
+						0.059,
+						0.059,
+						0.059,
+						1.0
+					],
+					"bordercolor": [
+						1.0,
+						0.411765,
+						0.498039,
+						1.0
+					],
+					"focusbordercolor": [
+						1.0,
+						0.411765,
+						0.498039,
+						1.0
+					],
+					"annotation_name": "Delete",
+					"annotation": "Usuwa wybrany region i wszystkie jego warianty wysokości z pliku WAV."
+				}
+			},
+			{
+				"box": {
+					"id": "obj-btn-pop",
+					"maxclass": "live.text",
+					"patching_rect": [
+						440.0,
+						23.0,
+						32.0,
+						20.0
+					],
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						""
+					],
+					"parameter_enable": 0,
+					"presentation": 1,
+					"presentation_rect": [
+						440.0,
+						23.0,
+						32.0,
+						20.0
+					],
+					"mode": 0,
+					"appearance": 0,
+					"text": "⧉",
+					"texton": "⧉",
+					"fontname": "Segoe UI Symbol",
+					"fontsize": 10.0,
+					"rounded": 0.0,
+					"bgcolor": [
+						0.149,
+						0.149,
+						0.149,
+						1.0
+					],
+					"activebgcolor": [
+						0.149,
+						0.149,
+						0.149,
+						1.0
+					],
+					"bgoncolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					],
+					"activebgoncolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					],
+					"textcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"activetextcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"textoffcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"activetextoncolor": [
+						0.059,
+						0.059,
+						0.059,
+						1.0
+					],
+					"bordercolor": [
+						0.247,
+						0.247,
+						0.247,
+						1.0
+					],
+					"focusbordercolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					],
 					"annotation_name": "Pop out",
-					"annotation": "Open the detached view for waveform and region editing."
+					"annotation": "Otwiera odłączone okno z dużym waveformem, listą regionów i panelem Pitch pads."
 				}
 			},
 			{
@@ -324,9 +474,9 @@
 					"id": "obj-drop",
 					"maxclass": "dropfile",
 					"patching_rect": [
-						15.0,
+						8.0,
 						45.0,
-						450.0,
+						464.0,
 						55.0
 					],
 					"numinlets": 1,
@@ -338,21 +488,21 @@
 					"types": [],
 					"rounded": 4.0,
 					"bordercolor": [
-						0.247,
-						0.247,
-						0.247,
+						0.141,
+						0.141,
+						0.141,
 						1.0
 					],
 					"ignoreclick": 1,
 					"presentation": 1,
 					"presentation_rect": [
-						15,
+						8,
 						45,
-						450,
+						464,
 						55
 					],
 					"annotation_name": "Waveform",
-					"annotation": "Drop a WAV with cue markers here. Click a region to play or select; double-click to add or split; drag an edge to move; Ctrl+wheel to zoom."
+					"annotation": "Upuść tutaj plik WAV z markerami cue. Kliknięcie regionu odtwarza go lub zaznacza, dwuklik dodaje lub dzieli region, przeciągnięcie krawędzi zmienia granice, a Ctrl+kółko zoomuje."
 				}
 			},
 			{
@@ -360,9 +510,9 @@
 					"id": "obj-wave",
 					"maxclass": "jsui",
 					"patching_rect": [
-						15.0,
+						8.0,
 						45.0,
-						450.0,
+						464.0,
 						55.0
 					],
 					"numinlets": 1,
@@ -376,13 +526,13 @@
 					"parameter_enable": 0,
 					"presentation": 1,
 					"presentation_rect": [
-						15,
+						8,
 						45,
-						450,
+						464,
 						55
 					],
 					"annotation_name": "Waveform",
-					"annotation": "Drop a WAV with cue markers here. Click a region to play or select; double-click to add or split; drag an edge to move; Ctrl+wheel to zoom."
+					"annotation": "Upuść tutaj plik WAV z markerami cue. Kliknięcie regionu odtwarza go lub zaznacza, dwuklik dodaje lub dzieli region, przeciągnięcie krawędzi zmienia granice, a Ctrl+kółko zoomuje."
 				}
 			},
 			{
@@ -390,7 +540,7 @@
 					"id": "obj-mode",
 					"maxclass": "live.tab",
 					"patching_rect": [
-						15.0,
+						8.0,
 						118.0,
 						52.0,
 						40.0
@@ -404,7 +554,7 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						15.0,
+						8.0,
 						118.0,
 						52.0,
 						40.0
@@ -412,7 +562,7 @@
 					"parameter_enable": 1,
 					"saved_attribute_attributes": {
 						"valueof": {
-							"parameter_longname": "Mode: Trigger cały region; Gate trzymany",
+							"parameter_longname": "Mode",
 							"parameter_shortname": "Mode",
 							"parameter_type": 2,
 							"parameter_mmin": 0.0,
@@ -429,6 +579,8 @@
 						}
 					},
 					"varname": "Cue_Mode",
+					"annotation_name": "Tryb odtwarzania",
+					"annotation": "Wybiera sposób odtwarzania regionu. Trigger gra cały region do końca i ignoruje puszczenie pada; Gate gra tylko dopóki pad jest trzymany, a po puszczeniu uruchamia wybrzmienie Fade Out.",
 					"fontname": "Ableton Sans Small",
 					"fontsize": 8.5,
 					"appearance": 0,
@@ -475,9 +627,9 @@
 						1.0
 					],
 					"bordercolor": [
-						0.141,
-						0.141,
-						0.141,
+						0.247,
+						0.247,
+						0.247,
 						1.0
 					],
 					"focusbordercolor": [
@@ -493,7 +645,7 @@
 					"id": "obj-reverse",
 					"maxclass": "live.toggle",
 					"patching_rect": [
-						75.0,
+						70.0,
 						127.0,
 						22.0,
 						22.0
@@ -505,7 +657,7 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						75.0,
+						70.0,
 						127.0,
 						22.0,
 						22.0
@@ -513,7 +665,7 @@
 					"parameter_enable": 1,
 					"saved_attribute_attributes": {
 						"valueof": {
-							"parameter_longname": "Reverse: odtwarzanie regionu od końca",
+							"parameter_longname": "Reverse",
 							"parameter_shortname": "Reverse",
 							"parameter_type": 2,
 							"parameter_mmin": 0.0,
@@ -530,6 +682,8 @@
 						}
 					},
 					"varname": "Cue_Reverse",
+					"annotation_name": "Odtwarzanie wstecz",
+					"annotation": "Włącza odtwarzanie regionu od końca do początku. Po wyłączeniu region gra normalnie, od początku do końca.",
 					"appearance": 0,
 					"rounded": 2.0,
 					"bgcolor": [
@@ -575,7 +729,7 @@
 					"id": "obj-fadein",
 					"maxclass": "live.numbox",
 					"patching_rect": [
-						105.0,
+						102.0,
 						126.0,
 						52.0,
 						24.0
@@ -588,7 +742,7 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						105.0,
+						102.0,
 						126.0,
 						52.0,
 						24.0
@@ -596,7 +750,7 @@
 					"parameter_enable": 1,
 					"saved_attribute_attributes": {
 						"valueof": {
-							"parameter_longname": "Fade In: czas narastania w ms (0–5000)",
+							"parameter_longname": "Fade In",
 							"parameter_shortname": "Fade In",
 							"parameter_type": 0,
 							"parameter_mmin": 0.0,
@@ -605,17 +759,19 @@
 							"parameter_initial": [
 								0
 							],
-							"parameter_unitstyle": 0.0
+							"parameter_unitstyle": 2.0
 						}
 					},
 					"varname": "Cue_Fade_In",
+					"annotation_name": "Czas narastania",
+					"annotation": "Ustawia czas liniowego narastania głośności na początku regionu w milisekundach (0–5000 ms). Jeśli fade jest dłuższy niż region, zostaje proporcjonalnie skrócony.",
 					"appearance": 0,
 					"fontname": "Ableton Sans Small",
-					"fontsize": 8.8,
+					"fontsize": 9.2,
 					"activebgcolor": [
-						0.149,
-						0.149,
-						0.149,
+						0.114,
+						0.114,
+						0.114,
 						1.0
 					],
 					"textcolor": [
@@ -655,7 +811,7 @@
 					"id": "obj-fadeout",
 					"maxclass": "live.numbox",
 					"patching_rect": [
-						165.0,
+						164.0,
 						126.0,
 						52.0,
 						24.0
@@ -668,7 +824,7 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						165.0,
+						164.0,
 						126.0,
 						52.0,
 						24.0
@@ -676,7 +832,7 @@
 					"parameter_enable": 1,
 					"saved_attribute_attributes": {
 						"valueof": {
-							"parameter_longname": "Fade Out: wybrzmienie w ms (też w Gate)",
+							"parameter_longname": "Fade Out",
 							"parameter_shortname": "Fade Out",
 							"parameter_type": 0,
 							"parameter_mmin": 0.0,
@@ -685,17 +841,19 @@
 							"parameter_initial": [
 								0
 							],
-							"parameter_unitstyle": 0.0
+							"parameter_unitstyle": 2.0
 						}
 					},
 					"varname": "Cue_Fade_Out",
+					"annotation_name": "Czas wybrzmienia",
+					"annotation": "Ustawia czas liniowego wybrzmienia na końcu regionu w milisekundach (0–5000 ms). W trybie Gate określa też czas wybrzmienia po puszczeniu pada.",
 					"appearance": 0,
 					"fontname": "Ableton Sans Small",
-					"fontsize": 8.8,
+					"fontsize": 9.2,
 					"activebgcolor": [
-						0.149,
-						0.149,
-						0.149,
+						0.114,
+						0.114,
+						0.114,
 						1.0
 					],
 					"textcolor": [
@@ -735,7 +893,7 @@
 					"id": "obj-pitch",
 					"maxclass": "live.numbox",
 					"patching_rect": [
-						225.0,
+						226.0,
 						126.0,
 						48.0,
 						24.0
@@ -748,7 +906,7 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						225.0,
+						226.0,
 						126.0,
 						48.0,
 						24.0
@@ -756,7 +914,7 @@
 					"parameter_enable": 1,
 					"saved_attribute_attributes": {
 						"valueof": {
-							"parameter_longname": "Pitch: przesunięcie wariantu w półtonach",
+							"parameter_longname": "Pitch",
 							"parameter_shortname": "Pitch",
 							"parameter_type": 0,
 							"parameter_mmin": -48.0,
@@ -765,17 +923,19 @@
 							"parameter_initial": [
 								0
 							],
-							"parameter_unitstyle": 0.0
+							"parameter_unitstyle": 7.0
 						}
 					},
 					"varname": "Cue_Pitch",
+					"annotation_name": "Przesunięcie wysokości",
+					"annotation": "Przesuwa wysokość wybranego wariantu regionu w półtonach (od –48 do +48). W trybie Varispeed zmienia też tempo odtwarzania, a w trybie Pitchshift~ zachowuje czas trwania regionu.",
 					"appearance": 0,
 					"fontname": "Ableton Sans Small",
-					"fontsize": 8.8,
+					"fontsize": 9.2,
 					"activebgcolor": [
-						0.149,
-						0.149,
-						0.149,
+						0.114,
+						0.114,
+						0.114,
 						1.0
 					],
 					"textcolor": [
@@ -815,7 +975,7 @@
 					"id": "obj-pitchmode",
 					"maxclass": "live.tab",
 					"patching_rect": [
-						281.0,
+						284.0,
 						118.0,
 						66.0,
 						40.0
@@ -829,7 +989,7 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						281.0,
+						284.0,
 						118.0,
 						66.0,
 						40.0
@@ -837,7 +997,7 @@
 					"parameter_enable": 1,
 					"saved_attribute_attributes": {
 						"valueof": {
-							"parameter_longname": "Pitch Alg: Varispeed lub Pitchshift~",
+							"parameter_longname": "Pitch Alg",
 							"parameter_shortname": "Pitch Alg",
 							"parameter_type": 2,
 							"parameter_mmin": 0.0,
@@ -854,6 +1014,8 @@
 						}
 					},
 					"varname": "Pitch_Algorithm",
+					"annotation_name": "Algorytm pitch shiftu",
+					"annotation": "Wybiera globalny algorytm zmiany wysokości dla wszystkich regionów. Varispeed zmienia prędkość odtwarzania, a Pitchshift~ zmienia wysokość bez zmiany czasu trwania.",
 					"fontname": "Ableton Sans Small",
 					"fontsize": 8.0,
 					"appearance": 0,
@@ -900,9 +1062,9 @@
 						1.0
 					],
 					"bordercolor": [
-						0.141,
-						0.141,
-						0.141,
+						0.247,
+						0.247,
+						0.247,
 						1.0
 					],
 					"focusbordercolor": [
@@ -918,9 +1080,9 @@
 					"id": "obj-pitchquality",
 					"maxclass": "live.menu",
 					"patching_rect": [
-						355.0,
+						360.0,
 						126.0,
-						58.0,
+						60.0,
 						24.0
 					],
 					"numinlets": 1,
@@ -932,15 +1094,15 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						355.0,
+						360.0,
 						126.0,
-						58.0,
+						60.0,
 						24.0
 					],
 					"parameter_enable": 1,
 					"saved_attribute_attributes": {
 						"valueof": {
-							"parameter_longname": "Quality: jakość pitchshift~ (Basic–Best)",
+							"parameter_longname": "Pitch Quality",
 							"parameter_shortname": "Pitch Quality",
 							"parameter_type": 2,
 							"parameter_mmin": 0.0,
@@ -959,9 +1121,11 @@
 						}
 					},
 					"varname": "Pitch_Quality",
+					"annotation_name": "Jakość pitch shiftu",
+					"annotation": "Wybiera jakość algorytmu Pitchshift~: Basic, Good, Better lub Best. Ustawienie działa natychmiast i nie wpływa na tryb Varispeed.",
 					"appearance": 0,
 					"fontname": "Ableton Sans Small",
-					"fontsize": 9.0,
+					"fontsize": 9.2,
 					"bgcolor": [
 						0.149,
 						0.149,
@@ -1017,7 +1181,7 @@
 					"id": "obj-gain",
 					"maxclass": "live.dial",
 					"patching_rect": [
-						421.0,
+						428.0,
 						116.0,
 						44.0,
 						44.0
@@ -1030,7 +1194,7 @@
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						421.0,
+						428.0,
 						116.0,
 						44.0,
 						44.0
@@ -1038,7 +1202,7 @@
 					"parameter_enable": 1,
 					"saved_attribute_attributes": {
 						"valueof": {
-							"parameter_longname": "Gain: wzmocnienie wyjścia 0–2 (100%)",
+							"parameter_longname": "Gain",
 							"parameter_shortname": "Gain",
 							"parameter_type": 0,
 							"parameter_mmin": 0.0,
@@ -1051,6 +1215,8 @@
 						}
 					},
 					"varname": "Gain",
+					"annotation_name": "Wzmocnienie wyjścia",
+					"annotation": "Ustawia globalny poziom wyjścia urządzenia w zakresie 0–200% (domyślnie 100%). Zmiana działa również na aktualnie odtwarzany głos.",
 					"appearance": 0,
 					"showname": 0,
 					"shownumber": 0,
@@ -1067,9 +1233,9 @@
 						1.0
 					],
 					"activeneedlecolor": [
-						0.902,
-						0.902,
-						0.902,
+						0.847059,
+						0.847059,
+						0.847059,
 						1.0
 					],
 					"dialcolor": [
@@ -1085,9 +1251,9 @@
 						1.0
 					],
 					"needlecolor": [
-						0.902,
-						0.902,
-						0.902,
+						0.847059,
+						0.847059,
+						0.847059,
 						1.0
 					],
 					"textcolor": [
@@ -2882,46 +3048,96 @@
 							{
 								"box": {
 									"id": "pop-del",
-									"maxclass": "textbutton",
+									"maxclass": "live.text",
 									"patching_rect": [
-										856.0,
-										36.0,
-										128.0,
-										24.0
+										880.0,
+										32.0,
+										112.0,
+										20.0
 									],
 									"numinlets": 1,
-									"numoutlets": 3,
+									"numoutlets": 2,
 									"outlettype": [
 										"",
-										"",
-										"int"
+										""
 									],
 									"parameter_enable": 0,
 									"presentation": 1,
 									"presentation_rect": [
-										856.0,
-										36.0,
-										128.0,
-										24.0
+										880.0,
+										32.0,
+										112.0,
+										20.0
 									],
+									"mode": 0,
+									"appearance": 0,
 									"text": "Delete cue",
+									"texton": "Delete cue",
 									"fontname": "Ableton Sans Small",
-									"fontsize": 9.2,
-									"rounded": 3.0,
+									"fontsize": 9.0,
+									"rounded": 0.0,
 									"bgcolor": [
-										0.149,
-										0.149,
-										0.149,
+										0.059,
+										0.059,
+										0.059,
+										1.0
+									],
+									"activebgcolor": [
+										0.059,
+										0.059,
+										0.059,
+										1.0
+									],
+									"bgoncolor": [
+										1.0,
+										0.411765,
+										0.498039,
+										1.0
+									],
+									"activebgoncolor": [
+										1.0,
+										0.411765,
+										0.498039,
 										1.0
 									],
 									"textcolor": [
 										1.0,
-										0.678431,
-										0.337255,
+										0.411765,
+										0.498039,
 										1.0
 									],
-									"annotation_name": "Delete cue",
-									"annotation": "Delete the selected region and its pitch variants."
+									"activetextcolor": [
+										1.0,
+										0.411765,
+										0.498039,
+										1.0
+									],
+									"textoffcolor": [
+										1.0,
+										0.411765,
+										0.498039,
+										1.0
+									],
+									"activetextoncolor": [
+										0.059,
+										0.059,
+										0.059,
+										1.0
+									],
+									"bordercolor": [
+										1.0,
+										0.411765,
+										0.498039,
+										1.0
+									],
+									"focusbordercolor": [
+										1.0,
+										0.411765,
+										0.498039,
+										1.0
+									],
+									"annotation_name": "Usuń region",
+									"annotation": "Usuwa wybrany region i wszystkie jego warianty wysokości."
 								}
 							},
 							{
@@ -2929,10 +3145,10 @@
 									"id": "pop-pos",
 									"maxclass": "textedit",
 									"patching_rect": [
-										36.0,
-										11.0,
-										941.0,
-										18.0
+										28.0,
+										10.0,
+										950.0,
+										16.0
 									],
 									"numinlets": 1,
 									"numoutlets": 4,
@@ -2945,32 +3161,32 @@
 									"text": "ready",
 									"readonly": 1,
 									"fontname": "Ableton Sans Small",
-									"fontsize": 9.6,
+									"fontsize": 9.4,
 									"wordwrap": 0,
 									"autoscroll": 1,
 									"nosymquotes": 1,
 									"bgcolor": [
-										0.071,
-										0.071,
-										0.071,
+										0.059,
+										0.059,
+										0.059,
 										1.0
 									],
 									"textcolor": [
-										0.847059,
-										0.847059,
-										0.847059,
+										0.76,
+										0.76,
+										0.76,
 										1.0
 									],
 									"rounded": 0.0,
 									"presentation": 1,
 									"presentation_rect": [
-										36,
-										11,
-										941,
-										18
+										28,
+										10,
+										950,
+										16
 									],
-									"annotation_name": "Status",
-									"annotation": "Playback position, selected cue and held pitch-variant key."
+									"annotation_name": "Pasek statusu",
+									"annotation": "Pokazuje stan odtwarzania, wybrany region i aktualnie trzymany klawisz wariantu."
 								}
 							},
 							{
@@ -2978,10 +3194,10 @@
 									"id": "pop-drop",
 									"maxclass": "dropfile",
 									"patching_rect": [
-										16.0,
-										66.0,
-										968.0,
-										338.0
+										8.0,
+										58.0,
+										984.0,
+										340.0
 									],
 									"numinlets": 1,
 									"numoutlets": 2,
@@ -2992,21 +3208,21 @@
 									"types": [],
 									"rounded": 4.0,
 									"bordercolor": [
-										0.247,
-										0.247,
-										0.247,
+										0.141,
+										0.141,
+										0.141,
 										1.0
 									],
 									"ignoreclick": 1,
 									"presentation": 1,
 									"presentation_rect": [
-										16,
-										66,
-										968,
-										338
+										8,
+										58,
+										984,
+										340
 									],
 									"annotation_name": "Waveform",
-									"annotation": "Drop a WAV with cue markers here. Click a region to play or select; double-click to add or split; drag an edge to move; Alt+double-click to delete; Ctrl+wheel to zoom."
+									"annotation": "Upuść tutaj plik WAV z markerami cue. Kliknięcie regionu odtwarza go lub zaznacza, dwuklik dodaje lub dzieli region, przeciągnięcie krawędzi zmienia granice, Alt+dwuklik usuwa region, a Ctrl+kółko zoomuje."
 								}
 							},
 							{
@@ -3014,10 +3230,10 @@
 									"id": "pop-wave",
 									"maxclass": "jsui",
 									"patching_rect": [
-										16.0,
-										66.0,
-										968.0,
-										338.0
+										8.0,
+										58.0,
+										984.0,
+										340.0
 									],
 									"numinlets": 1,
 									"numoutlets": 1,
@@ -3030,13 +3246,13 @@
 									"parameter_enable": 0,
 									"presentation": 1,
 									"presentation_rect": [
-										16,
-										66,
-										968,
-										338
+										8,
+										58,
+										984,
+										340
 									],
 									"annotation_name": "Waveform",
-									"annotation": "Drop a WAV with cue markers here. Click a region to play or select; double-click to add or split; drag an edge to move; Alt+double-click to delete; Ctrl+wheel to zoom."
+									"annotation": "Upuść tutaj plik WAV z markerami cue. Kliknięcie regionu odtwarza go lub zaznacza, dwuklik dodaje lub dzieli region, przeciągnięcie krawędzi zmienia granice, Alt+dwuklik usuwa region, a Ctrl+kółko zoomuje."
 								}
 							},
 							{
@@ -3044,9 +3260,9 @@
 									"id": "pop-insplabel",
 									"maxclass": "live.comment",
 									"patching_rect": [
-										16.0,
+										8.0,
 										408.0,
-										96.0,
+										118.0,
 										20.0
 									],
 									"numinlets": 1,
@@ -3054,9 +3270,9 @@
 									"outlettype": [],
 									"presentation": 1,
 									"presentation_rect": [
-										16.0,
+										8.0,
 										408.0,
-										96.0,
+										118.0,
 										20.0
 									],
 									"parameter_enable": 0,
@@ -3069,7 +3285,9 @@
 										0.847059,
 										1.0
 									],
-									"textjustification": 0
+									"textjustification": 0,
+									"annotation_name": "Wybrany region",
+									"annotation": "Pokazuje nazwę aktualnie wybranego regionu lub informację, że żaden region nie jest wybrany."
 								}
 							},
 							{
@@ -3077,10 +3295,10 @@
 									"id": "pop-name",
 									"maxclass": "textedit",
 									"patching_rect": [
-										116.0,
-										406.0,
+										132.0,
+										408.0,
 										300.0,
-										24.0
+										20.0
 									],
 									"numinlets": 1,
 									"numoutlets": 4,
@@ -3094,14 +3312,14 @@
 									"keymode": 1,
 									"outputmode": 1,
 									"fontname": "Ableton Sans Small",
-									"fontsize": 9.8,
+									"fontsize": 9.4,
 									"wordwrap": 0,
 									"autoscroll": 1,
 									"nosymquotes": 1,
 									"bgcolor": [
-										0.149,
-										0.149,
-										0.149,
+										0.114,
+										0.114,
+										0.114,
 										1.0
 									],
 									"textcolor": [
@@ -3110,52 +3328,72 @@
 										0.847059,
 										1.0
 									],
-									"rounded": 3.0,
+									"rounded": 2.0,
 									"presentation": 1,
 									"presentation_rect": [
-										116.0,
-										406.0,
+										132.0,
+										408.0,
 										300.0,
-										24.0
+										20.0
 									],
 									"parameter_enable": 0,
-									"annotation_name": "Region name",
-									"annotation": "Name of the selected region. Press Set name or Enter to rename."
+									"annotation_name": "Nazwa regionu",
+									"annotation": "Pole nazwy wybranego regionu. Naciśnij Set name lub Enter, aby zmienić nazwę."
 								}
 							},
 							{
 								"box": {
 									"id": "pop-setname",
-									"maxclass": "textbutton",
+									"maxclass": "live.text",
 									"patching_rect": [
-										424.0,
-										406.0,
-										90.0,
-										24.0
+										438.0,
+										408.0,
+										84.0,
+										20.0
 									],
 									"numinlets": 1,
-									"numoutlets": 3,
+									"numoutlets": 2,
 									"outlettype": [
 										"",
-										"",
-										"int"
+										""
 									],
 									"parameter_enable": 0,
 									"presentation": 1,
 									"presentation_rect": [
-										424.0,
-										406.0,
-										90.0,
-										24.0
+										438.0,
+										408.0,
+										84.0,
+										20.0
 									],
+									"mode": 0,
+									"appearance": 0,
 									"text": "Set name",
+									"texton": "Set name",
 									"fontname": "Ableton Sans Small",
-									"fontsize": 9.2,
-									"rounded": 3.0,
+									"fontsize": 9.0,
+									"rounded": 0.0,
 									"bgcolor": [
-										0.149,
-										0.149,
-										0.149,
+										0.114,
+										0.114,
+										0.114,
+										1.0
+									],
+									"activebgcolor": [
+										0.114,
+										0.114,
+										0.114,
+										1.0
+									],
+									"bgoncolor": [
+										1.0,
+										0.678431,
+										0.337255,
+										1.0
+									],
+									"activebgoncolor": [
+										1.0,
+										0.678431,
+										0.337255,
 										1.0
 									],
 									"textcolor": [
@@ -3164,8 +3402,38 @@
 										0.847059,
 										1.0
 									],
+									"activetextcolor": [
+										0.847059,
+										0.847059,
+										0.847059,
+										1.0
+									],
+									"textoffcolor": [
+										0.847059,
+										0.847059,
+										0.847059,
+										1.0
+									],
+									"activetextoncolor": [
+										0.059,
+										0.059,
+										0.059,
+										1.0
+									],
+									"bordercolor": [
+										0.251,
+										0.251,
+										0.251,
+										1.0
+									],
+									"focusbordercolor": [
+										1.0,
+										0.678431,
+										0.337255,
+										1.0
+									],
 									"annotation_name": "Set name",
-									"annotation": "Rename the selected region to the name in the field."
+									"annotation": "Zmienia nazwę wybranego regionu na tekst z pola obok."
 								}
 							},
 							{
@@ -3173,9 +3441,9 @@
 									"id": "pop-inspinfo",
 									"maxclass": "live.comment",
 									"patching_rect": [
-										520.0,
+										532.0,
 										408.0,
-										464.0,
+										460.0,
 										20.0
 									],
 									"numinlets": 1,
@@ -3183,9 +3451,9 @@
 									"outlettype": [],
 									"presentation": 1,
 									"presentation_rect": [
-										520.0,
+										532.0,
 										408.0,
-										464.0,
+										460.0,
 										20.0
 									],
 									"parameter_enable": 0,
@@ -3198,42 +3466,64 @@
 										0.667,
 										0.667,
 										1.0
-									]
+									],
+									"annotation_name": "Informacje o regionie",
+									"annotation": "Pokazuje tempo odtwarzania, czas trwania i stan odtwarzania wstecz wybranego wariantu."
 								}
 							},
 							{
 								"box": {
 									"id": "pop-ps-prev",
-									"maxclass": "textbutton",
+									"maxclass": "live.text",
 									"patching_rect": [
 										644.0,
-										478.0,
+										470.0,
 										34.0,
-										26.0
+										22.0
 									],
 									"numinlets": 1,
-									"numoutlets": 3,
+									"numoutlets": 2,
 									"outlettype": [
 										"",
-										"",
-										"int"
+										""
 									],
 									"parameter_enable": 0,
 									"presentation": 1,
 									"presentation_rect": [
 										644.0,
-										478.0,
+										470.0,
 										34.0,
-										26.0
+										22.0
 									],
+									"mode": 0,
+									"appearance": 0,
 									"text": "<",
+									"texton": "<",
 									"fontname": "Ableton Sans Small",
 									"fontsize": 12.0,
-									"rounded": 3.0,
+									"rounded": 0.0,
 									"bgcolor": [
 										0.149,
 										0.149,
 										0.149,
+										1.0
+									],
+									"activebgcolor": [
+										0.149,
+										0.149,
+										0.149,
+										1.0
+									],
+									"bgoncolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"activebgoncolor": [
+										0.011765,
+										0.764706,
+										0.835294,
 										1.0
 									],
 									"textcolor": [
@@ -3242,8 +3532,38 @@
 										0.835294,
 										1.0
 									],
-									"annotation_name": "Previous variant",
-									"annotation": "Select the previous pitch variant of the region."
+									"activetextcolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"textoffcolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"activetextoncolor": [
+										0.059,
+										0.059,
+										0.059,
+										1.0
+									],
+									"bordercolor": [
+										0.247,
+										0.247,
+										0.247,
+										1.0
+									],
+									"focusbordercolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"annotation_name": "Poprzedni wariant",
+									"annotation": "Wybiera poprzedni wariant wysokości wybranego regionu."
 								}
 							},
 							{
@@ -3252,9 +3572,9 @@
 									"maxclass": "textedit",
 									"patching_rect": [
 										684.0,
-										478.0,
-										244.0,
-										26.0
+										470.0,
+										256.0,
+										22.0
 									],
 									"numinlets": 1,
 									"numoutlets": 4,
@@ -3267,14 +3587,14 @@
 									"text": "Variant -",
 									"readonly": 1,
 									"fontname": "Ableton Sans Small",
-									"fontsize": 9.6,
+									"fontsize": 9.4,
 									"wordwrap": 0,
 									"autoscroll": 1,
 									"nosymquotes": 1,
 									"bgcolor": [
-										0.059,
-										0.059,
-										0.059,
+										0.114,
+										0.114,
+										0.114,
 										1.0
 									],
 									"textcolor": [
@@ -3283,52 +3603,72 @@
 										0.835294,
 										1.0
 									],
-									"rounded": 3.0,
+									"rounded": 2.0,
 									"presentation": 1,
 									"presentation_rect": [
 										684,
-										478,
-										244,
-										26
+										470,
+										256,
+										22
 									],
 									"parameter_enable": 0,
-									"annotation_name": "Variant",
-									"annotation": "Selected pitch variant: index, pad note, pitch offset and variant key."
+									"annotation_name": "Wybrany wariant",
+									"annotation": "Pokazuje indeks wariantu, nutę pada, przesunięcie w półtonach i klawisz wariantu."
 								}
 							},
 							{
 								"box": {
 									"id": "pop-ps-next",
-									"maxclass": "textbutton",
+									"maxclass": "live.text",
 									"patching_rect": [
-										934.0,
-										478.0,
+										946.0,
+										470.0,
 										38.0,
-										26.0
+										22.0
 									],
 									"numinlets": 1,
-									"numoutlets": 3,
+									"numoutlets": 2,
 									"outlettype": [
 										"",
-										"",
-										"int"
+										""
 									],
 									"parameter_enable": 0,
 									"presentation": 1,
 									"presentation_rect": [
-										934.0,
-										478.0,
+										946.0,
+										470.0,
 										38.0,
-										26.0
+										22.0
 									],
+									"mode": 0,
+									"appearance": 0,
 									"text": ">",
+									"texton": ">",
 									"fontname": "Ableton Sans Small",
 									"fontsize": 12.0,
-									"rounded": 3.0,
+									"rounded": 0.0,
 									"bgcolor": [
 										0.149,
 										0.149,
 										0.149,
+										1.0
+									],
+									"activebgcolor": [
+										0.149,
+										0.149,
+										0.149,
+										1.0
+									],
+									"bgoncolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"activebgoncolor": [
+										0.011765,
+										0.764706,
+										0.835294,
 										1.0
 									],
 									"textcolor": [
@@ -3337,268 +3677,568 @@
 										0.835294,
 										1.0
 									],
-									"annotation_name": "Next variant",
-									"annotation": "Select the next pitch variant of the region."
+									"activetextcolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"textoffcolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"activetextoncolor": [
+										0.059,
+										0.059,
+										0.059,
+										1.0
+									],
+									"bordercolor": [
+										0.247,
+										0.247,
+										0.247,
+										1.0
+									],
+									"focusbordercolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"annotation_name": "Następny wariant",
+									"annotation": "Wybiera następny wariant wysokości wybranego regionu."
 								}
 							},
 							{
 								"box": {
 									"id": "pop-ps-add",
-									"maxclass": "textbutton",
+									"maxclass": "live.text",
 									"patching_rect": [
 										644.0,
-										512.0,
-										104.0,
-										26.0
+										500.0,
+										106.0,
+										20.0
 									],
 									"numinlets": 1,
-									"numoutlets": 3,
+									"numoutlets": 2,
 									"outlettype": [
 										"",
-										"",
-										"int"
+										""
 									],
 									"parameter_enable": 0,
 									"presentation": 1,
 									"presentation_rect": [
 										644.0,
-										512.0,
-										104.0,
-										26.0
+										500.0,
+										106.0,
+										20.0
 									],
+									"mode": 0,
+									"appearance": 0,
 									"text": "+ Pitch",
+									"texton": "+ Pitch",
 									"fontname": "Ableton Sans Small",
-									"fontsize": 9.2,
-									"rounded": 3.0,
+									"fontsize": 9.0,
+									"rounded": 0.0,
 									"bgcolor": [
-										0.149,
-										0.149,
-										0.149,
+										0.114,
+										0.114,
+										0.114,
+										1.0
+									],
+									"activebgcolor": [
+										0.114,
+										0.114,
+										0.114,
+										1.0
+									],
+									"bgoncolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"activebgoncolor": [
+										0.011765,
+										0.764706,
+										0.835294,
 										1.0
 									],
 									"textcolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"activetextcolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"textoffcolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"activetextoncolor": [
+										0.059,
+										0.059,
+										0.059,
+										1.0
+									],
+									"bordercolor": [
+										0.251,
+										0.251,
+										0.251,
+										1.0
+									],
+									"focusbordercolor": [
 										0.011765,
 										0.764706,
 										0.835294,
 										1.0
 									],
 									"annotation_name": "+ Pitch",
-									"annotation": "Add a pitch variant to the selected region (max 12)."
+									"annotation": "Dodaje nowy wariant wysokości do wybranego regionu (maksymalnie 12 wariantów)."
 								}
 							},
 							{
 								"box": {
 									"id": "pop-ps-del",
-									"maxclass": "textbutton",
+									"maxclass": "live.text",
 									"patching_rect": [
-										754.0,
-										512.0,
-										104.0,
-										26.0
+										758.0,
+										500.0,
+										106.0,
+										20.0
 									],
 									"numinlets": 1,
-									"numoutlets": 3,
+									"numoutlets": 2,
 									"outlettype": [
 										"",
-										"",
-										"int"
+										""
 									],
 									"parameter_enable": 0,
 									"presentation": 1,
 									"presentation_rect": [
-										754.0,
-										512.0,
-										104.0,
-										26.0
+										758.0,
+										500.0,
+										106.0,
+										20.0
 									],
+									"mode": 0,
+									"appearance": 0,
 									"text": "Remove",
+									"texton": "Remove",
 									"fontname": "Ableton Sans Small",
-									"fontsize": 9.2,
-									"rounded": 3.0,
+									"fontsize": 9.0,
+									"rounded": 0.0,
 									"bgcolor": [
-										0.149,
-										0.149,
-										0.149,
+										0.059,
+										0.059,
+										0.059,
+										1.0
+									],
+									"activebgcolor": [
+										0.059,
+										0.059,
+										0.059,
+										1.0
+									],
+									"bgoncolor": [
+										1.0,
+										0.411765,
+										0.498039,
+										1.0
+									],
+									"activebgoncolor": [
+										1.0,
+										0.411765,
+										0.498039,
 										1.0
 									],
 									"textcolor": [
 										1.0,
-										0.678431,
-										0.337255,
+										0.411765,
+										0.498039,
+										1.0
+									],
+									"activetextcolor": [
+										1.0,
+										0.411765,
+										0.498039,
+										1.0
+									],
+									"textoffcolor": [
+										1.0,
+										0.411765,
+										0.498039,
+										1.0
+									],
+									"activetextoncolor": [
+										0.059,
+										0.059,
+										0.059,
+										1.0
+									],
+									"bordercolor": [
+										1.0,
+										0.411765,
+										0.498039,
+										1.0
+									],
+									"focusbordercolor": [
+										1.0,
+										0.411765,
+										0.498039,
 										1.0
 									],
 									"annotation_name": "Remove",
-									"annotation": "Remove the selected pitch variant; the last remaining variant is kept."
+									"annotation": "Usuwa wybrany wariant wysokości; ostatni pozostały wariant nie może zostać usunięty."
 								}
 							},
 							{
 								"box": {
 									"id": "pop-ps-m12",
-									"maxclass": "textbutton",
+									"maxclass": "live.text",
 									"patching_rect": [
 										644.0,
-										546.0,
-										76.0,
-										26.0
+										528.0,
+										78.0,
+										20.0
 									],
 									"numinlets": 1,
-									"numoutlets": 3,
+									"numoutlets": 2,
 									"outlettype": [
 										"",
-										"",
-										"int"
+										""
 									],
 									"parameter_enable": 0,
 									"presentation": 1,
 									"presentation_rect": [
 										644.0,
-										546.0,
-										76.0,
-										26.0
+										528.0,
+										78.0,
+										20.0
 									],
+									"mode": 0,
+									"appearance": 0,
 									"text": "-12",
+									"texton": "-12",
 									"fontname": "Ableton Sans Small",
-									"fontsize": 9.2,
-									"rounded": 3.0,
+									"fontsize": 9.0,
+									"rounded": 0.0,
 									"bgcolor": [
-										0.149,
-										0.149,
-										0.149,
+										0.114,
+										0.114,
+										0.114,
+										1.0
+									],
+									"activebgcolor": [
+										0.114,
+										0.114,
+										0.114,
+										1.0
+									],
+									"bgoncolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"activebgoncolor": [
+										0.011765,
+										0.764706,
+										0.835294,
 										1.0
 									],
 									"textcolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"activetextcolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"textoffcolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"activetextoncolor": [
+										0.059,
+										0.059,
+										0.059,
+										1.0
+									],
+									"bordercolor": [
+										0.251,
+										0.251,
+										0.251,
+										1.0
+									],
+									"focusbordercolor": [
 										0.011765,
 										0.764706,
 										0.835294,
 										1.0
 									],
 									"annotation_name": "-12",
-									"annotation": "Lower the selected pitch variant by 12 semitones."
+									"annotation": "Obniża wybrany wariant wysokości o 12 półtonów."
 								}
 							},
 							{
 								"box": {
 									"id": "pop-ps-m1",
-									"maxclass": "textbutton",
+									"maxclass": "live.text",
 									"patching_rect": [
-										726.0,
-										546.0,
-										76.0,
-										26.0
+										730.0,
+										528.0,
+										78.0,
+										20.0
 									],
 									"numinlets": 1,
-									"numoutlets": 3,
+									"numoutlets": 2,
 									"outlettype": [
 										"",
-										"",
-										"int"
+										""
 									],
 									"parameter_enable": 0,
 									"presentation": 1,
 									"presentation_rect": [
-										726.0,
-										546.0,
-										76.0,
-										26.0
+										730.0,
+										528.0,
+										78.0,
+										20.0
 									],
+									"mode": 0,
+									"appearance": 0,
 									"text": "-1",
+									"texton": "-1",
 									"fontname": "Ableton Sans Small",
-									"fontsize": 9.2,
-									"rounded": 3.0,
+									"fontsize": 9.0,
+									"rounded": 0.0,
 									"bgcolor": [
-										0.149,
-										0.149,
-										0.149,
+										0.114,
+										0.114,
+										0.114,
+										1.0
+									],
+									"activebgcolor": [
+										0.114,
+										0.114,
+										0.114,
+										1.0
+									],
+									"bgoncolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"activebgoncolor": [
+										0.011765,
+										0.764706,
+										0.835294,
 										1.0
 									],
 									"textcolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"activetextcolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"textoffcolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"activetextoncolor": [
+										0.059,
+										0.059,
+										0.059,
+										1.0
+									],
+									"bordercolor": [
+										0.251,
+										0.251,
+										0.251,
+										1.0
+									],
+									"focusbordercolor": [
 										0.011765,
 										0.764706,
 										0.835294,
 										1.0
 									],
 									"annotation_name": "-1",
-									"annotation": "Lower the selected pitch variant by 1 semitone."
+									"annotation": "Obniża wybrany wariant wysokości o 1 półton."
 								}
 							},
 							{
 								"box": {
 									"id": "pop-ps-p1",
-									"maxclass": "textbutton",
+									"maxclass": "live.text",
 									"patching_rect": [
-										808.0,
-										546.0,
-										76.0,
-										26.0
+										816.0,
+										528.0,
+										78.0,
+										20.0
 									],
 									"numinlets": 1,
-									"numoutlets": 3,
+									"numoutlets": 2,
 									"outlettype": [
 										"",
-										"",
-										"int"
+										""
 									],
 									"parameter_enable": 0,
 									"presentation": 1,
 									"presentation_rect": [
-										808.0,
-										546.0,
-										76.0,
-										26.0
+										816.0,
+										528.0,
+										78.0,
+										20.0
 									],
+									"mode": 0,
+									"appearance": 0,
 									"text": "+1",
+									"texton": "+1",
 									"fontname": "Ableton Sans Small",
-									"fontsize": 9.2,
-									"rounded": 3.0,
+									"fontsize": 9.0,
+									"rounded": 0.0,
 									"bgcolor": [
-										0.149,
-										0.149,
-										0.149,
+										0.114,
+										0.114,
+										0.114,
+										1.0
+									],
+									"activebgcolor": [
+										0.114,
+										0.114,
+										0.114,
+										1.0
+									],
+									"bgoncolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"activebgoncolor": [
+										0.011765,
+										0.764706,
+										0.835294,
 										1.0
 									],
 									"textcolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"activetextcolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"textoffcolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"activetextoncolor": [
+										0.059,
+										0.059,
+										0.059,
+										1.0
+									],
+									"bordercolor": [
+										0.251,
+										0.251,
+										0.251,
+										1.0
+									],
+									"focusbordercolor": [
 										0.011765,
 										0.764706,
 										0.835294,
 										1.0
 									],
 									"annotation_name": "+1",
-									"annotation": "Raise the selected pitch variant by 1 semitone."
+									"annotation": "Podnosi wybrany wariant wysokości o 1 półton."
 								}
 							},
 							{
 								"box": {
 									"id": "pop-ps-p12",
-									"maxclass": "textbutton",
+									"maxclass": "live.text",
 									"patching_rect": [
-										890.0,
-										546.0,
-										82.0,
-										26.0
+										902.0,
+										528.0,
+										78.0,
+										20.0
 									],
 									"numinlets": 1,
-									"numoutlets": 3,
+									"numoutlets": 2,
 									"outlettype": [
 										"",
-										"",
-										"int"
+										""
 									],
 									"parameter_enable": 0,
 									"presentation": 1,
 									"presentation_rect": [
-										890.0,
-										546.0,
-										82.0,
-										26.0
+										902.0,
+										528.0,
+										78.0,
+										20.0
 									],
+									"mode": 0,
+									"appearance": 0,
 									"text": "+12",
+									"texton": "+12",
 									"fontname": "Ableton Sans Small",
-									"fontsize": 9.2,
-									"rounded": 3.0,
+									"fontsize": 9.0,
+									"rounded": 0.0,
 									"bgcolor": [
-										0.149,
-										0.149,
-										0.149,
+										0.114,
+										0.114,
+										0.114,
+										1.0
+									],
+									"activebgcolor": [
+										0.114,
+										0.114,
+										0.114,
+										1.0
+									],
+									"bgoncolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"activebgoncolor": [
+										0.011765,
+										0.764706,
+										0.835294,
 										1.0
 									],
 									"textcolor": [
@@ -3607,8 +4247,38 @@
 										0.835294,
 										1.0
 									],
+									"activetextcolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"textoffcolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
+									"activetextoncolor": [
+										0.059,
+										0.059,
+										0.059,
+										1.0
+									],
+									"bordercolor": [
+										0.251,
+										0.251,
+										0.251,
+										1.0
+									],
+									"focusbordercolor": [
+										0.011765,
+										0.764706,
+										0.835294,
+										1.0
+									],
 									"annotation_name": "+12",
-									"annotation": "Raise the selected pitch variant by 12 semitones."
+									"annotation": "Podnosi wybrany wariant wysokości o 12 półtonów."
 								}
 							},
 							{
@@ -3617,8 +4287,8 @@
 									"maxclass": "textedit",
 									"patching_rect": [
 										644.0,
-										584.0,
-										328.0,
+										562.0,
+										344.0,
 										22.0
 									],
 									"numinlets": 1,
@@ -3637,9 +4307,9 @@
 									"autoscroll": 1,
 									"nosymquotes": 1,
 									"bgcolor": [
-										0.059,
-										0.059,
-										0.059,
+										0.114,
+										0.114,
+										0.114,
 										1.0
 									],
 									"textcolor": [
@@ -3648,17 +4318,17 @@
 										0.667,
 										1.0
 									],
-									"rounded": 3.0,
+									"rounded": 2.0,
 									"presentation": 1,
 									"presentation_rect": [
 										644,
-										584,
-										328,
+										562,
+										344,
 										22
 									],
 									"parameter_enable": 0,
-									"annotation_name": "Variant keys",
-									"annotation": "MIDI variant keys and region pad notes available for this file."
+									"annotation_name": "Klawisze wariantów",
+									"annotation": "Pokazuje klawisze MIDI wariantów oraz nuty padów regionów dostępne dla tego pliku."
 								}
 							},
 							{
@@ -5272,6 +5942,18 @@
 					"source": [
 						"obj-insproute",
 						1
+					],
+					"destination": [
+						"obj-ui-reverse",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-reverse",
+						0
 					],
 					"destination": [
 						"obj-ui-reverse",

@@ -20,8 +20,9 @@ Atrybuty cue i warianty są zapisywane **tylko w projekcie Live / presetach urz�
 (`pattrstorage` w stanie device'a) — device nie tworzy ani nie czyta żadnych
 plików obok WAV. Globalny wybór algorytmu pitch shiftu (`Pitch alg`: `Varispeed` /
 `Pitchshift~`) i jakości `pitchshift~` (`Quality`: `Basic` / `Good` / `Better` / `Best`)
-również jest zapisywany w stanie projektu i dotyczy wszystkich regionów. Podpowiedzi
-interfejsu (Info View) są w Long Names parametrów Live (patrz „Automatyzacja i Info View”).
+również jest zapisywany w stanie projektu i dotyczy wszystkich regionów. Polskie opisy
+interfejsu (Info View) są w atrybutach `annotation_name` + `annotation` każdej kontrolki
+(patrz „Automatyzacja i Info View”).
 
 Device ma też przycisk **POP-OUT** (ikona `⧉` na końcu wiersza tytułu) otwierający
 powiększony interfejs w odłączonym, zmienialnym oknie (floating window); okno zamyka się jego `X`.
@@ -33,7 +34,7 @@ CueSampler.amxd      # device Max for Live (instrument)
 CueSampler.maxpat    # ten sam patcher do otwarcia w Max (debug)
 cuesampler.js        # Node for Max: parser cue chunków, playback, zapis WAV, transport, atrybuty cue
 cueview.js           # jsui/mgraphics: waveform + regiony + playhead + zoom + drag + zaznaczenie/badge
-cuesampler_ui.js     # jsui/mgraphics: tło i ramki (paleta Drift), podpisy, wartości Gain/Reverse, lista cue POP-OUT
+cuesampler_ui.js     # jsui/mgraphics: natywna paleta Live 12 (#343434/#0f0f0f), podpisy, wartości Gain/Reverse, lista cue POP-OUT
 build_device.py      # generuje CueSampler.amxd / CueSampler.maxpat z kodu (Python 3)
 test_cuesampler.js   # testy headless logiki Node (node test_cuesampler.js / python tools/test_all.py)
 ```
@@ -155,26 +156,26 @@ Cue pointy do WAV tworzy towarzyszące narzędzie `wavcues.py`
   - przełączenie algorytmu w trakcie gry nie przerywa aktualnie grającego głosu — nowy algorytm
     (crossfade dry/wet 5 ms) obowiązuje od następnego zagrania; wybór algorytmu i jakości jest
     zapisywany w stanie projektu (także przed wczytaniem WAV).
-- **Interfejs w stylu natywnych urządzeń Live 12 (paleta Drift).** Wysokość device view w Live
-  jest stała (169 px, wszystko w `y <= 168`), a panel ma 480×168 px. Tło, paski, ramki paneli,
-  podpisy i wartości dynamiczne rysuje warstwa `jsui` `cuesampler_ui.js` — **pierwszy boks**
-  patchera z `background 1`, `ignoreclick 1`, `border 0`, na całą powierzchnię urządzenia
-  (dzięki temu kontrolki `live.*` nad nią pozostają klikalne i mają Info View). Paleta:
-  tło `#0f0f0f`, panele `#121212`, ramki `#242424`, akcent główny (tryb, fading, Reverse)
-  `#ffad56`, akcent grupy pitch (`Pitch`, `Pitch alg`, `Quality`) `#03c3d5`, wyjście
-  `Gain` `#d8d8d8`; typografia `Ableton Sans Small` / `Ableton Sans Small Bold`, etykiety
-  i przyciski w sentence case.
-  Układ od góry: **pasek statusu (`ready` / odczyt cue) na samej górze** (z pomarańczową
-  kropką), wiersz tytułu (`CueSampler`, pole nazwy, `Set`, `Delete`, ikona POP-OUT `⧉`),
-  waveform 450×55 z nałożonym polem `dropfile`, pod nim podpisy i wiersz kontrolek:
-  `Mode` (pionowy `live.tab` 2 wiersze: `Trigger`/`Gate`, 52×40), `Reverse` (`live.toggle`
-  22×22 z podpisem `Off`/`On` pod spodem), `Fade in`/`Fade out`/`Pitch` (pola
-  `live.numbox` 24 px), `Pitch alg` (pionowy `live.tab` 2 wiersze: `Varispeed`/`Pitchshift~`,
-  66×40), `Quality` (`live.menu` 58×24) i `Gain` jako ostatnia kontrolka po prawej
-  (Free-style `live.dial` 44×44 z ukrytymi `showname`/`shownumber`, podpis `Gain` i wartość
-  procentowa rysowane przez `cuesampler_ui.js`). Podpisy są wyśrodkowane nad kontrolkami
-  (4 px odstępu). Pełny widok — większy waveform, nagłówek wybranego cue i lista cue —
-  znajduje się w oknie **POP-OUT**.
+- **Interfejs w stylu natywnych urządzeń Live 12 (standardy z `max-for-live-design-principles`).**
+  Wysokość device view w Live jest stała (169 px, wszystko w `y <= 168`), a panel ma
+  480×168 px. Tło, paski, ramki paneli, podpisy i wartości dynamiczne rysuje warstwa `jsui`
+  `cuesampler_ui.js` — **pierwszy boks** patchera z `background 1`, `ignoreclick 1`, `border 0`,
+  na całą powierzchnię urządzenia (dzięki temu kontrolki `live.*` nad nią pozostają klikalne
+  i mają Info View). Paleta: powierzchnia `#343434`, wells/status/waveform `#0f0f0f`, ramki
+  `#242424`, akcent główny (tryb, fading, Reverse) `#ffad56`, akcent grupy pitch (`Pitch`,
+  `Pitch Alg`, `Quality`) `#03c3d5`, wyjście `Gain` `#d8d8d8`; typografia
+  `Ableton Sans Small` / `Ableton Sans Small Bold`, etykiety i przyciski w sentence case.
+  Układ od góry (marginesy zewnętrzne 8 px): **pasek statusu (`ready` / odczyt cue) na samej
+  górze** (well `#0f0f0f` z pomarańczową kropką), wiersz tytułu (`CueSampler`, pole nazwy,
+  `Set`, `Delete`, ikona POP-OUT `⧉`), waveform 464×55 z nałożonym polem `dropfile`, pod nim
+  podpisy i wiersz kontrolek: `Mode` (pionowy `live.tab` 2 wiersze: `Trigger`/`Gate`, 52×40),
+  `Reverse` (`live.toggle` 22×22 z podpisem `Off`/`On` pod spodem), `Fade In`/`Fade Out`/`Pitch`
+  (pola `live.numbox` 52×24 / 48×24 z jednostkami `ms`/`st`), `Pitch Alg` (pionowy `live.tab`
+  2 wiersze: `Varispeed`/`Pitchshift~`, 66×40), `Quality` (`live.menu` 60×24) i `Gain` jako
+  ostatnia kontrolka po prawej (Free-style `live.dial` 44×44 z ukrytymi `showname`/`shownumber`,
+  podpis `Gain` i wartość procentowa rysowane przez `cuesampler_ui.js`). Podpisy są
+  wyśrodkowane nad kontrolkami. Pełny widok — większy waveform, nagłówek wybranego cue i lista
+  cue — znajduje się w oknie **POP-OUT** (ta sama paleta `#343434`/`#0f0f0f`).
 
 ## Inspektor cue (atrybuty per cue)
 
@@ -221,13 +222,27 @@ urządzenia widocznymi na liście automatyzacji i zapisywanymi w presecie Live. 
 stabilne **Short Names** (LOM/OSC oraz mapping):
 `Mode`, `Reverse`, `Pitch`, `Fade In`, `Fade Out`, `Pitch Alg`, `Pitch Quality`, `Gain`.
 
-Pełne **Long Names** zawierają podpowiedź Info View w formacie `"ShortName: opis"` (max 48 znaków),
-np. `Mode: Trigger cały region; Gate trzymany`, `Fade In: czas narastania w ms (0–5000)`,
-`Pitch Alg: Varispeed lub Pitchshift~`, `Quality: jakość pitchshift~ (Basic–Best)`.
-Po najechaniu na kontrolkę Live pokazuje ten tekst w Info View — **bez** tooltipów Maxa
-(na kontrolkach nie ma atrybutu `hint`). Long Name jest też nazwą parametru w automatyzacji Live
-(świadomy kompromis opisany w wytycznych); Short Names pozostają bez zmian. Legacy top-level
-`parameters` w patcherze zostało usunięte, bo nadpisywało Long Names i ukrywało podpowiedzi.
+Każda kontrolka (parametr Live oraz przyciski/pola/waveform w docku i w POP-OUT) ma polskie
+atrybuty **`annotation_name`** (pogrubiony tytuł, max 48 znaków) i **`annotation`** (opis
+1–3 zdań, max 300 znaków), ustawione jako klucze najwyższego poziomu w JSON patchera.
+Po najechaniu Live pokazuje je w Info View dokładnie jak w urządzeniach natywnych —
+**bez** tooltipów Maxa (nigdzie nie ma atrybutu `hint`).
+Przykłady: `Mode` → „Tryb odtwarzania” + opis Trigger/Gate, `Fade In` → „Czas narastania”,
+`Pitch Alg` → „Algorytm pitch shiftu”, `Gain` → „Wzmocnienie wyjścia”.
+**Long Names** parametrów są teraz krótkimi nazwami automatyzacji (`Mode`, `Reverse`, `Pitch`,
+`Fade In`, `Fade Out`, `Pitch Alg`, `Pitch Quality`, `Gain`); nie służą już do opisów.
+Short Names pozostają bez zmian, a legacy top-level `parameters` w patcherze jest usunięte.
+
+Paleta i układ docka są zgodne z wytycznymi `max-for-live-design-principles`:
+powierzchnia `#343434`, wells `#0f0f0f`, ramki `#242424`, akcenty `#ffad56` (odtwarzanie),
+`#03c3d5` (pitch) i `#ff697f` (akcje destrukcyjne), tekst `#d8d8d8`/`#aaaaaa`, marginesy
+zewnętrzne 8 px, dial Gain Free-style 44×44, toggle 22×22, menu/pola 24 px wysokości
+z jednostkami (`ms`, `st`). Przyciski to natywne `live.text` (`parameter_enable: 0`, bez
+dodatkowych parametrów automatyzacji, prostokątne — `rounded: 0`): `Set` — wariant neutralny (`#1d1d1d`, border
+`#404040`, tekst `#d8d8d8`, pressed `#ffad56`), `Delete` — outline destrukcyjny (`#0f0f0f`,
+border i tekst `#ff697f`, pressed `#ff697f`), `Pop out` — ikona (`#262626`, border `#3f3f3f`,
+pressed `#ffad56`). `python C:\Users\gyero\.config\opencode\skills\max-for-live-design-principles\scripts\audit_amxd.py CueSampler.amxd`
+przechodzi 23/23 kontroli (8 parametrów, wszystkie kontrolki z polskimi adnotacjami).
 
 Parametry o Short Names `Mode`, `Reverse`, `Pitch`, `Fade In`, `Fade Out` są współdzielone
 przez urządzenie i dotyczą **aktualnie wybranego cue / wariantu** (przy zmianie wyboru wartość
@@ -239,8 +254,8 @@ więc przy multi-wariantach warto pamiętać, który wariant jest aktualnie wybr
 ## Odłączone okno (POP-OUT / detached window)
 
 W prawym górnym rogu urządzenia (obok przycisku `Delete`) jest przycisk **POP-OUT** — mała
-ikona `⧉` (28×20 px; glif z fontu Segoe UI Symbol; Info View: `Pop out` + opis). Dzięki temu
-pole nazwy cue ma 245 px:
+ikona `⧉` (32×20 px; glif z fontu Segoe UI Symbol; Info View: „Pop out” + polski opis). Dzięki temu
+pole nazwy cue ma 252 px:
 
 - **POP-OUT** otwiera subpatcher `p cuepop` w osobnym oknie pływającym
   (`pcontrol` → `p cuepop`). Konfiguracja okna jest wysyłana **dopiero po kliknięciu POP-OUT**
@@ -259,17 +274,20 @@ pole nazwy cue ma 245 px:
   inspektora (`Mode`, `Reverse`, `Fade in/out`, `Pitch`, `Pitch alg`, `Quality`, `Gain`) — te
   atrybuty edytuje się tylko na urządzeniu.
   Zawiera: **pasek statusu na samej górze**, pod nim nagłówek (`CueSampler` · `Detached view ·
-  waveform and regions`) z przyciskiem `Delete cue`, powiększony waveform `jsui` 968×338
-  (z nałożonym dropfile), nagłówek wybranego cue (`Cue n` / `No cue selected`) z polem nazwy
-  (`Set name`) i odczytem `Rate x<rate> · <czas> s · Reverse`, listę cue oraz panel `Pitch pads`
-  (po prawej liście: `<`/`>` wybór wariantu, odczyt `Variant k/M · pad · ±st · key`, `+ Pitch` =
-  dodaj wariant, `Remove` = usuń wariant, `-12/-1/+1/+12` = korekta wybranego wariantu, linia
-  `Variant keys … · Pads …` oraz dwuliniowa legenda zamiast akapitu pomocy).
+  waveform and regions`) z przyciskiem `Delete cue` (outline destrukcyjny `#ff697f`), powiększony
+  waveform `jsui` 984×340 (z nałożonym dropfile, marginesy zewnętrzne 8 px), nagłówek wybranego
+  cue (`Cue n` / `No cue selected`) z polem nazwy (`Set name` — neutralny `live.text`) i odczytem
+  `Rate x<rate> · <czas> s · Reverse`, listę cue oraz panel `Pitch pads` (po prawej liście:
+  `<`/`>` — ikonowe przyciski cyan 34/38×22, odczyt `Variant k/M · pad · ±st · key`, `+ Pitch` =
+  neutralny cyan, `Remove` = outline destrukcyjny `#ff697f`, `-12/-1/+1/+12` = neutralne cyan
+  78×20, linia `Variant keys … · Pads …` oraz dwuliniowa legenda zamiast akapitu pomocy).
+  Wszystkie przyciski POP-OUT to natywne `live.text` (`parameter_enable: 0`, wysokości 20/22 px)
+  z wariantów `neutral`, `neutral_cyan`, `destructive`, `icon_cyan`.
   Tło, ramki paneli, nagłówki, lista cue i legenda są rysowane przez `jsui` `pop-bg` —
   **pierwszy boks** subpatchera (`background 1`, `ignoreclick 1`, `border 0`, prezentacja 1000×660);
-  kontrolki `textbutton` i pola `textedit` leżą nad nim. Lista cue nie jest osobnym `textedit`
+  kontrolki `live.text` i pola `textedit` leżą nad nim. Lista cue nie jest osobnym `textedit`
   (unika cudzysłowów symboli i wymusza natywną typografię): `pop-bg` odbiera `to_ui clear` /
-  `append <linia>` i rysuje do 8 wierszy (przy większej liczbie cue pojawia się `... and N more cues`).
+  `append <linia>` i rysuje do 10 wierszy (przy większej liczbie cue pojawia się `... and N more cues`).
 - **Synchronizacja obu widoków**: stan (lista cue, wybór regionu i wariantu, atrybuty, status, playhead) żyje
   w `node.script`, a UI tylko go wyświetla i wysyła zdarzenia:
   - node → oba widoki: `send #0ui / #0wave / #0status / #0insp` → `receive ...` w popupie
@@ -285,11 +303,12 @@ pole nazwy cue ma 245 px:
   `Fade in/out`, `Pitch`, `Pitch alg`, `Quality`, `Gain`) ani drugiego zestawu parametrów Live —
   atrybuty cue i ustawienia globalne edytuje się na urządzeniu, a okno służy do operacji na
   waveformie i regionach.
-- **Info View / hover hints**: kontrolki `live.*` pokazują w Info View Live swój Long Name
-  (`"ShortName: opis"`) — bez atrybutu `hint` i bez tooltipów Maxa. Pozostałe elementy
-  (przyciski `Set`, `Delete`, `Set name`, `Delete cue`, pola nazwy, waveform i kontrolki panelu
-  `Pitch pads`) mają `annotation_name` + `annotation`, zdefiniowane w `DOCKED_HINTS` /
-  `POPUP_HINTS` i nakładane przez `apply_hints()`.
+- **Info View / hover hints**: wszystkie kontrolki (parametry `live.*` w docku oraz przyciski
+  `live.text`: `Set`, `Delete`, `Set name`, `Delete cue`, ikony `Pitch pads`, pola nazwy,
+  waveform i pozostałe elementy) mają polskie `annotation_name` + `annotation` — bez atrybutu
+  `hint` i bez tooltipów Maxa. Parametry definiują je w `PARAM_SPECS`, pozostałe elementy
+  w `DOCKED_HINTS` / `POPUP_HINTS` (nakładane przez `apply_hints()`); build waliduje obecność
+  opisów i wariantów przycisków w obu oknach.
 - Komunikaty `s`/`r` używają nazw z `#0`, więc każda instancja urządzenia w projekcie ma
   własny, izolowany kanał.
 
@@ -433,8 +452,9 @@ Uwagi techniczne:
   czasu jest robione ręcznie, bez metod ES6+. Lista wariantów przychodzi osobnym komunikatem
   `cuepitches <i> <count> <p0> ...`; badge rysuje pełną listę (`P2: 0 +3 +5 +7`), gdy mieści
   się w regionie, inaczej skrót `P2 pads`, a przy zbyt wąskim regionie zostaje część wspólna
-  (`Gate`, `Rev`). Regiony mają jednolitą paletę Drift (pomarańczowe tinty, aktywny jaśniejszy,
-  zaznaczenie srebrną ramką rysowaną nad wszystkimi regionami, playhead cyjanowy).
+  (`Gate`, `Rev`). Regiony mają natywną paletę Live 12 (well `#0f0f0f`, pomarańczowe tinty,
+  aktywny jaśniejszy, zaznaczenie srebrną ramką rysowaną nad wszystkimi regionami, playhead
+  cyjanowy).
 - `cuesampler_ui.js` (jsui tła) jest pierwszym boksem root i popup: `background 1`,
   `ignoreclick 1`, `border 0`, pełny rozmiar (480×168 / 1000×660). Wybór widoku działa po
   szerokości canvasa (`w > 700` = POP-OUT), bo argumenty jsui nie zawsze docierają. Warstwa
@@ -463,9 +483,11 @@ Uwagi techniczne:
   ze spacjami. Lista cue w POP-OUT jest rysowana przez `pop-bg`, nie przez `textedit`.
 - `node.script` i `jsui` ładują pliki JS przy tworzeniu device'a — po zmianie
   `cuesampler.js` / `cueview.js` / `cuesampler_ui.js` przeładuj device w Live.
-- Patcher nie ma legacy top-level `parameters` (nadpisywało Long Names i ukrywało Info View);
-  parametry Live są definiowane wyłącznie przez `saved_attribute_attributes.valueOf` obiektów
-  `live.*`, a Long Names w `build_device.py` (`PARAM_HINTS`) mieszczą podpowiedzi Info View.
+- Patcher nie ma legacy top-level `parameters` (nadpisywało nazwy parametrów); parametry Live
+  są definiowane wyłącznie przez `saved_attribute_attributes.valueOf` obiektów `live.*`.
+  `parameter_longname` to krótka nazwa automatyzacji (`PARAM_SPECS`), a polskie podpowiedzi
+  Info View mieszkają w `annotation_name` + `annotation` (walidowane przez build i
+  `scripts/audit_amxd.py`).
 - `pattr attrs_json` (@type symbol @thru 0 @autorestore 0) jest klientem `pattrstorage`
   i przechowuje pojedynczy, URL-zakodowany symbol JSON (bez spacji, bezpieczny dla pattr).
   `recall 1` przywraca wartość do `pattr`, a `bang` wypycha ją do node jako `state <symbol>`;

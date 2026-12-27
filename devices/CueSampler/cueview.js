@@ -66,15 +66,15 @@ var MIN_DUR_MS = 100;      // minimum region length when dragging (ms)
 // Max cursor ids (t_jmouse_cursortype): 1 = arrow, 8 = horizontal resize (<->)
 var CURSOR_ARROW = 1;
 var CURSOR_RESIZE_LR = 8;
-// Live 12 / Drift palette for the waveform panel and region overlays.
-var C_BG = [0.070588, 0.070588, 0.070588, 1.0];      // #121212 visualizer panel
-var C_BORDER = [0.141176, 0.141176, 0.141176, 1.0];  // #242424 panel border
+// Live 12 native palette for the waveform panel and region overlays.
+var C_BG = [0.059, 0.059, 0.059, 1.0];               // #0f0f0f visualizer well
+var C_BORDER = [0.141, 0.141, 0.141, 1.0];           // #242424 well border
 var C_ORANGE = [1.0, 0.678431, 0.337255, 1.0];       // #ffad56 cue regions
 var C_CYAN = [0.011765, 0.764706, 0.835294, 1.0];    // #03c3d5 playhead / badges
 var C_SILVER = [0.847059, 0.847059, 0.847059, 1.0];  // #d8d8d8 selection / labels
 var C_WAVE = [0.760, 0.760, 0.760, 1.0];             // #c2c2c2 waveform
 var C_LABEL = [0.667, 0.667, 0.667, 1.0];            // #aaaaaa
-var C_MUTED = [0.520, 0.520, 0.520, 1.0];            // #858585
+var C_MUTED = [0.439, 0.439, 0.439, 1.0];            // #707070
 var F_REG = "Ableton Sans Small";
 var F_BOLD = "Ableton Sans Small Bold";
 var DOT = String.fromCharCode(183);                  // middle dot
@@ -563,7 +563,7 @@ function paint() {
 
     mgraphics.relative_coords = 0;
 
-    // visualizer panel background (#121212); border is stroked last so regions
+    // visualizer well background (#0f0f0f); border is stroked last so regions
     // never paint over the panel frame
     mgraphics.set_source_rgba(C_BG[0], C_BG[1], C_BG[2], 1.0);
     mgraphics.rectangle(0, 0, w, h);

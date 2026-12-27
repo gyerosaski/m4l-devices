@@ -63,8 +63,9 @@ Uwagi Windows (zweryfikowane na Live 12.4.17):
   najpierw nagrywa wszystkie przypadki, potem usuwa tracki i dopiero czyta/analizuje WAV-y.
 - LOM/OSC zwraca **Short Names** parametrów (`Mode`, `Reverse`, `Pitch`, `Fade In`,
   `Fade Out`, `Pitch Alg`, `Pitch Quality`, `Gain`, `TestFixture`, `TestSelect`, `TestEdit`).
-  Long Names zawierają podpowiedzi Info View (`"ShortName: opis"`) i legacy top-level
-  `parameters` w patcherze zostało usunięte, żeby nie nadpisywało Long Names.
+  Polskie podpowiedzi Info View są w `annotation_name` + `annotation` każdej kontrolki;
+  Long Names to krótkie nazwy automatyzacji, a legacy top-level `parameters` w patcherze
+  zostało usunięte.
 - Dev build kopiuje fixture'y do `%TEMP%\cuesampler-dev-fixtures` przed załadowaniem, żeby
   edycje regionów w testach (`TestEdit`: 1 = split, 2 = delete selected, 3 = merge,
   4 = rename selected to `Refren — żółć`, 5 = append & select pitch variant, 6 = remove

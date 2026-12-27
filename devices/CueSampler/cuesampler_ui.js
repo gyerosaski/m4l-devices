@@ -1,10 +1,10 @@
 // cuesampler_ui.js - CueSampler background layer (jsui / mgraphics)
 //
-// Live 12 / Drift native-style background: full device canvas (#0f0f0f), status strip,
-// panel frames (#121212 fill, #242424 border), captions in Ableton Sans Small and the
-// dynamic Reverse (On/Off) and Gain (%) values. Drawn BEHIND the native live.* controls
-// by a background jsui (background=1, ignoreclick=1, border=0), so controls remain
-// clickable, automatable and show their Info View hints from parameter_longname.
+// Live 12 native-style background: charcoal device surface (#343434), near-black wells
+// (#0f0f0f fill, #242424 border), captions in Ableton Sans Small and the dynamic
+// Reverse (On/Off) and Gain (%) values. Drawn BEHIND the native live.* controls by a
+// background jsui (background=1, ignoreclick=1, border=0), so controls remain clickable,
+// automatable and show their Polish Info View from annotation_name + annotation.
 //
 // One script serves both views, selected by the jsui canvas width:
 //   ~480 px wide  = docked device strip (captions + Reverse/Gain values)
@@ -26,18 +26,18 @@ mgraphics.init();
 mgraphics.relative_coords = 0;
 mgraphics.autofill = 1;
 
-// Drift / Live 12 palette
-var C_BG      = [0.059, 0.059, 0.059, 1.0];      // #0f0f0f
-var C_PANEL   = [0.071, 0.071, 0.071, 1.0];      // #121212
-var C_BORDER  = [0.141, 0.141, 0.141, 1.0];      // #242424
-var C_LINE    = [0.165, 0.165, 0.165, 1.0];      // #2a2a2a
+// Live 12 native palette (max-for-live-design-principles tokens)
+var C_BG      = [0.059, 0.059, 0.059, 1.0];      // #0f0f0f well / display
+var C_SURFACE = [0.204, 0.204, 0.204, 1.0];      // #343434 charcoal device surface
+var C_BORDER  = [0.141, 0.141, 0.141, 1.0];      // #242424 outer frame / well border
+var C_LINE    = [0.298, 0.298, 0.298, 1.0];      // #4c4c4c section divider
 var C_ORANGE  = [1.0, 0.678431, 0.337255, 1.0];  // #ffad56
 var C_CYAN    = [0.011765, 0.764706, 0.835294, 1.0]; // #03c3d5
 var C_SILVER  = [0.847059, 0.847059, 0.847059, 1.0]; // #d8d8d8
 var C_ROW     = [0.760, 0.760, 0.760, 1.0];      // #c2c2c2
 var C_LABEL   = [0.667, 0.667, 0.667, 1.0];      // #aaaaaa
-var C_MUTED   = [0.520, 0.520, 0.520, 1.0];      // #858585
-var C_DIM     = [0.360, 0.360, 0.360, 1.0];      // #5c5c5c
+var C_MUTED   = [0.439, 0.439, 0.439, 1.0];      // #707070
+var C_DIM     = [0.384, 0.384, 0.384, 1.0];      // #626262
 
 var F_REG  = "Ableton Sans Small";
 var F_BOLD = "Ableton Sans Small Bold";
@@ -117,48 +117,46 @@ function dot(x, y, r, c) {
 
 // ------------------------------------------------------------------ docked view (480 x 168)
 function paintDocked(w, h) {
-    // status strip at the very top (orange dot = status; text drawn by obj-pos)
-    fillRound(15, 3, 450, 18, 3, C_PANEL);
-    strokeRound(15.5, 3.5, 449, 17, 3, C_BORDER, 1.0);
-    dot(24.0, 12.0, 2.2, C_ORANGE);
+    // status strip well at the top (orange dot = status; text drawn by obj-pos)
+    fillRound(8, 4, 464, 18, 3, C_BG);
+    strokeRound(8.5, 4.5, 463, 17, 3, C_BORDER, 1.0);
+    dot(17.0, 13.0, 2.2, C_ORANGE);
 
     // device title (name field + Set/Delete/Pop-out buttons sit to the right)
-    text(15.0, 38.0, "CueSampler", C_SILVER, 11.2, F_BOLD);
+    text(8.0, 39.0, "CueSampler", C_SILVER, 10.8, F_BOLD);
 
-    // control captions: centered above each native control, 4 px gap to the band
+    // control captions: centered above each native control (8 px outer margins)
     var captions = [
-        [15, 52, "Mode"], [75, 22, "Reverse"], [105, 52, "Fade in"],
-        [165, 52, "Fade out"], [225, 48, "Pitch"], [281, 66, "Pitch alg"],
-        [355, 58, "Quality"], [421, 44, "Gain"]
+        [34, "Mode"], [81, "Reverse"], [128, "Fade In"], [190, "Fade Out"],
+        [250, "Pitch"], [317, "Pitch Alg"], [390, "Quality"], [450, "Gain"]
     ];
     for (var i = 0; i < captions.length; i++) {
-        var cap = captions[i];
-        text(cap[0] + cap[1] / 2.0, 113.0, cap[2], C_LABEL, 9.6, F_REG, "center");
+        text(captions[i][0], 113.0, captions[i][1], C_LABEL, 9.6, F_REG, "center");
     }
 
     // Reverse state caption below its 22x22 toggle (Off/On)
-    text(75.0 + 11.0, 157.0, reverseOn ? "On" : "Off",
+    text(81.0, 157.0, reverseOn ? "On" : "Off",
         reverseOn ? C_ORANGE : C_MUTED, 10.2, F_BOLD, "center");
 
-    // Gain percent below the 44x44 Free-style dial (dial spans x=421..465, cy=138)
+    // Gain percent below the 44x44 Free-style dial (dial spans x=428..472, cy=138)
     var pct = Math.round((Number(gainValue) || 0) * 100);
     if (pct < 0) pct = 0;
-    text(421.0 + 22.0, 157.0, pct + "%", C_SILVER, 10.2, F_BOLD, "center");
+    text(450.0, 157.0, pct + "%", C_SILVER, 10.2, F_BOLD, "center");
 }
 
 // ------------------------------------------------------------------ popup view (1000 x 660)
 function drawCueList() {
-    var x = 30.0, baseline = 493.0;
+    var x = 20.0, baseline = 462.0;
     if (!uiLines.length) {
-        text(x, 494.0, "No cues loaded", C_MUTED, 9.6, F_REG);
+        text(x, 486.0, "No cues loaded", C_MUTED, 9.6, F_REG);
         return;
     }
     // header row: file name + cue count, then a thin separator
     text(x, baseline, uiLines[0], C_LABEL, 9.6, F_REG);
-    line(30.0, 500.5, 612.0, 500.5, C_LINE, 1.0);
+    line(20.0, 470.5, 608.0, 470.5, C_LINE, 1.0);
     var rows = uiLines.slice(1);
     if (!rows.length) return;
-    var first = 517.0, step = 16.5, bottom = 640.0;
+    var first = 488.0, step = 16.5, bottom = 638.0;
     var maxRows = Math.floor((bottom - first) / step) + 1;
     var shown = Math.min(rows.length, maxRows);
     var more = 0;
@@ -176,35 +174,35 @@ function drawCueList() {
 }
 
 function paintPopup(w, h) {
-    // ---- panel frames first (all shapes before text/shape mixing quirks) ----
-    // status strip at the very top (text drawn by pop-pos)
-    fillRound(16, 8, 968, 24, 3, C_PANEL);
-    strokeRound(16.5, 8.5, 967, 23, 3, C_BORDER, 1.0);
-    dot(27.0, 20.0, 2.4, C_ORANGE);
+    // ---- panel frames first (charcoal surface + near-black wells, 8 px outer margin) ----
+    // status strip well at the top (text drawn by pop-pos)
+    fillRound(8, 8, 984, 20, 3, C_BG);
+    strokeRound(8.5, 8.5, 983, 19, 3, C_BORDER, 1.0);
+    dot(19.0, 18.0, 2.2, C_ORANGE);
 
-    // cue list panel frame (rows drawn below by drawCueList)
-    fillRound(16, 470, 610, 174, 4, C_PANEL);
-    strokeRound(16.5, 470.5, 609, 173, 4, C_BORDER, 1.0);
+    // cue list well (rows drawn below by drawCueList)
+    fillRound(8, 440, 616, 212, 4, C_BG);
+    strokeRound(8.5, 440.5, 615, 211, 4, C_BORDER, 1.0);
 
-    // pitch pads panel frame
-    fillRound(632, 448, 352, 202, 4, C_PANEL);
-    strokeRound(632.5, 448.5, 351, 201, 4, C_BORDER, 1.0);
+    // pitch pads well
+    fillRound(632, 440, 360, 212, 4, C_BG);
+    strokeRound(632.5, 440.5, 359, 211, 4, C_BORDER, 1.0);
 
     // ---- texts ----
     // header: product name + muted context caption (Delete cue button on the right)
-    text(16.0, 53.0, "CueSampler", C_SILVER, 12.0, F_BOLD);
-    text(92.0, 53.0, "Detached view  " + DOT + "  waveform and regions",
-         C_MUTED, 9.6, F_REG);
+    text(8.0, 47.0, "CueSampler", C_SILVER, 10.8, F_BOLD);
+    text(82.0, 47.0, "Detached view  " + DOT + "  waveform and regions",
+         C_LABEL, 9.6, F_REG);
 
     // cue list header + rows
     drawCueList();
 
     // pitch pads heading
-    text(644.0, 466.5, "Pitch pads", C_SILVER, 10.8, F_BOLD);
-    text(972.0, 466.0, "Selected cue", C_MUTED, 9.2, F_REG, "right");
+    text(644.0, 461.0, "Pitch pads", C_SILVER, 10.8, F_BOLD);
+    text(980.0, 461.0, "Selected cue", C_MUTED, 9.2, F_REG, "right");
 
     // compact flow legend instead of a paragraph of help text (details live in Info View)
-    text(644.0, 622.0, "Hold variant key, then press a region pad.", C_MUTED, 9.0, F_REG);
+    text(644.0, 620.0, "Hold variant key, then press a region pad.", C_MUTED, 9.0, F_REG);
     text(644.0, 636.0, "No modifier = variant 1  " + DOT + "  Numpad 1-9, 0, ., +",
          C_MUTED, 9.0, F_REG);
 }
@@ -215,8 +213,8 @@ function paint() {
     if (w < 2 || h < 2) return;
     mgraphics.relative_coords = 0;
 
-    // device background (#0f0f0f); no pure black
-    setColor(C_BG);
+    // charcoal device surface (#343434); wells/panels draw #0f0f0f above it
+    setColor(C_SURFACE);
     mgraphics.rectangle(0, 0, w, h);
     mgraphics.fill();
 
