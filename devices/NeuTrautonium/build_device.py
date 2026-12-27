@@ -930,6 +930,9 @@ def build() -> dict:
         "style": "",
         "subpatcher_template": "",
         "title": "NeuTrautonium",
+        # "Patch supports MPE" w Inspectorze Max for Live: bez tego Live nie
+        # przekazuje do midiin/MPE per-nutowego pitch bendu (ani CC74).
+        "is_mpe": 1,
         "boxes": p.boxes,
         "lines": p.lines,
         "dependency_cache": [],
@@ -1046,6 +1049,7 @@ def validate(patcher: dict) -> None:
 
     # wiring: every dial/menu -> prepend -> gen~; dials & bank also feed jsui
     src_dst = {(pl["patchline"]["source"][0], pl["patchline"]["destination"][0]) for pl in patcher["lines"]}
+    assert patcher.get("is_mpe") == 1, "patcher must set is_mpe=1 (Patch supports MPE) so Live routes MPE pitch bend/CC74 to the device"
     assert by_id["midiparse_obj"].get("text") == "midiparse @hires 1", "midiparse must use @hires 1"
     assert by_id["osmose_js"].get("text") == "js osmose_mpe.js", "missing Osmose/MPE parser js object"
     assert any(pl["patchline"]["source"] == ["midiin_obj", 0] and pl["patchline"]["destination"] == ["osmose_js", 0]

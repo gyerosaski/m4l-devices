@@ -235,7 +235,9 @@ python D:\repozytoria\m4l-devices\devices\NeuTrautonium\build_device.py
 4. **Osmose (ręczne wibrato, MPE lub single-channel):** podłącz Osmose portem 1 (play)
    i wybierz w Live MIDI From = Osmose Port 1. W Osmose w External MIDI możesz użyć presetu
    **„mpe”** (w Live: Settings → MIDI → Osmose Port 1 → Track + MPE) albo presetu
-   jednokanałowego (legacy). `js osmose_mpe.js` filtruje bend/pressure/CC74 po kanale
+   jednokanałowego (legacy). Patcher ma włączone `is_mpe` („Patch supports MPE” w
+   Inspectorze Max for Live) — bez tego Live nie przekazuje do `midiin` per-nutowego
+   pitch bendu ani CC74. `js osmose_mpe.js` filtruje bend/pressure/CC74 po kanale
    aktualnie granej nuty, więc w MPE ruch klawisza na boki działa per-nuta.
    - `Osmose → Zgięcie` (0–12 st, domyślnie 1,00 st = ±100 ct): pełne wychylenie klawisza
      na boki; delikatne bujanie klawiszem daje wibrato. Do gry tylko na ręcznym wibrato

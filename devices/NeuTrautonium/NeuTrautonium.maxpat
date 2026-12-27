@@ -50,6 +50,7 @@
 		"style": "",
 		"subpatcher_template": "",
 		"title": "NeuTrautonium",
+		"is_mpe": 1,
 		"boxes": [
 			{
 				"box": {
