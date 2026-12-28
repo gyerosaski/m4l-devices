@@ -719,10 +719,12 @@ def build_boxes(dev=False):
         "obj-gain", "live.dial", [428, 116, 44, 44], 2, ["", "float"],
         vo, annotation_name=an, annotation=at, varname=PARAM_VARNAMES["gain"],
         appearance=0, showname=0, shownumber=0,
-        activedialcolor=list(C_DIAL_RING), activefgdialcolor=list(C_SILVER),
+        # Live 12.4 / Max 9.1: dialcolor = luk wartosci (akcent), fgdialcolor = tor
+        # pierscienia; jawne needlemode 1 (Unipolar, zakres 0..2) zamiast Automatic.
+        activedialcolor=list(C_SILVER), activefgdialcolor=list(C_DIAL_RING),
         activeneedlecolor=list(C_NEEDLE),
-        dialcolor=list(C_DIAL_RING), fgdialcolor=list(C_SILVER),
-        needlecolor=list(C_NEEDLE),
+        dialcolor=list(C_SILVER), fgdialcolor=list(C_DIAL_RING),
+        needlecolor=list(C_NEEDLE), needlemode=1,
         textcolor=list(C_SILVER), bordercolor=list(C_DIAL_RING),
         triangle=1, tricolor=list(CLEAR),
     ))
@@ -1046,7 +1048,7 @@ def build_boxes(dev=False):
         boxes.append(live_ui(
             "obj-dev-fixture", "live.dial", [900, 1140, 50, 40], 2, ["", "float"],
             param_valueof("Test Fixture", "TestFixture", 0, 10, 0, unitstyle=1),
-            presentation=0, prect_hidden=True, varname="Test_Fixture",
+            presentation=0, prect_hidden=True, varname="Test_Fixture", needlemode=1,
         ))
         boxes.append(newobj("obj-dev-fixture-pre", "prepend testfixture", [970, 1140, 130, 22]))
         lines += [
@@ -1057,7 +1059,7 @@ def build_boxes(dev=False):
         boxes.append(live_ui(
             "obj-dev-select", "live.dial", [900, 1190, 50, 40], 2, ["", "float"],
             param_valueof("Test Select", "TestSelect", 0, 32, 0, unitstyle=1),
-            presentation=0, prect_hidden=True, varname="Test_Select",
+            presentation=0, prect_hidden=True, varname="Test_Select", needlemode=1,
         ))
         boxes.append(newobj("obj-dev-select-pre", "prepend testselect", [970, 1190, 130, 22]))
         lines += [
@@ -1068,7 +1070,7 @@ def build_boxes(dev=False):
         boxes.append(live_ui(
             "obj-dev-edit", "live.dial", [900, 1240, 50, 40], 2, ["", "float"],
             param_valueof("Test Edit", "TestEdit", 0, 10, 0, unitstyle=1),
-            presentation=0, prect_hidden=True, varname="Test_Edit",
+            presentation=0, prect_hidden=True, varname="Test_Edit", needlemode=1,
         ))
         boxes.append(newobj("obj-dev-edit-pre", "prepend testedit", [970, 1240, 130, 22]))
         lines += [
@@ -1287,9 +1289,10 @@ def main(argv=None):
     gain = by_id["obj-gain"]
     assert gain["maxclass"] == "live.dial" and gain["presentation_rect"] == [428.0, 116.0, 44.0, 44.0]
     assert gain.get("appearance") == 0 and gain.get("showname") == 0 and gain.get("shownumber") == 0
-    assert gain.get("activedialcolor") == C_DIAL_RING and gain.get("dialcolor") == C_DIAL_RING
-    assert gain.get("activefgdialcolor") == C_SILVER and gain.get("fgdialcolor") == C_SILVER
+    assert gain.get("activedialcolor") == C_SILVER and gain.get("dialcolor") == C_SILVER
+    assert gain.get("activefgdialcolor") == C_DIAL_RING and gain.get("fgdialcolor") == C_DIAL_RING
     assert gain.get("activeneedlecolor") == C_NEEDLE and gain.get("needlecolor") == C_NEEDLE
+    assert gain.get("needlemode") == 1, "Gain dial must set needlemode=1 (Unipolar)"
     assert gain["presentation_rect"][0] == max(by_id[c]["presentation_rect"][0] for c in ctrl_ids), \
         "Gain must be the rightmost control"
     assert gain["presentation_rect"][0] + gain["presentation_rect"][2] == DEVICE_WIDTH - 8.0, \

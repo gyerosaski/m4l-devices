@@ -9,7 +9,7 @@ reverse engineeringu oryginalnego DLL:
 - Nachbar: dodatkowe strojenie oscylatora kanalu 4 do tonow sasiednich
   (przesuniecie w centach, osobna wartosc dla kazdego banku I/II/III),
 - reczny bend (wibrato) z kontrolera Expressive E Osmose: ruch klawisza na boki
-  (pitch bend MIDI, midiparse @hires 1) moduluje wysokosc mastera w centach,
+  (pitch bend MPE, zakres stalowy +/-48 poltonow - zakres ustawia sie w Osmose),
 - rezonatory SVF (jeden na kanal) z globalnym dostrojeniem,
 - obwiednia ADSR z czuloscia na velocity + modulacje S/R (S Mod / R Mod, zrodla:
   Osmose Press/Slide, Velocity, CC1/2/4/11 i osie Touché CC16..CC19),
@@ -18,7 +18,9 @@ reverse engineeringu oryginalnego DLL:
 UI w stylu natywnych urzadzen Live 12:
 - tlo, panele, naglowki, podpisy i wartosci rysuje jsui (neutrautonium_ui.js),
 - kontrolki to live.dial (appearance 0, Free) i live.menu z polskimi adnotacjami
-  Info View (annotation_name + annotation),
+  Info View (annotation_name + annotation); kazdy live.dial ma jawne needlemode
+  (1 Unipolar / 2 Bipolar) i kolory dialcolor=akcent luku wartosci,
+  fgdialcolor=kolor pierscienia (Live 12.4 / Max 9.1),
 - kazda kontrolka wysyla "<param> <wartosc>" do gen~ (param objects) i do jsui.
 
 Uruchomienie (z dowolnego katalogu):
@@ -79,8 +81,8 @@ FILTER_DX_CF = 78
 FILTER_DX_Q = 142
 FILTER_DX_TOG = 212
 TOGGLE = 22.0
-BANK_PANEL = [1136, 90, 116, 70]
-BANK_MENU_RECT = [1144, 112, 96, 20]
+BANK_PANEL = [1076, 90, 176, 70]
+BANK_MENU_RECT = [1084, 112, 160, 20]
 VIB_PRESET_RECT = [164, 122, 58, 20]
 PLAY_MODE_RECT = [24, 64, 200, 20]     # strona "Gra": menu Tryb gry
 TP_ROOT_RECT = [512, 14, 180, 22]      # strona "Strój": menu Root
@@ -122,7 +124,7 @@ DIAL_R2 = {
     "vibrato": 266, "vbrate": 316, "vbatk": 366, "vbrel": 416,
     "attack": 493, "decay": 539, "sustain": 585, "release": 631, "velsens": 677,
     "revmix": 735, "revsize": 781, "pshift": 831, "psmix": 877,
-    "level": 928, "bendr": 988,
+    "level": 928,
 }
 CF_DEFAULTS = [0.44, 0.22, 0.1467, 0.11]   # kHz: czestotliwosc filtra przy A4 (= f_sub w banku I)
 FILTER_KEYS = set()
@@ -273,11 +275,6 @@ ROW2_DEFS = [
      "Wygaszanie wibrata",
      "Ustawia czas wygaszania wibrata po puszczeniu nuty w procentach skali do dwunastu sekund. "
      "Dłuższa wartość pozwala wibratu płynnie zaniknąć wraz z wybrzmiewaniem dźwięku."),
-    ("bendr", "Osmose Zakres zgięcia", "Zgięcie", 0, 12, 1.0, C_CYAN, "st",
-     "Zakres ręcznego zgięcia (Osmose)",
-     "Ustawia, o ile półtonów zmienia się wysokość przy pełnym wychyleniu klawisza Osmose na bok. "
-     "Ruch klawisza na boki wysyła pitch bend MIDI, który moduluje wysokość wszystkich kanałów. "
-     "Przy wartości 1,00 st delikatne bujanie klawiszem daje wibrato; zero wyłącza ręczny bend."),
     ("attack", "Obwiednia Atak", "Atak", 0, 100, 15, C_ORANGE, "ms",
      "Atak obwiedni",
      "Ustawia czas narastania obwiedni perkusyjnej w procentach skali do dwóch sekund. "
@@ -457,6 +454,15 @@ def dial_rect(cx, cy):
     return [float(cx - DIAL // 2), float(cy - DIAL // 2), DIAL, DIAL]
 
 
+def dial_needlemode(spec):
+    """Jawne ustawienie trybu rysowania live.dial (Max 8.6+ / Live 12):
+    1 = Unipolar (luk wartosci od minimum do wartosci), 2 = Bipolar (od 12:00 do wartosci).
+    Bez tego atrybutu (Automatic) Live 12.4 / Max 9.1.5 rysuje luk wartosci blednie
+    (akcent wszędzie poza odcinkiem 12:00-igla). UWAGA: w tym runtime kolor luku
+    wartosci to dialcolor, a kolor pozostalej czesci pierscienia to fgdialcolor."""
+    return 2 if spec["min"] < 0 < spec["max"] else 1
+
+
 def gen_param_spec(spec):
     """(key, default, min, max) dla parametru w gen~."""
     if spec.get("offset"):
@@ -561,12 +567,15 @@ class Patcher:
                 "tricolor": {"expression": ""},
                 "valueof": self._valof(spec, order, 0),
             },
-            "activedialcolor": list(C_RING),
-            "activefgdialcolor": list(spec["accent"]),
+            # Live 12.4 / Max 9.1: dialcolor to kolor luku wartosci (od min dla Unipolar,
+            # od 12:00 dla Bipolar do igly), a fgdialcolor to reszta pierscienia.
+            "activedialcolor": list(spec["accent"]),
+            "activefgdialcolor": list(C_RING),
             "activeneedlecolor": list(C_NEEDLE),
-            "dialcolor": list(C_RING),
-            "fgdialcolor": list(spec["accent"]),
+            "dialcolor": list(spec["accent"]),
+            "fgdialcolor": list(C_RING),
             "needlecolor": list(C_NEEDLE),
+            "needlemode": dial_needlemode(spec),
             "textcolor": list(C_TEXT),
             "bordercolor": list(C_RING),
             "triangle": 1,
@@ -981,9 +990,9 @@ def validate(patcher: dict) -> None:
     menus = [b for b in controls if b.get("maxclass") == "live.menu"]
     toggles = [b for b in controls if b.get("maxclass") == "live.toggle"]
     tabs = [b for b in controls if b.get("maxclass") == "live.tab"]
-    assert len(dials) == 52 and len(menus) == 19 and len(toggles) == 4 and len(tabs) == 1, \
-        "expected 52 dials + 19 menus + 4 toggles + 1 tab, got %d + %d + %d + %d" % (len(dials), len(menus), len(toggles), len(tabs))
-    assert len(controls) == len(PARAMS) == 76
+    assert len(dials) == 51 and len(menus) == 19 and len(toggles) == 4 and len(tabs) == 1, \
+        "expected 51 dials + 19 menus + 4 toggles + 1 tab, got %d + %d + %d + %d" % (len(dials), len(menus), len(toggles), len(tabs))
+    assert len(controls) == len(PARAMS) == 75
 
     longs, shorts = set(), set()
     for b in controls:
@@ -1002,6 +1011,12 @@ def validate(patcher: dict) -> None:
             assert b.get("appearance") == 0 and b.get("showname") == 0 and b.get("shownumber") == 0
             assert b.get("activedialcolor") and b.get("activefgdialcolor") and b.get("activeneedlecolor")
             assert vo.get("parameter_type") == 0, "float dials must use parameter_type 0"
+            want_mode = 2 if vo["parameter_mmin"] < 0 < vo["parameter_mmax"] else 1
+            assert b.get("needlemode") == want_mode, \
+                "dial %s must set needlemode=%d (got %r)" % (label, want_mode, b.get("needlemode"))
+            dial_spec = [s for s in PARAMS if s.get("key") == label][0]
+            assert b.get("dialcolor") == list(dial_spec["accent"]) and b.get("activefgdialcolor") == list(C_RING), \
+                "dial %s: dialcolor must be the value-arc accent, fgdialcolor the ring track" % label
         elif mc == "live.toggle":
             for k in ("bgcolor", "activebgcolor", "bgoncolor", "activebgoncolor", "bordercolor", "focusbordercolor"):
                 assert b.get(k), "toggle %s missing %s" % (label, k)
@@ -1161,7 +1176,7 @@ def validate(patcher: dict) -> None:
     # divider menus go through [+ 1] before prepend
     offs = [b for b in boxes if b.get("maxclass") == "newobj" and b.get("text") == "+ 1"]
     assert len(offs) == 12, "expected 12 divider offsets, got %d" % len(offs)
-    print("sanity OK: 52 dials + 19 menus + 4 toggles + 1 tab, taby Miks/Filtry/Gra/Stroj/S-R, modulacje S/R (Osmose, Touché, CC, velocity), temperament + presety, 2 glosy + legato, filtry per kanal, Polish Info View")
+    print("sanity OK: 51 dials (jawne needlemode 1/2 + dialcolor=akcent, fgdialcolor=tlo) + 19 menus + 4 toggles + 1 tab, taby Miks/Filtry/Gra/Stroj/S-R, modulacje S/R (Osmose, Touché, CC, velocity), temperament + presety, 2 glosy + legato, filtry per kanal, Polish Info View")
 
 
 if __name__ == "__main__":

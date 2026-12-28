@@ -47,10 +47,11 @@ vatk_ms = 12000 * pow(vbatk / 100, 2);
 vrel_ms = 12000 * pow(vbrel / 100, 2);
 
 // Reczny bend z kontrolera (Osmose - ruch klawisza na boki): mbend = -1..1,
-// wygladzenie 1-pole ~3 ms, zakres w centach = bendr (poltony) * 100.
+// wygladzenie 1-pole ~3 ms, stalowy zakres MPE +/-48 poltonow (zakres zgiecia
+// ustawia sie w Osmose).
 mba = 1 - exp(-1 / (0.003 * sr));
 mb = mb + mba * (mbend - mb);
-bendct = mb * bendr * 100;
+bendct = mb * 4800;
 
 // Ekspresja Osmose (MPE): channel pressure -> wzmocnienie, CC74 -> mnoznik filtrow.
 msfac = pow(2, mslide - 0.5);

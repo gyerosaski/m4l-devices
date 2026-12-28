@@ -42,8 +42,8 @@ var PANEL_NB = 736, W_NB = 248;
 var DIAL_NB = [842, 888, 934];         // Nachbar: banki I/II/III (centy)
 var PANEL_AUX = 988, W_AUX = 92;
 var DIAL_AUX = [1011, 1057];           // oscylator pomocniczy (wiersz 1)
-var BANK_PANEL = [1136, 90, 116, 70];
-var STAN_PANEL = [1020, 90, 112, 70];
+var BANK_PANEL = [1076, 90, 176, 70];
+var STAN_PANEL = [960, 90, 112, 70];
 var VIB_MENU_CX = 193.0;               // srodek menu presetu wibrata (x 164..222)
 var PAGE_PANEL = [1084, 4, 168, 84];
 var FILTER_X = [8, 276, 544, 812], FILTER_W = 264, FILTER_CY = 92.0;
@@ -62,7 +62,7 @@ var P = {
   q4: 50, cf4: 0.11, fol4: 1, mix4: 50, pan4: 20,
   auxdet: 4.8, auxmix: 0,
   transpose: 0, tune: 0, portamento: 0, vibrato: 15,
-  vbrate: 6.0, vbatk: 25, vbrel: 20, bendr: 1.0,
+  vbrate: 6.0, vbatk: 25, vbrel: 20,
   attack: 15, decay: 39, sustain: 80, release: 40, velsens: 60,
   revmix: 25, revsize: 50, pshift: 0, psmix: 0, level: 80,
   bank: 0, page: 0, playmode: 0, tproot: 0, tpreset: 0,
@@ -90,7 +90,6 @@ ACC.nba = C_SILVER; ACC.nbb = C_SILVER; ACC.nbc = C_SILVER;
 ACC.auxdet = C_PINK; ACC.auxmix = C_PINK;
 ACC.transpose = C_LABEL; ACC.tune = C_LABEL; ACC.portamento = C_LABEL;
 ACC.vibrato = C_CYAN; ACC.vbrate = C_CYAN; ACC.vbatk = C_CYAN; ACC.vbrel = C_CYAN;
-ACC.bendr = C_CYAN;
 ACC.attack = C_ORANGE; ACC.decay = C_ORANGE; ACC.sustain = C_ORANGE; ACC.release = C_ORANGE; ACC.velsens = C_ORANGE;
 ACC.revmix = C_CYAN; ACC.revsize = C_CYAN;
 ACC.pshift = C_SILVER; ACC.psmix = C_SILVER;
@@ -107,7 +106,6 @@ var CAP = {
   auxdet: "Frequenz", auxmix: "Mix",
   transpose: "Transp.", tune: "Tune", portamento: "Portam.",
   vibrato: "Głęb.", vbrate: "Tempo", vbatk: "Atak", vbrel: "Release",
-  bendr: "Zgięcie",
   attack: "Atak", decay: "Decay", sustain: "Sustain", release: "Release", velsens: "Velocity",
   revmix: "Pogłos", revsize: "Rozmiar",
   pshift: "Shift", psmix: "Mix",
@@ -147,7 +145,6 @@ function fmt(key, v) {
     var c = Math.round(v);
     return (c > 0 ? "+" : "") + c + " ct";
   }
-  if (key === "bendr") return "±" + v.toFixed(2) + " st";
   if (key.indexOf("tp") === 0 && key.length <= 4) {
     return (v > 0 ? "+" : "") + v.toFixed(1) + " ct";
   }
@@ -244,21 +241,20 @@ var PANELS_R2 = [
   { x: 466, w: 238, title: "Obwiednia" },
   { x: 708, w: 92,  title: "Pogłos" },
   { x: 804, w: 92,  title: "Pitch shifter" },
-  { x: 900, w: 56,  title: "Wyjście" },
-  { x: 960, w: 56,  title: "Osmose" }
+  { x: 900, w: 56,  title: "Wyjście" }
 ];
 var DIAL_R2 = [35, 81, 127,
                266, 316, 366, 416,
                493, 539, 585, 631, 677,
                735, 781,
                831, 877,
-               988, 928];
+               928];
 var KEYS_R2 = ["transpose", "tune", "portamento",
                "vibrato", "vbrate", "vbatk", "vbrel",
                "attack", "decay", "sustain", "release", "velsens",
                "revmix", "revsize",
                "pshift", "psmix",
-               "bendr", "level"];
+               "level"];
 
 function noteName(p) {
   var names = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -338,7 +334,7 @@ function paintMiks() {
   caption(DIAL_AUX[1], R1_CAP, "auxmix");
   value(DIAL_AUX[1], R1_VAL, "auxmix");
 
-  // --- wiersz 2: strojenie, wibrato, obwiednia, pogłos, pitch shifter, wyjście, osmose, stan, bank
+  // --- wiersz 2: strojenie, wibrato, obwiednia, pogłos, pitch shifter, wyjście, stan, bank
   for (var g = 0; g < PANELS_R2.length; g++) {
     var pn = PANELS_R2[g];
     panel(pn.x, 90, pn.w, 70);
@@ -524,7 +520,6 @@ function vibrato(v) { setParam("vibrato", v); }
 function vbrate(v) { setParam("vbrate", v); }
 function vbatk(v) { setParam("vbatk", v); }
 function vbrel(v) { setParam("vbrel", v); }
-function bendr(v) { setParam("bendr", v); }
 function attack(v) { setParam("attack", v); }
 function decay(v) { setParam("decay", v); }
 function sustain(v) { setParam("sustain", v); }

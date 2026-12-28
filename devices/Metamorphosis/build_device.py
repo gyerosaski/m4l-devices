@@ -191,12 +191,17 @@ class Patcher:
                 "tricolor": {"expression": ""},
                 "valueof": self._valof(longname, shortname, mn, mx, init, pt, None, order),
             },
-            "activedialcolor": list(C_RING),
-            "activefgdialcolor": list(accent),
+            # Live 12.4 / Max 9.1: dialcolor to kolor luku wartosci (od min dla Unipolar,
+            # od 12:00 dla Bipolar do igly), a fgdialcolor to reszta pierscienia.
+            "activedialcolor": list(accent),
+            "activefgdialcolor": list(C_RING),
             "activeneedlecolor": list(C_NEEDLE),
-            "dialcolor": list(C_RING),
-            "fgdialcolor": list(accent),
+            "dialcolor": list(accent),
+            "fgdialcolor": list(C_RING),
             "needlecolor": list(C_NEEDLE),
+            # jawne needlemode: 2 = Bipolar (zakres przechodzi przez zero), 1 = Unipolar.
+            # Bez tego (Automatic) Live 12.4 / Max 9.1.5 rysuje wypelnienie blednie.
+            "needlemode": 2 if mn < 0 < mx else 1,
             "textcolor": list(C_TEXT),
             "bordercolor": list(C_RING),
             "triangle": 1,
@@ -527,6 +532,12 @@ def validate(patcher: dict) -> None:
             for k in ("activedialcolor", "activefgdialcolor", "activeneedlecolor",
                       "dialcolor", "fgdialcolor", "needlecolor"):
                 assert b.get(k), f"dial {label} missing {k}"
+            want_mode = 2 if vo["parameter_mmin"] < 0 < vo["parameter_mmax"] else 1
+            assert b.get("needlemode") == want_mode, f"dial {label} must set needlemode={want_mode}"
+            assert b.get("dialcolor") == b.get("activedialcolor") and b.get("dialcolor") != list(C_RING), \
+                f"dial {label}: dialcolor must be the value-arc accent"
+            assert b.get("fgdialcolor") == b.get("activefgdialcolor") == list(C_RING), \
+                f"dial {label}: fgdialcolor must be the ring track"
         elif b["maxclass"] == "live.menu":
             for k in ("bgcolor", "activebgcolor", "bordercolor", "textcolor", "tricolor",
                       "hltcolor", "hlttextcolor", "focusbordercolor"):

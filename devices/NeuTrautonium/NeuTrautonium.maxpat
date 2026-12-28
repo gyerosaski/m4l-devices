@@ -135,7 +135,7 @@
 									"fontface": 0,
 									"fontname": "<Monospaced>",
 									"fontsize": 12.0,
-									"code": "// NeuTrautonium - rdzen DSP (genexpr, gen~)\n// Clean-room reimplementacja architektury Neumixturtrautonium (SynthEdit 1.x, 2005, Rick Jelliffe)\n// na podstawie reverse engineeringu: synteza subharmoniczna (4 kanaly + oscylator pomocniczy),\n// 2 glosy (Polifonia 2 / Legato / Mono), Nachbar, wibrato z obwiednia, filtry per kanal,\n// obwiednia ADSR, pogłos, pitch shifter.\n//\n// Parametry (param objects w patcherze gen~): v1pitch/v1vel/v1gate/v1trig, v2pitch/v2vel/v2gate/v2trig,\n// mbend/mpress/mslide + 56 parametrow z UI.\n\n// --- 0. Stan (History = pamiec miedzy probkami)\nHistory p1(60), p2(60);\nHistory gprev1(0), stage1(0), env1(0), tprev1(0);\nHistory gprev2(0), stage2(0), env2(0), tprev2(0);\nHistory vph1(0), vvenv1(0), vvstage1(0);\nHistory vph2(0), vvenv2(0), vvstage2(0);\nHistory mb(0);\nHistory saft(0), scc74(0), scc1(0), scc2(0), scc4(0), scc11(0), scc16(0), scc17(0), scc18(0), scc19(0);\nHistory v1ph1(0), v1ph2(0), v1ph3(0), v1ph4(0), v1phx(0);\nHistory v2ph1(0), v2ph2(0), v2ph3(0), v2ph4(0), v2phx(0);\nHistory v1ic11(0), v1ic12(0), v1ic21(0), v1ic22(0), v1ic31(0), v1ic32(0), v1ic41(0), v1ic42(0);\nHistory v2ic11(0), v2ic12(0), v2ic21(0), v2ic22(0), v2ic31(0), v2ic32(0), v2ic41(0), v2ic42(0);\nHistory hl1(0), hl2(0), hl3(0), hl4(0), hr1(0), hr2(0), hr3(0), hr4(0);\nHistory psph(0), fl(0), fr(0);\nDelay rc1(8192);\nDelay rc2(8192);\nDelay rc3(8192);\nDelay rc4(8192);\nDelay rd1(8192);\nDelay rd2(8192);\nDelay rd3(8192);\nDelay rd4(8192);\nDelay psdL(8192);\nDelay psdR(8192);\n\n// --- 1. Wspolne: czasy, bend, ekspresja, banki, Q, panorama\nsr = samplerate;\ncg = 1;\nif (portamento > 0.05) {\n\tpm_ms = 2000 * pow(portamento / 100, 2);\n\tcg = 1 - exp(-1 / ((pm_ms / 1000) * sr));\n}\nsus = sustain / 100;\natk_ms = 2000 * pow(attack / 100, 3);\ndec_ms = 2000 * pow(decay / 100, 2);\nrel_ms = 5000 * pow(release / 100, 2.5);\nvatk_ms = 12000 * pow(vbatk / 100, 2);\nvrel_ms = 12000 * pow(vbrel / 100, 2);\n\n// Reczny bend z kontrolera (Osmose - ruch klawisza na boki): mbend = -1..1,\n// wygladzenie 1-pole ~3 ms, zakres w centach = bendr (poltony) * 100.\nmba = 1 - exp(-1 / (0.003 * sr));\nmb = mb + mba * (mbend - mb);\nbendct = mb * bendr * 100;\n\n// Ekspresja Osmose (MPE): channel pressure -> wzmocnienie, CC74 -> mnoznik filtrow.\nmsfac = pow(2, mslide - 0.5);\npgain = 0.65 + 0.35 * mpress;\n\n// Modulacje S/R: zrodla 0..1 wygladzone ~15 ms.\n// 0 = wylaczony, 1 = Osmose Press/Aftertouch, 2 = Osmose Slide (CC74), 3 = Velocity (per glos),\n// 4 = Mod Wheel (CC1), 5 = Breath (CC2), 6 = Foot pedal (CC4), 7 = Expression (CC11),\n// 8..11 = Touché dol/gora/lewo/prawo (CC16..CC19).\nmka = 1 - exp(-1 / (0.015 * sr));\nsaft = saft + mka * (mafter - saft);\nscc74 = scc74 + mka * (mcc74 - scc74);\nscc1 = scc1 + mka * (mcc1 - scc1);\nscc2 = scc2 + mka * (mcc2 - scc2);\nscc4 = scc4 + mka * (mcc4 - scc4);\nscc11 = scc11 + mka * (mcc11 - scc11);\nscc16 = scc16 + mka * (mcc16 - scc16);\nscc17 = scc17 + mka * (mcc17 - scc17);\nscc18 = scc18 + mka * (mcc18 - scc18);\nscc19 = scc19 + mka * (mcc19 - scc19);\n\nssrc = saft * (smodsrc == 1) + scc74 * (smodsrc == 2) + scc1 * (smodsrc == 4) + scc2 * (smodsrc == 5);\nssrc = ssrc + scc4 * (smodsrc == 6) + scc11 * (smodsrc == 7);\nssrc = ssrc + scc16 * (smodsrc == 8) + scc17 * (smodsrc == 9) + scc18 * (smodsrc == 10) + scc19 * (smodsrc == 11);\nrsrc = saft * (rmodsrc == 1) + scc74 * (rmodsrc == 2) + scc1 * (rmodsrc == 4) + scc2 * (rmodsrc == 5);\nrsrc = rsrc + scc4 * (rmodsrc == 6) + scc11 * (rmodsrc == 7);\nrsrc = rsrc + scc16 * (rmodsrc == 8) + scc17 * (rmodsrc == 9) + scc18 * (rmodsrc == 10) + scc19 * (rmodsrc == 11);\nsmodamt = smod / 100;\nrmodamt = rmod / 100;\n\n// Bank podzialow I/II/III (bank = 0, 1, 2) - wybor arytmetyczny maskami 0/1.\nbk0 = (bank < 0.5);\nbk1 = (bank >= 0.5) * (bank < 1.5);\nbk2 = (bank >= 1.5);\nd1 = d1a * bk0 + d1b * bk1 + d1c * bk2;\nd2 = d2a * bk0 + d2b * bk1 + d2c * bk2;\nd3 = d3a * bk0 + d3b * bk1 + d3c * bk2;\nd4 = d4a * bk0 + d4b * bk1 + d4c * bk2;\n// Nachbar: dodatkowe strojenie kanalu 4 (centy, osobno dla banku I/II/III).\nnb = nba * bk0 + nbb * bk1 + nbc * bk2;\n\nQ1 = 0.5 + (q1 / 100) * (q1 / 100) * 24;\nQ2 = 0.5 + (q2 / 100) * (q2 / 100) * 24;\nQ3 = 0.5 + (q3 / 100) * (q3 / 100) * 24;\nQ4 = 0.5 + (q4 / 100) * (q4 / 100) * 24;\n\nang1 = (pan1 / 100 + 1) * pi / 4;\nang2 = (pan2 / 100 + 1) * pi / 4;\nang3 = (pan3 / 100 + 1) * pi / 4;\nang4 = (pan4 / 100 + 1) * pi / 4;\ngL1 = (mix1 / 100) * cos(ang1);\ngR1 = (mix1 / 100) * sin(ang1);\ngL2 = (mix2 / 100) * cos(ang2);\ngR2 = (mix2 / 100) * sin(ang2);\ngL3 = (mix3 / 100) * cos(ang3);\ngR3 = (mix3 / 100) * sin(ang3);\ngL4 = (mix4 / 100) * cos(ang4);\ngR4 = (mix4 / 100) * sin(ang4);\n\n// --- 2. GLOS 1\nif ((v1trig - tprev1) * (v1trig - tprev1) > 0.25) { stage1 = 1; vvstage1 = 1; vvenv1 = 0; vph1 = 0; }\ntprev1 = v1trig;\nif (v1gate > 0.5) {\n\tif (gprev1 <= 0.5) { stage1 = 1; vvstage1 = 1; vvenv1 = 0; vph1 = 0; }\n} else {\n\tif (gprev1 > 0.5) { stage1 = 4; vvstage1 = 3; }\n}\ngprev1 = v1gate;\n// Modulacje S/R glosu 1: S Mod podnosi Sustain (do 100%), R Mod wydluza Release (do 8x).\nmvel1 = v1vel / 127;\nsv1 = (smodsrc == 3) * mvel1 + (1 - (smodsrc == 3)) * ssrc;\nrv1 = (rmodsrc == 3) * mvel1 + (1 - (rmodsrc == 3)) * rsrc;\nsus1 = sus + smodamt * sv1 * (1 - sus);\nif (sus1 > 1) { sus1 = 1; }\nrel1_ms = rel_ms * pow(2, rmodamt * rv1 * 3);\nif (stage1 == 1) {\n\tenv1 = env1 + 1 / (atk_ms / 1000 * sr + 1);\n\tif (env1 >= 1) { env1 = 1; stage1 = 2; }\n} else if (stage1 == 2) {\n\tenv1 = env1 - (1 - sus1) / (dec_ms / 1000 * sr + 1);\n\tif (env1 <= sus1) { env1 = sus1; stage1 = 3; }\n} else if (stage1 == 3) {\n\tenv1 = sus1;\n} else if (stage1 == 4) {\n\tenv1 = env1 * exp(-4.6 / (rel1_ms / 1000 * sr + 1));\n\tif (env1 < 0.00005) { env1 = 0; stage1 = 0; }\n}\nif (vvstage1 == 1) {\n\tvvenv1 = vvenv1 + 1 / (vatk_ms / 1000 * sr + 1);\n\tif (vvenv1 >= 1) { vvenv1 = 1; vvstage1 = 2; }\n} else if (vvstage1 == 2) {\n\tvvenv1 = 1;\n} else if (vvstage1 == 3) {\n\tvvenv1 = vvenv1 * exp(-4.6 / (vrel_ms / 1000 * sr + 1));\n\tif (vvenv1 < 0.00005) { vvenv1 = 0; vvstage1 = 0; }\n}\nif (portamento > 0.05) { p1 = p1 + (v1pitch - p1) * cg; } else { p1 = v1pitch; }\nvph1 = vph1 + vbrate / sr;\nif (vph1 >= 1) { vph1 = vph1 - 1; }\nvib1 = sin(twopi * vph1) * vibrato * vvenv1;\n// Temperament glosu 1: odchylka w centach (interpolacja miedzy sasiednimi stopniami)\nn1 = floor(p1);\nfr1 = p1 - n1;\nd1t = (n1 - tproot + 24) % 12;\nd1u = (d1t + 1) % 12;\no1a = (d1t == 1) * tp1 + (d1t == 2) * tp2 + (d1t == 3) * tp3;\no1a = o1a + (d1t == 4) * tp4 + (d1t == 5) * tp5 + (d1t == 6) * tp6;\no1a = o1a + (d1t == 7) * tp7 + (d1t == 8) * tp8 + (d1t == 9) * tp9;\no1a = o1a + (d1t == 10) * tp10 + (d1t == 11) * tp11;\no1b = (d1u == 1) * tp1 + (d1u == 2) * tp2 + (d1u == 3) * tp3;\no1b = o1b + (d1u == 4) * tp4 + (d1u == 5) * tp5 + (d1u == 6) * tp6;\no1b = o1b + (d1u == 7) * tp7 + (d1u == 8) * tp8 + (d1u == 9) * tp9;\no1b = o1b + (d1u == 10) * tp10 + (d1u == 11) * tp11;\ntpo1 = o1a + (o1b - o1a) * fr1;\nv1f0 = 440 * pow(2, (p1 - 69 + tpo1 / 100) / 12) * pow(2, (transpose + tune / 100 + vib1 / 100 + bendct / 100) / 12);\n\n// Kanaly subharmoniczne glosu 1 (sawtooth z polyBLEP)\nv1f1 = v1f0 / d1;\nv1ph1 = v1ph1 + v1f1 / sr;\nif (v1ph1 >= 1) { v1ph1 = v1ph1 - 1; }\nv1dt1 = v1f1 / sr;\nv1s1 = 2 * v1ph1 - 1;\nif (v1ph1 < v1dt1) { v1u1 = v1ph1 / v1dt1; v1s1 = v1s1 - (2 * v1u1 - v1u1 * v1u1 - 1); }\nelse if (v1ph1 > 1 - v1dt1) { v1u1 = (v1ph1 - 1) / v1dt1; v1s1 = v1s1 - (v1u1 * v1u1 + 2 * v1u1 + 1); }\n\nv1f2 = v1f0 / d2;\nv1ph2 = v1ph2 + v1f2 / sr;\nif (v1ph2 >= 1) { v1ph2 = v1ph2 - 1; }\nv1dt2 = v1f2 / sr;\nv1s2 = 2 * v1ph2 - 1;\nif (v1ph2 < v1dt2) { v1u2 = v1ph2 / v1dt2; v1s2 = v1s2 - (2 * v1u2 - v1u2 * v1u2 - 1); }\nelse if (v1ph2 > 1 - v1dt2) { v1u2 = (v1ph2 - 1) / v1dt2; v1s2 = v1s2 - (v1u2 * v1u2 + 2 * v1u2 + 1); }\n\nv1f3 = v1f0 / d3;\nv1ph3 = v1ph3 + v1f3 / sr;\nif (v1ph3 >= 1) { v1ph3 = v1ph3 - 1; }\nv1dt3 = v1f3 / sr;\nv1s3 = 2 * v1ph3 - 1;\nif (v1ph3 < v1dt3) { v1u3 = v1ph3 / v1dt3; v1s3 = v1s3 - (2 * v1u3 - v1u3 * v1u3 - 1); }\nelse if (v1ph3 > 1 - v1dt3) { v1u3 = (v1ph3 - 1) / v1dt3; v1s3 = v1s3 - (v1u3 * v1u3 + 2 * v1u3 + 1); }\n\nv1f4 = v1f0 / d4 * pow(2, nb / 1200);\nv1ph4 = v1ph4 + v1f4 / sr;\nif (v1ph4 >= 1) { v1ph4 = v1ph4 - 1; }\nv1dt4 = v1f4 / sr;\nv1s4 = 2 * v1ph4 - 1;\nif (v1ph4 < v1dt4) { v1u4 = v1ph4 / v1dt4; v1s4 = v1s4 - (2 * v1u4 - v1u4 * v1u4 - 1); }\nelse if (v1ph4 > 1 - v1dt4) { v1u4 = (v1ph4 - 1) / v1dt4; v1s4 = v1s4 - (v1u4 * v1u4 + 2 * v1u4 + 1); }\n\n// Oscylator pomocniczy glosu 1: ton master + dostrojenie Frequenz 0..12 ct (dudnienie/celesta)\nv1fx = v1f0 * pow(2, auxdet / 1200);\nif (v1fx > 0.49 * sr) { v1fx = 0.49 * sr; }\nv1phx = v1phx + v1fx / sr;\nif (v1phx >= 1) { v1phx = v1phx - 1; }\nv1dtx = v1fx / sr;\nv1sx = 2 * v1phx - 1;\nif (v1phx < v1dtx) { v1ux = v1phx / v1dtx; v1sx = v1sx - (2 * v1ux - v1ux * v1ux - 1); }\nelse if (v1phx > 1 - v1dtx) { v1ux = (v1phx - 1) / v1dtx; v1sx = v1sx - (v1ux * v1ux + 2 * v1ux + 1); }\nv1as = v1sx * auxmix / 100 * 0.8;\n\n// Rezonatory SVF glosu 1: fk = cf [kHz] * 1000 * (f0/440)^fol * 2^(mslide-0.5)\nv1r = v1f0 / 440;\n\nv1fk1 = cf1 * 1000 * pow(v1r, fol1) * msfac;\nif (v1fk1 > 0.45 * sr) { v1fk1 = 0.45 * sr; }\nif (v1fk1 < 20) { v1fk1 = 20; }\nv1g1 = tan(pi * v1fk1 / sr);\nv1kk1 = 1 / Q1;\nv1aa1 = 1 / (1 + v1g1 * (v1g1 + v1kk1));\nv1ab1 = v1g1 * v1aa1;\nv1ac1 = v1g1 * v1ab1;\nv1x1 = v1s1 + v1as;\nv1w1 = v1x1 - v1ic12;\nv1y1 = v1aa1 * v1ic11 + v1ab1 * v1w1;\nv1z1 = v1ic12 + v1ab1 * v1ic11 + v1ac1 * v1w1;\nv1ic11 = 2 * v1y1 - v1ic11;\nv1ic12 = 2 * v1z1 - v1ic12;\nv1bp1 = v1y1 / sqrt(Q1);\n\nv1fk2 = cf2 * 1000 * pow(v1r, fol2) * msfac;\nif (v1fk2 > 0.45 * sr) { v1fk2 = 0.45 * sr; }\nif (v1fk2 < 20) { v1fk2 = 20; }\nv1g2 = tan(pi * v1fk2 / sr);\nv1kk2 = 1 / Q2;\nv1aa2 = 1 / (1 + v1g2 * (v1g2 + v1kk2));\nv1ab2 = v1g2 * v1aa2;\nv1ac2 = v1g2 * v1ab2;\nv1x2 = v1s2 + v1as;\nv1w2 = v1x2 - v1ic22;\nv1y2 = v1aa2 * v1ic21 + v1ab2 * v1w2;\nv1z2 = v1ic22 + v1ab2 * v1ic21 + v1ac2 * v1w2;\nv1ic21 = 2 * v1y2 - v1ic21;\nv1ic22 = 2 * v1z2 - v1ic22;\nv1bp2 = v1y2 / sqrt(Q2);\n\nv1fk3 = cf3 * 1000 * pow(v1r, fol3) * msfac;\nif (v1fk3 > 0.45 * sr) { v1fk3 = 0.45 * sr; }\nif (v1fk3 < 20) { v1fk3 = 20; }\nv1g3 = tan(pi * v1fk3 / sr);\nv1kk3 = 1 / Q3;\nv1aa3 = 1 / (1 + v1g3 * (v1g3 + v1kk3));\nv1ab3 = v1g3 * v1aa3;\nv1ac3 = v1g3 * v1ab3;\nv1x3 = v1s3 + v1as;\nv1w3 = v1x3 - v1ic32;\nv1y3 = v1aa3 * v1ic31 + v1ab3 * v1w3;\nv1z3 = v1ic32 + v1ab3 * v1ic31 + v1ac3 * v1w3;\nv1ic31 = 2 * v1y3 - v1ic31;\nv1ic32 = 2 * v1z3 - v1ic32;\nv1bp3 = v1y3 / sqrt(Q3);\n\nv1fk4 = cf4 * 1000 * pow(v1r, fol4) * msfac;\nif (v1fk4 > 0.45 * sr) { v1fk4 = 0.45 * sr; }\nif (v1fk4 < 20) { v1fk4 = 20; }\nv1g4 = tan(pi * v1fk4 / sr);\nv1kk4 = 1 / Q4;\nv1aa4 = 1 / (1 + v1g4 * (v1g4 + v1kk4));\nv1ab4 = v1g4 * v1aa4;\nv1ac4 = v1g4 * v1ab4;\nv1x4 = v1s4 + v1as;\nv1w4 = v1x4 - v1ic42;\nv1y4 = v1aa4 * v1ic41 + v1ab4 * v1w4;\nv1z4 = v1ic42 + v1ab4 * v1ic41 + v1ac4 * v1w4;\nv1ic41 = 2 * v1y4 - v1ic41;\nv1ic42 = 2 * v1z4 - v1ic42;\nv1bp4 = v1y4 / sqrt(Q4);\n\nv1vg = (1 - velsens / 100) + (velsens / 100) * (v1vel / 127);\nv1amp = env1 * v1vg * 0.10;\nL1 = (v1bp1 * gL1 + v1bp2 * gL2 + v1bp3 * gL3 + v1bp4 * gL4) * v1amp;\nR1 = (v1bp1 * gR1 + v1bp2 * gR2 + v1bp3 * gR3 + v1bp4 * gR4) * v1amp;\n\n// --- 3. GLOS 2\nif ((v2trig - tprev2) * (v2trig - tprev2) > 0.25) { stage2 = 1; vvstage2 = 1; vvenv2 = 0; vph2 = 0; }\ntprev2 = v2trig;\nif (v2gate > 0.5) {\n\tif (gprev2 <= 0.5) { stage2 = 1; vvstage2 = 1; vvenv2 = 0; vph2 = 0; }\n} else {\n\tif (gprev2 > 0.5) { stage2 = 4; vvstage2 = 3; }\n}\ngprev2 = v2gate;\n// Modulacje S/R glosu 2: S Mod podnosi Sustain (do 100%), R Mod wydluza Release (do 8x).\nmvel2 = v2vel / 127;\nsv2 = (smodsrc == 3) * mvel2 + (1 - (smodsrc == 3)) * ssrc;\nrv2 = (rmodsrc == 3) * mvel2 + (1 - (rmodsrc == 3)) * rsrc;\nsus2 = sus + smodamt * sv2 * (1 - sus);\nif (sus2 > 1) { sus2 = 1; }\nrel2_ms = rel_ms * pow(2, rmodamt * rv2 * 3);\nif (stage2 == 1) {\n\tenv2 = env2 + 1 / (atk_ms / 1000 * sr + 1);\n\tif (env2 >= 1) { env2 = 1; stage2 = 2; }\n} else if (stage2 == 2) {\n\tenv2 = env2 - (1 - sus2) / (dec_ms / 1000 * sr + 1);\n\tif (env2 <= sus2) { env2 = sus2; stage2 = 3; }\n} else if (stage2 == 3) {\n\tenv2 = sus2;\n} else if (stage2 == 4) {\n\tenv2 = env2 * exp(-4.6 / (rel2_ms / 1000 * sr + 1));\n\tif (env2 < 0.00005) { env2 = 0; stage2 = 0; }\n}\nif (vvstage2 == 1) {\n\tvvenv2 = vvenv2 + 1 / (vatk_ms / 1000 * sr + 1);\n\tif (vvenv2 >= 1) { vvenv2 = 1; vvstage2 = 2; }\n} else if (vvstage2 == 2) {\n\tvvenv2 = 1;\n} else if (vvstage2 == 3) {\n\tvvenv2 = vvenv2 * exp(-4.6 / (vrel_ms / 1000 * sr + 1));\n\tif (vvenv2 < 0.00005) { vvenv2 = 0; vvstage2 = 0; }\n}\nif (portamento > 0.05) { p2 = p2 + (v2pitch - p2) * cg; } else { p2 = v2pitch; }\nvph2 = vph2 + vbrate / sr;\nif (vph2 >= 1) { vph2 = vph2 - 1; }\nvib2 = sin(twopi * vph2) * vibrato * vvenv2;\n// Temperament glosu 2: odchylka w centach (interpolacja miedzy sasiednimi stopniami)\nn2 = floor(p2);\nfr2 = p2 - n2;\nd2t = (n2 - tproot + 24) % 12;\nd2u = (d2t + 1) % 12;\no2a = (d2t == 1) * tp1 + (d2t == 2) * tp2 + (d2t == 3) * tp3;\no2a = o2a + (d2t == 4) * tp4 + (d2t == 5) * tp5 + (d2t == 6) * tp6;\no2a = o2a + (d2t == 7) * tp7 + (d2t == 8) * tp8 + (d2t == 9) * tp9;\no2a = o2a + (d2t == 10) * tp10 + (d2t == 11) * tp11;\no2b = (d2u == 1) * tp1 + (d2u == 2) * tp2 + (d2u == 3) * tp3;\no2b = o2b + (d2u == 4) * tp4 + (d2u == 5) * tp5 + (d2u == 6) * tp6;\no2b = o2b + (d2u == 7) * tp7 + (d2u == 8) * tp8 + (d2u == 9) * tp9;\no2b = o2b + (d2u == 10) * tp10 + (d2u == 11) * tp11;\ntpo2 = o2a + (o2b - o2a) * fr2;\nv2f0 = 440 * pow(2, (p2 - 69 + tpo2 / 100) / 12) * pow(2, (transpose + tune / 100 + vib2 / 100 + bendct / 100) / 12);\n\n// Kanaly subharmoniczne glosu 2 (sawtooth z polyBLEP)\nv2f1 = v2f0 / d1;\nv2ph1 = v2ph1 + v2f1 / sr;\nif (v2ph1 >= 1) { v2ph1 = v2ph1 - 1; }\nv2dt1 = v2f1 / sr;\nv2s1 = 2 * v2ph1 - 1;\nif (v2ph1 < v2dt1) { v2u1 = v2ph1 / v2dt1; v2s1 = v2s1 - (2 * v2u1 - v2u1 * v2u1 - 1); }\nelse if (v2ph1 > 1 - v2dt1) { v2u1 = (v2ph1 - 1) / v2dt1; v2s1 = v2s1 - (v2u1 * v2u1 + 2 * v2u1 + 1); }\n\nv2f2 = v2f0 / d2;\nv2ph2 = v2ph2 + v2f2 / sr;\nif (v2ph2 >= 1) { v2ph2 = v2ph2 - 1; }\nv2dt2 = v2f2 / sr;\nv2s2 = 2 * v2ph2 - 1;\nif (v2ph2 < v2dt2) { v2u2 = v2ph2 / v2dt2; v2s2 = v2s2 - (2 * v2u2 - v2u2 * v2u2 - 1); }\nelse if (v2ph2 > 1 - v2dt2) { v2u2 = (v2ph2 - 1) / v2dt2; v2s2 = v2s2 - (v2u2 * v2u2 + 2 * v2u2 + 1); }\n\nv2f3 = v2f0 / d3;\nv2ph3 = v2ph3 + v2f3 / sr;\nif (v2ph3 >= 1) { v2ph3 = v2ph3 - 1; }\nv2dt3 = v2f3 / sr;\nv2s3 = 2 * v2ph3 - 1;\nif (v2ph3 < v2dt3) { v2u3 = v2ph3 / v2dt3; v2s3 = v2s3 - (2 * v2u3 - v2u3 * v2u3 - 1); }\nelse if (v2ph3 > 1 - v2dt3) { v2u3 = (v2ph3 - 1) / v2dt3; v2s3 = v2s3 - (v2u3 * v2u3 + 2 * v2u3 + 1); }\n\nv2f4 = v2f0 / d4 * pow(2, nb / 1200);\nv2ph4 = v2ph4 + v2f4 / sr;\nif (v2ph4 >= 1) { v2ph4 = v2ph4 - 1; }\nv2dt4 = v2f4 / sr;\nv2s4 = 2 * v2ph4 - 1;\nif (v2ph4 < v2dt4) { v2u4 = v2ph4 / v2dt4; v2s4 = v2s4 - (2 * v2u4 - v2u4 * v2u4 - 1); }\nelse if (v2ph4 > 1 - v2dt4) { v2u4 = (v2ph4 - 1) / v2dt4; v2s4 = v2s4 - (v2u4 * v2u4 + 2 * v2u4 + 1); }\n\n// Oscylator pomocniczy glosu 2: ton master + dostrojenie Frequenz 0..12 ct\nv2fx = v2f0 * pow(2, auxdet / 1200);\nif (v2fx > 0.49 * sr) { v2fx = 0.49 * sr; }\nv2phx = v2phx + v2fx / sr;\nif (v2phx >= 1) { v2phx = v2phx - 1; }\nv2dtx = v2fx / sr;\nv2sx = 2 * v2phx - 1;\nif (v2phx < v2dtx) { v2ux = v2phx / v2dtx; v2sx = v2sx - (2 * v2ux - v2ux * v2ux - 1); }\nelse if (v2phx > 1 - v2dtx) { v2ux = (v2phx - 1) / v2dtx; v2sx = v2sx - (v2ux * v2ux + 2 * v2ux + 1); }\nv2as = v2sx * auxmix / 100 * 0.8;\n\n// Rezonatory SVF glosu 2\nv2r = v2f0 / 440;\n\nv2fk1 = cf1 * 1000 * pow(v2r, fol1) * msfac;\nif (v2fk1 > 0.45 * sr) { v2fk1 = 0.45 * sr; }\nif (v2fk1 < 20) { v2fk1 = 20; }\nv2g1 = tan(pi * v2fk1 / sr);\nv2kk1 = 1 / Q1;\nv2aa1 = 1 / (1 + v2g1 * (v2g1 + v2kk1));\nv2ab1 = v2g1 * v2aa1;\nv2ac1 = v2g1 * v2ab1;\nv2x1 = v2s1 + v2as;\nv2w1 = v2x1 - v2ic12;\nv2y1 = v2aa1 * v2ic11 + v2ab1 * v2w1;\nv2z1 = v2ic12 + v2ab1 * v2ic11 + v2ac1 * v2w1;\nv2ic11 = 2 * v2y1 - v2ic11;\nv2ic12 = 2 * v2z1 - v2ic12;\nv2bp1 = v2y1 / sqrt(Q1);\n\nv2fk2 = cf2 * 1000 * pow(v2r, fol2) * msfac;\nif (v2fk2 > 0.45 * sr) { v2fk2 = 0.45 * sr; }\nif (v2fk2 < 20) { v2fk2 = 20; }\nv2g2 = tan(pi * v2fk2 / sr);\nv2kk2 = 1 / Q2;\nv2aa2 = 1 / (1 + v2g2 * (v2g2 + v2kk2));\nv2ab2 = v2g2 * v2aa2;\nv2ac2 = v2g2 * v2ab2;\nv2x2 = v2s2 + v2as;\nv2w2 = v2x2 - v2ic22;\nv2y2 = v2aa2 * v2ic21 + v2ab2 * v2w2;\nv2z2 = v2ic22 + v2ab2 * v2ic21 + v2ac2 * v2w2;\nv2ic21 = 2 * v2y2 - v2ic21;\nv2ic22 = 2 * v2z2 - v2ic22;\nv2bp2 = v2y2 / sqrt(Q2);\n\nv2fk3 = cf3 * 1000 * pow(v2r, fol3) * msfac;\nif (v2fk3 > 0.45 * sr) { v2fk3 = 0.45 * sr; }\nif (v2fk3 < 20) { v2fk3 = 20; }\nv2g3 = tan(pi * v2fk3 / sr);\nv2kk3 = 1 / Q3;\nv2aa3 = 1 / (1 + v2g3 * (v2g3 + v2kk3));\nv2ab3 = v2g3 * v2aa3;\nv2ac3 = v2g3 * v2ab3;\nv2x3 = v2s3 + v2as;\nv2w3 = v2x3 - v2ic32;\nv2y3 = v2aa3 * v2ic31 + v2ab3 * v2w3;\nv2z3 = v2ic32 + v2ab3 * v2ic31 + v2ac3 * v2w3;\nv2ic31 = 2 * v2y3 - v2ic31;\nv2ic32 = 2 * v2z3 - v2ic32;\nv2bp3 = v2y3 / sqrt(Q3);\n\nv2fk4 = cf4 * 1000 * pow(v2r, fol4) * msfac;\nif (v2fk4 > 0.45 * sr) { v2fk4 = 0.45 * sr; }\nif (v2fk4 < 20) { v2fk4 = 20; }\nv2g4 = tan(pi * v2fk4 / sr);\nv2kk4 = 1 / Q4;\nv2aa4 = 1 / (1 + v2g4 * (v2g4 + v2kk4));\nv2ab4 = v2g4 * v2aa4;\nv2ac4 = v2g4 * v2ab4;\nv2x4 = v2s4 + v2as;\nv2w4 = v2x4 - v2ic42;\nv2y4 = v2aa4 * v2ic41 + v2ab4 * v2w4;\nv2z4 = v2ic42 + v2ab4 * v2ic41 + v2ac4 * v2w4;\nv2ic41 = 2 * v2y4 - v2ic41;\nv2ic42 = 2 * v2z4 - v2ic42;\nv2bp4 = v2y4 / sqrt(Q4);\n\nv2vg = (1 - velsens / 100) + (velsens / 100) * (v2vel / 127);\nv2amp = env2 * v2vg * 0.10;\nL2 = (v2bp1 * gL1 + v2bp2 * gL2 + v2bp3 * gL3 + v2bp4 * gL4) * v2amp;\nR2 = (v2bp1 * gR1 + v2bp2 * gR2 + v2bp3 * gR3 + v2bp4 * gR4) * v2amp;\n\n// --- 4. Suma glosow + channel pressure (MPE Press z Osmose)\nL = (L1 + L2) * pgain;\nR = (R1 + R2) * pgain;\n\n// --- 5. Pogłos: 4 kombinatory na strone (dlugosci w stylu Freeverb) + tlumienie\nsrs = sr / 44100;\nfb = 0.70 + revsize / 100 * 0.24;\ndamp = 0.30;\nxr = (L + R) * 0.5 * 0.03;\nc1 = rc1.read(1116 * srs);\nhl1 = c1 * (1 - damp) + hl1 * damp;\nrc1.write(xr + hl1 * fb);\nc2 = rc2.read(1188 * srs);\nhl2 = c2 * (1 - damp) + hl2 * damp;\nrc2.write(xr + hl2 * fb);\nc3 = rc3.read(1277 * srs);\nhl3 = c3 * (1 - damp) + hl3 * damp;\nrc3.write(xr + hl3 * fb);\nc4 = rc4.read(1356 * srs);\nhl4 = c4 * (1 - damp) + hl4 * damp;\nrc4.write(xr + hl4 * fb);\nd1r = rd1.read(1139 * srs);\nhr1 = d1r * (1 - damp) + hr1 * damp;\nrd1.write(xr + hr1 * fb);\nd2r = rd2.read(1211 * srs);\nhr2 = d2r * (1 - damp) + hr2 * damp;\nrd2.write(xr + hr2 * fb);\nd3r = rd3.read(1300 * srs);\nhr3 = d3r * (1 - damp) + hr3 * damp;\nrd3.write(xr + hr3 * fb);\nd4r = rd4.read(1379 * srs);\nhr4 = d4r * (1 - damp) + hr4 * damp;\nrd4.write(xr + hr4 * fb);\nrv = revmix / 100;\naccL = (c1 + c2 + c3 + c4) * rv * 0.5;\naccR = (d1r + d2r + d3r + d4r) * rv * 0.5;\nLr = L + accL;\nRr = R + accR;\n\n// --- 6. Pitch shifter: dwa okna Hanna (0.045 s), przesuniecie w semitonach\npsr = pow(2, pshift / 12);\nW = 0.045 * sr;\nincp = (1 - psr) / W;\npsph = psph + incp;\nif (psph >= 1) { psph = psph - 1; }\nif (psph < 0) { psph = psph + 1; }\np2v = psph + 0.5;\nif (p2v >= 1) { p2v = p2v - 1; }\nw1 = 0.5 - 0.5 * cos(twopi * psph);\nw2 = 0.5 - 0.5 * cos(twopi * p2v);\ndl1 = 1 + psph * W;\ndl2 = 1 + p2v * W;\npsdL.write(Lr);\npsdR.write(Rr);\nshl = psdL.read(dl1) * w1 + psdL.read(dl2) * w2;\nshr = psdR.read(dl1) * w1 + psdR.read(dl2) * w2;\nfl = fl + 0.30 * (shl - fl);\nfr = fr + 0.30 * (shr - fr);\npm = psmix / 100;\nLf = Lr + (fl - Lr) * pm;\nRf = Rr + (fr - Rr) * pm;\n\n// --- 7. Wyjscie\nlvl = level / 100 * 1.2;\nout1 = clip(Lf * lvl, -0.98, 0.98);\nout2 = clip(Rf * lvl, -0.98, 0.98);\n"
+									"code": "// NeuTrautonium - rdzen DSP (genexpr, gen~)\n// Clean-room reimplementacja architektury Neumixturtrautonium (SynthEdit 1.x, 2005, Rick Jelliffe)\n// na podstawie reverse engineeringu: synteza subharmoniczna (4 kanaly + oscylator pomocniczy),\n// 2 glosy (Polifonia 2 / Legato / Mono), Nachbar, wibrato z obwiednia, filtry per kanal,\n// obwiednia ADSR, pogłos, pitch shifter.\n//\n// Parametry (param objects w patcherze gen~): v1pitch/v1vel/v1gate/v1trig, v2pitch/v2vel/v2gate/v2trig,\n// mbend/mpress/mslide + 56 parametrow z UI.\n\n// --- 0. Stan (History = pamiec miedzy probkami)\nHistory p1(60), p2(60);\nHistory gprev1(0), stage1(0), env1(0), tprev1(0);\nHistory gprev2(0), stage2(0), env2(0), tprev2(0);\nHistory vph1(0), vvenv1(0), vvstage1(0);\nHistory vph2(0), vvenv2(0), vvstage2(0);\nHistory mb(0);\nHistory saft(0), scc74(0), scc1(0), scc2(0), scc4(0), scc11(0), scc16(0), scc17(0), scc18(0), scc19(0);\nHistory v1ph1(0), v1ph2(0), v1ph3(0), v1ph4(0), v1phx(0);\nHistory v2ph1(0), v2ph2(0), v2ph3(0), v2ph4(0), v2phx(0);\nHistory v1ic11(0), v1ic12(0), v1ic21(0), v1ic22(0), v1ic31(0), v1ic32(0), v1ic41(0), v1ic42(0);\nHistory v2ic11(0), v2ic12(0), v2ic21(0), v2ic22(0), v2ic31(0), v2ic32(0), v2ic41(0), v2ic42(0);\nHistory hl1(0), hl2(0), hl3(0), hl4(0), hr1(0), hr2(0), hr3(0), hr4(0);\nHistory psph(0), fl(0), fr(0);\nDelay rc1(8192);\nDelay rc2(8192);\nDelay rc3(8192);\nDelay rc4(8192);\nDelay rd1(8192);\nDelay rd2(8192);\nDelay rd3(8192);\nDelay rd4(8192);\nDelay psdL(8192);\nDelay psdR(8192);\n\n// --- 1. Wspolne: czasy, bend, ekspresja, banki, Q, panorama\nsr = samplerate;\ncg = 1;\nif (portamento > 0.05) {\n\tpm_ms = 2000 * pow(portamento / 100, 2);\n\tcg = 1 - exp(-1 / ((pm_ms / 1000) * sr));\n}\nsus = sustain / 100;\natk_ms = 2000 * pow(attack / 100, 3);\ndec_ms = 2000 * pow(decay / 100, 2);\nrel_ms = 5000 * pow(release / 100, 2.5);\nvatk_ms = 12000 * pow(vbatk / 100, 2);\nvrel_ms = 12000 * pow(vbrel / 100, 2);\n\n// Reczny bend z kontrolera (Osmose - ruch klawisza na boki): mbend = -1..1,\n// wygladzenie 1-pole ~3 ms, stalowy zakres MPE +/-48 poltonow (zakres zgiecia\n// ustawia sie w Osmose).\nmba = 1 - exp(-1 / (0.003 * sr));\nmb = mb + mba * (mbend - mb);\nbendct = mb * 4800;\n\n// Ekspresja Osmose (MPE): channel pressure -> wzmocnienie, CC74 -> mnoznik filtrow.\nmsfac = pow(2, mslide - 0.5);\npgain = 0.65 + 0.35 * mpress;\n\n// Modulacje S/R: zrodla 0..1 wygladzone ~15 ms.\n// 0 = wylaczony, 1 = Osmose Press/Aftertouch, 2 = Osmose Slide (CC74), 3 = Velocity (per glos),\n// 4 = Mod Wheel (CC1), 5 = Breath (CC2), 6 = Foot pedal (CC4), 7 = Expression (CC11),\n// 8..11 = Touché dol/gora/lewo/prawo (CC16..CC19).\nmka = 1 - exp(-1 / (0.015 * sr));\nsaft = saft + mka * (mafter - saft);\nscc74 = scc74 + mka * (mcc74 - scc74);\nscc1 = scc1 + mka * (mcc1 - scc1);\nscc2 = scc2 + mka * (mcc2 - scc2);\nscc4 = scc4 + mka * (mcc4 - scc4);\nscc11 = scc11 + mka * (mcc11 - scc11);\nscc16 = scc16 + mka * (mcc16 - scc16);\nscc17 = scc17 + mka * (mcc17 - scc17);\nscc18 = scc18 + mka * (mcc18 - scc18);\nscc19 = scc19 + mka * (mcc19 - scc19);\n\nssrc = saft * (smodsrc == 1) + scc74 * (smodsrc == 2) + scc1 * (smodsrc == 4) + scc2 * (smodsrc == 5);\nssrc = ssrc + scc4 * (smodsrc == 6) + scc11 * (smodsrc == 7);\nssrc = ssrc + scc16 * (smodsrc == 8) + scc17 * (smodsrc == 9) + scc18 * (smodsrc == 10) + scc19 * (smodsrc == 11);\nrsrc = saft * (rmodsrc == 1) + scc74 * (rmodsrc == 2) + scc1 * (rmodsrc == 4) + scc2 * (rmodsrc == 5);\nrsrc = rsrc + scc4 * (rmodsrc == 6) + scc11 * (rmodsrc == 7);\nrsrc = rsrc + scc16 * (rmodsrc == 8) + scc17 * (rmodsrc == 9) + scc18 * (rmodsrc == 10) + scc19 * (rmodsrc == 11);\nsmodamt = smod / 100;\nrmodamt = rmod / 100;\n\n// Bank podzialow I/II/III (bank = 0, 1, 2) - wybor arytmetyczny maskami 0/1.\nbk0 = (bank < 0.5);\nbk1 = (bank >= 0.5) * (bank < 1.5);\nbk2 = (bank >= 1.5);\nd1 = d1a * bk0 + d1b * bk1 + d1c * bk2;\nd2 = d2a * bk0 + d2b * bk1 + d2c * bk2;\nd3 = d3a * bk0 + d3b * bk1 + d3c * bk2;\nd4 = d4a * bk0 + d4b * bk1 + d4c * bk2;\n// Nachbar: dodatkowe strojenie kanalu 4 (centy, osobno dla banku I/II/III).\nnb = nba * bk0 + nbb * bk1 + nbc * bk2;\n\nQ1 = 0.5 + (q1 / 100) * (q1 / 100) * 24;\nQ2 = 0.5 + (q2 / 100) * (q2 / 100) * 24;\nQ3 = 0.5 + (q3 / 100) * (q3 / 100) * 24;\nQ4 = 0.5 + (q4 / 100) * (q4 / 100) * 24;\n\nang1 = (pan1 / 100 + 1) * pi / 4;\nang2 = (pan2 / 100 + 1) * pi / 4;\nang3 = (pan3 / 100 + 1) * pi / 4;\nang4 = (pan4 / 100 + 1) * pi / 4;\ngL1 = (mix1 / 100) * cos(ang1);\ngR1 = (mix1 / 100) * sin(ang1);\ngL2 = (mix2 / 100) * cos(ang2);\ngR2 = (mix2 / 100) * sin(ang2);\ngL3 = (mix3 / 100) * cos(ang3);\ngR3 = (mix3 / 100) * sin(ang3);\ngL4 = (mix4 / 100) * cos(ang4);\ngR4 = (mix4 / 100) * sin(ang4);\n\n// --- 2. GLOS 1\nif ((v1trig - tprev1) * (v1trig - tprev1) > 0.25) { stage1 = 1; vvstage1 = 1; vvenv1 = 0; vph1 = 0; }\ntprev1 = v1trig;\nif (v1gate > 0.5) {\n\tif (gprev1 <= 0.5) { stage1 = 1; vvstage1 = 1; vvenv1 = 0; vph1 = 0; }\n} else {\n\tif (gprev1 > 0.5) { stage1 = 4; vvstage1 = 3; }\n}\ngprev1 = v1gate;\n// Modulacje S/R glosu 1: S Mod podnosi Sustain (do 100%), R Mod wydluza Release (do 8x).\nmvel1 = v1vel / 127;\nsv1 = (smodsrc == 3) * mvel1 + (1 - (smodsrc == 3)) * ssrc;\nrv1 = (rmodsrc == 3) * mvel1 + (1 - (rmodsrc == 3)) * rsrc;\nsus1 = sus + smodamt * sv1 * (1 - sus);\nif (sus1 > 1) { sus1 = 1; }\nrel1_ms = rel_ms * pow(2, rmodamt * rv1 * 3);\nif (stage1 == 1) {\n\tenv1 = env1 + 1 / (atk_ms / 1000 * sr + 1);\n\tif (env1 >= 1) { env1 = 1; stage1 = 2; }\n} else if (stage1 == 2) {\n\tenv1 = env1 - (1 - sus1) / (dec_ms / 1000 * sr + 1);\n\tif (env1 <= sus1) { env1 = sus1; stage1 = 3; }\n} else if (stage1 == 3) {\n\tenv1 = sus1;\n} else if (stage1 == 4) {\n\tenv1 = env1 * exp(-4.6 / (rel1_ms / 1000 * sr + 1));\n\tif (env1 < 0.00005) { env1 = 0; stage1 = 0; }\n}\nif (vvstage1 == 1) {\n\tvvenv1 = vvenv1 + 1 / (vatk_ms / 1000 * sr + 1);\n\tif (vvenv1 >= 1) { vvenv1 = 1; vvstage1 = 2; }\n} else if (vvstage1 == 2) {\n\tvvenv1 = 1;\n} else if (vvstage1 == 3) {\n\tvvenv1 = vvenv1 * exp(-4.6 / (vrel_ms / 1000 * sr + 1));\n\tif (vvenv1 < 0.00005) { vvenv1 = 0; vvstage1 = 0; }\n}\nif (portamento > 0.05) { p1 = p1 + (v1pitch - p1) * cg; } else { p1 = v1pitch; }\nvph1 = vph1 + vbrate / sr;\nif (vph1 >= 1) { vph1 = vph1 - 1; }\nvib1 = sin(twopi * vph1) * vibrato * vvenv1;\n// Temperament glosu 1: odchylka w centach (interpolacja miedzy sasiednimi stopniami)\nn1 = floor(p1);\nfr1 = p1 - n1;\nd1t = (n1 - tproot + 24) % 12;\nd1u = (d1t + 1) % 12;\no1a = (d1t == 1) * tp1 + (d1t == 2) * tp2 + (d1t == 3) * tp3;\no1a = o1a + (d1t == 4) * tp4 + (d1t == 5) * tp5 + (d1t == 6) * tp6;\no1a = o1a + (d1t == 7) * tp7 + (d1t == 8) * tp8 + (d1t == 9) * tp9;\no1a = o1a + (d1t == 10) * tp10 + (d1t == 11) * tp11;\no1b = (d1u == 1) * tp1 + (d1u == 2) * tp2 + (d1u == 3) * tp3;\no1b = o1b + (d1u == 4) * tp4 + (d1u == 5) * tp5 + (d1u == 6) * tp6;\no1b = o1b + (d1u == 7) * tp7 + (d1u == 8) * tp8 + (d1u == 9) * tp9;\no1b = o1b + (d1u == 10) * tp10 + (d1u == 11) * tp11;\ntpo1 = o1a + (o1b - o1a) * fr1;\nv1f0 = 440 * pow(2, (p1 - 69 + tpo1 / 100) / 12) * pow(2, (transpose + tune / 100 + vib1 / 100 + bendct / 100) / 12);\n\n// Kanaly subharmoniczne glosu 1 (sawtooth z polyBLEP)\nv1f1 = v1f0 / d1;\nv1ph1 = v1ph1 + v1f1 / sr;\nif (v1ph1 >= 1) { v1ph1 = v1ph1 - 1; }\nv1dt1 = v1f1 / sr;\nv1s1 = 2 * v1ph1 - 1;\nif (v1ph1 < v1dt1) { v1u1 = v1ph1 / v1dt1; v1s1 = v1s1 - (2 * v1u1 - v1u1 * v1u1 - 1); }\nelse if (v1ph1 > 1 - v1dt1) { v1u1 = (v1ph1 - 1) / v1dt1; v1s1 = v1s1 - (v1u1 * v1u1 + 2 * v1u1 + 1); }\n\nv1f2 = v1f0 / d2;\nv1ph2 = v1ph2 + v1f2 / sr;\nif (v1ph2 >= 1) { v1ph2 = v1ph2 - 1; }\nv1dt2 = v1f2 / sr;\nv1s2 = 2 * v1ph2 - 1;\nif (v1ph2 < v1dt2) { v1u2 = v1ph2 / v1dt2; v1s2 = v1s2 - (2 * v1u2 - v1u2 * v1u2 - 1); }\nelse if (v1ph2 > 1 - v1dt2) { v1u2 = (v1ph2 - 1) / v1dt2; v1s2 = v1s2 - (v1u2 * v1u2 + 2 * v1u2 + 1); }\n\nv1f3 = v1f0 / d3;\nv1ph3 = v1ph3 + v1f3 / sr;\nif (v1ph3 >= 1) { v1ph3 = v1ph3 - 1; }\nv1dt3 = v1f3 / sr;\nv1s3 = 2 * v1ph3 - 1;\nif (v1ph3 < v1dt3) { v1u3 = v1ph3 / v1dt3; v1s3 = v1s3 - (2 * v1u3 - v1u3 * v1u3 - 1); }\nelse if (v1ph3 > 1 - v1dt3) { v1u3 = (v1ph3 - 1) / v1dt3; v1s3 = v1s3 - (v1u3 * v1u3 + 2 * v1u3 + 1); }\n\nv1f4 = v1f0 / d4 * pow(2, nb / 1200);\nv1ph4 = v1ph4 + v1f4 / sr;\nif (v1ph4 >= 1) { v1ph4 = v1ph4 - 1; }\nv1dt4 = v1f4 / sr;\nv1s4 = 2 * v1ph4 - 1;\nif (v1ph4 < v1dt4) { v1u4 = v1ph4 / v1dt4; v1s4 = v1s4 - (2 * v1u4 - v1u4 * v1u4 - 1); }\nelse if (v1ph4 > 1 - v1dt4) { v1u4 = (v1ph4 - 1) / v1dt4; v1s4 = v1s4 - (v1u4 * v1u4 + 2 * v1u4 + 1); }\n\n// Oscylator pomocniczy glosu 1: ton master + dostrojenie Frequenz 0..12 ct (dudnienie/celesta)\nv1fx = v1f0 * pow(2, auxdet / 1200);\nif (v1fx > 0.49 * sr) { v1fx = 0.49 * sr; }\nv1phx = v1phx + v1fx / sr;\nif (v1phx >= 1) { v1phx = v1phx - 1; }\nv1dtx = v1fx / sr;\nv1sx = 2 * v1phx - 1;\nif (v1phx < v1dtx) { v1ux = v1phx / v1dtx; v1sx = v1sx - (2 * v1ux - v1ux * v1ux - 1); }\nelse if (v1phx > 1 - v1dtx) { v1ux = (v1phx - 1) / v1dtx; v1sx = v1sx - (v1ux * v1ux + 2 * v1ux + 1); }\nv1as = v1sx * auxmix / 100 * 0.8;\n\n// Rezonatory SVF glosu 1: fk = cf [kHz] * 1000 * (f0/440)^fol * 2^(mslide-0.5)\nv1r = v1f0 / 440;\n\nv1fk1 = cf1 * 1000 * pow(v1r, fol1) * msfac;\nif (v1fk1 > 0.45 * sr) { v1fk1 = 0.45 * sr; }\nif (v1fk1 < 20) { v1fk1 = 20; }\nv1g1 = tan(pi * v1fk1 / sr);\nv1kk1 = 1 / Q1;\nv1aa1 = 1 / (1 + v1g1 * (v1g1 + v1kk1));\nv1ab1 = v1g1 * v1aa1;\nv1ac1 = v1g1 * v1ab1;\nv1x1 = v1s1 + v1as;\nv1w1 = v1x1 - v1ic12;\nv1y1 = v1aa1 * v1ic11 + v1ab1 * v1w1;\nv1z1 = v1ic12 + v1ab1 * v1ic11 + v1ac1 * v1w1;\nv1ic11 = 2 * v1y1 - v1ic11;\nv1ic12 = 2 * v1z1 - v1ic12;\nv1bp1 = v1y1 / sqrt(Q1);\n\nv1fk2 = cf2 * 1000 * pow(v1r, fol2) * msfac;\nif (v1fk2 > 0.45 * sr) { v1fk2 = 0.45 * sr; }\nif (v1fk2 < 20) { v1fk2 = 20; }\nv1g2 = tan(pi * v1fk2 / sr);\nv1kk2 = 1 / Q2;\nv1aa2 = 1 / (1 + v1g2 * (v1g2 + v1kk2));\nv1ab2 = v1g2 * v1aa2;\nv1ac2 = v1g2 * v1ab2;\nv1x2 = v1s2 + v1as;\nv1w2 = v1x2 - v1ic22;\nv1y2 = v1aa2 * v1ic21 + v1ab2 * v1w2;\nv1z2 = v1ic22 + v1ab2 * v1ic21 + v1ac2 * v1w2;\nv1ic21 = 2 * v1y2 - v1ic21;\nv1ic22 = 2 * v1z2 - v1ic22;\nv1bp2 = v1y2 / sqrt(Q2);\n\nv1fk3 = cf3 * 1000 * pow(v1r, fol3) * msfac;\nif (v1fk3 > 0.45 * sr) { v1fk3 = 0.45 * sr; }\nif (v1fk3 < 20) { v1fk3 = 20; }\nv1g3 = tan(pi * v1fk3 / sr);\nv1kk3 = 1 / Q3;\nv1aa3 = 1 / (1 + v1g3 * (v1g3 + v1kk3));\nv1ab3 = v1g3 * v1aa3;\nv1ac3 = v1g3 * v1ab3;\nv1x3 = v1s3 + v1as;\nv1w3 = v1x3 - v1ic32;\nv1y3 = v1aa3 * v1ic31 + v1ab3 * v1w3;\nv1z3 = v1ic32 + v1ab3 * v1ic31 + v1ac3 * v1w3;\nv1ic31 = 2 * v1y3 - v1ic31;\nv1ic32 = 2 * v1z3 - v1ic32;\nv1bp3 = v1y3 / sqrt(Q3);\n\nv1fk4 = cf4 * 1000 * pow(v1r, fol4) * msfac;\nif (v1fk4 > 0.45 * sr) { v1fk4 = 0.45 * sr; }\nif (v1fk4 < 20) { v1fk4 = 20; }\nv1g4 = tan(pi * v1fk4 / sr);\nv1kk4 = 1 / Q4;\nv1aa4 = 1 / (1 + v1g4 * (v1g4 + v1kk4));\nv1ab4 = v1g4 * v1aa4;\nv1ac4 = v1g4 * v1ab4;\nv1x4 = v1s4 + v1as;\nv1w4 = v1x4 - v1ic42;\nv1y4 = v1aa4 * v1ic41 + v1ab4 * v1w4;\nv1z4 = v1ic42 + v1ab4 * v1ic41 + v1ac4 * v1w4;\nv1ic41 = 2 * v1y4 - v1ic41;\nv1ic42 = 2 * v1z4 - v1ic42;\nv1bp4 = v1y4 / sqrt(Q4);\n\nv1vg = (1 - velsens / 100) + (velsens / 100) * (v1vel / 127);\nv1amp = env1 * v1vg * 0.10;\nL1 = (v1bp1 * gL1 + v1bp2 * gL2 + v1bp3 * gL3 + v1bp4 * gL4) * v1amp;\nR1 = (v1bp1 * gR1 + v1bp2 * gR2 + v1bp3 * gR3 + v1bp4 * gR4) * v1amp;\n\n// --- 3. GLOS 2\nif ((v2trig - tprev2) * (v2trig - tprev2) > 0.25) { stage2 = 1; vvstage2 = 1; vvenv2 = 0; vph2 = 0; }\ntprev2 = v2trig;\nif (v2gate > 0.5) {\n\tif (gprev2 <= 0.5) { stage2 = 1; vvstage2 = 1; vvenv2 = 0; vph2 = 0; }\n} else {\n\tif (gprev2 > 0.5) { stage2 = 4; vvstage2 = 3; }\n}\ngprev2 = v2gate;\n// Modulacje S/R glosu 2: S Mod podnosi Sustain (do 100%), R Mod wydluza Release (do 8x).\nmvel2 = v2vel / 127;\nsv2 = (smodsrc == 3) * mvel2 + (1 - (smodsrc == 3)) * ssrc;\nrv2 = (rmodsrc == 3) * mvel2 + (1 - (rmodsrc == 3)) * rsrc;\nsus2 = sus + smodamt * sv2 * (1 - sus);\nif (sus2 > 1) { sus2 = 1; }\nrel2_ms = rel_ms * pow(2, rmodamt * rv2 * 3);\nif (stage2 == 1) {\n\tenv2 = env2 + 1 / (atk_ms / 1000 * sr + 1);\n\tif (env2 >= 1) { env2 = 1; stage2 = 2; }\n} else if (stage2 == 2) {\n\tenv2 = env2 - (1 - sus2) / (dec_ms / 1000 * sr + 1);\n\tif (env2 <= sus2) { env2 = sus2; stage2 = 3; }\n} else if (stage2 == 3) {\n\tenv2 = sus2;\n} else if (stage2 == 4) {\n\tenv2 = env2 * exp(-4.6 / (rel2_ms / 1000 * sr + 1));\n\tif (env2 < 0.00005) { env2 = 0; stage2 = 0; }\n}\nif (vvstage2 == 1) {\n\tvvenv2 = vvenv2 + 1 / (vatk_ms / 1000 * sr + 1);\n\tif (vvenv2 >= 1) { vvenv2 = 1; vvstage2 = 2; }\n} else if (vvstage2 == 2) {\n\tvvenv2 = 1;\n} else if (vvstage2 == 3) {\n\tvvenv2 = vvenv2 * exp(-4.6 / (vrel_ms / 1000 * sr + 1));\n\tif (vvenv2 < 0.00005) { vvenv2 = 0; vvstage2 = 0; }\n}\nif (portamento > 0.05) { p2 = p2 + (v2pitch - p2) * cg; } else { p2 = v2pitch; }\nvph2 = vph2 + vbrate / sr;\nif (vph2 >= 1) { vph2 = vph2 - 1; }\nvib2 = sin(twopi * vph2) * vibrato * vvenv2;\n// Temperament glosu 2: odchylka w centach (interpolacja miedzy sasiednimi stopniami)\nn2 = floor(p2);\nfr2 = p2 - n2;\nd2t = (n2 - tproot + 24) % 12;\nd2u = (d2t + 1) % 12;\no2a = (d2t == 1) * tp1 + (d2t == 2) * tp2 + (d2t == 3) * tp3;\no2a = o2a + (d2t == 4) * tp4 + (d2t == 5) * tp5 + (d2t == 6) * tp6;\no2a = o2a + (d2t == 7) * tp7 + (d2t == 8) * tp8 + (d2t == 9) * tp9;\no2a = o2a + (d2t == 10) * tp10 + (d2t == 11) * tp11;\no2b = (d2u == 1) * tp1 + (d2u == 2) * tp2 + (d2u == 3) * tp3;\no2b = o2b + (d2u == 4) * tp4 + (d2u == 5) * tp5 + (d2u == 6) * tp6;\no2b = o2b + (d2u == 7) * tp7 + (d2u == 8) * tp8 + (d2u == 9) * tp9;\no2b = o2b + (d2u == 10) * tp10 + (d2u == 11) * tp11;\ntpo2 = o2a + (o2b - o2a) * fr2;\nv2f0 = 440 * pow(2, (p2 - 69 + tpo2 / 100) / 12) * pow(2, (transpose + tune / 100 + vib2 / 100 + bendct / 100) / 12);\n\n// Kanaly subharmoniczne glosu 2 (sawtooth z polyBLEP)\nv2f1 = v2f0 / d1;\nv2ph1 = v2ph1 + v2f1 / sr;\nif (v2ph1 >= 1) { v2ph1 = v2ph1 - 1; }\nv2dt1 = v2f1 / sr;\nv2s1 = 2 * v2ph1 - 1;\nif (v2ph1 < v2dt1) { v2u1 = v2ph1 / v2dt1; v2s1 = v2s1 - (2 * v2u1 - v2u1 * v2u1 - 1); }\nelse if (v2ph1 > 1 - v2dt1) { v2u1 = (v2ph1 - 1) / v2dt1; v2s1 = v2s1 - (v2u1 * v2u1 + 2 * v2u1 + 1); }\n\nv2f2 = v2f0 / d2;\nv2ph2 = v2ph2 + v2f2 / sr;\nif (v2ph2 >= 1) { v2ph2 = v2ph2 - 1; }\nv2dt2 = v2f2 / sr;\nv2s2 = 2 * v2ph2 - 1;\nif (v2ph2 < v2dt2) { v2u2 = v2ph2 / v2dt2; v2s2 = v2s2 - (2 * v2u2 - v2u2 * v2u2 - 1); }\nelse if (v2ph2 > 1 - v2dt2) { v2u2 = (v2ph2 - 1) / v2dt2; v2s2 = v2s2 - (v2u2 * v2u2 + 2 * v2u2 + 1); }\n\nv2f3 = v2f0 / d3;\nv2ph3 = v2ph3 + v2f3 / sr;\nif (v2ph3 >= 1) { v2ph3 = v2ph3 - 1; }\nv2dt3 = v2f3 / sr;\nv2s3 = 2 * v2ph3 - 1;\nif (v2ph3 < v2dt3) { v2u3 = v2ph3 / v2dt3; v2s3 = v2s3 - (2 * v2u3 - v2u3 * v2u3 - 1); }\nelse if (v2ph3 > 1 - v2dt3) { v2u3 = (v2ph3 - 1) / v2dt3; v2s3 = v2s3 - (v2u3 * v2u3 + 2 * v2u3 + 1); }\n\nv2f4 = v2f0 / d4 * pow(2, nb / 1200);\nv2ph4 = v2ph4 + v2f4 / sr;\nif (v2ph4 >= 1) { v2ph4 = v2ph4 - 1; }\nv2dt4 = v2f4 / sr;\nv2s4 = 2 * v2ph4 - 1;\nif (v2ph4 < v2dt4) { v2u4 = v2ph4 / v2dt4; v2s4 = v2s4 - (2 * v2u4 - v2u4 * v2u4 - 1); }\nelse if (v2ph4 > 1 - v2dt4) { v2u4 = (v2ph4 - 1) / v2dt4; v2s4 = v2s4 - (v2u4 * v2u4 + 2 * v2u4 + 1); }\n\n// Oscylator pomocniczy glosu 2: ton master + dostrojenie Frequenz 0..12 ct\nv2fx = v2f0 * pow(2, auxdet / 1200);\nif (v2fx > 0.49 * sr) { v2fx = 0.49 * sr; }\nv2phx = v2phx + v2fx / sr;\nif (v2phx >= 1) { v2phx = v2phx - 1; }\nv2dtx = v2fx / sr;\nv2sx = 2 * v2phx - 1;\nif (v2phx < v2dtx) { v2ux = v2phx / v2dtx; v2sx = v2sx - (2 * v2ux - v2ux * v2ux - 1); }\nelse if (v2phx > 1 - v2dtx) { v2ux = (v2phx - 1) / v2dtx; v2sx = v2sx - (v2ux * v2ux + 2 * v2ux + 1); }\nv2as = v2sx * auxmix / 100 * 0.8;\n\n// Rezonatory SVF glosu 2\nv2r = v2f0 / 440;\n\nv2fk1 = cf1 * 1000 * pow(v2r, fol1) * msfac;\nif (v2fk1 > 0.45 * sr) { v2fk1 = 0.45 * sr; }\nif (v2fk1 < 20) { v2fk1 = 20; }\nv2g1 = tan(pi * v2fk1 / sr);\nv2kk1 = 1 / Q1;\nv2aa1 = 1 / (1 + v2g1 * (v2g1 + v2kk1));\nv2ab1 = v2g1 * v2aa1;\nv2ac1 = v2g1 * v2ab1;\nv2x1 = v2s1 + v2as;\nv2w1 = v2x1 - v2ic12;\nv2y1 = v2aa1 * v2ic11 + v2ab1 * v2w1;\nv2z1 = v2ic12 + v2ab1 * v2ic11 + v2ac1 * v2w1;\nv2ic11 = 2 * v2y1 - v2ic11;\nv2ic12 = 2 * v2z1 - v2ic12;\nv2bp1 = v2y1 / sqrt(Q1);\n\nv2fk2 = cf2 * 1000 * pow(v2r, fol2) * msfac;\nif (v2fk2 > 0.45 * sr) { v2fk2 = 0.45 * sr; }\nif (v2fk2 < 20) { v2fk2 = 20; }\nv2g2 = tan(pi * v2fk2 / sr);\nv2kk2 = 1 / Q2;\nv2aa2 = 1 / (1 + v2g2 * (v2g2 + v2kk2));\nv2ab2 = v2g2 * v2aa2;\nv2ac2 = v2g2 * v2ab2;\nv2x2 = v2s2 + v2as;\nv2w2 = v2x2 - v2ic22;\nv2y2 = v2aa2 * v2ic21 + v2ab2 * v2w2;\nv2z2 = v2ic22 + v2ab2 * v2ic21 + v2ac2 * v2w2;\nv2ic21 = 2 * v2y2 - v2ic21;\nv2ic22 = 2 * v2z2 - v2ic22;\nv2bp2 = v2y2 / sqrt(Q2);\n\nv2fk3 = cf3 * 1000 * pow(v2r, fol3) * msfac;\nif (v2fk3 > 0.45 * sr) { v2fk3 = 0.45 * sr; }\nif (v2fk3 < 20) { v2fk3 = 20; }\nv2g3 = tan(pi * v2fk3 / sr);\nv2kk3 = 1 / Q3;\nv2aa3 = 1 / (1 + v2g3 * (v2g3 + v2kk3));\nv2ab3 = v2g3 * v2aa3;\nv2ac3 = v2g3 * v2ab3;\nv2x3 = v2s3 + v2as;\nv2w3 = v2x3 - v2ic32;\nv2y3 = v2aa3 * v2ic31 + v2ab3 * v2w3;\nv2z3 = v2ic32 + v2ab3 * v2ic31 + v2ac3 * v2w3;\nv2ic31 = 2 * v2y3 - v2ic31;\nv2ic32 = 2 * v2z3 - v2ic32;\nv2bp3 = v2y3 / sqrt(Q3);\n\nv2fk4 = cf4 * 1000 * pow(v2r, fol4) * msfac;\nif (v2fk4 > 0.45 * sr) { v2fk4 = 0.45 * sr; }\nif (v2fk4 < 20) { v2fk4 = 20; }\nv2g4 = tan(pi * v2fk4 / sr);\nv2kk4 = 1 / Q4;\nv2aa4 = 1 / (1 + v2g4 * (v2g4 + v2kk4));\nv2ab4 = v2g4 * v2aa4;\nv2ac4 = v2g4 * v2ab4;\nv2x4 = v2s4 + v2as;\nv2w4 = v2x4 - v2ic42;\nv2y4 = v2aa4 * v2ic41 + v2ab4 * v2w4;\nv2z4 = v2ic42 + v2ab4 * v2ic41 + v2ac4 * v2w4;\nv2ic41 = 2 * v2y4 - v2ic41;\nv2ic42 = 2 * v2z4 - v2ic42;\nv2bp4 = v2y4 / sqrt(Q4);\n\nv2vg = (1 - velsens / 100) + (velsens / 100) * (v2vel / 127);\nv2amp = env2 * v2vg * 0.10;\nL2 = (v2bp1 * gL1 + v2bp2 * gL2 + v2bp3 * gL3 + v2bp4 * gL4) * v2amp;\nR2 = (v2bp1 * gR1 + v2bp2 * gR2 + v2bp3 * gR3 + v2bp4 * gR4) * v2amp;\n\n// --- 4. Suma glosow + channel pressure (MPE Press z Osmose)\nL = (L1 + L2) * pgain;\nR = (R1 + R2) * pgain;\n\n// --- 5. Pogłos: 4 kombinatory na strone (dlugosci w stylu Freeverb) + tlumienie\nsrs = sr / 44100;\nfb = 0.70 + revsize / 100 * 0.24;\ndamp = 0.30;\nxr = (L + R) * 0.5 * 0.03;\nc1 = rc1.read(1116 * srs);\nhl1 = c1 * (1 - damp) + hl1 * damp;\nrc1.write(xr + hl1 * fb);\nc2 = rc2.read(1188 * srs);\nhl2 = c2 * (1 - damp) + hl2 * damp;\nrc2.write(xr + hl2 * fb);\nc3 = rc3.read(1277 * srs);\nhl3 = c3 * (1 - damp) + hl3 * damp;\nrc3.write(xr + hl3 * fb);\nc4 = rc4.read(1356 * srs);\nhl4 = c4 * (1 - damp) + hl4 * damp;\nrc4.write(xr + hl4 * fb);\nd1r = rd1.read(1139 * srs);\nhr1 = d1r * (1 - damp) + hr1 * damp;\nrd1.write(xr + hr1 * fb);\nd2r = rd2.read(1211 * srs);\nhr2 = d2r * (1 - damp) + hr2 * damp;\nrd2.write(xr + hr2 * fb);\nd3r = rd3.read(1300 * srs);\nhr3 = d3r * (1 - damp) + hr3 * damp;\nrd3.write(xr + hr3 * fb);\nd4r = rd4.read(1379 * srs);\nhr4 = d4r * (1 - damp) + hr4 * damp;\nrd4.write(xr + hr4 * fb);\nrv = revmix / 100;\naccL = (c1 + c2 + c3 + c4) * rv * 0.5;\naccR = (d1r + d2r + d3r + d4r) * rv * 0.5;\nLr = L + accL;\nRr = R + accR;\n\n// --- 6. Pitch shifter: dwa okna Hanna (0.045 s), przesuniecie w semitonach\npsr = pow(2, pshift / 12);\nW = 0.045 * sr;\nincp = (1 - psr) / W;\npsph = psph + incp;\nif (psph >= 1) { psph = psph - 1; }\nif (psph < 0) { psph = psph + 1; }\np2v = psph + 0.5;\nif (p2v >= 1) { p2v = p2v - 1; }\nw1 = 0.5 - 0.5 * cos(twopi * psph);\nw2 = 0.5 - 0.5 * cos(twopi * p2v);\ndl1 = 1 + psph * W;\ndl2 = 1 + p2v * W;\npsdL.write(Lr);\npsdR.write(Rr);\nshl = psdL.read(dl1) * w1 + psdL.read(dl2) * w2;\nshr = psdR.read(dl1) * w1 + psdR.read(dl2) * w2;\nfl = fl + 0.30 * (shl - fl);\nfr = fr + 0.30 * (shr - fr);\npm = psmix / 100;\nLf = Lr + (fl - Lr) * pm;\nRf = Rr + (fr - Rr) * pm;\n\n// --- 7. Wyjscie\nlvl = level / 100 * 1.2;\nout1 = clip(Lf * lvl, -0.98, 0.98);\nout2 = clip(Rf * lvl, -0.98, 0.98);\n"
 								}
 							},
 							{
@@ -982,24 +982,6 @@
 							},
 							{
 								"box": {
-									"id": "obj-param-bendr",
-									"maxclass": "newobj",
-									"text": "param bendr @default 1.0 @min 0 @max 12",
-									"numinlets": 0,
-									"numoutlets": 1,
-									"outlettype": [
-										""
-									],
-									"patching_rect": [
-										360.0,
-										178.0,
-										140.0,
-										22.0
-									]
-								}
-							},
-							{
-								"box": {
 									"id": "obj-param-attack",
 									"maxclass": "newobj",
 									"text": "param attack @default 15 @min 0 @max 100",
@@ -1009,7 +991,7 @@
 										""
 									],
 									"patching_rect": [
-										510.0,
+										360.0,
 										178.0,
 										140.0,
 										22.0
@@ -1027,7 +1009,7 @@
 										""
 									],
 									"patching_rect": [
-										660.0,
+										510.0,
 										178.0,
 										140.0,
 										22.0
@@ -1045,7 +1027,7 @@
 										""
 									],
 									"patching_rect": [
-										810.0,
+										660.0,
 										178.0,
 										140.0,
 										22.0
@@ -1063,8 +1045,8 @@
 										""
 									],
 									"patching_rect": [
-										60.0,
-										202.0,
+										810.0,
+										178.0,
 										140.0,
 										22.0
 									]
@@ -1081,7 +1063,7 @@
 										""
 									],
 									"patching_rect": [
-										210.0,
+										60.0,
 										202.0,
 										140.0,
 										22.0
@@ -1099,7 +1081,7 @@
 										""
 									],
 									"patching_rect": [
-										360.0,
+										210.0,
 										202.0,
 										140.0,
 										22.0
@@ -1117,7 +1099,7 @@
 										""
 									],
 									"patching_rect": [
-										510.0,
+										360.0,
 										202.0,
 										140.0,
 										22.0
@@ -1135,7 +1117,7 @@
 										""
 									],
 									"patching_rect": [
-										660.0,
+										510.0,
 										202.0,
 										140.0,
 										22.0
@@ -1153,7 +1135,7 @@
 										""
 									],
 									"patching_rect": [
-										810.0,
+										660.0,
 										202.0,
 										140.0,
 										22.0
@@ -1171,8 +1153,8 @@
 										""
 									],
 									"patching_rect": [
-										60.0,
-										226.0,
+										810.0,
+										202.0,
 										140.0,
 										22.0
 									]
@@ -1189,7 +1171,7 @@
 										""
 									],
 									"patching_rect": [
-										210.0,
+										60.0,
 										226.0,
 										140.0,
 										22.0
@@ -1207,7 +1189,7 @@
 										""
 									],
 									"patching_rect": [
-										360.0,
+										210.0,
 										226.0,
 										140.0,
 										22.0
@@ -1225,7 +1207,7 @@
 										""
 									],
 									"patching_rect": [
-										510.0,
+										360.0,
 										226.0,
 										140.0,
 										22.0
@@ -1243,7 +1225,7 @@
 										""
 									],
 									"patching_rect": [
-										660.0,
+										510.0,
 										226.0,
 										140.0,
 										22.0
@@ -1261,7 +1243,7 @@
 										""
 									],
 									"patching_rect": [
-										810.0,
+										660.0,
 										226.0,
 										140.0,
 										22.0
@@ -1279,8 +1261,8 @@
 										""
 									],
 									"patching_rect": [
-										60.0,
-										250.0,
+										810.0,
+										226.0,
 										140.0,
 										22.0
 									]
@@ -1297,7 +1279,7 @@
 										""
 									],
 									"patching_rect": [
-										210.0,
+										60.0,
 										250.0,
 										140.0,
 										22.0
@@ -1315,7 +1297,7 @@
 										""
 									],
 									"patching_rect": [
-										360.0,
+										210.0,
 										250.0,
 										140.0,
 										22.0
@@ -1333,7 +1315,7 @@
 										""
 									],
 									"patching_rect": [
-										510.0,
+										360.0,
 										250.0,
 										140.0,
 										22.0
@@ -1351,7 +1333,7 @@
 										""
 									],
 									"patching_rect": [
-										660.0,
+										510.0,
 										250.0,
 										140.0,
 										22.0
@@ -1369,7 +1351,7 @@
 										""
 									],
 									"patching_rect": [
-										810.0,
+										660.0,
 										250.0,
 										140.0,
 										22.0
@@ -1387,8 +1369,8 @@
 										""
 									],
 									"patching_rect": [
-										60.0,
-										274.0,
+										810.0,
+										250.0,
 										140.0,
 										22.0
 									]
@@ -1405,7 +1387,7 @@
 										""
 									],
 									"patching_rect": [
-										210.0,
+										60.0,
 										274.0,
 										140.0,
 										22.0
@@ -1423,7 +1405,7 @@
 										""
 									],
 									"patching_rect": [
-										360.0,
+										210.0,
 										274.0,
 										140.0,
 										22.0
@@ -1441,7 +1423,7 @@
 										""
 									],
 									"patching_rect": [
-										510.0,
+										360.0,
 										274.0,
 										140.0,
 										22.0
@@ -1459,7 +1441,7 @@
 										""
 									],
 									"patching_rect": [
-										660.0,
+										510.0,
 										274.0,
 										140.0,
 										22.0
@@ -1477,7 +1459,7 @@
 										""
 									],
 									"patching_rect": [
-										810.0,
+										660.0,
 										274.0,
 										140.0,
 										22.0
@@ -1495,8 +1477,8 @@
 										""
 									],
 									"patching_rect": [
-										60.0,
-										298.0,
+										810.0,
+										274.0,
 										140.0,
 										22.0
 									]
@@ -1513,7 +1495,7 @@
 										""
 									],
 									"patching_rect": [
-										210.0,
+										60.0,
 										298.0,
 										140.0,
 										22.0
@@ -1531,7 +1513,7 @@
 										""
 									],
 									"patching_rect": [
-										360.0,
+										210.0,
 										298.0,
 										140.0,
 										22.0
@@ -1549,7 +1531,7 @@
 										""
 									],
 									"patching_rect": [
-										510.0,
+										360.0,
 										298.0,
 										140.0,
 										22.0
@@ -1567,7 +1549,7 @@
 										""
 									],
 									"patching_rect": [
-										660.0,
+										510.0,
 										298.0,
 										140.0,
 										22.0
@@ -1585,7 +1567,7 @@
 										""
 									],
 									"patching_rect": [
-										810.0,
+										660.0,
 										298.0,
 										140.0,
 										22.0
@@ -1603,8 +1585,8 @@
 										""
 									],
 									"patching_rect": [
-										60.0,
-										322.0,
+										810.0,
+										298.0,
 										140.0,
 										22.0
 									]
@@ -1621,7 +1603,7 @@
 										""
 									],
 									"patching_rect": [
-										210.0,
+										60.0,
 										322.0,
 										140.0,
 										22.0
@@ -1639,7 +1621,7 @@
 										""
 									],
 									"patching_rect": [
-										360.0,
+										210.0,
 										322.0,
 										140.0,
 										22.0
@@ -1657,7 +1639,7 @@
 										""
 									],
 									"patching_rect": [
-										510.0,
+										360.0,
 										322.0,
 										140.0,
 										22.0
@@ -1675,7 +1657,7 @@
 										""
 									],
 									"patching_rect": [
-										660.0,
+										510.0,
 										322.0,
 										140.0,
 										22.0
@@ -1693,7 +1675,7 @@
 										""
 									],
 									"patching_rect": [
-										810.0,
+										660.0,
 										322.0,
 										140.0,
 										22.0
@@ -1711,8 +1693,8 @@
 										""
 									],
 									"patching_rect": [
-										60.0,
-										346.0,
+										810.0,
+										322.0,
 										140.0,
 										22.0
 									]
@@ -1729,7 +1711,7 @@
 										""
 									],
 									"patching_rect": [
-										210.0,
+										60.0,
 										346.0,
 										140.0,
 										22.0
@@ -1747,7 +1729,7 @@
 										""
 									],
 									"patching_rect": [
-										360.0,
+										210.0,
 										346.0,
 										140.0,
 										22.0
@@ -1765,7 +1747,7 @@
 										""
 									],
 									"patching_rect": [
-										510.0,
+										360.0,
 										346.0,
 										140.0,
 										22.0
@@ -1783,7 +1765,7 @@
 										""
 									],
 									"patching_rect": [
-										660.0,
+										510.0,
 										346.0,
 										140.0,
 										22.0
@@ -1801,7 +1783,7 @@
 										""
 									],
 									"patching_rect": [
-										810.0,
+										660.0,
 										346.0,
 										140.0,
 										22.0
@@ -1819,8 +1801,8 @@
 										""
 									],
 									"patching_rect": [
-										60.0,
-										370.0,
+										810.0,
+										346.0,
 										140.0,
 										22.0
 									]
@@ -1837,7 +1819,7 @@
 										""
 									],
 									"patching_rect": [
-										210.0,
+										60.0,
 										370.0,
 										140.0,
 										22.0
@@ -1855,7 +1837,7 @@
 										""
 									],
 									"patching_rect": [
-										360.0,
+										210.0,
 										370.0,
 										140.0,
 										22.0
@@ -2808,15 +2790,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						1.0,
 						0.678431,
 						0.337255,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -2826,15 +2808,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						1.0,
 						0.678431,
 						0.337255,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -2843,6 +2825,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -2932,15 +2915,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						1.0,
 						0.678431,
 						0.337255,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -2950,15 +2933,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						1.0,
 						0.678431,
 						0.337255,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -2967,6 +2950,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 2,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -3056,15 +3040,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						1.0,
 						0.678431,
 						0.337255,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -3074,15 +3058,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						1.0,
 						0.678431,
 						0.337255,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -3091,6 +3075,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -3180,15 +3165,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						1.0,
 						0.678431,
 						0.337255,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -3198,15 +3183,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						1.0,
 						0.678431,
 						0.337255,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -3215,6 +3200,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -3905,15 +3891,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -3923,15 +3909,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -3940,6 +3926,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -4029,15 +4016,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -4047,15 +4034,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -4064,6 +4051,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 2,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -4153,15 +4141,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -4171,15 +4159,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -4188,6 +4176,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -4277,15 +4266,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -4295,15 +4284,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -4312,6 +4301,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -5002,15 +4992,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"activefgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -5020,15 +5010,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"fgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -5037,6 +5027,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -5126,15 +5117,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"activefgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -5144,15 +5135,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"fgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -5161,6 +5152,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 2,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -5250,15 +5242,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"activefgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -5268,15 +5260,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"fgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -5285,6 +5277,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -5374,15 +5367,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"activefgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -5392,15 +5385,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"fgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -5409,6 +5402,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -6099,15 +6093,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"activefgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -6117,15 +6111,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"fgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -6134,6 +6128,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -6223,15 +6218,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"activefgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -6241,15 +6236,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"fgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -6258,6 +6253,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 2,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -6347,15 +6343,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"activefgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -6365,15 +6361,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"fgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -6382,6 +6378,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -6471,15 +6468,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"activefgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -6489,15 +6486,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"fgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -6506,6 +6503,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -6722,15 +6720,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"activefgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -6740,15 +6738,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"fgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -6757,6 +6755,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 2,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -6846,15 +6845,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"activefgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -6864,15 +6863,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"fgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -6881,6 +6880,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 2,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -6970,15 +6970,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"activefgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -6988,15 +6988,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"fgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -7005,6 +7005,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 2,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -7094,15 +7095,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						1.0,
 						0.411765,
 						0.498039,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -7112,15 +7113,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						1.0,
 						0.411765,
 						0.498039,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -7129,6 +7130,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -7218,15 +7220,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						1.0,
 						0.411765,
 						0.498039,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -7236,15 +7238,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						1.0,
 						0.411765,
 						0.498039,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -7253,6 +7255,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -7342,15 +7345,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"activefgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -7360,15 +7363,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"fgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -7377,6 +7380,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 2,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -7466,15 +7470,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"activefgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -7484,15 +7488,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"fgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -7501,6 +7505,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 2,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -7590,15 +7595,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"activefgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -7608,15 +7613,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.666667,
+						0.666667,
+						0.666667,
 						1.0
 					],
 					"fgdialcolor": [
-						0.666667,
-						0.666667,
-						0.666667,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -7625,6 +7630,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -7714,15 +7720,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -7732,15 +7738,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -7749,6 +7755,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -7838,15 +7845,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -7856,15 +7863,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -7873,6 +7880,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -7962,15 +7970,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -7980,15 +7988,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -7997,6 +8005,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -8086,15 +8095,15 @@
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -8104,15 +8113,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -8121,6 +8130,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -8166,8 +8176,8 @@
 					"appearance": 0,
 					"showname": 0,
 					"shownumber": 0,
-					"annotation_name": "Zakres ręcznego zgięcia (Osmose)",
-					"annotation": "Ustawia, o ile półtonów zmienia się wysokość przy pełnym wychyleniu klawisza Osmose na bok. Ruch klawisza na boki wysyła pitch bend MIDI, który moduluje wysokość wszystkich kanałów. Przy wartości 1,00 st delikatne bujanie klawiszem daje wibrato; zero wyłącza ręczny bend.",
+					"annotation_name": "Atak obwiedni",
+					"annotation": "Ustawia czas narastania obwiedni perkusyjnej w procentach skali do dwóch sekund. Skala jest nieliniowa, więc małe wartości dają bardzo krótki, szarpnięty atak trautonium.",
 					"id": "obj-227",
 					"maxclass": "live.dial",
 					"numinlets": 1,
@@ -8180,130 +8190,6 @@
 					"patching_rect": [
 						842.0,
 						424.0,
-						44.0,
-						44.0
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						966.0,
-						110.0,
-						44.0,
-						44.0
-					],
-					"saved_attribute_attributes": {
-						"tricolor": {
-							"expression": ""
-						},
-						"valueof": {
-							"parameter_initial": [
-								1.0
-							],
-							"parameter_initial_enable": 1,
-							"parameter_longname": "Osmose Zakres zgięcia",
-							"parameter_modmode": 0,
-							"parameter_mmin": 0,
-							"parameter_mmax": 12,
-							"parameter_order": 44,
-							"parameter_shortname": "Zgięcie",
-							"parameter_type": 0,
-							"parameter_unitstyle": 0
-						}
-					},
-					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
-						0.011765,
-						0.764706,
-						0.835294,
-						1.0
-					],
-					"activeneedlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
-						0.011765,
-						0.764706,
-						0.835294,
-						1.0
-					],
-					"needlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"textcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"bordercolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"triangle": 1,
-					"tricolor": [
-						0.0,
-						0.0,
-						0.0,
-						0.0
-					],
-					"varname": "bendr"
-				}
-			},
-			{
-				"box": {
-					"id": "obj-229",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"patching_rect": [
-						842.0,
-						760.0,
-						100.0,
-						22.0
-					],
-					"text": "prepend bendr"
-				}
-			},
-			{
-				"box": {
-					"appearance": 0,
-					"showname": 0,
-					"shownumber": 0,
-					"annotation_name": "Atak obwiedni",
-					"annotation": "Ustawia czas narastania obwiedni perkusyjnej w procentach skali do dwóch sekund. Skala jest nieliniowa, więc małe wartości dają bardzo krótki, szarpnięty atak trautonium.",
-					"id": "obj-231",
-					"maxclass": "live.dial",
-					"numinlets": 1,
-					"numoutlets": 2,
-					"outlettype": [
-						"",
-						"float"
-					],
-					"parameter_enable": 1,
-					"patching_rect": [
-						30.0,
-						486.0,
 						44.0,
 						44.0
 					],
@@ -8327,22 +8213,22 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
 							"parameter_mmax": 100,
-							"parameter_order": 45,
+							"parameter_order": 44,
 							"parameter_shortname": "Atak",
 							"parameter_type": 0,
 							"parameter_unitstyle": 0
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						1.0,
 						0.678431,
 						0.337255,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -8352,15 +8238,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						1.0,
 						0.678431,
 						0.337255,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -8369,6 +8255,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -8393,7 +8280,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-233",
+					"id": "obj-229",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -8401,8 +8288,8 @@
 						""
 					],
 					"patching_rect": [
-						30.0,
-						790.0,
+						842.0,
+						760.0,
 						100.0,
 						22.0
 					],
@@ -8416,7 +8303,7 @@
 					"shownumber": 0,
 					"annotation_name": "Decay obwiedni",
 					"annotation": "Ustawia czas opadania obwiedni od wartości szczytowej do poziomu podtrzymania w procentach skali do dwóch sekund.",
-					"id": "obj-235",
+					"id": "obj-231",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -8426,7 +8313,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						88.0,
+						30.0,
 						486.0,
 						44.0,
 						44.0
@@ -8451,22 +8338,22 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
 							"parameter_mmax": 100,
-							"parameter_order": 46,
+							"parameter_order": 45,
 							"parameter_shortname": "Decay",
 							"parameter_type": 0,
 							"parameter_unitstyle": 0
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						1.0,
 						0.678431,
 						0.337255,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -8476,15 +8363,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						1.0,
 						0.678431,
 						0.337255,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -8493,6 +8380,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -8517,7 +8405,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-237",
+					"id": "obj-233",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -8525,7 +8413,7 @@
 						""
 					],
 					"patching_rect": [
-						88.0,
+						30.0,
 						790.0,
 						100.0,
 						22.0
@@ -8540,7 +8428,7 @@
 					"shownumber": 0,
 					"annotation_name": "Poziom podtrzymania",
 					"annotation": "Ustawia poziom obwiedni utrzymywany przez czas trzymania nuty w procentach wartości szczytowej.",
-					"id": "obj-239",
+					"id": "obj-235",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -8550,7 +8438,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						146.0,
+						88.0,
 						486.0,
 						44.0,
 						44.0
@@ -8575,22 +8463,22 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
 							"parameter_mmax": 100,
-							"parameter_order": 47,
+							"parameter_order": 46,
 							"parameter_shortname": "Sustain",
 							"parameter_type": 0,
 							"parameter_unitstyle": 0
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						1.0,
 						0.678431,
 						0.337255,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -8600,15 +8488,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						1.0,
 						0.678431,
 						0.337255,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -8617,6 +8505,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -8641,7 +8530,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-241",
+					"id": "obj-237",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -8649,7 +8538,7 @@
 						""
 					],
 					"patching_rect": [
-						146.0,
+						88.0,
 						790.0,
 						100.0,
 						22.0
@@ -8664,7 +8553,7 @@
 					"shownumber": 0,
 					"annotation_name": "Wygaszenie obwiedni",
 					"annotation": "Ustawia czas wygaszania obwiedni po puszczeniu nuty w procentach skali do pięciu sekund. Dłuższe wartości dają płynny, długi ogon.",
-					"id": "obj-243",
+					"id": "obj-239",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -8674,7 +8563,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						204.0,
+						146.0,
 						486.0,
 						44.0,
 						44.0
@@ -8699,22 +8588,22 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
 							"parameter_mmax": 100,
-							"parameter_order": 48,
+							"parameter_order": 47,
 							"parameter_shortname": "Release",
 							"parameter_type": 0,
 							"parameter_unitstyle": 0
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						1.0,
 						0.678431,
 						0.337255,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -8724,15 +8613,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						1.0,
 						0.678431,
 						0.337255,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -8741,6 +8630,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -8765,7 +8655,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-245",
+					"id": "obj-241",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -8773,7 +8663,7 @@
 						""
 					],
 					"patching_rect": [
-						204.0,
+						146.0,
 						790.0,
 						100.0,
 						22.0
@@ -8788,7 +8678,7 @@
 					"shownumber": 0,
 					"annotation_name": "Czułość na velocity",
 					"annotation": "Ustawia wpływ siły nacisku klawisza na głośność. Przy zerze velocity nie ma wpływu na głośność dźwięku.",
-					"id": "obj-247",
+					"id": "obj-243",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -8798,7 +8688,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						262.0,
+						204.0,
 						486.0,
 						44.0,
 						44.0
@@ -8823,22 +8713,22 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
 							"parameter_mmax": 100,
-							"parameter_order": 49,
+							"parameter_order": 48,
 							"parameter_shortname": "Velocity",
 							"parameter_type": 0,
 							"parameter_unitstyle": 0
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						1.0,
 						0.678431,
 						0.337255,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -8848,15 +8738,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						1.0,
 						0.678431,
 						0.337255,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -8865,6 +8755,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -8889,7 +8780,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-249",
+					"id": "obj-245",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -8897,7 +8788,7 @@
 						""
 					],
 					"patching_rect": [
-						262.0,
+						204.0,
 						790.0,
 						100.0,
 						22.0
@@ -8912,7 +8803,7 @@
 					"shownumber": 0,
 					"annotation_name": "Poziom pogłosu",
 					"annotation": "Ustawia ilość sygnału pogłosu w miksie wyjściowym. Przy zerze pogłos jest całkowicie wytłumiony.",
-					"id": "obj-251",
+					"id": "obj-247",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -8922,7 +8813,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						320.0,
+						262.0,
 						486.0,
 						44.0,
 						44.0
@@ -8947,22 +8838,22 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
 							"parameter_mmax": 100,
-							"parameter_order": 50,
+							"parameter_order": 49,
 							"parameter_shortname": "Pogłos",
 							"parameter_type": 0,
 							"parameter_unitstyle": 0
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -8972,15 +8863,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -8989,6 +8880,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -9013,7 +8905,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-253",
+					"id": "obj-249",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -9021,7 +8913,7 @@
 						""
 					],
 					"patching_rect": [
-						320.0,
+						262.0,
 						790.0,
 						100.0,
 						22.0
@@ -9036,7 +8928,7 @@
 					"shownumber": 0,
 					"annotation_name": "Rozmiar pogłosu",
 					"annotation": "Ustawia czas wybrzmiewania pogłosu przez wydłużenie sprzężenia kombinatorów. Większa wartość daje dłuższy ogon.",
-					"id": "obj-255",
+					"id": "obj-251",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -9046,7 +8938,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						378.0,
+						320.0,
 						486.0,
 						44.0,
 						44.0
@@ -9071,22 +8963,22 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
 							"parameter_mmax": 100,
-							"parameter_order": 51,
+							"parameter_order": 50,
 							"parameter_shortname": "Rozmiar",
 							"parameter_type": 0,
 							"parameter_unitstyle": 0
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -9096,15 +8988,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -9113,6 +9005,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -9137,7 +9030,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-257",
+					"id": "obj-253",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -9145,7 +9038,7 @@
 						""
 					],
 					"patching_rect": [
-						378.0,
+						320.0,
 						790.0,
 						100.0,
 						22.0
@@ -9160,7 +9053,7 @@
 					"shownumber": 0,
 					"annotation_name": "Przesunięcie wysokości",
 					"annotation": "Ustawia przesunięcie wysokości dźwięku w pitch shifterze w semitonach. Wartość zero nie zmienia wysokości.",
-					"id": "obj-259",
+					"id": "obj-255",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -9170,7 +9063,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						436.0,
+						378.0,
 						486.0,
 						44.0,
 						44.0
@@ -9195,22 +9088,22 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": -12,
 							"parameter_mmax": 12,
-							"parameter_order": 52,
+							"parameter_order": 51,
 							"parameter_shortname": "Shift",
 							"parameter_type": 0,
 							"parameter_unitstyle": 0
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.847059,
+						0.847059,
+						0.847059,
 						1.0
 					],
 					"activefgdialcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -9220,15 +9113,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.847059,
+						0.847059,
+						0.847059,
 						1.0
 					],
 					"fgdialcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -9237,6 +9130,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 2,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -9261,7 +9155,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-261",
+					"id": "obj-257",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -9269,7 +9163,7 @@
 						""
 					],
 					"patching_rect": [
-						436.0,
+						378.0,
 						790.0,
 						100.0,
 						22.0
@@ -9284,7 +9178,7 @@
 					"shownumber": 0,
 					"annotation_name": "Poziom pitch shiftera",
 					"annotation": "Ustawia udział przesuniętego sygnału w wyjściu. Przy zerze słychać wyłącznie sygnał suchy.",
-					"id": "obj-263",
+					"id": "obj-259",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -9294,7 +9188,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						494.0,
+						436.0,
 						486.0,
 						44.0,
 						44.0
@@ -9319,22 +9213,22 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
 							"parameter_mmax": 100,
-							"parameter_order": 53,
+							"parameter_order": 52,
 							"parameter_shortname": "Pitch mix",
 							"parameter_type": 0,
 							"parameter_unitstyle": 0
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.847059,
+						0.847059,
+						0.847059,
 						1.0
 					],
 					"activefgdialcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -9344,15 +9238,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.847059,
+						0.847059,
+						0.847059,
 						1.0
 					],
 					"fgdialcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -9361,6 +9255,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -9385,7 +9280,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-265",
+					"id": "obj-261",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -9393,7 +9288,7 @@
 						""
 					],
 					"patching_rect": [
-						494.0,
+						436.0,
 						790.0,
 						100.0,
 						22.0
@@ -9408,7 +9303,7 @@
 					"shownumber": 0,
 					"annotation_name": "Poziom wyjściowy",
 					"annotation": "Ustawia ogólny poziom głośności urządzenia. Wartość sto procent odpowiada poziomowi nominalnemu.",
-					"id": "obj-267",
+					"id": "obj-263",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -9418,7 +9313,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						552.0,
+						494.0,
 						486.0,
 						44.0,
 						44.0
@@ -9443,22 +9338,22 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
 							"parameter_mmax": 100,
-							"parameter_order": 54,
+							"parameter_order": 53,
 							"parameter_shortname": "Poziom",
 							"parameter_type": 0,
 							"parameter_unitstyle": 0
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.847059,
+						0.847059,
+						0.847059,
 						1.0
 					],
 					"activefgdialcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -9468,15 +9363,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.847059,
+						0.847059,
+						0.847059,
 						1.0
 					],
 					"fgdialcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -9485,6 +9380,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -9509,7 +9405,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-269",
+					"id": "obj-265",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -9517,7 +9413,7 @@
 						""
 					],
 					"patching_rect": [
-						552.0,
+						494.0,
 						790.0,
 						100.0,
 						22.0
@@ -9532,7 +9428,7 @@
 					"fontsize": 10.0,
 					"annotation_name": "Bank podziałów",
 					"annotation": "Wybiera aktywny bank podziałów oscylatorów subharmonicznych: I, II lub III. Bank można też przełączać kółkiem modulacji MIDI (CC1), które zakresem obrotu wybiera jeden z trzech banków.",
-					"id": "obj-271",
+					"id": "obj-267",
 					"maxclass": "live.menu",
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -9543,16 +9439,16 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						430.0,
+						350.0,
 						760.0,
 						60.0,
 						20.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						1144.0,
+						1084.0,
 						112.0,
-						96.0,
+						160.0,
 						20.0
 					],
 					"bgcolor": [
@@ -9616,7 +9512,7 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
 							"parameter_mmax": 2,
-							"parameter_order": 55,
+							"parameter_order": 54,
 							"parameter_shortname": "Bank",
 							"parameter_type": 2,
 							"parameter_unitstyle": 0,
@@ -9632,7 +9528,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-273",
+					"id": "obj-269",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -9640,7 +9536,7 @@
 						""
 					],
 					"patching_rect": [
-						610.0,
+						552.0,
 						850.0,
 						100.0,
 						22.0
@@ -9655,7 +9551,7 @@
 					"fontsize": 10.0,
 					"annotation_name": "Preset wibrata I/II/III",
 					"annotation": "Wczytuje jeden z trzech presetów wibrata: I (delikatne), II (śpiewne), III (dramatyczne). Wybór ustawia głębokość, tempo, atak i release wibrata; wartości można dalej dostrajać gałkami.",
-					"id": "obj-275",
+					"id": "obj-271",
 					"maxclass": "live.menu",
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -9666,7 +9562,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						510.0,
+						430.0,
 						760.0,
 						60.0,
 						20.0
@@ -9739,7 +9635,7 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
 							"parameter_mmax": 2,
-							"parameter_order": 56,
+							"parameter_order": 55,
 							"parameter_shortname": "Wibr. preset",
 							"parameter_type": 2,
 							"parameter_unitstyle": 0,
@@ -9996,7 +9892,7 @@
 					"fontsize": 10.0,
 					"annotation_name": "Tryb gry (polifonia / legato)",
 					"annotation": "Wybiera sposób alokacji nut: Polifonia 2 (dwa głosy, trzecia nuta przejmuje najstarszy), Legato (jeden głos, nakładane nuty zmieniają wysokość bez ponownego ataku) lub Mono (jeden głos z ponownym atakiem).",
-					"id": "obj-290",
+					"id": "obj-286",
 					"maxclass": "live.menu",
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -10007,7 +9903,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						590.0,
+						510.0,
 						760.0,
 						60.0,
 						20.0
@@ -10080,7 +9976,7 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
 							"parameter_mmax": 2,
-							"parameter_order": 57,
+							"parameter_order": 56,
 							"parameter_shortname": "Tryb gry",
 							"parameter_type": 2,
 							"parameter_unitstyle": 0,
@@ -10119,7 +10015,7 @@
 					"shownumber": 0,
 					"annotation_name": "Temperament, stopień I",
 					"annotation": "Dostraja stopień I skali powyżej rootu w centach względem stroju równomiernego. Wartości powtarzają się co oktawę; zero oznacza strój równomierny.",
-					"id": "obj-293",
+					"id": "obj-289",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -10129,7 +10025,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						784.0,
+						726.0,
 						486.0,
 						44.0,
 						44.0
@@ -10154,22 +10050,22 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": -50,
 							"parameter_mmax": 50,
-							"parameter_order": 58,
+							"parameter_order": 57,
 							"parameter_shortname": "T I",
 							"parameter_type": 0,
 							"parameter_unitstyle": 0
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -10179,15 +10075,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -10196,6 +10092,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 2,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -10220,7 +10117,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-295",
+					"id": "obj-291",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -10228,7 +10125,7 @@
 						""
 					],
 					"patching_rect": [
-						784.0,
+						726.0,
 						790.0,
 						100.0,
 						22.0
@@ -10243,7 +10140,7 @@
 					"shownumber": 0,
 					"annotation_name": "Temperament, stopień II",
 					"annotation": "Dostraja stopień II skali powyżej rootu w centach względem stroju równomiernego. Wartości powtarzają się co oktawę; zero oznacza strój równomierny.",
-					"id": "obj-297",
+					"id": "obj-293",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -10253,7 +10150,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						842.0,
+						784.0,
 						486.0,
 						44.0,
 						44.0
@@ -10278,22 +10175,22 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": -50,
 							"parameter_mmax": 50,
-							"parameter_order": 59,
+							"parameter_order": 58,
 							"parameter_shortname": "T II",
 							"parameter_type": 0,
 							"parameter_unitstyle": 0
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -10303,15 +10200,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -10320,6 +10217,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 2,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -10344,7 +10242,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-299",
+					"id": "obj-295",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -10352,7 +10250,7 @@
 						""
 					],
 					"patching_rect": [
-						842.0,
+						784.0,
 						790.0,
 						100.0,
 						22.0
@@ -10367,7 +10265,7 @@
 					"shownumber": 0,
 					"annotation_name": "Temperament, stopień III",
 					"annotation": "Dostraja stopień III skali powyżej rootu w centach względem stroju równomiernego. Wartości powtarzają się co oktawę; zero oznacza strój równomierny.",
-					"id": "obj-301",
+					"id": "obj-297",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -10377,8 +10275,8 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						30.0,
-						548.0,
+						842.0,
+						486.0,
 						44.0,
 						44.0
 					],
@@ -10402,22 +10300,22 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": -50,
 							"parameter_mmax": 50,
-							"parameter_order": 60,
+							"parameter_order": 59,
 							"parameter_shortname": "T III",
 							"parameter_type": 0,
 							"parameter_unitstyle": 0
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -10427,15 +10325,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -10444,6 +10342,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 2,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -10468,7 +10367,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-303",
+					"id": "obj-299",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -10476,8 +10375,8 @@
 						""
 					],
 					"patching_rect": [
-						30.0,
-						820.0,
+						842.0,
+						790.0,
 						100.0,
 						22.0
 					],
@@ -10491,7 +10390,7 @@
 					"shownumber": 0,
 					"annotation_name": "Temperament, stopień IV",
 					"annotation": "Dostraja stopień IV skali powyżej rootu w centach względem stroju równomiernego. Wartości powtarzają się co oktawę; zero oznacza strój równomierny.",
-					"id": "obj-305",
+					"id": "obj-301",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -10501,7 +10400,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						88.0,
+						30.0,
 						548.0,
 						44.0,
 						44.0
@@ -10526,22 +10425,22 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": -50,
 							"parameter_mmax": 50,
-							"parameter_order": 61,
+							"parameter_order": 60,
 							"parameter_shortname": "T IV",
 							"parameter_type": 0,
 							"parameter_unitstyle": 0
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -10551,15 +10450,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -10568,6 +10467,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 2,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -10592,7 +10492,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-307",
+					"id": "obj-303",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -10600,7 +10500,7 @@
 						""
 					],
 					"patching_rect": [
-						88.0,
+						30.0,
 						820.0,
 						100.0,
 						22.0
@@ -10615,7 +10515,7 @@
 					"shownumber": 0,
 					"annotation_name": "Temperament, stopień V",
 					"annotation": "Dostraja stopień V skali powyżej rootu w centach względem stroju równomiernego. Wartości powtarzają się co oktawę; zero oznacza strój równomierny.",
-					"id": "obj-309",
+					"id": "obj-305",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -10625,7 +10525,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						146.0,
+						88.0,
 						548.0,
 						44.0,
 						44.0
@@ -10650,22 +10550,22 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": -50,
 							"parameter_mmax": 50,
-							"parameter_order": 62,
+							"parameter_order": 61,
 							"parameter_shortname": "T V",
 							"parameter_type": 0,
 							"parameter_unitstyle": 0
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -10675,15 +10575,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -10692,6 +10592,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 2,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -10716,7 +10617,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-311",
+					"id": "obj-307",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -10724,7 +10625,7 @@
 						""
 					],
 					"patching_rect": [
-						146.0,
+						88.0,
 						820.0,
 						100.0,
 						22.0
@@ -10739,7 +10640,7 @@
 					"shownumber": 0,
 					"annotation_name": "Temperament, stopień VI",
 					"annotation": "Dostraja stopień VI skali powyżej rootu w centach względem stroju równomiernego. Wartości powtarzają się co oktawę; zero oznacza strój równomierny.",
-					"id": "obj-313",
+					"id": "obj-309",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -10749,7 +10650,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						204.0,
+						146.0,
 						548.0,
 						44.0,
 						44.0
@@ -10774,22 +10675,22 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": -50,
 							"parameter_mmax": 50,
-							"parameter_order": 63,
+							"parameter_order": 62,
 							"parameter_shortname": "T VI",
 							"parameter_type": 0,
 							"parameter_unitstyle": 0
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -10799,15 +10700,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -10816,6 +10717,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 2,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -10840,7 +10742,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-315",
+					"id": "obj-311",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -10848,7 +10750,7 @@
 						""
 					],
 					"patching_rect": [
-						204.0,
+						146.0,
 						820.0,
 						100.0,
 						22.0
@@ -10863,7 +10765,7 @@
 					"shownumber": 0,
 					"annotation_name": "Temperament, stopień VII",
 					"annotation": "Dostraja stopień VII skali powyżej rootu w centach względem stroju równomiernego. Wartości powtarzają się co oktawę; zero oznacza strój równomierny.",
-					"id": "obj-317",
+					"id": "obj-313",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -10873,7 +10775,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						262.0,
+						204.0,
 						548.0,
 						44.0,
 						44.0
@@ -10898,22 +10800,22 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": -50,
 							"parameter_mmax": 50,
-							"parameter_order": 64,
+							"parameter_order": 63,
 							"parameter_shortname": "T VII",
 							"parameter_type": 0,
 							"parameter_unitstyle": 0
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -10923,15 +10825,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -10940,6 +10842,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 2,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -10964,7 +10867,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-319",
+					"id": "obj-315",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -10972,7 +10875,7 @@
 						""
 					],
 					"patching_rect": [
-						262.0,
+						204.0,
 						820.0,
 						100.0,
 						22.0
@@ -10987,7 +10890,7 @@
 					"shownumber": 0,
 					"annotation_name": "Temperament, stopień VIII",
 					"annotation": "Dostraja stopień VIII skali powyżej rootu w centach względem stroju równomiernego. Wartości powtarzają się co oktawę; zero oznacza strój równomierny.",
-					"id": "obj-321",
+					"id": "obj-317",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -10997,7 +10900,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						320.0,
+						262.0,
 						548.0,
 						44.0,
 						44.0
@@ -11022,22 +10925,22 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": -50,
 							"parameter_mmax": 50,
-							"parameter_order": 65,
+							"parameter_order": 64,
 							"parameter_shortname": "T VIII",
 							"parameter_type": 0,
 							"parameter_unitstyle": 0
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -11047,15 +10950,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -11064,6 +10967,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 2,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -11088,7 +10992,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-323",
+					"id": "obj-319",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -11096,7 +11000,7 @@
 						""
 					],
 					"patching_rect": [
-						320.0,
+						262.0,
 						820.0,
 						100.0,
 						22.0
@@ -11111,7 +11015,7 @@
 					"shownumber": 0,
 					"annotation_name": "Temperament, stopień IX",
 					"annotation": "Dostraja stopień IX skali powyżej rootu w centach względem stroju równomiernego. Wartości powtarzają się co oktawę; zero oznacza strój równomierny.",
-					"id": "obj-325",
+					"id": "obj-321",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -11121,7 +11025,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						378.0,
+						320.0,
 						548.0,
 						44.0,
 						44.0
@@ -11146,22 +11050,22 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": -50,
 							"parameter_mmax": 50,
-							"parameter_order": 66,
+							"parameter_order": 65,
 							"parameter_shortname": "T IX",
 							"parameter_type": 0,
 							"parameter_unitstyle": 0
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -11171,15 +11075,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -11188,6 +11092,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 2,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -11212,7 +11117,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-327",
+					"id": "obj-323",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -11220,7 +11125,7 @@
 						""
 					],
 					"patching_rect": [
-						378.0,
+						320.0,
 						820.0,
 						100.0,
 						22.0
@@ -11235,7 +11140,7 @@
 					"shownumber": 0,
 					"annotation_name": "Temperament, stopień X",
 					"annotation": "Dostraja stopień X skali powyżej rootu w centach względem stroju równomiernego. Wartości powtarzają się co oktawę; zero oznacza strój równomierny.",
-					"id": "obj-329",
+					"id": "obj-325",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -11245,7 +11150,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						436.0,
+						378.0,
 						548.0,
 						44.0,
 						44.0
@@ -11270,22 +11175,22 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": -50,
 							"parameter_mmax": 50,
-							"parameter_order": 67,
+							"parameter_order": 66,
 							"parameter_shortname": "T X",
 							"parameter_type": 0,
 							"parameter_unitstyle": 0
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -11295,15 +11200,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -11312,6 +11217,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 2,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -11336,7 +11242,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-331",
+					"id": "obj-327",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -11344,7 +11250,7 @@
 						""
 					],
 					"patching_rect": [
-						436.0,
+						378.0,
 						820.0,
 						100.0,
 						22.0
@@ -11359,7 +11265,7 @@
 					"shownumber": 0,
 					"annotation_name": "Temperament, stopień XI",
 					"annotation": "Dostraja stopień XI skali powyżej rootu w centach względem stroju równomiernego. Wartości powtarzają się co oktawę; zero oznacza strój równomierny.",
-					"id": "obj-333",
+					"id": "obj-329",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -11369,7 +11275,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						494.0,
+						436.0,
 						548.0,
 						44.0,
 						44.0
@@ -11394,22 +11300,22 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": -50,
 							"parameter_mmax": 50,
-							"parameter_order": 68,
+							"parameter_order": 67,
 							"parameter_shortname": "T XI",
 							"parameter_type": 0,
 							"parameter_unitstyle": 0
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -11419,15 +11325,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -11436,6 +11342,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 2,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -11460,7 +11367,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-335",
+					"id": "obj-331",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -11468,7 +11375,7 @@
 						""
 					],
 					"patching_rect": [
-						494.0,
+						436.0,
 						820.0,
 						100.0,
 						22.0
@@ -11483,7 +11390,7 @@
 					"fontsize": 10.0,
 					"annotation_name": "Temperament — root",
 					"annotation": "Wybiera nutę odniesienia (root) skali. Stopnie I–XI liczone są od rootu; zmiana rootu transponuje cały temperament do innej tonacji.",
-					"id": "obj-337",
+					"id": "obj-333",
 					"maxclass": "live.menu",
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -11494,7 +11401,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						750.0,
+						670.0,
 						800.0,
 						60.0,
 						20.0
@@ -11567,7 +11474,7 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
 							"parameter_mmax": 11,
-							"parameter_order": 69,
+							"parameter_order": 68,
 							"parameter_shortname": "Root",
 							"parameter_type": 2,
 							"parameter_unitstyle": 0,
@@ -11592,7 +11499,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-339",
+					"id": "obj-335",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -11600,7 +11507,7 @@
 						""
 					],
 					"patching_rect": [
-						552.0,
+						494.0,
 						880.0,
 						100.0,
 						22.0
@@ -11615,7 +11522,7 @@
 					"fontsize": 10.0,
 					"annotation_name": "Preset stroju",
 					"annotation": "Wczytuje gotowy strój: równomierny, pitagorejski, średniotonowy 1/4, just intonation, Werckmeister III, Kirnberger III lub Maqam Rast. Preset ustawia root = C i 11 odchyłek.",
-					"id": "obj-341",
+					"id": "obj-337",
 					"maxclass": "live.menu",
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -11626,8 +11533,8 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						30.0,
-						840.0,
+						750.0,
+						800.0,
 						60.0,
 						20.0
 					],
@@ -11699,7 +11606,7 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
 							"parameter_mmax": 6,
-							"parameter_order": 70,
+							"parameter_order": 69,
 							"parameter_shortname": "Preset stroju",
 							"parameter_type": 2,
 							"parameter_unitstyle": 0,
@@ -13260,7 +13167,7 @@
 					"shownumber": 0,
 					"annotation_name": "Modulacja Sustain (S Mod)",
 					"annotation": "Ustawia, jak mocno wybrane źródło podnosi poziom Sustain obwiedni. Przy zerze modulacja jest wyłączona, a przy stu procentach pełne wychylenie źródła podnosi Sustain do 100%.",
-					"id": "obj-428",
+					"id": "obj-424",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -13270,7 +13177,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						668.0,
+						610.0,
 						548.0,
 						44.0,
 						44.0
@@ -13295,22 +13202,22 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
 							"parameter_mmax": 100,
-							"parameter_order": 71,
+							"parameter_order": 70,
 							"parameter_shortname": "S Mod",
 							"parameter_type": 0,
 							"parameter_unitstyle": 0
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -13320,15 +13227,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -13337,6 +13244,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -13361,7 +13269,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-430",
+					"id": "obj-426",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -13369,7 +13277,7 @@
 						""
 					],
 					"patching_rect": [
-						668.0,
+						610.0,
 						820.0,
 						100.0,
 						22.0
@@ -13384,7 +13292,7 @@
 					"shownumber": 0,
 					"annotation_name": "Modulacja Release (R Mod)",
 					"annotation": "Ustawia, jak mocno wybrane źródło wydłuża czas Release obwiedni. Przy zerze modulacja jest wyłączona, a przy stu procentach pełne wychylenie źródła wydłuża Release do ośmiu razy.",
-					"id": "obj-432",
+					"id": "obj-428",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -13394,7 +13302,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						726.0,
+						668.0,
 						548.0,
 						44.0,
 						44.0
@@ -13419,22 +13327,22 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
 							"parameter_mmax": 100,
-							"parameter_order": 72,
+							"parameter_order": 71,
 							"parameter_shortname": "R Mod",
 							"parameter_type": 0,
 							"parameter_unitstyle": 0
 						}
 					},
 					"activedialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activefgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"activeneedlecolor": [
@@ -13444,15 +13352,15 @@
 						1.0
 					],
 					"dialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"fgdialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
 						1.0
 					],
 					"needlecolor": [
@@ -13461,6 +13369,7 @@
 						0.847059,
 						1.0
 					],
+					"needlemode": 1,
 					"textcolor": [
 						0.847059,
 						0.847059,
@@ -13485,7 +13394,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-434",
+					"id": "obj-430",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -13493,7 +13402,7 @@
 						""
 					],
 					"patching_rect": [
-						726.0,
+						668.0,
 						820.0,
 						100.0,
 						22.0
@@ -13508,7 +13417,7 @@
 					"fontsize": 10.0,
 					"annotation_name": "Źródło modulacji Sustain",
 					"annotation": "Wybiera kontroler MIDI dla modulacji Sustain: Osmose Press (MPE) lub Slide (CC74), Velocity, Mod Wheel (CC1), Breath (CC2), Foot pedal (CC4), Expression (CC11) albo oś Touché (CC16–CC19). Mod Wheel (CC1) jednocześnie przełącza Bank, jak w oryginale.",
-					"id": "obj-436",
+					"id": "obj-432",
 					"maxclass": "live.menu",
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -13519,7 +13428,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						270.0,
+						190.0,
 						840.0,
 						60.0,
 						20.0
@@ -13592,7 +13501,7 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
 							"parameter_mmax": 11,
-							"parameter_order": 73,
+							"parameter_order": 72,
 							"parameter_shortname": "Źr. S Mod",
 							"parameter_type": 2,
 							"parameter_unitstyle": 0,
@@ -13617,7 +13526,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-438",
+					"id": "obj-434",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -13625,7 +13534,7 @@
 						""
 					],
 					"patching_rect": [
-						784.0,
+						726.0,
 						880.0,
 						100.0,
 						22.0
@@ -13640,7 +13549,7 @@
 					"fontsize": 10.0,
 					"annotation_name": "Źródło modulacji Release",
 					"annotation": "Wybiera kontroler MIDI dla modulacji Release: Osmose Press (MPE) lub Slide (CC74), Velocity, Mod Wheel (CC1), Breath (CC2), Foot pedal (CC4), Expression (CC11) albo oś Touché (CC16–CC19). Mod Wheel (CC1) jednocześnie przełącza Bank, jak w oryginale.",
-					"id": "obj-440",
+					"id": "obj-436",
 					"maxclass": "live.menu",
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -13651,7 +13560,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						350.0,
+						270.0,
 						840.0,
 						60.0,
 						20.0
@@ -13724,7 +13633,7 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
 							"parameter_mmax": 11,
-							"parameter_order": 74,
+							"parameter_order": 73,
 							"parameter_shortname": "Źr. R Mod",
 							"parameter_type": 2,
 							"parameter_unitstyle": 0,
@@ -13749,7 +13658,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-442",
+					"id": "obj-438",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -13757,7 +13666,7 @@
 						""
 					],
 					"patching_rect": [
-						842.0,
+						784.0,
 						880.0,
 						100.0,
 						22.0
@@ -13769,7 +13678,7 @@
 				"box": {
 					"annotation_name": "Strona urządzenia",
 					"annotation": "Przełącza widok urządzenia między stroną Miks (kanały, miks, wibrato, efekty), Filtry (częstotliwość, dobroć, Follow/Formant), Gra (tryb gry), Strój (temperament) i S/R (modulacje Sustain i Release z Osmose, Touché lub CC).",
-					"id": "obj-444",
+					"id": "obj-440",
 					"maxclass": "live.tab",
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -13859,7 +13768,7 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
 							"parameter_mmax": 4,
-							"parameter_order": 75,
+							"parameter_order": 74,
 							"parameter_shortname": "Strona",
 							"parameter_type": 2,
 							"parameter_unitstyle": 0,
@@ -14709,24 +14618,6 @@
 			},
 			{
 				"box": {
-					"id": "page_msg_0_bendr",
-					"maxclass": "message",
-					"text": "script show bendr",
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"patching_rect": [
-						820.0,
-						868.0,
-						130.0,
-						22.0
-					]
-				}
-			},
-			{
-				"box": {
 					"id": "page_msg_0_attack",
 					"maxclass": "message",
 					"text": "script show attack",
@@ -14737,7 +14628,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						890.0,
+						868.0,
 						130.0,
 						22.0
 					]
@@ -14755,7 +14646,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						912.0,
+						890.0,
 						130.0,
 						22.0
 					]
@@ -14773,7 +14664,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						934.0,
+						912.0,
 						130.0,
 						22.0
 					]
@@ -14791,7 +14682,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						956.0,
+						934.0,
 						130.0,
 						22.0
 					]
@@ -14809,7 +14700,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						978.0,
+						956.0,
 						130.0,
 						22.0
 					]
@@ -14827,7 +14718,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						1000.0,
+						978.0,
 						130.0,
 						22.0
 					]
@@ -14845,7 +14736,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						1022.0,
+						1000.0,
 						130.0,
 						22.0
 					]
@@ -14863,7 +14754,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						1044.0,
+						1022.0,
 						130.0,
 						22.0
 					]
@@ -14881,7 +14772,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						1066.0,
+						1044.0,
 						130.0,
 						22.0
 					]
@@ -14899,7 +14790,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						1088.0,
+						1066.0,
 						130.0,
 						22.0
 					]
@@ -14917,7 +14808,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						1110.0,
+						1088.0,
 						130.0,
 						22.0
 					]
@@ -14935,7 +14826,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						1132.0,
+						1110.0,
 						130.0,
 						22.0
 					]
@@ -14953,7 +14844,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						1154.0,
+						1132.0,
 						130.0,
 						22.0
 					]
@@ -14971,7 +14862,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						1176.0,
+						1154.0,
 						130.0,
 						22.0
 					]
@@ -14989,7 +14880,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						1198.0,
+						1176.0,
 						130.0,
 						22.0
 					]
@@ -15007,7 +14898,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						560.0,
+						1198.0,
 						130.0,
 						22.0
 					]
@@ -15025,7 +14916,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						582.0,
+						560.0,
 						130.0,
 						22.0
 					]
@@ -15043,7 +14934,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						604.0,
+						582.0,
 						130.0,
 						22.0
 					]
@@ -15061,7 +14952,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						626.0,
+						604.0,
 						130.0,
 						22.0
 					]
@@ -15079,7 +14970,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						648.0,
+						626.0,
 						130.0,
 						22.0
 					]
@@ -15097,7 +14988,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						670.0,
+						648.0,
 						130.0,
 						22.0
 					]
@@ -15115,7 +15006,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						692.0,
+						670.0,
 						130.0,
 						22.0
 					]
@@ -15133,7 +15024,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						714.0,
+						692.0,
 						130.0,
 						22.0
 					]
@@ -15151,7 +15042,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						736.0,
+						714.0,
 						130.0,
 						22.0
 					]
@@ -15169,7 +15060,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						758.0,
+						736.0,
 						130.0,
 						22.0
 					]
@@ -15187,7 +15078,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						780.0,
+						758.0,
 						130.0,
 						22.0
 					]
@@ -15205,7 +15096,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						802.0,
+						780.0,
 						130.0,
 						22.0
 					]
@@ -15223,7 +15114,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						824.0,
+						802.0,
 						130.0,
 						22.0
 					]
@@ -15241,7 +15132,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						846.0,
+						824.0,
 						130.0,
 						22.0
 					]
@@ -15259,7 +15150,7 @@
 					],
 					"patching_rect": [
 						820.0,
-						868.0,
+						846.0,
 						130.0,
 						22.0
 					]
@@ -16059,24 +15950,6 @@
 			},
 			{
 				"box": {
-					"id": "page_msg_1_bendr",
-					"maxclass": "message",
-					"text": "script hide bendr",
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"patching_rect": [
-						960.0,
-						868.0,
-						130.0,
-						22.0
-					]
-				}
-			},
-			{
-				"box": {
 					"id": "page_msg_1_attack",
 					"maxclass": "message",
 					"text": "script hide attack",
@@ -16087,7 +15960,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						890.0,
+						868.0,
 						130.0,
 						22.0
 					]
@@ -16105,7 +15978,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						912.0,
+						890.0,
 						130.0,
 						22.0
 					]
@@ -16123,7 +15996,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						934.0,
+						912.0,
 						130.0,
 						22.0
 					]
@@ -16141,7 +16014,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						956.0,
+						934.0,
 						130.0,
 						22.0
 					]
@@ -16159,7 +16032,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						978.0,
+						956.0,
 						130.0,
 						22.0
 					]
@@ -16177,7 +16050,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						1000.0,
+						978.0,
 						130.0,
 						22.0
 					]
@@ -16195,7 +16068,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						1022.0,
+						1000.0,
 						130.0,
 						22.0
 					]
@@ -16213,7 +16086,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						1044.0,
+						1022.0,
 						130.0,
 						22.0
 					]
@@ -16231,7 +16104,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						1066.0,
+						1044.0,
 						130.0,
 						22.0
 					]
@@ -16249,7 +16122,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						1088.0,
+						1066.0,
 						130.0,
 						22.0
 					]
@@ -16267,7 +16140,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						1110.0,
+						1088.0,
 						130.0,
 						22.0
 					]
@@ -16285,7 +16158,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						1132.0,
+						1110.0,
 						130.0,
 						22.0
 					]
@@ -16303,7 +16176,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						1154.0,
+						1132.0,
 						130.0,
 						22.0
 					]
@@ -16321,7 +16194,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						1176.0,
+						1154.0,
 						130.0,
 						22.0
 					]
@@ -16339,7 +16212,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						1198.0,
+						1176.0,
 						130.0,
 						22.0
 					]
@@ -16357,7 +16230,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						560.0,
+						1198.0,
 						130.0,
 						22.0
 					]
@@ -16375,7 +16248,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						582.0,
+						560.0,
 						130.0,
 						22.0
 					]
@@ -16393,7 +16266,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						604.0,
+						582.0,
 						130.0,
 						22.0
 					]
@@ -16411,7 +16284,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						626.0,
+						604.0,
 						130.0,
 						22.0
 					]
@@ -16429,7 +16302,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						648.0,
+						626.0,
 						130.0,
 						22.0
 					]
@@ -16447,7 +16320,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						670.0,
+						648.0,
 						130.0,
 						22.0
 					]
@@ -16465,7 +16338,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						692.0,
+						670.0,
 						130.0,
 						22.0
 					]
@@ -16483,7 +16356,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						714.0,
+						692.0,
 						130.0,
 						22.0
 					]
@@ -16501,7 +16374,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						736.0,
+						714.0,
 						130.0,
 						22.0
 					]
@@ -16519,7 +16392,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						758.0,
+						736.0,
 						130.0,
 						22.0
 					]
@@ -16537,7 +16410,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						780.0,
+						758.0,
 						130.0,
 						22.0
 					]
@@ -16555,7 +16428,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						802.0,
+						780.0,
 						130.0,
 						22.0
 					]
@@ -16573,7 +16446,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						824.0,
+						802.0,
 						130.0,
 						22.0
 					]
@@ -16591,7 +16464,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						846.0,
+						824.0,
 						130.0,
 						22.0
 					]
@@ -16609,7 +16482,7 @@
 					],
 					"patching_rect": [
 						960.0,
-						868.0,
+						846.0,
 						130.0,
 						22.0
 					]
@@ -17409,24 +17282,6 @@
 			},
 			{
 				"box": {
-					"id": "page_msg_2_bendr",
-					"maxclass": "message",
-					"text": "script hide bendr",
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"patching_rect": [
-						1100.0,
-						868.0,
-						130.0,
-						22.0
-					]
-				}
-			},
-			{
-				"box": {
 					"id": "page_msg_2_attack",
 					"maxclass": "message",
 					"text": "script hide attack",
@@ -17437,7 +17292,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						890.0,
+						868.0,
 						130.0,
 						22.0
 					]
@@ -17455,7 +17310,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						912.0,
+						890.0,
 						130.0,
 						22.0
 					]
@@ -17473,7 +17328,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						934.0,
+						912.0,
 						130.0,
 						22.0
 					]
@@ -17491,7 +17346,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						956.0,
+						934.0,
 						130.0,
 						22.0
 					]
@@ -17509,7 +17364,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						978.0,
+						956.0,
 						130.0,
 						22.0
 					]
@@ -17527,7 +17382,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						1000.0,
+						978.0,
 						130.0,
 						22.0
 					]
@@ -17545,7 +17400,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						1022.0,
+						1000.0,
 						130.0,
 						22.0
 					]
@@ -17563,7 +17418,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						1044.0,
+						1022.0,
 						130.0,
 						22.0
 					]
@@ -17581,7 +17436,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						1066.0,
+						1044.0,
 						130.0,
 						22.0
 					]
@@ -17599,7 +17454,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						1088.0,
+						1066.0,
 						130.0,
 						22.0
 					]
@@ -17617,7 +17472,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						1110.0,
+						1088.0,
 						130.0,
 						22.0
 					]
@@ -17635,7 +17490,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						1132.0,
+						1110.0,
 						130.0,
 						22.0
 					]
@@ -17653,7 +17508,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						1154.0,
+						1132.0,
 						130.0,
 						22.0
 					]
@@ -17671,7 +17526,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						1176.0,
+						1154.0,
 						130.0,
 						22.0
 					]
@@ -17689,7 +17544,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						1198.0,
+						1176.0,
 						130.0,
 						22.0
 					]
@@ -17707,7 +17562,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						560.0,
+						1198.0,
 						130.0,
 						22.0
 					]
@@ -17725,7 +17580,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						582.0,
+						560.0,
 						130.0,
 						22.0
 					]
@@ -17743,7 +17598,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						604.0,
+						582.0,
 						130.0,
 						22.0
 					]
@@ -17761,7 +17616,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						626.0,
+						604.0,
 						130.0,
 						22.0
 					]
@@ -17779,7 +17634,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						648.0,
+						626.0,
 						130.0,
 						22.0
 					]
@@ -17797,7 +17652,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						670.0,
+						648.0,
 						130.0,
 						22.0
 					]
@@ -17815,7 +17670,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						692.0,
+						670.0,
 						130.0,
 						22.0
 					]
@@ -17833,7 +17688,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						714.0,
+						692.0,
 						130.0,
 						22.0
 					]
@@ -17851,7 +17706,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						736.0,
+						714.0,
 						130.0,
 						22.0
 					]
@@ -17869,7 +17724,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						758.0,
+						736.0,
 						130.0,
 						22.0
 					]
@@ -17887,7 +17742,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						780.0,
+						758.0,
 						130.0,
 						22.0
 					]
@@ -17905,7 +17760,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						802.0,
+						780.0,
 						130.0,
 						22.0
 					]
@@ -17923,7 +17778,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						824.0,
+						802.0,
 						130.0,
 						22.0
 					]
@@ -17941,7 +17796,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						846.0,
+						824.0,
 						130.0,
 						22.0
 					]
@@ -17959,7 +17814,7 @@
 					],
 					"patching_rect": [
 						1100.0,
-						868.0,
+						846.0,
 						130.0,
 						22.0
 					]
@@ -18759,24 +18614,6 @@
 			},
 			{
 				"box": {
-					"id": "page_msg_3_bendr",
-					"maxclass": "message",
-					"text": "script hide bendr",
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"patching_rect": [
-						1240.0,
-						868.0,
-						130.0,
-						22.0
-					]
-				}
-			},
-			{
-				"box": {
 					"id": "page_msg_3_attack",
 					"maxclass": "message",
 					"text": "script hide attack",
@@ -18787,7 +18624,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						890.0,
+						868.0,
 						130.0,
 						22.0
 					]
@@ -18805,7 +18642,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						912.0,
+						890.0,
 						130.0,
 						22.0
 					]
@@ -18823,7 +18660,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						934.0,
+						912.0,
 						130.0,
 						22.0
 					]
@@ -18841,7 +18678,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						956.0,
+						934.0,
 						130.0,
 						22.0
 					]
@@ -18859,7 +18696,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						978.0,
+						956.0,
 						130.0,
 						22.0
 					]
@@ -18877,7 +18714,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						1000.0,
+						978.0,
 						130.0,
 						22.0
 					]
@@ -18895,7 +18732,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						1022.0,
+						1000.0,
 						130.0,
 						22.0
 					]
@@ -18913,7 +18750,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						1044.0,
+						1022.0,
 						130.0,
 						22.0
 					]
@@ -18931,7 +18768,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						1066.0,
+						1044.0,
 						130.0,
 						22.0
 					]
@@ -18949,7 +18786,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						1088.0,
+						1066.0,
 						130.0,
 						22.0
 					]
@@ -18967,7 +18804,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						1110.0,
+						1088.0,
 						130.0,
 						22.0
 					]
@@ -18985,7 +18822,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						1132.0,
+						1110.0,
 						130.0,
 						22.0
 					]
@@ -19003,7 +18840,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						1154.0,
+						1132.0,
 						130.0,
 						22.0
 					]
@@ -19021,7 +18858,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						1176.0,
+						1154.0,
 						130.0,
 						22.0
 					]
@@ -19039,7 +18876,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						1198.0,
+						1176.0,
 						130.0,
 						22.0
 					]
@@ -19057,7 +18894,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						560.0,
+						1198.0,
 						130.0,
 						22.0
 					]
@@ -19075,7 +18912,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						582.0,
+						560.0,
 						130.0,
 						22.0
 					]
@@ -19093,7 +18930,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						604.0,
+						582.0,
 						130.0,
 						22.0
 					]
@@ -19111,7 +18948,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						626.0,
+						604.0,
 						130.0,
 						22.0
 					]
@@ -19129,7 +18966,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						648.0,
+						626.0,
 						130.0,
 						22.0
 					]
@@ -19147,7 +18984,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						670.0,
+						648.0,
 						130.0,
 						22.0
 					]
@@ -19165,7 +19002,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						692.0,
+						670.0,
 						130.0,
 						22.0
 					]
@@ -19183,7 +19020,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						714.0,
+						692.0,
 						130.0,
 						22.0
 					]
@@ -19201,7 +19038,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						736.0,
+						714.0,
 						130.0,
 						22.0
 					]
@@ -19219,7 +19056,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						758.0,
+						736.0,
 						130.0,
 						22.0
 					]
@@ -19237,7 +19074,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						780.0,
+						758.0,
 						130.0,
 						22.0
 					]
@@ -19255,7 +19092,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						802.0,
+						780.0,
 						130.0,
 						22.0
 					]
@@ -19273,7 +19110,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						824.0,
+						802.0,
 						130.0,
 						22.0
 					]
@@ -19291,7 +19128,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						846.0,
+						824.0,
 						130.0,
 						22.0
 					]
@@ -19309,7 +19146,7 @@
 					],
 					"patching_rect": [
 						1240.0,
-						868.0,
+						846.0,
 						130.0,
 						22.0
 					]
@@ -20109,24 +19946,6 @@
 			},
 			{
 				"box": {
-					"id": "page_msg_4_bendr",
-					"maxclass": "message",
-					"text": "script hide bendr",
-					"numinlets": 1,
-					"numoutlets": 1,
-					"outlettype": [
-						""
-					],
-					"patching_rect": [
-						1380.0,
-						868.0,
-						130.0,
-						22.0
-					]
-				}
-			},
-			{
-				"box": {
 					"id": "page_msg_4_attack",
 					"maxclass": "message",
 					"text": "script hide attack",
@@ -20137,7 +19956,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						890.0,
+						868.0,
 						130.0,
 						22.0
 					]
@@ -20155,7 +19974,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						912.0,
+						890.0,
 						130.0,
 						22.0
 					]
@@ -20173,7 +19992,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						934.0,
+						912.0,
 						130.0,
 						22.0
 					]
@@ -20191,7 +20010,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						956.0,
+						934.0,
 						130.0,
 						22.0
 					]
@@ -20209,7 +20028,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						978.0,
+						956.0,
 						130.0,
 						22.0
 					]
@@ -20227,7 +20046,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						1000.0,
+						978.0,
 						130.0,
 						22.0
 					]
@@ -20245,7 +20064,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						1022.0,
+						1000.0,
 						130.0,
 						22.0
 					]
@@ -20263,7 +20082,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						1044.0,
+						1022.0,
 						130.0,
 						22.0
 					]
@@ -20281,7 +20100,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						1066.0,
+						1044.0,
 						130.0,
 						22.0
 					]
@@ -20299,7 +20118,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						1088.0,
+						1066.0,
 						130.0,
 						22.0
 					]
@@ -20317,7 +20136,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						1110.0,
+						1088.0,
 						130.0,
 						22.0
 					]
@@ -20335,7 +20154,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						1132.0,
+						1110.0,
 						130.0,
 						22.0
 					]
@@ -20353,7 +20172,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						1154.0,
+						1132.0,
 						130.0,
 						22.0
 					]
@@ -20371,7 +20190,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						1176.0,
+						1154.0,
 						130.0,
 						22.0
 					]
@@ -20389,7 +20208,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						1198.0,
+						1176.0,
 						130.0,
 						22.0
 					]
@@ -20407,7 +20226,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						560.0,
+						1198.0,
 						130.0,
 						22.0
 					]
@@ -20425,7 +20244,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						582.0,
+						560.0,
 						130.0,
 						22.0
 					]
@@ -20443,7 +20262,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						604.0,
+						582.0,
 						130.0,
 						22.0
 					]
@@ -20461,7 +20280,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						626.0,
+						604.0,
 						130.0,
 						22.0
 					]
@@ -20479,7 +20298,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						648.0,
+						626.0,
 						130.0,
 						22.0
 					]
@@ -20497,7 +20316,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						670.0,
+						648.0,
 						130.0,
 						22.0
 					]
@@ -20515,7 +20334,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						692.0,
+						670.0,
 						130.0,
 						22.0
 					]
@@ -20533,7 +20352,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						714.0,
+						692.0,
 						130.0,
 						22.0
 					]
@@ -20551,7 +20370,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						736.0,
+						714.0,
 						130.0,
 						22.0
 					]
@@ -20569,7 +20388,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						758.0,
+						736.0,
 						130.0,
 						22.0
 					]
@@ -20587,7 +20406,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						780.0,
+						758.0,
 						130.0,
 						22.0
 					]
@@ -20605,7 +20424,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						802.0,
+						780.0,
 						130.0,
 						22.0
 					]
@@ -20623,7 +20442,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						824.0,
+						802.0,
 						130.0,
 						22.0
 					]
@@ -20641,7 +20460,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						846.0,
+						824.0,
 						130.0,
 						22.0
 					]
@@ -20659,7 +20478,7 @@
 					],
 					"patching_rect": [
 						1380.0,
-						868.0,
+						846.0,
 						130.0,
 						22.0
 					]
@@ -23791,59 +23610,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-273",
-						0
-					],
-					"source": [
-						"obj-271",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"gen_obj",
-						0
-					],
-					"source": [
-						"obj-273",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-1",
-						0
-					],
-					"source": [
-						"obj-273",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-271",
-						0
-					],
-					"source": [
-						"thisdev_obj",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
 						"vibsel_select",
 						0
 					],
 					"source": [
-						"obj-275",
+						"obj-271",
 						0
 					]
 				}
@@ -24143,7 +23914,7 @@
 						0
 					],
 					"source": [
-						"obj-290",
+						"obj-286",
 						0
 					]
 				}
@@ -24163,7 +23934,55 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-290",
+						"obj-286",
+						0
+					],
+					"source": [
+						"thisdev_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-291",
+						0
+					],
+					"source": [
+						"obj-289",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-291",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-291",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-289",
 						0
 					],
 					"source": [
@@ -24692,54 +24511,6 @@
 				"patchline": {
 					"destination": [
 						"obj-333",
-						0
-					],
-					"source": [
-						"thisdev_obj",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-339",
-						0
-					],
-					"source": [
-						"obj-337",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"gen_obj",
-						0
-					],
-					"source": [
-						"obj-339",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-1",
-						0
-					],
-					"source": [
-						"obj-339",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-337",
 						0
 					],
 					"source": [
@@ -24755,7 +24526,7 @@
 						0
 					],
 					"source": [
-						"obj-341",
+						"obj-337",
 						0
 					]
 				}
@@ -24775,7 +24546,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-337",
+						"obj-333",
 						0
 					],
 					"source": [
@@ -24799,7 +24570,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-293",
+						"obj-289",
 						0
 					],
 					"source": [
@@ -24823,7 +24594,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-297",
+						"obj-293",
 						0
 					],
 					"source": [
@@ -24847,7 +24618,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-301",
+						"obj-297",
 						0
 					],
 					"source": [
@@ -24871,7 +24642,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-305",
+						"obj-301",
 						0
 					],
 					"source": [
@@ -24895,7 +24666,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-309",
+						"obj-305",
 						0
 					],
 					"source": [
@@ -24919,7 +24690,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-313",
+						"obj-309",
 						0
 					],
 					"source": [
@@ -24943,7 +24714,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-317",
+						"obj-313",
 						0
 					],
 					"source": [
@@ -24967,7 +24738,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-321",
+						"obj-317",
 						0
 					],
 					"source": [
@@ -24991,7 +24762,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-325",
+						"obj-321",
 						0
 					],
 					"source": [
@@ -25015,7 +24786,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-329",
+						"obj-325",
 						0
 					],
 					"source": [
@@ -25039,7 +24810,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-333",
+						"obj-329",
 						0
 					],
 					"source": [
@@ -25063,7 +24834,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-337",
+						"obj-333",
 						0
 					],
 					"source": [
@@ -25087,7 +24858,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-293",
+						"obj-289",
 						0
 					],
 					"source": [
@@ -25111,7 +24882,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-297",
+						"obj-293",
 						0
 					],
 					"source": [
@@ -25135,7 +24906,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-301",
+						"obj-297",
 						0
 					],
 					"source": [
@@ -25159,7 +24930,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-305",
+						"obj-301",
 						0
 					],
 					"source": [
@@ -25183,7 +24954,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-309",
+						"obj-305",
 						0
 					],
 					"source": [
@@ -25207,7 +24978,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-313",
+						"obj-309",
 						0
 					],
 					"source": [
@@ -25231,7 +25002,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-317",
+						"obj-313",
 						0
 					],
 					"source": [
@@ -25255,7 +25026,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-321",
+						"obj-317",
 						0
 					],
 					"source": [
@@ -25279,7 +25050,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-325",
+						"obj-321",
 						0
 					],
 					"source": [
@@ -25303,7 +25074,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-329",
+						"obj-325",
 						0
 					],
 					"source": [
@@ -25327,7 +25098,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-333",
+						"obj-329",
 						0
 					],
 					"source": [
@@ -25351,7 +25122,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-337",
+						"obj-333",
 						0
 					],
 					"source": [
@@ -25375,7 +25146,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-293",
+						"obj-289",
 						0
 					],
 					"source": [
@@ -25399,7 +25170,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-297",
+						"obj-293",
 						0
 					],
 					"source": [
@@ -25423,7 +25194,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-301",
+						"obj-297",
 						0
 					],
 					"source": [
@@ -25447,7 +25218,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-305",
+						"obj-301",
 						0
 					],
 					"source": [
@@ -25471,7 +25242,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-309",
+						"obj-305",
 						0
 					],
 					"source": [
@@ -25495,7 +25266,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-313",
+						"obj-309",
 						0
 					],
 					"source": [
@@ -25519,7 +25290,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-317",
+						"obj-313",
 						0
 					],
 					"source": [
@@ -25543,7 +25314,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-321",
+						"obj-317",
 						0
 					],
 					"source": [
@@ -25567,7 +25338,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-325",
+						"obj-321",
 						0
 					],
 					"source": [
@@ -25591,7 +25362,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-329",
+						"obj-325",
 						0
 					],
 					"source": [
@@ -25615,7 +25386,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-333",
+						"obj-329",
 						0
 					],
 					"source": [
@@ -25639,7 +25410,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-337",
+						"obj-333",
 						0
 					],
 					"source": [
@@ -25663,7 +25434,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-293",
+						"obj-289",
 						0
 					],
 					"source": [
@@ -25687,7 +25458,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-297",
+						"obj-293",
 						0
 					],
 					"source": [
@@ -25711,7 +25482,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-301",
+						"obj-297",
 						0
 					],
 					"source": [
@@ -25735,7 +25506,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-305",
+						"obj-301",
 						0
 					],
 					"source": [
@@ -25759,7 +25530,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-309",
+						"obj-305",
 						0
 					],
 					"source": [
@@ -25783,7 +25554,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-313",
+						"obj-309",
 						0
 					],
 					"source": [
@@ -25807,7 +25578,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-317",
+						"obj-313",
 						0
 					],
 					"source": [
@@ -25831,7 +25602,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-321",
+						"obj-317",
 						0
 					],
 					"source": [
@@ -25855,7 +25626,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-325",
+						"obj-321",
 						0
 					],
 					"source": [
@@ -25879,7 +25650,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-329",
+						"obj-325",
 						0
 					],
 					"source": [
@@ -25903,7 +25674,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-333",
+						"obj-329",
 						0
 					],
 					"source": [
@@ -25927,7 +25698,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-337",
+						"obj-333",
 						0
 					],
 					"source": [
@@ -25951,7 +25722,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-293",
+						"obj-289",
 						0
 					],
 					"source": [
@@ -25975,7 +25746,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-297",
+						"obj-293",
 						0
 					],
 					"source": [
@@ -25999,7 +25770,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-301",
+						"obj-297",
 						0
 					],
 					"source": [
@@ -26023,7 +25794,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-305",
+						"obj-301",
 						0
 					],
 					"source": [
@@ -26047,7 +25818,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-309",
+						"obj-305",
 						0
 					],
 					"source": [
@@ -26071,7 +25842,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-313",
+						"obj-309",
 						0
 					],
 					"source": [
@@ -26095,7 +25866,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-317",
+						"obj-313",
 						0
 					],
 					"source": [
@@ -26119,7 +25890,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-321",
+						"obj-317",
 						0
 					],
 					"source": [
@@ -26143,7 +25914,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-325",
+						"obj-321",
 						0
 					],
 					"source": [
@@ -26167,7 +25938,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-329",
+						"obj-325",
 						0
 					],
 					"source": [
@@ -26191,7 +25962,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-333",
+						"obj-329",
 						0
 					],
 					"source": [
@@ -26215,7 +25986,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-337",
+						"obj-333",
 						0
 					],
 					"source": [
@@ -26239,7 +26010,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-293",
+						"obj-289",
 						0
 					],
 					"source": [
@@ -26263,7 +26034,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-297",
+						"obj-293",
 						0
 					],
 					"source": [
@@ -26287,7 +26058,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-301",
+						"obj-297",
 						0
 					],
 					"source": [
@@ -26311,7 +26082,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-305",
+						"obj-301",
 						0
 					],
 					"source": [
@@ -26335,7 +26106,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-309",
+						"obj-305",
 						0
 					],
 					"source": [
@@ -26359,7 +26130,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-313",
+						"obj-309",
 						0
 					],
 					"source": [
@@ -26383,7 +26154,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-317",
+						"obj-313",
 						0
 					],
 					"source": [
@@ -26407,7 +26178,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-321",
+						"obj-317",
 						0
 					],
 					"source": [
@@ -26431,7 +26202,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-325",
+						"obj-321",
 						0
 					],
 					"source": [
@@ -26455,7 +26226,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-329",
+						"obj-325",
 						0
 					],
 					"source": [
@@ -26479,7 +26250,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-333",
+						"obj-329",
 						0
 					],
 					"source": [
@@ -26503,7 +26274,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-337",
+						"obj-333",
 						0
 					],
 					"source": [
@@ -26527,7 +26298,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-293",
+						"obj-289",
 						0
 					],
 					"source": [
@@ -26551,7 +26322,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-297",
+						"obj-293",
 						0
 					],
 					"source": [
@@ -26575,7 +26346,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-301",
+						"obj-297",
 						0
 					],
 					"source": [
@@ -26599,7 +26370,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-305",
+						"obj-301",
 						0
 					],
 					"source": [
@@ -26623,7 +26394,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-309",
+						"obj-305",
 						0
 					],
 					"source": [
@@ -26647,7 +26418,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-313",
+						"obj-309",
 						0
 					],
 					"source": [
@@ -26671,7 +26442,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-317",
+						"obj-313",
 						0
 					],
 					"source": [
@@ -26695,7 +26466,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-321",
+						"obj-317",
 						0
 					],
 					"source": [
@@ -26719,7 +26490,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-325",
+						"obj-321",
 						0
 					],
 					"source": [
@@ -26743,7 +26514,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-329",
+						"obj-325",
 						0
 					],
 					"source": [
@@ -26767,11 +26538,59 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-333",
+						"obj-329",
 						0
 					],
 					"source": [
 						"tpreset_msg_tp11_6",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-426",
+						0
+					],
+					"source": [
+						"obj-424",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-426",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-426",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-424",
+						0
+					],
+					"source": [
+						"thisdev_obj",
 						0
 					]
 				}
@@ -26912,54 +26731,6 @@
 				"patchline": {
 					"destination": [
 						"obj-436",
-						0
-					],
-					"source": [
-						"thisdev_obj",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-442",
-						0
-					],
-					"source": [
-						"obj-440",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"gen_obj",
-						0
-					],
-					"source": [
-						"obj-442",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-1",
-						0
-					],
-					"source": [
-						"obj-442",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-440",
 						0
 					],
 					"source": [
@@ -26975,7 +26746,7 @@
 						0
 					],
 					"source": [
-						"obj-444",
+						"obj-440",
 						0
 					]
 				}
@@ -26999,7 +26770,7 @@
 						0
 					],
 					"source": [
-						"obj-444",
+						"obj-440",
 						0
 					]
 				}
@@ -28056,30 +27827,6 @@
 					],
 					"source": [
 						"page_msg_0_vbrel",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"page_msg_0_bendr",
-						0
-					],
-					"source": [
-						"page_select",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"thispatcher_obj",
-						0
-					],
-					"source": [
-						"page_msg_0_bendr",
 						0
 					]
 				}
@@ -29863,30 +29610,6 @@
 			{
 				"patchline": {
 					"destination": [
-						"page_msg_1_bendr",
-						0
-					],
-					"source": [
-						"page_select",
-						1
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"thispatcher_obj",
-						0
-					],
-					"source": [
-						"page_msg_1_bendr",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
 						"page_msg_1_attack",
 						0
 					],
@@ -31656,30 +31379,6 @@
 					],
 					"source": [
 						"page_msg_2_vbrel",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"page_msg_2_bendr",
-						0
-					],
-					"source": [
-						"page_select",
-						2
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"thispatcher_obj",
-						0
-					],
-					"source": [
-						"page_msg_2_bendr",
 						0
 					]
 				}
@@ -33463,30 +33162,6 @@
 			{
 				"patchline": {
 					"destination": [
-						"page_msg_3_bendr",
-						0
-					],
-					"source": [
-						"page_select",
-						3
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"thispatcher_obj",
-						0
-					],
-					"source": [
-						"page_msg_3_bendr",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
 						"page_msg_3_attack",
 						0
 					],
@@ -35263,30 +34938,6 @@
 			{
 				"patchline": {
 					"destination": [
-						"page_msg_4_bendr",
-						0
-					],
-					"source": [
-						"page_select",
-						4
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"thispatcher_obj",
-						0
-					],
-					"source": [
-						"page_msg_4_bendr",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
 						"page_msg_4_attack",
 						0
 					],
@@ -36007,7 +35658,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-444",
+						"obj-440",
 						0
 					],
 					"source": [
@@ -36043,7 +35694,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-271",
+						"obj-267",
 						0
 					],
 					"source": [

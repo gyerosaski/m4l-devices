@@ -102,8 +102,9 @@ Jeden `gen~` z kodem `gen_core.genexpr` (32-bit float, stereo):
    (−1…+1), 1 = channel pressure (0…1, MPE Press), 2 = CC74 (MPE Slide/Timbre, 0…1);
    wyjścia 3…10 to CC1, CC2, CC4, CC11 i CC16–CC19 (Mod Wheel, Breath, Foot, Expression,
    osie Touché) z dowolnego kanału.
-   - bend → `bendct = mb × Zgięcie × 100` (wygładzenie 1-pole ~3 ms, ten sam wykładnik
-     `f0` co wibrato automatyczne; `Zgięcie` 0–12 st, 0 wyłącza),
+   - bend → `bendct = mb × 4800` (stały zakres MPE ±48 półtonów; wygładzenie 1-pole
+     ~3 ms, ten sam wykładnik `f0` co wibrato automatyczne; zakres zgięcia ustawia się
+     wyłącznie w Osmose — Ext MIDI → Sensitivity → Bending),
    - pressure → `pgain = 0,65 + 0,35 × mpress` (wzmocnienie wyjścia; 1 = pełny poziom),
    - CC74 → mnożnik częstotliwości filtrów `2^(mslide − 0,5)` (±½ oktawy).
    Bez wiadomości domyślnie `mpress = 1`, `mslide = 0,5` (neutralnie). W trybie MPE Osmose
@@ -154,14 +155,14 @@ Urządzenie ma pasek **`Strona`** (`live.tab`, parametr zapisywany w secie): **M
 rysowanie paneli) oraz przez `select 0 1 2 3 4` do `thispatcher` (`script show/hide <kontrolka>`),
 który pokazuje/ukrywa kontrolki Live przypisane do strony. Na stronie **Miks** są: kanały
 (dividery banków, Mix, Pan), Nachbar, Pomocniczy, Strojenie, Wibrato, Obwiednia, Pogłos,
-Pitch shifter, Wyjście, Osmose, Stan i Bank. Na stronie **Filtry** są 4 duże panele kanałów
+Pitch shifter, Wyjście, Stan i Bank. Na stronie **Filtry** są 4 duże panele kanałów
 z `Częst.`, `Q` i przełącznikiem `Tryb` (Follow/Formant). Na stronie **Gra** jest menu
 `Tryb gry` (Polifonia 2 / Legato / Mono) oraz opis głosów i legato. Na stronie **Strój**
 są menu `Root`, 11 gałek `T I`…`T XI` (centy) i menu `Preset stroju` z opisem presetów.
 Na stronie **S/R** są gałki `S Mod` i `R Mod`, menu `Źr. S Mod` i `Źr. R Mod` oraz opis
 źródeł Osmose/Touché i sposobu działania modulacji.
 
-### Parametry Live (76 kontrolek: 52 diale + 19 menu + 4 toggle + 1 tab)
+### Parametry Live (75 kontrolek: 51 diali + 19 menu + 4 toggle + 1 tab)
 
 | Grupa | Parametry (shortname) |
 |---|---|
@@ -177,7 +178,6 @@ Na stronie **S/R** są gałki `S Mod` i `R Mod`, menu `Źr. S Mod` i `Źr. R Mod
 | Obwiednia | `Atak`, `Decay`, `Sustain`, `Release` (0–100%), `Velocity` (0–100%) |
 | Pogłos | `Pogłos` (0–100%), `Rozmiar` (0–100%) |
 | Pitch shifter | `Shift` (±12 st), `Pitch mix` (0–100%) |
-| Osmose (ręczny bend) | `Zgięcie` (0–12 st, domyślnie 1,00 st; pełne wychylenie klawisza na boki) |
 | Wyjście | `Poziom` (0–100%) |
 | Bank | `Bank` (menu: `Bank I`, `Bank II`, `Bank III`) |
 | Strona | `Strona` (tab: `Miks`, `Filtry`, `Gra`, `Strój`, `S/R`) |
@@ -188,12 +188,32 @@ a `genexpr` i `jsui` przeliczają je nieliniowo na ms/s:
 Portamento `2000·(x/100)² ms`, Atak `2000·(x/100)³ ms`, Decay `2000·(x/100)² ms`,
 Release `5000·(x/100)^2,5 ms`, Wibrato Atak/Release `12000·(x/100)² ms` (wyświetlane
 w ms lub s). Gałki są parametrami zmiennoprzecinkowymi (`parameter_type 0`), więc
-np. `Wibr. tempo` = 5,8 Hz czy `Zgięcie` = 1,5 st są przechowywane dokładnie.
+np. `Wibr. tempo` = 5,8 Hz czy `Aux Frequenz` = 4,8 ct są przechowywane dokładnie.
 
 Każdy `live.dial`, `live.menu`, `live.toggle` i `live.tab` ma polski tytuł i opis Info View
 (`annotation_name` + `annotation`) oraz krótką nazwę automatyzacji (`parameter_longname`).
 Tło, panele, nagłówki, podpisy i wartości (z jednostkami) rysuje `jsui`; kontrolki to
 prawdziwe obiekty `live.*`, więc działają automatyzacja, MIDI mapping, Push i zapis w `.als`.
+
+### Rysowanie łuków gałek (`needlemode`, kolory)
+
+W Live 12.4 / Max 9.1 `live.dial` rysuje łuk wartości według atrybutu `needlemode`
+(`0 = Automatic`, `1 = Unipolar`, `2 = Bipolar`). Bez jawnego ustawienia (tryb `Automatic`)
+wypełnienie było rysowane błędnie — akcentem pokryty był cały pierścień poza odcinkiem
+między 12:00 a igłą (np. 0% pokazywało pół pierścienia, a 50% cały pierścień). Dodatkowo
+w tym runtime kolor łuku wartości to **`dialcolor`** (akcent), a kolor pozostałej części
+pierścienia to **`fgdialcolor`** (ciemny tor `#4c4c4c`) — odwrotnie niż sugerują nazwy.
+Dlatego `build_device.py` ustawia na każdej gałce:
+
+- `needlemode = 1` (Unipolar: łuk od minimum do wartości) dla zakresów bez zera
+  (0–100%, 0–12 ct, 2–8 Hz, 0,05–8 kHz) — 30 gałek,
+- `needlemode = 2` (Bipolar: łuk od 12:00 do wartości) dla zakresów przechodzących przez
+  zero (`Pan`, `Transp.`, `Tune`, `Shift`, `Nachbar`, `T I`…`T XI`) — 21 gałek,
+- `dialcolor`/`activedialcolor` = kolor akcentu gałki, `fgdialcolor`/`activefgdialcolor` =
+  `#4c4c4c` (tor pierścienia), igła `#d8d8d8`.
+
+`validate()` w `build_device.py` pilnuje obu rzeczy (poprawnego `needlemode` względem
+zakresu oraz właściwych par kolorów).
 
 ## Pliki
 
@@ -212,6 +232,10 @@ prawdziwe obiekty `live.*`, więc działają automatyzacja, MIDI mapping, Push i
 | `screenshots/04_stroj.png` | zrzut strony **Strój** w Live 12 (Root, T I…T XI, Preset stroju) |
 | `screenshots/05_sr.png` | zrzut strony **S/R** w Live 12 (S Mod, R Mod, źródła, opis Osmose/Touché) |
 | `README.md` | ten plik |
+| `analysis/stageA_report.md` | raport etapu A: netlista, piny modułów, architektura oryginału, tabela „oryginał vs device” |
+| `analysis/se1_netlist.json`, `analysis/se1_netlist.txt` | pełna netlista SE1 (751 linii, 446 sieci, 271 modułów/kontrolek, piny z nazwami) |
+| `analysis/se1_module_params.json` | baza pinów modułów wbudowanych (nazwa, domyślna, opis; `(*)` = wywnioskowane) |
+| `analysis/se1_control_presets.json`, `analysis/se1_patchmanager.json`, `analysis/se1_patch_names.json` | dane presetowe odzyskane z SE1 (61 tablic `vals` × 128, krzywe WaveShapera, nazwy presetów) |
 
 Przebudowa (z dowolnego katalogu):
 
@@ -239,9 +263,10 @@ python D:\repozytoria\m4l-devices\devices\NeuTrautonium\build_device.py
    Inspectorze Max for Live) — bez tego Live nie przekazuje do `midiin` per-nutowego
    pitch bendu ani CC74. `js osmose_mpe.js` filtruje bend/pressure/CC74 po kanale
    aktualnie granej nuty, więc w MPE ruch klawisza na boki działa per-nuta.
-   - `Osmose → Zgięcie` (0–12 st, domyślnie 1,00 st = ±100 ct): pełne wychylenie klawisza
-     na boki; delikatne bujanie klawiszem daje wibrato. Do gry tylko na ręcznym wibrato
-     ustaw `Wibrato` = 0.
+   - **Pitch bend (oś X)** ma stały zakres standardu MPE ±48 półtonów; zakres zgięcia
+     klawiszy ustawia się wyłącznie w Osmose (Ext MIDI → Sensitivity → Bending), a urządzenie
+     nie ma już osobnej kontrolki `Zgięcie`. Delikatne bujanie klawiszem daje wibrato;
+     do gry tylko na ręcznym wibrato ustaw `Wibrato` = 0.
    - **Channel pressure** (oś nacisku Osmose) moduluje głośność w zakresie 65–100%.
    - **CC74** (oś Aftertouch/Timbre Osmose) przesuwa rezonans rezonatorów o ±½ oktawy.
    - **Touché:** podłącz przez USB i wybierz w Live MIDI From = Touché; w trybie standalone
@@ -261,13 +286,13 @@ python D:\repozytoria\m4l-devices\devices\NeuTrautonium\build_device.py
    podtrzymują wyższy poziom; `R Mod` = 100% z `Osmose Press` wydłuża wybrzmienie po puszczeniu
    klawisza. Przy źródle `Wyłączony` lub bez wiadomości modulacja nie zmienia dźwięku.
 
-Parametry zapisują się w secie `.als` i są widoczne w automatyzacji jako 76 parametrów
+Parametry zapisują się w secie `.als` i są widoczne w automatyzacji jako 75 parametrów
 (plus `Device On`); brak ukrytych makr.
 
 ## Weryfikacja
 
-- `python build_device.py`: walidacja patchera (spójność patchlines, 52 diale + 19 menu
-  + 4 toggle + 1 tab = 76 kontrolek, polskie adnotacje, menu `parameter_type=2` z enum,
+- `python build_device.py`: walidacja patchera (spójność patchlines, 51 diali + 19 menu
+  + 4 toggle + 1 tab = 75 kontrolek, polskie adnotacje, menu `parameter_type=2` z enum,
   12 menu dzielników przez `+ 1`, routing CC1 → `Bank`, `midiin` → `js osmose_mpe.js`
   (11 wyjść: 0/1/2 → `prepend mbend/mpress/mslide`, 1 → `mafter`, 2 → `mcc74`,
   3…10 → `mcc1/mcc2/mcc4/mcc11/mcc16..mcc19` → `gen~`), `midiparse` → `js
@@ -275,11 +300,23 @@ Parametry zapisują się w secie `.als` i są widoczne w automatyzacji jako 76 p
   → `jsui`), `playmode` → `prepend playmode` → `poly_voices.js`, preset wibrata
   `vibsel` → `select 0 1 2` → 12 message boxów → 4 gałki wibrata, preset stroju
   `tpreset` → `select 0..6` → `Root` + 11 gałek, taby: `live.tab` →
-  `prepend page` → `jsui` i `page_select` (`select 0 1 2 3 4`) → 375 message boxów
+  `prepend page` → `jsui` i `page_select` (`select 0 1 2 3 4`) → 370 message boxów
   `script show/hide` → `thispatcher`, `gen~` param objects (`smod`, `rmod`, `smodsrc`,
   `rmodsrc`, `mafter`, `mcc1..mcc19`), `jsui` jako pierwszy box z
   `background`/`ignoreclick`, brak globalnego `resf`, obecność `cf1..cf4`,
   `fol1..fol4`, `q1..q4`, `v1pitch..v2trig` w `genexpr`).
+- Łuki `live.dial` w Live 12.4.17 (Max 9.1.5, skala 100%): po ustawieniu `needlemode`
+  i zamianie kolorów (`dialcolor` = akcent łuku wartości, `fgdialcolor` = tor) igła
+  i wypełnienie pokrywają się z wartością. Sprawdzone na zrzucie strony Miks (pomiar kątowy
+  pikseli + podgląd): `K1 Mix` 70% → akcent od 7:30 do igły (~1:50); `K1 Pan` −40
+  (zakres ±100) → akcent od 10:00 do 12:00; `K2 Pan` +40 → akcent od 12:00 do igły;
+  `Transp.` i `Tune` 0 (50% zakresu bipolarnego) → brak akcentu; `Portam.` 0% → brak
+  akcentu; `Rozmiar` 50% → akcent od 7:30 do 12:00; `Głęb.` 15% / `Atak` 25% / `Pogłos`
+  25% → akcent tylko od 7:30 do igły; `Poziom` 80% → akcent od 7:30 do ~3:00; `Nachbar`
+  i `Shift` 0 → brak akcentu; `Aux Frequenz` 40% → akcent od 7:30 do igły. Zmiana
+  parametrów przez Live API (`set_device_parameter`) od razu aktualizuje igłę, łuk i wartość
+  `jsui`. Przed poprawką (bez `needlemode`, z zamienionymi kolorami) wszystkie 51 gałek
+  miały odwrócone wypełnienie (akcent wszędzie poza odcinkiem 12:00–igła).
 - `osmose_mpe.js`: test w Node na strumieniu MPE (note-on kanały 2/3, bend 14-bit,
   pressure, CC74, note-off) — bend/pressure/CC74 przechodzą tylko z aktywnego kanału,
   nowa nuta startuje od bend = 0; test CC (CC1/2/4/11/16–19 z różnych kanałów) —
@@ -290,13 +327,13 @@ Parametry zapisują się w secie `.als` i są widoczne w automatyzacji jako 76 p
   nakładana: tylko pitch, bez gate/trig; puszczenie wraca do trzymanej nuty), Mono
   (każda nuta z trig; powrót do trzymanej nuty z trig), zmiana trybu gasi głosy.
 - `skills/max-for-live-design-principles/scripts/audit_amxd.py`: **23/23 PASS**;
-  76 parametrów, 76 kontrolek, 76/76 z polskimi adnotacjami.
-- Live 12.4.17 (Windows, 125%): device ładuje się jako `MxDeviceInstrument` z **77
-  parametrami** (76 + `Device On`); domyślne: `Tryb gry` = Polifonia 2, `Strona` = Miks,
+  75 parametrów, 75 kontrolek, 75/75 z polskimi adnotacjami.
+- Live 12.4.17 (Windows, 125%): device ładuje się jako `MxDeviceInstrument` z **76
+  parametrami** (75 + `Device On`); domyślne: `Tryb gry` = Polifonia 2, `Strona` = Miks,
   `Root` = C, `T I`…`T XI` = 0 ct, `Preset stroju` = Równomierny (12-TET),
   `K1..K4 Częst.` = 0,44 / 0,22 / 0,1467 / 0,11 kHz, `K1..K4 Follow` = on,
   `K1..K4 Q` = 50, `Wibrato` = 15 ct, `Wibr. tempo` = 6,0 Hz, `Wibr. preset` = I,
-  `Zgięcie` = 1, `Aux Frequenz` = 4,8 ct, `Aux Mix` = 0, `S Mod` = 0, `R Mod` = 0,
+  `Aux Frequenz` = 4,8 ct, `Aux Mix` = 0, `S Mod` = 0, `R Mod` = 0,
   `Źr. S Mod` = `Wyłączony`, `Źr. R Mod` = `Wyłączony`.
 - Uwaga przy kompilacji `genexpr`: zmienna `cg` musi być zainicjalizowana na najwyższym
   poziomie przed `if` (przypisanie tylko w gałęziach `if/else` powodowało „variable cg
@@ -355,6 +392,24 @@ Parametry zapisują się w secie `.als` i są widoczne w automatyzacji jako 76 p
   11× Oscillator, 10× Level Adj, 8× SV Filter, 8× Subtract, 8× Clipper, 7× Multiply,
   6× Delay2, 5× X-Mix, 4× ADSR, 4× Divide, 4× Pan, 2× 1 Pole HP, 2× VCA, po 1× Midi to CV,
   Voice Combiner, Controllers, Comparator, AND Gate, Voltage To List.
+- **Etap A (analiza semantyczna grafu) — zakończony**: `se1_netlist.py` buduje netlistę
+  z pełnego grafu: **751 linii = 735 sygnałowych + 16 GUI/właściwości**, **446 sieci**,
+  0 nierozwiązanych końców; 5 największych sieci to szyna pitch `N0001` (115 gniazd),
+  gate/wake `N0002` (48), wejście filtrów `N0003` (25), wybór banku `N0004` (22),
+  szyny L/R `N0005`/`N0006` (po 21). Z kodu rejestracji modułów w DLL odczytano nazwy,
+  wartości domyślne i zakresy pinów modułów wbudowanych (Oscillator 10 pinów, SV Filter 8,
+  ADSR 7, Delay2 6, X-Mix 5, Pan 6, Clipper/1 Pole HP 4, Level Adj/Multiply/Subtract/Divide
+  3, Comparator/Midi to CV itd.) i porównano z device. Wnioski i tabela „oryginał vs
+  device” są w `analysis/stageA_report.md`, dane w `analysis/se1_netlist.{json,txt}`,
+  `analysis/se1_module_params.json`, `analysis/se1_control_presets.json`,
+  `analysis/se1_patchmanager.json`. Najważniejsze ustalenia: oryginał ma **2 SV Filter na
+  kanał** (Hi Pass → Band Pass) i **wspólną szynę N0003** dla wszystkich kanałów + aux;
+  tor kanału to `Oscillator → RJ_Swarf → Ctl_WaveShape → SVF → Pan`; **Nachbar** to
+  3 suwaki 0…−0,2 V (0…−240 ct) wybierane bankiem i sumowane z `log2(dzielnika)` tylko
+  w kanale 4; **Aux Frequenz** (0…0,01 V = 0…12 ct) jest w grafie wpięty w całą szynę
+  pitch; **Sustain/Overall/Release** ADSR są sumą sliderów i modulacji (Aftertouch,
+  Controllers→Modulation, Velocity, Multiply release, stałe 5 V); **pierwsze 16 presetów**
+  ma pełne dane w `vals` 47 sliderów i 24 combo + krzywe WaveShapera w `CPatchManager`.
 - Taby w Live: `Strona` = 0 (Miks), 1 (Filtry), 2 (Gra), 3 (Strój), 4 (S/R) — `jsui` rysuje
   właściwe panele, a `thispatcher` ukrywa/pokazuje kontrolki strony; 5 zakładek mieści się
   w pasku (zrzuty odświeżone: `01_live_device.png`, `02_filtry.png`, `03_gra.png`,
@@ -375,13 +430,17 @@ Parametry zapisują się w secie `.als` i są widoczne w automatyzacji jako 76 p
   Brakuje pozostałych opcji voicing z oryginału (`monophonic priority`, `polyphonic
   dampfen`, 4-głosowość z wtyczki) i per-głosowego bendu MPE przy grze dwoma palcami.
 
-- **Filtry per kanał** — zaimplementowane (`cf`, `q`, Follow/Formant); dokładna zależność
-  Follow od wysokości w oryginale nie jest udokumentowana. W tym modelu Follow skaluje
-  cutoff przez `f0/440` (w A4 `Follow` = `Formant`), Formant trzyma stałe `cf`. Zapis
-  wzorca z oryginalnego `SV Filter`/`RJ_Swarf` może wymagać korekty po deasemblacji.
+- **Filtry per kanał** — zaimplementowane (`cf`, `q`, Follow/Formant) jako 1 SVF bandpass
+  na kanał; **etap A wykazał**, że oryginał ma **2 SV Filter na kanał** (filtr 2: Hi Pass →
+  wejście filtra 1; filtr 1: Band Pass → Pan), wspólną szynę wejściową `N0003` (wyjścia
+  5 WaveShaperów + aux), cutoff `clamp(Pitch_slider + Follow/Formant, 1…8,5) − 0,5`
+  (Follow dodaje szynę pitch, Formant 0 V) oraz że w kanale 1 `Resonance` filtra #2564
+  jest podłączony do sieci Volume/Clipper (kanały 2–4 mają oba P2 na sliderze Resonance).
+  Obecny model Follow (`cf·f0/440`) jest uproszczeniem — do korekty w etapie C/B.
 - **Ręczny bend / Osmose** — `js osmose_mpe.js` filtruje bend/pressure/CC74 po kanale
   aktywnej nuty; przy dwóch trzymanych klawiszach bend dotyczy tylko ostatniej nuty,
-  a moduluje oba głosy. Mapowanie channel pressure → głośność (65–100%) i CC74 →
+  a moduluje oba głosy. Zakres pitch bendu jest stały (±48 półtonów, standard MPE) i
+  ustawia się go wyłącznie w Osmose. Mapowanie channel pressure → głośność (65–100%) i CC74 →
   mnożnik filtrów (±½ oktawy) jest autorskie.
 - **Wibrato automatyczne** — zaimplementowane (2–8 Hz, domyślnie 6,0 Hz, Atak/Release
   0–12 s, presety I/II/III), ale wartości trzech presetów i skala `Vib depth` (0–0,05)
@@ -389,13 +448,15 @@ Parametry zapisują się w secie `.als` i są widoczne w automatyzacji jako 76 p
   `Wibr. tempo` odpowiada oryginalnemu `frequenz` wibrata (slider „Pitch” 0,002–0,008 V
   przy 1 V/kHz = 2–8 Hz), a `Wibr. atak`/`Wibr. rel.` — pokrętłom `a`/`r` z panelu vibrato.
 - **Oscylator pomocniczy (Frequenz)** — zaimplementowany jako detune względem tonu master:
-  `Aux Frequenz` 0–12 ct (domyślnie 4,8 ct). To interpretacja oryginalnego slidera „Pitch”
-  0–0,01 V (1 V/oktawę, start 0,004 V) i pomocy („auxiliary oscillator with detuning for
-  celeste effects”); dokładny graf z DLL nie jest sparsowany, więc jeśli okaże się, że
-  oryginał używa wolnego oscylatora o stałej częstotliwości, trzeba będzie skorygować model.
-- **Nachbar** — oryginał nie dokumentuje dokładnego zakresu ani charakteru strojenia
-  (ciągłe przesunięcie vs wybór sąsiedniego dzielnika); w tym modelu przyjęto ciągłe
-  przesunięcie ±100 ct wokół podziału kanału 4, z osobną wartością dla banku I/II/III.
+  `Aux Frequenz` 0–12 ct (domyślnie 4,8 ct). Etap A potwierdził slider „Pitch” 0–0,01 V
+  (preset 0 = 0,004 V = 4,8 ct), ale w grafie jego wyjście jest dołączone do wspólnej
+  szyny pitch `N0001` (razem z Tuner/Temper/wibrato/stałymi 3 V i −5 V), więc podnosi
+  wszystkie oscylatory, nie tylko aux. Device stosuje detune tylko do aux (zgodnie z opisem
+  „auxiliary oscillator with detuning for celeste effects”) — świadoma różnica do decyzji.
+- **Nachbar** — etap A: kanał 4 ma 3 suwaki `Output` o zakresie **0…−0,2 V (0…−240 ct,
+  tylko w dół)**, wybierane aktywnym bankiem (`Switch#3732`, P0 = N0004) i sumowane z
+  `log2(dzielnika)` przed odjęciem w `Subtract#3746`; preset 0 ma wartości 0. W device
+  przyjęto ciągłe ±100 ct wokół podziału kanału 4 — do zmiany zakresu/znaku w etapie C.
 - **Strona mixture: `a`, `r`, `frequenz`** — zweryfikowane parserem SE1 (50 sliderów):
   w oryginale `a`/`r`/`frequenz` występują **tylko raz**, w panelu vibrato (wspólne),
   a `frequenz` aux dotyczy tylko oscylatora pomocniczego. Kanały 1–4 mają wyłącznie
@@ -414,22 +475,26 @@ Parametry zapisują się w secie `.als` i są widoczne w automatyzacji jako 76 p
 - **Pogłos** to własna implementacja kombinatoryczna, nie UD‑Reverb 1.3.5 z oryginału;
   **pitch shifter** to uproszczony przesuwnik granularny, nie oryginalny algorytm.
 - **Bank 128 presetów** i oryginalne strony UI (bitmapy) nie są odtworzone; UI jest w
-  stylu natywnych urządzeń Live 12.
-- **Graf połączeń oryginału** — pełny dokument SE1 sparsowany (3779 uchwytów, 751 linii,
-  135 modułów `CUG`, 0 nierozwiązanych referencji). Semantyka „plug → właściciel modułu”
-  i mapowanie wartości parametrów `CPlug2` na konkretne pokrętła oryginału są kolejnym
-  krokiem analizy wyeksportowanego grafu (`se1_graph.json`, `se1_lines.json`,
-  `se1_modules_full.json`).
+  stylu natywnych urządzeń Live 12. Etap A odzyskał jednak **dane presetowe**:
+  `analysis/se1_control_presets.json` (47 sliderów + 24 combo z 128-wartościowymi
+  tablicami; pierwsze 16 wpisów zróżnicowane) oraz `analysis/se1_patchmanager.json`
+  (128 nazw, 5 banków krzywych WaveShapera, `Patch Mem - List B`).
+- **Graf połączeń oryginału** — etap A zakończony: pełna netlista i mapa pinów w
+  `analysis/` (`se1_netlist.json/.txt`, `se1_module_params.json`, raport
+  `stageA_report.md`). Brakujące elementy brzmienia względem oryginału: `RJ_Swarf`,
+  `Ctl_WaveShape` (waveshaper per kanał), 2. SV Filter, drugi ADSR + miks
+  `GateOrADSRMix`, wierny `UD-Reverb` i oryginalny pitch shifter (4× Delay2 + rampy).
 
 ## Dalsze kroki (kolejność wg wartości)
 
-1. Analiza sparsowanego grafu: przypisanie linii do modułów/pinów i odczyt oryginalnych
-   wartości parametrów (weryfikacja zakresów filtrów, oscylatorów, ADSR, X-Mix, Delay2).
-2. Deasemblacja wyciągniętych SEM (`RJ_SWARF.SEP`, `RJ_TEMPER.SEP`, `UD-REVERB.SEM`,
-   `CLOCK2.SEP`, `MIDICONTROLMEISTER_A/B.SEP`) i modułów `SV Filter`/`Oscillator`.
-3. Pozostałe opcje voicing (`monophonic priority`, `polyphonic dampfen`) i per-głosowy
-   bend MPE.
-4. Pogłos z `width`/`dampf` i pitch shifter z `delay`/`filter` (oryginalny algorytm).
-5. Bank presetów — nazwy 128 presetów wyciągnięte (`se1_patch_names.json`), brakuje
-   samych danych brzmieniowych.
-6. MIDI learn / matryca kontrolerów (Aftertouch, Modulation, Velocity, Expression).
+1. Etap B — deasemblacja SEM: `RJ_SWARF.SEP` (tor Osc→Swarf→WaveShaper), `RJ_TEMPER.SEP`
+   (tabela 12 stopni), `UD-REVERB.SEM` (Size/Width/Damp/Mix), `CLOCK2.SEP`,
+   `MIDICONTROLMEISTER_A/B.SEP`; moduły wbudowane `Oscillator`, `SV Filter`, `Delay2`,
+   `X-Mix` (wzory i pin `Freq Scale`, wyjścia LP/HP/BP/BR).
+2. Etap C — funkcje: 2× SV Filter/kanał i wspólna szyna `N0003`; drugi ADSR + GateOrADSRMix;
+   Nachbar 0…−240 ct per bank; Aux Mix 0…8 V (domyślnie 7,26 V); Octave −1/0/+1 i Fine
+   ±100 ct; `Mono Note Priority`/`Retrigger`/damp + per-głosowy bend MPE.
+3. Etap C — pogłos z `Width`/`Damp` i oryginalny pitch shifter; bank presetów z
+   odzyskanych `vals` (presety 0…15) i krzywych WaveShapera; MIDI learn / matryca
+   kontrolerów (Aftertouch, Modulation, Velocity, Release Mod, Expression).
+4. Etap D — testy w Live 12.4.17, zrzuty, audyt `audit_amxd.py`, README.
