@@ -9745,7 +9745,7 @@
 					"fontname": "Ableton Sans Small",
 					"fontsize": 10.0,
 					"annotation_name": "Preset wibrata I/II/III",
-					"annotation": "Wczytuje jeden z trzech presetów wibrata: I (delikatne), II (śpiewne), III (dramatyczne). Wybór ustawia głębokość, tempo, atak i release wibrata; wartości można dalej dostrajać gałkami.",
+					"annotation": "Wczytuje jeden z trzech presetów wibrata: I (delikatne), II (śpiewne), III (dramatyczne). Wybór ustawia głębokość, tempo, atak i release wibrata; wartości można dalej dostrajać gałkami. Menu pokazuje wybrany preset; przy wczytaniu projektu preset nie jest ponownie nakładany.",
 					"id": "obj-271",
 					"maxclass": "live.menu",
 					"numinlets": 1,
@@ -9829,12 +9829,13 @@
 							"parameter_longname": "Wibrato Preset",
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
-							"parameter_mmax": 2,
+							"parameter_mmax": 3,
 							"parameter_order": 56,
 							"parameter_shortname": "Wibr. preset",
 							"parameter_type": 2,
 							"parameter_unitstyle": 0,
 							"parameter_enum": [
+								"—",
 								"I",
 								"II",
 								"III"
@@ -9861,7 +9862,7 @@
 						90.0,
 						22.0
 					],
-					"text": "select 0 1 2"
+					"text": "select 1 2 3"
 				}
 			},
 			{
@@ -10082,12 +10083,30 @@
 			},
 			{
 				"box": {
+					"id": "preset_gate_vibsel",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1090.0,
+						600.0,
+						50.0,
+						22.0
+					],
+					"text": "gate 1 0"
+				}
+			},
+			{
+				"box": {
 					"appearance": 0,
 					"fontname": "Ableton Sans Small",
 					"fontsize": 10.0,
 					"annotation_name": "Tryb gry (polifonia / legato)",
 					"annotation": "Wybiera sposób alokacji nut: Polifonia 2 (dwa głosy, trzecia nuta przejmuje najstarszy), Legato (jeden głos, nakładane nuty zmieniają wysokość bez ponownego ataku) lub Mono (jeden głos z ponownym atakiem).",
-					"id": "obj-286",
+					"id": "obj-287",
 					"maxclass": "live.menu",
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -10210,7 +10229,7 @@
 					"fontsize": 10.0,
 					"annotation_name": "Oktawa (Tuner)",
 					"annotation": "Oryginalny suwak Octave z sekcji Tuner: −1, 0 lub +1 oktawa dodawana do wysokości wszystkich oscylatorów (także oscylatora pomocniczego).",
-					"id": "obj-289",
+					"id": "obj-290",
 					"maxclass": "live.menu",
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -10310,7 +10329,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-291",
+					"id": "obj-292",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -10333,7 +10352,7 @@
 					"fontsize": 10.0,
 					"annotation_name": "Priorytet nut w trybie mono / legato",
 					"annotation": "Oryginalne Mono Note Priority: Last wybiera ostatnio naciśnięty klawisz, Low najniższy, High najwyższy, Off działa jak Last. Ma znaczenie przy nakładaniu i puszczaniu nut w Legato/Mono.",
-					"id": "obj-293",
+					"id": "obj-294",
 					"maxclass": "live.menu",
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -10454,7 +10473,7 @@
 				"box": {
 					"annotation_name": "Retrigger obwiedni w Legato",
 					"annotation": "Oryginalna opcja Retrigger: gdy jest włączona, nakładana nuta w trybie Legato ponownie uruchamia atak obwiedni (w trybie Mono atak jest zawsze ponawiany).",
-					"id": "obj-296",
+					"id": "obj-297",
 					"maxclass": "live.toggle",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -10543,7 +10562,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-298",
+					"id": "obj-299",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -10584,7 +10603,7 @@
 					"shownumber": 0,
 					"annotation_name": "Temperament, stopień I",
 					"annotation": "Dostraja stopień I skali powyżej rootu w centach względem stroju równomiernego. Wartości powtarzają się co oktawę; zero oznacza strój równomierny.",
-					"id": "obj-301",
+					"id": "obj-302",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -10686,7 +10705,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-303",
+					"id": "obj-304",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -10709,7 +10728,7 @@
 					"shownumber": 0,
 					"annotation_name": "Temperament, stopień II",
 					"annotation": "Dostraja stopień II skali powyżej rootu w centach względem stroju równomiernego. Wartości powtarzają się co oktawę; zero oznacza strój równomierny.",
-					"id": "obj-305",
+					"id": "obj-306",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -10811,7 +10830,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-307",
+					"id": "obj-308",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -10834,7 +10853,7 @@
 					"shownumber": 0,
 					"annotation_name": "Temperament, stopień III",
 					"annotation": "Dostraja stopień III skali powyżej rootu w centach względem stroju równomiernego. Wartości powtarzają się co oktawę; zero oznacza strój równomierny.",
-					"id": "obj-309",
+					"id": "obj-310",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -10936,7 +10955,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-311",
+					"id": "obj-312",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -10959,7 +10978,7 @@
 					"shownumber": 0,
 					"annotation_name": "Temperament, stopień IV",
 					"annotation": "Dostraja stopień IV skali powyżej rootu w centach względem stroju równomiernego. Wartości powtarzają się co oktawę; zero oznacza strój równomierny.",
-					"id": "obj-313",
+					"id": "obj-314",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -11061,7 +11080,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-315",
+					"id": "obj-316",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -11084,7 +11103,7 @@
 					"shownumber": 0,
 					"annotation_name": "Temperament, stopień V",
 					"annotation": "Dostraja stopień V skali powyżej rootu w centach względem stroju równomiernego. Wartości powtarzają się co oktawę; zero oznacza strój równomierny.",
-					"id": "obj-317",
+					"id": "obj-318",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -11186,7 +11205,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-319",
+					"id": "obj-320",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -11209,7 +11228,7 @@
 					"shownumber": 0,
 					"annotation_name": "Temperament, stopień VI",
 					"annotation": "Dostraja stopień VI skali powyżej rootu w centach względem stroju równomiernego. Wartości powtarzają się co oktawę; zero oznacza strój równomierny.",
-					"id": "obj-321",
+					"id": "obj-322",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -11311,7 +11330,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-323",
+					"id": "obj-324",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -11334,7 +11353,7 @@
 					"shownumber": 0,
 					"annotation_name": "Temperament, stopień VII",
 					"annotation": "Dostraja stopień VII skali powyżej rootu w centach względem stroju równomiernego. Wartości powtarzają się co oktawę; zero oznacza strój równomierny.",
-					"id": "obj-325",
+					"id": "obj-326",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -11436,7 +11455,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-327",
+					"id": "obj-328",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -11459,7 +11478,7 @@
 					"shownumber": 0,
 					"annotation_name": "Temperament, stopień VIII",
 					"annotation": "Dostraja stopień VIII skali powyżej rootu w centach względem stroju równomiernego. Wartości powtarzają się co oktawę; zero oznacza strój równomierny.",
-					"id": "obj-329",
+					"id": "obj-330",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -11561,7 +11580,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-331",
+					"id": "obj-332",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -11584,7 +11603,7 @@
 					"shownumber": 0,
 					"annotation_name": "Temperament, stopień IX",
 					"annotation": "Dostraja stopień IX skali powyżej rootu w centach względem stroju równomiernego. Wartości powtarzają się co oktawę; zero oznacza strój równomierny.",
-					"id": "obj-333",
+					"id": "obj-334",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -11686,7 +11705,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-335",
+					"id": "obj-336",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -11709,7 +11728,7 @@
 					"shownumber": 0,
 					"annotation_name": "Temperament, stopień X",
 					"annotation": "Dostraja stopień X skali powyżej rootu w centach względem stroju równomiernego. Wartości powtarzają się co oktawę; zero oznacza strój równomierny.",
-					"id": "obj-337",
+					"id": "obj-338",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -11811,7 +11830,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-339",
+					"id": "obj-340",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -11834,7 +11853,7 @@
 					"shownumber": 0,
 					"annotation_name": "Temperament, stopień XI",
 					"annotation": "Dostraja stopień XI skali powyżej rootu w centach względem stroju równomiernego. Wartości powtarzają się co oktawę; zero oznacza strój równomierny.",
-					"id": "obj-341",
+					"id": "obj-342",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -11936,7 +11955,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-343",
+					"id": "obj-344",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -11959,7 +11978,7 @@
 					"fontsize": 10.0,
 					"annotation_name": "Temperament — root",
 					"annotation": "Wybiera nutę odniesienia (root) skali. Stopnie I–XI liczone są od rootu; zmiana rootu transponuje cały temperament do innej tonacji.",
-					"id": "obj-345",
+					"id": "obj-346",
 					"maxclass": "live.menu",
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -12068,7 +12087,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-347",
+					"id": "obj-348",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -12091,7 +12110,7 @@
 					"fontsize": 10.0,
 					"annotation_name": "Preset stroju",
 					"annotation": "Wczytuje gotowy strój: równomierny, pitagorejski, średniotonowy 1/4, just intonation, Werckmeister III, Kirnberger III lub Maqam Rast. Preset ustawia root = C i 11 odchyłek.",
-					"id": "obj-349",
+					"id": "obj-350",
 					"maxclass": "live.menu",
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -12174,12 +12193,13 @@
 							"parameter_longname": "Temperament Preset",
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
-							"parameter_mmax": 6,
+							"parameter_mmax": 7,
 							"parameter_order": 73,
 							"parameter_shortname": "Preset stroju",
 							"parameter_type": 2,
 							"parameter_unitstyle": 0,
 							"parameter_enum": [
+								"—",
 								"Równomierny (12-TET)",
 								"Pitagorejski",
 								"Średniotonowy 1/4",
@@ -12214,7 +12234,7 @@
 						130.0,
 						22.0
 					],
-					"text": "select 0 1 2 3 4 5 6"
+					"text": "select 1 2 3 4 5 6 7"
 				}
 			},
 			{
@@ -13731,12 +13751,30 @@
 			},
 			{
 				"box": {
+					"id": "preset_gate_tpreset",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1090.0,
+						600.0,
+						50.0,
+						22.0
+					],
+					"text": "gate 1 0"
+				}
+			},
+			{
+				"box": {
 					"appearance": 0,
 					"fontname": "Ableton Sans Small",
 					"fontsize": 10.0,
 					"annotation_name": "Preset fabryczny (16)",
 					"annotation": "Wczytuje jeden z 16 fabrycznych presetów oryginału (Morton…Plucked): dzielniki trzech banków, Pitch/Rezonans/Pan/Mix kanałów, Nachbar, Aux, wibrato, obwiednię i ekspresję. Frequency shifter pozostaje bez zmian.",
-					"id": "obj-436",
+					"id": "obj-438",
 					"maxclass": "live.menu",
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -13819,12 +13857,13 @@
 							"parameter_longname": "Preset fabryczny",
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
-							"parameter_mmax": 15,
+							"parameter_mmax": 16,
 							"parameter_order": 74,
 							"parameter_shortname": "Preset",
 							"parameter_type": 2,
 							"parameter_unitstyle": 0,
 							"parameter_enum": [
+								"—",
 								"Morton",
 								"Josef",
 								"Ryuichi",
@@ -13854,7 +13893,7 @@
 					"shownumber": 0,
 					"annotation_name": "Modulacja Sustain (S Mod)",
 					"annotation": "Ustawia, jak mocno wybrane źródło podnosi poziom Sustain obwiedni. Przy zerze modulacja jest wyłączona, a przy stu procentach pełne wychylenie źródła podnosi Sustain do 100%.",
-					"id": "obj-438",
+					"id": "obj-440",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -13956,7 +13995,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-440",
+					"id": "obj-442",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -13979,7 +14018,7 @@
 					"shownumber": 0,
 					"annotation_name": "Modulacja Release (R Mod)",
 					"annotation": "Ustawia, jak mocno wybrane źródło wydłuża czas Release obwiedni. Przy zerze modulacja jest wyłączona, a przy stu procentach pełne wychylenie źródła wydłuża Release do ośmiu razy.",
-					"id": "obj-442",
+					"id": "obj-444",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -14081,7 +14120,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-444",
+					"id": "obj-446",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -14104,7 +14143,7 @@
 					"fontsize": 10.0,
 					"annotation_name": "Źródło modulacji Sustain",
 					"annotation": "Wybiera kontroler MIDI dla modulacji Sustain: Osmose Press (MPE) lub Slide (CC74), Velocity, Mod Wheel (CC1), Breath (CC2), Foot pedal (CC4), Expression (CC11) albo oś Touché (CC16–CC19). Mod Wheel (CC1) jednocześnie przełącza Bank, jak w oryginale.",
-					"id": "obj-446",
+					"id": "obj-448",
 					"maxclass": "live.menu",
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -14213,7 +14252,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-448",
+					"id": "obj-450",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -14236,7 +14275,7 @@
 					"fontsize": 10.0,
 					"annotation_name": "Źródło modulacji Release",
 					"annotation": "Wybiera kontroler MIDI dla modulacji Release: Osmose Press (MPE) lub Slide (CC74), Velocity, Mod Wheel (CC1), Breath (CC2), Foot pedal (CC4), Expression (CC11) albo oś Touché (CC16–CC19). Mod Wheel (CC1) jednocześnie przełącza Bank, jak w oryginale.",
-					"id": "obj-450",
+					"id": "obj-452",
 					"maxclass": "live.menu",
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -14345,7 +14384,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-452",
+					"id": "obj-454",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -14368,7 +14407,7 @@
 					"shownumber": 0,
 					"annotation_name": "Aftertouch (Sustain)",
 					"annotation": "Oryginalny suwak Aftertouch 0…10 V: nacisk (channel pressure / Osmose Press) podnosi poziom Sustain obwiedni o Amount × ciśnienie. Zero wyłącza tę ścieżkę.",
-					"id": "obj-454",
+					"id": "obj-456",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -14470,7 +14509,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-456",
+					"id": "obj-458",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -14493,7 +14532,7 @@
 					"shownumber": 0,
 					"annotation_name": "Modulation (Sustain)",
 					"annotation": "Oryginalny suwak Modulation 0…10 V: kółko modulacji (CC1, także wybór Banku) podnosi poziom Sustain o Amount × wartość CC1. Zero wyłącza tę ścieżkę.",
-					"id": "obj-458",
+					"id": "obj-460",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -14595,7 +14634,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-460",
+					"id": "obj-462",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -14618,7 +14657,7 @@
 					"shownumber": 0,
 					"annotation_name": "Gate / ADSR Mix (X-Mix)",
 					"annotation": "Oryginalny suwak GateOrADSRMix −2…+5 V: +5 V to czysta obwiednia ADSR, −2 V przesuwa miks w stronę drugiej, bramkowej obwiedni (ADSR#1814: atak 0, podtrzymanie 10, release 0).",
-					"id": "obj-462",
+					"id": "obj-464",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -14720,7 +14759,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-464",
+					"id": "obj-466",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -14740,7 +14779,7 @@
 				"box": {
 					"annotation_name": "Strona urządzenia",
 					"annotation": "Przełącza widok urządzenia między stroną Miks (kanały, miks, wibrato, efekty), Filtry (częstotliwość, dobroć, Follow/Formant), Gra (tryb gry), Strój (temperament) i S/R (modulacje Sustain i Release z Osmose, Touché lub CC).",
-					"id": "obj-466",
+					"id": "obj-468",
 					"maxclass": "live.tab",
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -22296,7 +22335,7 @@
 						160.0,
 						22.0
 					],
-					"text": "select 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15"
+					"text": "select 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16"
 				}
 			},
 			{
@@ -38429,6 +38468,60 @@
 			},
 			{
 				"box": {
+					"id": "preset_gate_preset",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1090.0,
+						600.0,
+						50.0,
+						22.0
+					],
+					"text": "gate 1 0"
+				}
+			},
+			{
+				"box": {
+					"id": "preset_gate_delay",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1180.0,
+						740.0,
+						70.0,
+						22.0
+					],
+					"text": "delay 100"
+				}
+			},
+			{
+				"box": {
+					"id": "preset_gate_open",
+					"maxclass": "message",
+					"text": "1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1180.0,
+						765.0,
+						30.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
 					"id": "ctl_route",
 					"maxclass": "newobj",
 					"numinlets": 1,
@@ -41553,8 +41646,296 @@
 			{
 				"patchline": {
 					"destination": [
+						"vibsel_msg_vibrato_0",
+						0
+					],
+					"source": [
 						"vibsel_select",
 						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-207",
+						0
+					],
+					"source": [
+						"vibsel_msg_vibrato_0",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"vibsel_msg_vbrate_0",
+						0
+					],
+					"source": [
+						"vibsel_select",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-211",
+						0
+					],
+					"source": [
+						"vibsel_msg_vbrate_0",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"vibsel_msg_vbatk_0",
+						0
+					],
+					"source": [
+						"vibsel_select",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-215",
+						0
+					],
+					"source": [
+						"vibsel_msg_vbatk_0",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"vibsel_msg_vbrel_0",
+						0
+					],
+					"source": [
+						"vibsel_select",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-219",
+						0
+					],
+					"source": [
+						"vibsel_msg_vbrel_0",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"vibsel_msg_vibrato_1",
+						0
+					],
+					"source": [
+						"vibsel_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-207",
+						0
+					],
+					"source": [
+						"vibsel_msg_vibrato_1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"vibsel_msg_vbrate_1",
+						0
+					],
+					"source": [
+						"vibsel_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-211",
+						0
+					],
+					"source": [
+						"vibsel_msg_vbrate_1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"vibsel_msg_vbatk_1",
+						0
+					],
+					"source": [
+						"vibsel_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-215",
+						0
+					],
+					"source": [
+						"vibsel_msg_vbatk_1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"vibsel_msg_vbrel_1",
+						0
+					],
+					"source": [
+						"vibsel_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-219",
+						0
+					],
+					"source": [
+						"vibsel_msg_vbrel_1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"vibsel_msg_vibrato_2",
+						0
+					],
+					"source": [
+						"vibsel_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-207",
+						0
+					],
+					"source": [
+						"vibsel_msg_vibrato_2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"vibsel_msg_vbrate_2",
+						0
+					],
+					"source": [
+						"vibsel_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-211",
+						0
+					],
+					"source": [
+						"vibsel_msg_vbrate_2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"vibsel_msg_vbatk_2",
+						0
+					],
+					"source": [
+						"vibsel_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-215",
+						0
+					],
+					"source": [
+						"vibsel_msg_vbatk_2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"vibsel_msg_vbrel_2",
+						0
+					],
+					"source": [
+						"vibsel_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-219",
+						0
+					],
+					"source": [
+						"vibsel_msg_vbrel_2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"preset_gate_vibsel",
+						1
 					],
 					"source": [
 						"obj-271",
@@ -41565,287 +41946,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"vibsel_msg_vibrato_0",
-						0
-					],
-					"source": [
 						"vibsel_select",
 						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-207",
-						0
 					],
 					"source": [
-						"vibsel_msg_vibrato_0",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"vibsel_msg_vbrate_0",
-						0
-					],
-					"source": [
-						"vibsel_select",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-211",
-						0
-					],
-					"source": [
-						"vibsel_msg_vbrate_0",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"vibsel_msg_vbatk_0",
-						0
-					],
-					"source": [
-						"vibsel_select",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-215",
-						0
-					],
-					"source": [
-						"vibsel_msg_vbatk_0",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"vibsel_msg_vbrel_0",
-						0
-					],
-					"source": [
-						"vibsel_select",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-219",
-						0
-					],
-					"source": [
-						"vibsel_msg_vbrel_0",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"vibsel_msg_vibrato_1",
-						0
-					],
-					"source": [
-						"vibsel_select",
-						1
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-207",
-						0
-					],
-					"source": [
-						"vibsel_msg_vibrato_1",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"vibsel_msg_vbrate_1",
-						0
-					],
-					"source": [
-						"vibsel_select",
-						1
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-211",
-						0
-					],
-					"source": [
-						"vibsel_msg_vbrate_1",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"vibsel_msg_vbatk_1",
-						0
-					],
-					"source": [
-						"vibsel_select",
-						1
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-215",
-						0
-					],
-					"source": [
-						"vibsel_msg_vbatk_1",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"vibsel_msg_vbrel_1",
-						0
-					],
-					"source": [
-						"vibsel_select",
-						1
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-219",
-						0
-					],
-					"source": [
-						"vibsel_msg_vbrel_1",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"vibsel_msg_vibrato_2",
-						0
-					],
-					"source": [
-						"vibsel_select",
-						2
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-207",
-						0
-					],
-					"source": [
-						"vibsel_msg_vibrato_2",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"vibsel_msg_vbrate_2",
-						0
-					],
-					"source": [
-						"vibsel_select",
-						2
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-211",
-						0
-					],
-					"source": [
-						"vibsel_msg_vbrate_2",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"vibsel_msg_vbatk_2",
-						0
-					],
-					"source": [
-						"vibsel_select",
-						2
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-215",
-						0
-					],
-					"source": [
-						"vibsel_msg_vbatk_2",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"vibsel_msg_vbrel_2",
-						0
-					],
-					"source": [
-						"vibsel_select",
-						2
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-219",
-						0
-					],
-					"source": [
-						"vibsel_msg_vbrel_2",
+						"preset_gate_vibsel",
 						0
 					]
 				}
@@ -41857,7 +41962,7 @@
 						0
 					],
 					"source": [
-						"obj-286",
+						"obj-287",
 						0
 					]
 				}
@@ -41877,7 +41982,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-286",
+						"obj-287",
 						0
 					],
 					"source": [
@@ -41889,11 +41994,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-291",
+						"obj-292",
 						0
 					],
 					"source": [
-						"obj-289",
+						"obj-290",
 						0
 					]
 				}
@@ -41905,7 +42010,7 @@
 						0
 					],
 					"source": [
-						"obj-291",
+						"obj-292",
 						0
 					]
 				}
@@ -41917,7 +42022,7 @@
 						0
 					],
 					"source": [
-						"obj-291",
+						"obj-292",
 						0
 					]
 				}
@@ -41925,7 +42030,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-289",
+						"obj-290",
 						0
 					],
 					"source": [
@@ -41941,7 +42046,7 @@
 						0
 					],
 					"source": [
-						"obj-293",
+						"obj-294",
 						0
 					]
 				}
@@ -41961,7 +42066,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-293",
+						"obj-294",
 						0
 					],
 					"source": [
@@ -41973,11 +42078,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-298",
+						"obj-299",
 						0
 					],
 					"source": [
-						"obj-296",
+						"obj-297",
 						0
 					]
 				}
@@ -41989,7 +42094,7 @@
 						0
 					],
 					"source": [
-						"obj-298",
+						"obj-299",
 						0
 					]
 				}
@@ -42009,7 +42114,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-296",
+						"obj-297",
 						0
 					],
 					"source": [
@@ -42021,11 +42126,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-303",
+						"obj-304",
 						0
 					],
 					"source": [
-						"obj-301",
+						"obj-302",
 						0
 					]
 				}
@@ -42037,7 +42142,7 @@
 						0
 					],
 					"source": [
-						"obj-303",
+						"obj-304",
 						0
 					]
 				}
@@ -42049,7 +42154,7 @@
 						0
 					],
 					"source": [
-						"obj-303",
+						"obj-304",
 						0
 					]
 				}
@@ -42057,7 +42162,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-301",
+						"obj-302",
 						0
 					],
 					"source": [
@@ -42069,11 +42174,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-307",
+						"obj-308",
 						0
 					],
 					"source": [
-						"obj-305",
+						"obj-306",
 						0
 					]
 				}
@@ -42085,7 +42190,7 @@
 						0
 					],
 					"source": [
-						"obj-307",
+						"obj-308",
 						0
 					]
 				}
@@ -42097,7 +42202,7 @@
 						0
 					],
 					"source": [
-						"obj-307",
+						"obj-308",
 						0
 					]
 				}
@@ -42105,7 +42210,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-305",
+						"obj-306",
 						0
 					],
 					"source": [
@@ -42117,11 +42222,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-311",
+						"obj-312",
 						0
 					],
 					"source": [
-						"obj-309",
+						"obj-310",
 						0
 					]
 				}
@@ -42133,7 +42238,7 @@
 						0
 					],
 					"source": [
-						"obj-311",
+						"obj-312",
 						0
 					]
 				}
@@ -42145,7 +42250,7 @@
 						0
 					],
 					"source": [
-						"obj-311",
+						"obj-312",
 						0
 					]
 				}
@@ -42153,7 +42258,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-309",
+						"obj-310",
 						0
 					],
 					"source": [
@@ -42165,11 +42270,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-315",
+						"obj-316",
 						0
 					],
 					"source": [
-						"obj-313",
+						"obj-314",
 						0
 					]
 				}
@@ -42181,7 +42286,7 @@
 						0
 					],
 					"source": [
-						"obj-315",
+						"obj-316",
 						0
 					]
 				}
@@ -42193,7 +42298,7 @@
 						0
 					],
 					"source": [
-						"obj-315",
+						"obj-316",
 						0
 					]
 				}
@@ -42201,7 +42306,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-313",
+						"obj-314",
 						0
 					],
 					"source": [
@@ -42213,11 +42318,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-319",
+						"obj-320",
 						0
 					],
 					"source": [
-						"obj-317",
+						"obj-318",
 						0
 					]
 				}
@@ -42229,7 +42334,7 @@
 						0
 					],
 					"source": [
-						"obj-319",
+						"obj-320",
 						0
 					]
 				}
@@ -42241,7 +42346,7 @@
 						0
 					],
 					"source": [
-						"obj-319",
+						"obj-320",
 						0
 					]
 				}
@@ -42249,7 +42354,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-317",
+						"obj-318",
 						0
 					],
 					"source": [
@@ -42261,11 +42366,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-323",
+						"obj-324",
 						0
 					],
 					"source": [
-						"obj-321",
+						"obj-322",
 						0
 					]
 				}
@@ -42277,7 +42382,7 @@
 						0
 					],
 					"source": [
-						"obj-323",
+						"obj-324",
 						0
 					]
 				}
@@ -42289,7 +42394,7 @@
 						0
 					],
 					"source": [
-						"obj-323",
+						"obj-324",
 						0
 					]
 				}
@@ -42297,7 +42402,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-321",
+						"obj-322",
 						0
 					],
 					"source": [
@@ -42309,11 +42414,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-327",
+						"obj-328",
 						0
 					],
 					"source": [
-						"obj-325",
+						"obj-326",
 						0
 					]
 				}
@@ -42325,7 +42430,7 @@
 						0
 					],
 					"source": [
-						"obj-327",
+						"obj-328",
 						0
 					]
 				}
@@ -42337,7 +42442,7 @@
 						0
 					],
 					"source": [
-						"obj-327",
+						"obj-328",
 						0
 					]
 				}
@@ -42345,7 +42450,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-325",
+						"obj-326",
 						0
 					],
 					"source": [
@@ -42357,11 +42462,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-331",
+						"obj-332",
 						0
 					],
 					"source": [
-						"obj-329",
+						"obj-330",
 						0
 					]
 				}
@@ -42373,7 +42478,7 @@
 						0
 					],
 					"source": [
-						"obj-331",
+						"obj-332",
 						0
 					]
 				}
@@ -42385,7 +42490,7 @@
 						0
 					],
 					"source": [
-						"obj-331",
+						"obj-332",
 						0
 					]
 				}
@@ -42393,7 +42498,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-329",
+						"obj-330",
 						0
 					],
 					"source": [
@@ -42405,11 +42510,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-335",
+						"obj-336",
 						0
 					],
 					"source": [
-						"obj-333",
+						"obj-334",
 						0
 					]
 				}
@@ -42421,7 +42526,7 @@
 						0
 					],
 					"source": [
-						"obj-335",
+						"obj-336",
 						0
 					]
 				}
@@ -42433,7 +42538,7 @@
 						0
 					],
 					"source": [
-						"obj-335",
+						"obj-336",
 						0
 					]
 				}
@@ -42441,7 +42546,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-333",
+						"obj-334",
 						0
 					],
 					"source": [
@@ -42453,11 +42558,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-339",
+						"obj-340",
 						0
 					],
 					"source": [
-						"obj-337",
+						"obj-338",
 						0
 					]
 				}
@@ -42469,7 +42574,7 @@
 						0
 					],
 					"source": [
-						"obj-339",
+						"obj-340",
 						0
 					]
 				}
@@ -42481,7 +42586,7 @@
 						0
 					],
 					"source": [
-						"obj-339",
+						"obj-340",
 						0
 					]
 				}
@@ -42489,7 +42594,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-337",
+						"obj-338",
 						0
 					],
 					"source": [
@@ -42501,11 +42606,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-343",
+						"obj-344",
 						0
 					],
 					"source": [
-						"obj-341",
+						"obj-342",
 						0
 					]
 				}
@@ -42517,7 +42622,7 @@
 						0
 					],
 					"source": [
-						"obj-343",
+						"obj-344",
 						0
 					]
 				}
@@ -42529,7 +42634,7 @@
 						0
 					],
 					"source": [
-						"obj-343",
+						"obj-344",
 						0
 					]
 				}
@@ -42537,7 +42642,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-341",
+						"obj-342",
 						0
 					],
 					"source": [
@@ -42549,11 +42654,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-347",
+						"obj-348",
 						0
 					],
 					"source": [
-						"obj-345",
+						"obj-346",
 						0
 					]
 				}
@@ -42565,7 +42670,7 @@
 						0
 					],
 					"source": [
-						"obj-347",
+						"obj-348",
 						0
 					]
 				}
@@ -42577,7 +42682,7 @@
 						0
 					],
 					"source": [
-						"obj-347",
+						"obj-348",
 						0
 					]
 				}
@@ -42585,23 +42690,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-345",
+						"obj-346",
 						0
 					],
 					"source": [
 						"thisdev_obj",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"tpreset_select",
-						0
-					],
-					"source": [
-						"obj-349",
 						0
 					]
 				}
@@ -42621,7 +42714,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-345",
+						"obj-346",
 						0
 					],
 					"source": [
@@ -42645,7 +42738,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-301",
+						"obj-302",
 						0
 					],
 					"source": [
@@ -42669,7 +42762,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-305",
+						"obj-306",
 						0
 					],
 					"source": [
@@ -42693,7 +42786,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-309",
+						"obj-310",
 						0
 					],
 					"source": [
@@ -42717,7 +42810,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-313",
+						"obj-314",
 						0
 					],
 					"source": [
@@ -42741,7 +42834,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-317",
+						"obj-318",
 						0
 					],
 					"source": [
@@ -42765,7 +42858,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-321",
+						"obj-322",
 						0
 					],
 					"source": [
@@ -42789,7 +42882,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-325",
+						"obj-326",
 						0
 					],
 					"source": [
@@ -42813,7 +42906,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-329",
+						"obj-330",
 						0
 					],
 					"source": [
@@ -42837,7 +42930,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-333",
+						"obj-334",
 						0
 					],
 					"source": [
@@ -42861,7 +42954,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-337",
+						"obj-338",
 						0
 					],
 					"source": [
@@ -42885,7 +42978,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-341",
+						"obj-342",
 						0
 					],
 					"source": [
@@ -42909,7 +43002,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-345",
+						"obj-346",
 						0
 					],
 					"source": [
@@ -42933,7 +43026,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-301",
+						"obj-302",
 						0
 					],
 					"source": [
@@ -42957,7 +43050,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-305",
+						"obj-306",
 						0
 					],
 					"source": [
@@ -42981,7 +43074,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-309",
+						"obj-310",
 						0
 					],
 					"source": [
@@ -43005,7 +43098,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-313",
+						"obj-314",
 						0
 					],
 					"source": [
@@ -43029,7 +43122,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-317",
+						"obj-318",
 						0
 					],
 					"source": [
@@ -43053,7 +43146,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-321",
+						"obj-322",
 						0
 					],
 					"source": [
@@ -43077,7 +43170,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-325",
+						"obj-326",
 						0
 					],
 					"source": [
@@ -43101,7 +43194,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-329",
+						"obj-330",
 						0
 					],
 					"source": [
@@ -43125,7 +43218,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-333",
+						"obj-334",
 						0
 					],
 					"source": [
@@ -43149,7 +43242,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-337",
+						"obj-338",
 						0
 					],
 					"source": [
@@ -43173,7 +43266,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-341",
+						"obj-342",
 						0
 					],
 					"source": [
@@ -43197,7 +43290,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-345",
+						"obj-346",
 						0
 					],
 					"source": [
@@ -43221,7 +43314,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-301",
+						"obj-302",
 						0
 					],
 					"source": [
@@ -43245,7 +43338,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-305",
+						"obj-306",
 						0
 					],
 					"source": [
@@ -43269,7 +43362,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-309",
+						"obj-310",
 						0
 					],
 					"source": [
@@ -43293,7 +43386,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-313",
+						"obj-314",
 						0
 					],
 					"source": [
@@ -43317,7 +43410,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-317",
+						"obj-318",
 						0
 					],
 					"source": [
@@ -43341,7 +43434,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-321",
+						"obj-322",
 						0
 					],
 					"source": [
@@ -43365,7 +43458,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-325",
+						"obj-326",
 						0
 					],
 					"source": [
@@ -43389,7 +43482,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-329",
+						"obj-330",
 						0
 					],
 					"source": [
@@ -43413,7 +43506,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-333",
+						"obj-334",
 						0
 					],
 					"source": [
@@ -43437,7 +43530,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-337",
+						"obj-338",
 						0
 					],
 					"source": [
@@ -43461,7 +43554,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-341",
+						"obj-342",
 						0
 					],
 					"source": [
@@ -43485,7 +43578,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-345",
+						"obj-346",
 						0
 					],
 					"source": [
@@ -43509,7 +43602,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-301",
+						"obj-302",
 						0
 					],
 					"source": [
@@ -43533,7 +43626,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-305",
+						"obj-306",
 						0
 					],
 					"source": [
@@ -43557,7 +43650,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-309",
+						"obj-310",
 						0
 					],
 					"source": [
@@ -43581,7 +43674,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-313",
+						"obj-314",
 						0
 					],
 					"source": [
@@ -43605,7 +43698,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-317",
+						"obj-318",
 						0
 					],
 					"source": [
@@ -43629,7 +43722,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-321",
+						"obj-322",
 						0
 					],
 					"source": [
@@ -43653,7 +43746,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-325",
+						"obj-326",
 						0
 					],
 					"source": [
@@ -43677,7 +43770,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-329",
+						"obj-330",
 						0
 					],
 					"source": [
@@ -43701,7 +43794,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-333",
+						"obj-334",
 						0
 					],
 					"source": [
@@ -43725,7 +43818,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-337",
+						"obj-338",
 						0
 					],
 					"source": [
@@ -43749,7 +43842,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-341",
+						"obj-342",
 						0
 					],
 					"source": [
@@ -43773,7 +43866,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-345",
+						"obj-346",
 						0
 					],
 					"source": [
@@ -43797,7 +43890,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-301",
+						"obj-302",
 						0
 					],
 					"source": [
@@ -43821,7 +43914,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-305",
+						"obj-306",
 						0
 					],
 					"source": [
@@ -43845,7 +43938,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-309",
+						"obj-310",
 						0
 					],
 					"source": [
@@ -43869,7 +43962,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-313",
+						"obj-314",
 						0
 					],
 					"source": [
@@ -43893,7 +43986,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-317",
+						"obj-318",
 						0
 					],
 					"source": [
@@ -43917,7 +44010,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-321",
+						"obj-322",
 						0
 					],
 					"source": [
@@ -43941,7 +44034,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-325",
+						"obj-326",
 						0
 					],
 					"source": [
@@ -43965,7 +44058,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-329",
+						"obj-330",
 						0
 					],
 					"source": [
@@ -43989,7 +44082,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-333",
+						"obj-334",
 						0
 					],
 					"source": [
@@ -44013,7 +44106,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-337",
+						"obj-338",
 						0
 					],
 					"source": [
@@ -44037,7 +44130,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-341",
+						"obj-342",
 						0
 					],
 					"source": [
@@ -44061,7 +44154,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-345",
+						"obj-346",
 						0
 					],
 					"source": [
@@ -44085,7 +44178,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-301",
+						"obj-302",
 						0
 					],
 					"source": [
@@ -44109,7 +44202,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-305",
+						"obj-306",
 						0
 					],
 					"source": [
@@ -44133,7 +44226,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-309",
+						"obj-310",
 						0
 					],
 					"source": [
@@ -44157,7 +44250,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-313",
+						"obj-314",
 						0
 					],
 					"source": [
@@ -44181,7 +44274,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-317",
+						"obj-318",
 						0
 					],
 					"source": [
@@ -44205,7 +44298,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-321",
+						"obj-322",
 						0
 					],
 					"source": [
@@ -44229,7 +44322,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-325",
+						"obj-326",
 						0
 					],
 					"source": [
@@ -44253,7 +44346,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-329",
+						"obj-330",
 						0
 					],
 					"source": [
@@ -44277,7 +44370,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-333",
+						"obj-334",
 						0
 					],
 					"source": [
@@ -44301,7 +44394,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-337",
+						"obj-338",
 						0
 					],
 					"source": [
@@ -44325,7 +44418,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-341",
+						"obj-342",
 						0
 					],
 					"source": [
@@ -44349,7 +44442,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-345",
+						"obj-346",
 						0
 					],
 					"source": [
@@ -44373,7 +44466,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-301",
+						"obj-302",
 						0
 					],
 					"source": [
@@ -44397,7 +44490,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-305",
+						"obj-306",
 						0
 					],
 					"source": [
@@ -44421,7 +44514,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-309",
+						"obj-310",
 						0
 					],
 					"source": [
@@ -44445,7 +44538,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-313",
+						"obj-314",
 						0
 					],
 					"source": [
@@ -44469,7 +44562,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-317",
+						"obj-318",
 						0
 					],
 					"source": [
@@ -44493,7 +44586,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-321",
+						"obj-322",
 						0
 					],
 					"source": [
@@ -44517,7 +44610,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-325",
+						"obj-326",
 						0
 					],
 					"source": [
@@ -44541,7 +44634,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-329",
+						"obj-330",
 						0
 					],
 					"source": [
@@ -44565,7 +44658,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-333",
+						"obj-334",
 						0
 					],
 					"source": [
@@ -44589,7 +44682,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-337",
+						"obj-338",
 						0
 					],
 					"source": [
@@ -44613,7 +44706,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-341",
+						"obj-342",
 						0
 					],
 					"source": [
@@ -44625,11 +44718,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-440",
-						0
+						"preset_gate_tpreset",
+						1
 					],
 					"source": [
-						"obj-438",
+						"obj-350",
 						0
 					]
 				}
@@ -44637,71 +44730,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"gen_obj",
+						"tpreset_select",
 						0
 					],
 					"source": [
-						"obj-440",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-1",
-						0
-					],
-					"source": [
-						"obj-440",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-438",
-						0
-					],
-					"source": [
-						"thisdev_obj",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-444",
-						0
-					],
-					"source": [
-						"obj-442",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"gen_obj",
-						0
-					],
-					"source": [
-						"obj-444",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-1",
-						0
-					],
-					"source": [
-						"obj-444",
+						"preset_gate_tpreset",
 						0
 					]
 				}
@@ -44713,6 +44746,42 @@
 						0
 					],
 					"source": [
+						"obj-440",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-442",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-442",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-440",
+						0
+					],
+					"source": [
 						"thisdev_obj",
 						0
 					]
@@ -44721,7 +44790,19 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-448",
+						"obj-446",
+						0
+					],
+					"source": [
+						"obj-444",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
 						0
 					],
 					"source": [
@@ -44733,71 +44814,23 @@
 			{
 				"patchline": {
 					"destination": [
-						"gen_obj",
-						0
-					],
-					"source": [
-						"obj-448",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
 						"obj-1",
 						0
 					],
 					"source": [
-						"obj-448",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
 						"obj-446",
 						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-444",
+						0
 					],
 					"source": [
 						"thisdev_obj",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-452",
-						0
-					],
-					"source": [
-						"obj-450",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"gen_obj",
-						0
-					],
-					"source": [
-						"obj-452",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-1",
-						0
-					],
-					"source": [
-						"obj-452",
 						0
 					]
 				}
@@ -44809,6 +44842,42 @@
 						0
 					],
 					"source": [
+						"obj-448",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-450",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-450",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-448",
+						0
+					],
+					"source": [
 						"thisdev_obj",
 						0
 					]
@@ -44817,7 +44886,19 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-456",
+						"obj-454",
+						0
+					],
+					"source": [
+						"obj-452",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
 						0
 					],
 					"source": [
@@ -44829,79 +44910,19 @@
 			{
 				"patchline": {
 					"destination": [
-						"gen_obj",
-						0
-					],
-					"source": [
-						"obj-456",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
 						"obj-1",
 						0
 					],
 					"source": [
-						"obj-456",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
 						"obj-454",
 						0
-					],
-					"source": [
-						"thisdev_obj",
-						0
 					]
 				}
 			},
 			{
 				"patchline": {
 					"destination": [
-						"obj-460",
-						0
-					],
-					"source": [
-						"obj-458",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"gen_obj",
-						0
-					],
-					"source": [
-						"obj-460",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-1",
-						0
-					],
-					"source": [
-						"obj-460",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-458",
+						"obj-452",
 						0
 					],
 					"source": [
@@ -44913,11 +44934,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-464",
+						"obj-458",
 						0
 					],
 					"source": [
-						"obj-462",
+						"obj-456",
 						0
 					]
 				}
@@ -44929,7 +44950,7 @@
 						0
 					],
 					"source": [
-						"obj-464",
+						"obj-458",
 						0
 					]
 				}
@@ -44941,7 +44962,19 @@
 						0
 					],
 					"source": [
-						"obj-464",
+						"obj-458",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-456",
+						0
+					],
+					"source": [
+						"thisdev_obj",
 						0
 					]
 				}
@@ -44950,6 +44983,90 @@
 				"patchline": {
 					"destination": [
 						"obj-462",
+						0
+					],
+					"source": [
+						"obj-460",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-462",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-462",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-460",
+						0
+					],
+					"source": [
+						"thisdev_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-466",
+						0
+					],
+					"source": [
+						"obj-464",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-466",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-466",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-464",
 						0
 					],
 					"source": [
@@ -44965,7 +45082,7 @@
 						0
 					],
 					"source": [
-						"obj-466",
+						"obj-468",
 						0
 					]
 				}
@@ -44989,7 +45106,7 @@
 						0
 					],
 					"source": [
-						"obj-466",
+						"obj-468",
 						0
 					]
 				}
@@ -54837,7 +54954,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-466",
+						"obj-468",
 						0
 					],
 					"source": [
@@ -54849,18 +54966,6 @@
 			{
 				"patchline": {
 					"destination": [
-						"preset_select",
-						0
-					],
-					"source": [
-						"obj-436",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
 						"preset_msg_0_d1a",
 						0
 					],
@@ -55977,7 +56082,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-462",
+						"obj-464",
 						0
 					],
 					"source": [
@@ -56001,7 +56106,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-454",
+						"obj-456",
 						0
 					],
 					"source": [
@@ -56025,7 +56130,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-458",
+						"obj-460",
 						0
 					],
 					"source": [
@@ -56097,7 +56202,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-289",
+						"obj-290",
 						0
 					],
 					"source": [
@@ -56121,7 +56226,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-286",
+						"obj-287",
 						0
 					],
 					"source": [
@@ -56157,7 +56262,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-293",
+						"obj-294",
 						0
 					],
 					"source": [
@@ -57345,7 +57450,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-462",
+						"obj-464",
 						0
 					],
 					"source": [
@@ -57369,7 +57474,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-454",
+						"obj-456",
 						0
 					],
 					"source": [
@@ -57393,7 +57498,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-458",
+						"obj-460",
 						0
 					],
 					"source": [
@@ -57465,7 +57570,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-289",
+						"obj-290",
 						0
 					],
 					"source": [
@@ -57489,7 +57594,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-286",
+						"obj-287",
 						0
 					],
 					"source": [
@@ -57525,7 +57630,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-293",
+						"obj-294",
 						0
 					],
 					"source": [
@@ -58713,7 +58818,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-462",
+						"obj-464",
 						0
 					],
 					"source": [
@@ -58737,7 +58842,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-454",
+						"obj-456",
 						0
 					],
 					"source": [
@@ -58761,7 +58866,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-458",
+						"obj-460",
 						0
 					],
 					"source": [
@@ -58833,7 +58938,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-289",
+						"obj-290",
 						0
 					],
 					"source": [
@@ -58857,7 +58962,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-286",
+						"obj-287",
 						0
 					],
 					"source": [
@@ -58893,7 +58998,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-293",
+						"obj-294",
 						0
 					],
 					"source": [
@@ -60081,7 +60186,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-462",
+						"obj-464",
 						0
 					],
 					"source": [
@@ -60105,7 +60210,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-454",
+						"obj-456",
 						0
 					],
 					"source": [
@@ -60129,7 +60234,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-458",
+						"obj-460",
 						0
 					],
 					"source": [
@@ -60201,7 +60306,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-289",
+						"obj-290",
 						0
 					],
 					"source": [
@@ -60225,7 +60330,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-286",
+						"obj-287",
 						0
 					],
 					"source": [
@@ -60261,7 +60366,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-293",
+						"obj-294",
 						0
 					],
 					"source": [
@@ -61449,7 +61554,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-462",
+						"obj-464",
 						0
 					],
 					"source": [
@@ -61473,7 +61578,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-454",
+						"obj-456",
 						0
 					],
 					"source": [
@@ -61497,7 +61602,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-458",
+						"obj-460",
 						0
 					],
 					"source": [
@@ -61569,7 +61674,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-289",
+						"obj-290",
 						0
 					],
 					"source": [
@@ -61593,7 +61698,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-286",
+						"obj-287",
 						0
 					],
 					"source": [
@@ -61629,7 +61734,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-293",
+						"obj-294",
 						0
 					],
 					"source": [
@@ -62817,7 +62922,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-462",
+						"obj-464",
 						0
 					],
 					"source": [
@@ -62841,7 +62946,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-454",
+						"obj-456",
 						0
 					],
 					"source": [
@@ -62865,7 +62970,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-458",
+						"obj-460",
 						0
 					],
 					"source": [
@@ -62937,7 +63042,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-289",
+						"obj-290",
 						0
 					],
 					"source": [
@@ -62961,7 +63066,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-286",
+						"obj-287",
 						0
 					],
 					"source": [
@@ -62997,7 +63102,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-293",
+						"obj-294",
 						0
 					],
 					"source": [
@@ -64185,7 +64290,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-462",
+						"obj-464",
 						0
 					],
 					"source": [
@@ -64209,7 +64314,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-454",
+						"obj-456",
 						0
 					],
 					"source": [
@@ -64233,7 +64338,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-458",
+						"obj-460",
 						0
 					],
 					"source": [
@@ -64305,7 +64410,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-289",
+						"obj-290",
 						0
 					],
 					"source": [
@@ -64329,7 +64434,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-286",
+						"obj-287",
 						0
 					],
 					"source": [
@@ -64365,7 +64470,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-293",
+						"obj-294",
 						0
 					],
 					"source": [
@@ -65553,7 +65658,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-462",
+						"obj-464",
 						0
 					],
 					"source": [
@@ -65577,7 +65682,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-454",
+						"obj-456",
 						0
 					],
 					"source": [
@@ -65601,7 +65706,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-458",
+						"obj-460",
 						0
 					],
 					"source": [
@@ -65673,7 +65778,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-289",
+						"obj-290",
 						0
 					],
 					"source": [
@@ -65697,7 +65802,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-286",
+						"obj-287",
 						0
 					],
 					"source": [
@@ -65733,7 +65838,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-293",
+						"obj-294",
 						0
 					],
 					"source": [
@@ -66921,7 +67026,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-462",
+						"obj-464",
 						0
 					],
 					"source": [
@@ -66945,7 +67050,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-454",
+						"obj-456",
 						0
 					],
 					"source": [
@@ -66969,7 +67074,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-458",
+						"obj-460",
 						0
 					],
 					"source": [
@@ -67041,7 +67146,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-289",
+						"obj-290",
 						0
 					],
 					"source": [
@@ -67065,7 +67170,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-286",
+						"obj-287",
 						0
 					],
 					"source": [
@@ -67101,7 +67206,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-293",
+						"obj-294",
 						0
 					],
 					"source": [
@@ -68289,7 +68394,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-462",
+						"obj-464",
 						0
 					],
 					"source": [
@@ -68313,7 +68418,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-454",
+						"obj-456",
 						0
 					],
 					"source": [
@@ -68337,7 +68442,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-458",
+						"obj-460",
 						0
 					],
 					"source": [
@@ -68409,7 +68514,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-289",
+						"obj-290",
 						0
 					],
 					"source": [
@@ -68433,7 +68538,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-286",
+						"obj-287",
 						0
 					],
 					"source": [
@@ -68469,7 +68574,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-293",
+						"obj-294",
 						0
 					],
 					"source": [
@@ -69657,7 +69762,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-462",
+						"obj-464",
 						0
 					],
 					"source": [
@@ -69681,7 +69786,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-454",
+						"obj-456",
 						0
 					],
 					"source": [
@@ -69705,7 +69810,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-458",
+						"obj-460",
 						0
 					],
 					"source": [
@@ -69777,7 +69882,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-289",
+						"obj-290",
 						0
 					],
 					"source": [
@@ -69801,7 +69906,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-286",
+						"obj-287",
 						0
 					],
 					"source": [
@@ -69837,7 +69942,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-293",
+						"obj-294",
 						0
 					],
 					"source": [
@@ -71025,7 +71130,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-462",
+						"obj-464",
 						0
 					],
 					"source": [
@@ -71049,7 +71154,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-454",
+						"obj-456",
 						0
 					],
 					"source": [
@@ -71073,7 +71178,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-458",
+						"obj-460",
 						0
 					],
 					"source": [
@@ -71145,7 +71250,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-289",
+						"obj-290",
 						0
 					],
 					"source": [
@@ -71169,7 +71274,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-286",
+						"obj-287",
 						0
 					],
 					"source": [
@@ -71205,7 +71310,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-293",
+						"obj-294",
 						0
 					],
 					"source": [
@@ -72393,7 +72498,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-462",
+						"obj-464",
 						0
 					],
 					"source": [
@@ -72417,7 +72522,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-454",
+						"obj-456",
 						0
 					],
 					"source": [
@@ -72441,7 +72546,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-458",
+						"obj-460",
 						0
 					],
 					"source": [
@@ -72513,7 +72618,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-289",
+						"obj-290",
 						0
 					],
 					"source": [
@@ -72537,7 +72642,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-286",
+						"obj-287",
 						0
 					],
 					"source": [
@@ -72573,7 +72678,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-293",
+						"obj-294",
 						0
 					],
 					"source": [
@@ -73761,7 +73866,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-462",
+						"obj-464",
 						0
 					],
 					"source": [
@@ -73785,7 +73890,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-454",
+						"obj-456",
 						0
 					],
 					"source": [
@@ -73809,7 +73914,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-458",
+						"obj-460",
 						0
 					],
 					"source": [
@@ -73881,7 +73986,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-289",
+						"obj-290",
 						0
 					],
 					"source": [
@@ -73905,7 +74010,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-286",
+						"obj-287",
 						0
 					],
 					"source": [
@@ -73941,7 +74046,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-293",
+						"obj-294",
 						0
 					],
 					"source": [
@@ -75129,7 +75234,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-462",
+						"obj-464",
 						0
 					],
 					"source": [
@@ -75153,7 +75258,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-454",
+						"obj-456",
 						0
 					],
 					"source": [
@@ -75177,7 +75282,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-458",
+						"obj-460",
 						0
 					],
 					"source": [
@@ -75249,7 +75354,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-289",
+						"obj-290",
 						0
 					],
 					"source": [
@@ -75273,7 +75378,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-286",
+						"obj-287",
 						0
 					],
 					"source": [
@@ -75309,7 +75414,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-293",
+						"obj-294",
 						0
 					],
 					"source": [
@@ -76497,7 +76602,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-462",
+						"obj-464",
 						0
 					],
 					"source": [
@@ -76521,7 +76626,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-454",
+						"obj-456",
 						0
 					],
 					"source": [
@@ -76545,7 +76650,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-458",
+						"obj-460",
 						0
 					],
 					"source": [
@@ -76617,7 +76722,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-289",
+						"obj-290",
 						0
 					],
 					"source": [
@@ -76641,7 +76746,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-286",
+						"obj-287",
 						0
 					],
 					"source": [
@@ -76677,7 +76782,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-293",
+						"obj-294",
 						0
 					],
 					"source": [
@@ -76742,6 +76847,90 @@
 					],
 					"source": [
 						"preset_msg_15_portamento",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"preset_gate_preset",
+						1
+					],
+					"source": [
+						"obj-438",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"preset_select",
+						0
+					],
+					"source": [
+						"preset_gate_preset",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"preset_gate_delay",
+						0
+					],
+					"source": [
+						"thisdev_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"preset_gate_open",
+						0
+					],
+					"source": [
+						"preset_gate_delay",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"preset_gate_vibsel",
+						0
+					],
+					"source": [
+						"preset_gate_open",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"preset_gate_tpreset",
+						0
+					],
+					"source": [
+						"preset_gate_open",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"preset_gate_preset",
+						0
+					],
+					"source": [
+						"preset_gate_open",
 						0
 					]
 				}

@@ -348,13 +348,15 @@ VIB_PRESETS = [
     (60, 6.5, 40, 32),
 ]
 
-PARAMS.append({"key": "vibsel", "kind": "menu", "enum": ["I", "II", "III"], "offset": 0,
+PARAMS.append({"key": "vibsel", "kind": "menu", "enum": ["—", "I", "II", "III"], "offset": 0,
                "ui_only": True,
-               "long": "Wibrato Preset", "short": "Wibr. preset", "min": 0, "max": 2, "init": 0, "accent": C_CYAN,
+               "long": "Wibrato Preset", "short": "Wibr. preset", "min": 0, "max": 3, "init": 0, "accent": C_CYAN,
                "rect": [float(v) for v in VIB_PRESET_RECT],
                "title": "Preset wibrata I/II/III",
                "body": "Wczytuje jeden z trzech presetów wibrata: I (delikatne), II (śpiewne), III (dramatyczne). "
-                       "Wybór ustawia głębokość, tempo, atak i release wibrata; wartości można dalej dostrajać gałkami.",
+                       "Wybór ustawia głębokość, tempo, atak i release wibrata; wartości można dalej dostrajać "
+                       "gałkami. Menu pokazuje wybrany preset; przy wczytaniu projektu preset nie jest ponownie "
+                       "nakładany.",
                "fmt": "enum"})
 
 # tryb gry (strona "Gra"): 0 = Polifonia 2, 1 = Legato, 2 = Mono
@@ -408,16 +410,16 @@ PARAMS.append({"key": "tproot", "kind": "menu",
                "rect": [float(v) for v in TP_ROOT_RECT], "title": "Temperament — root",
                "body": "Wybiera nutę odniesienia (root) skali. Stopnie I–XI liczone są od rootu; zmiana rootu "
                        "transponuje cały temperament do innej tonacji.", "fmt": "enum"})
-PARAMS.append({"key": "tpreset", "kind": "menu", "enum": [p[0] for p in TP_PRESETS], "offset": 0,
+PARAMS.append({"key": "tpreset", "kind": "menu", "enum": ["—"] + [p[0] for p in TP_PRESETS], "offset": 0,
                "ui_only": True, "long": "Temperament Preset", "short": "Preset stroju",
-               "min": 0, "max": len(TP_PRESETS) - 1, "init": 0, "accent": C_CYAN,
+               "min": 0, "max": len(TP_PRESETS), "init": 0, "accent": C_CYAN,
                "rect": [float(v) for v in TP_PRESET_RECT], "title": "Preset stroju",
                "body": "Wczytuje gotowy strój: równomierny, pitagorejski, średniotonowy 1/4, just intonation, "
                        "Werckmeister III, Kirnberger III lub Maqam Rast. Preset ustawia root = C i 11 odchyłek.",
                "fmt": "enum"})
-PARAMS.append({"key": "preset", "kind": "menu", "enum": list(FACTORY_NAMES), "offset": 0,
+PARAMS.append({"key": "preset", "kind": "menu", "enum": ["—"] + list(FACTORY_NAMES), "offset": 0,
                "ui_only": True, "long": "Preset fabryczny", "short": "Preset",
-               "min": 0, "max": len(FACTORY_NAMES) - 1, "init": 0, "accent": C_ORANGE,
+               "min": 0, "max": len(FACTORY_NAMES), "init": 0, "accent": C_ORANGE,
                "rect": [float(v) for v in FACTORY_PRESET_RECT], "title": "Preset fabryczny (16)",
                "body": "Wczytuje jeden z 16 fabrycznych presetów oryginału (Morton…Plucked): dzielniki trzech "
                        "banków, Pitch/Rezonans/Pan/Mix kanałów, Nachbar, Aux, wibrato, obwiednię i ekspresję. "
@@ -868,6 +870,21 @@ def build() -> dict:
     dial_ids = {}
     ctrl_ids = {}
     thispatcher = p.newobj("thispatcher", [1180.0, 700.0, 90.0, 22.0], 1, 1, [""], "thispatcher_obj")
+
+    # menu presetow (Preset fabryczny / Preset stroju / Wibrato preset):
+    # - wybor uzytkownika zapisuje sie w parametrze (menu pokazuje nazwe wybranego presetu);
+    # - wyjscie menu przechodzi przez gate 1 0 (zamknieta), otwierana przez thisdevice -> delay 100,
+    #   wiec wartosc odtworzona przez Live przy wczytaniu projektu nie odpala presetu i nie nadpisuje
+    #   zapisanych wartosci parametrow.
+    preset_gates = []
+
+    def action_menu_wire(ctrl_id, sel_id, key):
+        # w Max gate: LEWY inlet = numer otwartego wyjscia (sterowanie), PRAWY inlet = przepuszczane dane
+        gate = p.newobj("gate 1 0", [1090.0, 600.0, 50.0, 22.0], 2, 1, [""], "preset_gate_" + key)
+        p.connect(ctrl_id, 0, gate, 1)
+        p.connect(gate, 0, sel_id, 0)
+        preset_gates.append(gate)
+
     for order, spec in enumerate(PARAMS):
         if spec["kind"] == "dial":
             cid = p.live_dial(spec, order)
@@ -941,9 +958,8 @@ def build() -> dict:
                 preset_id = cid
                 continue
             if spec["key"] == "tpreset":
-                # Preset stroju -> select -> komunikaty do menu Root i 11 gale k temperamenu
-                sel = p.newobj("select 0 1 2 3 4 5 6", [560.0, 500.0, 130.0, 22.0], 1, 7, [""] * 7, "tpreset_select")
-                p.connect(cid, 0, sel, 0)
+                # Preset stroju -> select (1..7) -> komunikaty do menu Root i 11 gale k temperamenu
+                sel = p.newobj("select 1 2 3 4 5 6 7", [560.0, 500.0, 130.0, 22.0], 1, 7, [""] * 7, "tpreset_select")
                 for idx, (pname, proot, pvals) in enumerate(TP_PRESETS):
                     mroot = "tpreset_msg_root_%d" % idx
                     p.message(str(proot), [560.0, 530.0 + idx * 24.0, 50.0, 22.0], fid=mroot)
@@ -955,12 +971,13 @@ def build() -> dict:
                         p.message(str(val), [620.0 + j * 46.0, 530.0 + idx * 24.0, 44.0, 22.0], fid=mid)
                         p.connect(sel, idx, mid, 0)
                         p.connect(mid, 0, dial_ids[tkey], 0)
+                action_menu_wire(cid, sel, "tpreset")
                 continue
             if spec.get("ui_only"):
                 # Preset wibrata I/II/III: menu ustawia 4 galki wibrata (float na inlet live.dial).
-                # Nie podpinamy do gen~ ani do thisdevice (bang przy wczytaniu nadpisalby zapisane galki).
-                sel = p.newobj("select 0 1 2", [700.0, 560.0, 90.0, 22.0], 1, 3, ["", "", ""], "vibsel_select")
-                p.connect(cid, 0, sel, 0)
+                # Nie podpinamy do gen~; wyjscie menu idzie przez bramke otwierana po wczytaniu projektu,
+                # zeby odtworzenie zapisanego parametru nie nadpisalo zapisanych gale k wibrata.
+                sel = p.newobj("select 1 2 3", [700.0, 560.0, 90.0, 22.0], 1, 3, ["", "", ""], "vibsel_select")
                 vkeys = ("vibrato", "vbrate", "vbatk", "vbrel")
                 for idx, vals in enumerate(VIB_PRESETS):
                     for j, (vkey, val) in enumerate(zip(vkeys, vals)):
@@ -968,6 +985,7 @@ def build() -> dict:
                         p.message(str(val), [700.0 + j * 60.0, 600.0 + idx * 28.0, 50.0, 22.0], fid=mid)
                         p.connect(sel, idx, mid, 0)
                         p.connect(mid, 0, dial_ids[vkey], 0)
+                action_menu_wire(cid, sel, "vibsel")
                 continue
             if spec["key"] == "bank":
                 bank_id = cid
@@ -985,12 +1003,11 @@ def build() -> dict:
                 p.connect(pre, 0, disp, 0)
         p.connect(thisdev, 0, cid, 0)
 
-    # 6b) Preset fabryczny (16 pierwszych presetow oryginalu): select -> komunikaty -> kontrolki
+    # 6b) Preset fabryczny (16 pierwszych presetow oryginalu): select 1..16 -> komunikaty -> kontrolki
     assert preset_id is not None
     npre = len(FACTORY_PRESETS)
-    psel = p.newobj("select " + " ".join(str(i) for i in range(npre)),
+    psel = p.newobj("select " + " ".join(str(i) for i in range(1, npre + 1)),
                     [560.0, 300.0, 160.0, 22.0], 1, npre, [""] * npre, "preset_select")
-    p.connect(preset_id, 0, psel, 0)
     for idx, pd in enumerate(FACTORY_PRESETS):
         for ki, (key, val) in enumerate(pd.items()):
             if key == "name":
@@ -1003,6 +1020,21 @@ def build() -> dict:
             if key in ("playmode", "monoprio"):
                 # dodatkowo bezposrednio do js poly_voices.js (niezaleznie od bagna live.menu)
                 p.connect(mid, 0, "prepend_" + key, 0)
+    action_menu_wire(preset_id, psel, "preset")
+
+    # 6c) menu presetow jako AKCJA: wraca do neutralnego 0 ("—"), a jego wyjscie do selektora
+    # przechodzi przez bramke otwierana dopiero po wczytaniu projektu (thisdevice -> delay -> gate).
+    # Bez tego Live przy wczytaniu setu odtwarza wartosc live.menu, select odpala komunikaty
+    # presetu i nadpisuje kontrolki wartosciami presetu (np. Morton), mimo ze w projekcie
+    # zapisane sa inne wartosci parametrow.
+    assert len(preset_gates) == 3, "expected 3 preset action menus"
+    gate_delay = p.newobj("delay 100", [1180.0, 740.0, 70.0, 22.0], 1, 1, [""], "preset_gate_delay")
+    gate_open = p.message("1", [1180.0, 765.0, 30.0, 22.0], fid="preset_gate_open")
+    p.connect(thisdev, 0, gate_delay, 0)
+    p.connect(gate_delay, 0, gate_open, 0)
+    for gid in preset_gates:
+        # otwarcie bramki: numer wyjscia 1 na LEWY inlet (gate: lewy = sterowanie, prawy = dane)
+        p.connect(gate_open, 0, gid, 0)
 
     # 7) kolko modulacji (CC1) wybiera bank: midiparse outlet 2 = [controller, value]
     #    route 1 -> wartosc -> expr int(value / 42.6667) -> live.menu Bank (int 0..2)
@@ -1228,7 +1260,32 @@ def validate(patcher: dict) -> None:
     vibsel_id = [b["id"] for b in menus if b.get("varname") == "vibsel"][0]
     assert not any(pl["patchline"]["source"] == ["thisdev_obj", 0] and pl["patchline"]["destination"] == [vibsel_id, 0]
                    for pl in patcher["lines"]), "thisdevice must not bang vibsel (would overwrite saved vibrato dials)"
-    # preset stroju -> select 0..6 -> menu Root + 11 gale k temperamenu
+    # menu presetow (vibsel / tpreset / preset): akcyjne, przez bramke otwierana po wczytaniu projektu
+    for key_m, sel_id, enum_n in (("vibsel", "vibsel_select", len(VIB_PRESETS)),
+                                  ("tpreset", "tpreset_select", len(TP_PRESETS)),
+                                  ("preset", "preset_select", len(FACTORY_PRESETS))):
+        mid_menu = [b["id"] for b in menus if b.get("varname") == key_m][0]
+        me = by_id[mid_menu]["saved_attribute_attributes"]["valueof"]["parameter_enum"]
+        assert len(me) == enum_n + 1 and me[0] == "\u2014", "%s: missing neutral entry at index 0" % key_m
+        assert by_id[sel_id]["text"] == "select " + " ".join(str(i) for i in range(1, enum_n + 1)), by_id[sel_id]["text"]
+        assert not any(pl["patchline"]["source"] == [mid_menu, 0] and pl["patchline"]["destination"] == [sel_id, 0]
+                       for pl in patcher["lines"]), "%s menu must not drive select directly" % key_m
+        gate_id = "preset_gate_" + key_m
+        assert by_id[gate_id]["text"] == "gate 1 0", "%s gate must start closed" % key_m
+        assert any(pl["patchline"]["source"] == [mid_menu, 0] and pl["patchline"]["destination"] == [gate_id, 1]
+                   for pl in patcher["lines"]), "%s menu must feed gate data inlet (right)" % key_m
+        assert any(pl["patchline"]["source"] == [gate_id, 0] and pl["patchline"]["destination"] == [sel_id, 0]
+                   for pl in patcher["lines"]), "%s gate must feed select" % key_m
+        assert by_id["preset_gate_open"].get("text") == "1", "gate must be opened with int 1"
+        assert any(pl["patchline"]["source"] == ["preset_gate_delay", 0] and pl["patchline"]["destination"] == ["preset_gate_open", 0]
+                   for pl in patcher["lines"]), "load delay must feed gate open message"
+        assert any(pl["patchline"]["source"] == ["preset_gate_open", 0] and pl["patchline"]["destination"] == [gate_id, 0]
+                   for pl in patcher["lines"]), "%s gate must be opened after load (int 1 to control inlet)" % key_m
+        assert not any(pl["patchline"]["source"] == ["thisdev_obj", 0] and pl["patchline"]["destination"][0] == mid_menu
+                       for pl in patcher["lines"]), "thisdevice must not bang %s" % key_m
+    assert any(pl["patchline"]["source"] == ["thisdev_obj", 0] and pl["patchline"]["destination"] == ["preset_gate_delay", 0]
+               for pl in patcher["lines"]), "thisdevice must open preset gates after load"
+    # preset stroju -> select 1..7 -> menu Root + 11 gale k temperamenu
     assert "obj-param-tpreset" not in pobj and "tpreset_select" in by_id
     tproot_id = [b["id"] for b in menus if b.get("varname") == "tproot"][0]
     for idx in range(len(TP_PRESETS)):

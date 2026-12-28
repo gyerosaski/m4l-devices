@@ -112,6 +112,7 @@ Wszystkie kontrolki mają polskie `annotation_name` + `annotation` (Info View), 
 | `factory_presets.json` | 16 fabrycznych presetów (mapowanie na parametry device) |
 | `ReMixturTrautonium.amxd` / `ReMixturTrautonium.maxpat` | produkty buildu |
 | `docs/reverse_engineering_vst.md` | scalone kluczowe ustalenia reverse engineeringu wzorca VST (etapy A i B): graf SE1, architektura, algorytmy `RJ_Swarf`/`RJ_Temper`/`CLOCK2`, MIDI learn, moduły DLL, dane presetowe, mapa różnic |
+| `docs/przeplyw_sygnalu.html` | **interaktywne diagramy przepływu sygnału** (samodzielna strona HTML/SVG/JS, offline): ReMixturTrautonium v1.1, wtyczka Neumixturtrautonium (VST 2005) i fizyczne Mixturtrautonium Sali — klikalne bloki i połączenia, śledzenie tras, warstwy, opisy źródeł oraz symulator częstotliwości/cutoffów |
 | `docs/analiza_mixturtrautonium.md` | analiza porównawcza: historyczne Mixturtrautonium Sali a ReMixturTrautonium (opis v0.9 z zaznaczonymi zmianami v1.1; pełny stan v1.1 — README) |
 | `docs/plan_frequency_shifter_ssb.md` | plan wdrożenia i kryteria frequency shiftera SSB |
 | `screenshots/01_live_device.png` … `05_sr.png` | zrzuty stron z v0.9 (do odświeżenia; brak panelu `Frequency shifter`) |
@@ -127,6 +128,16 @@ Po buildzie skopiuj `ReMixturTrautonium.amxd`, `remixturtrautonium_ui.js`, `osmo
 `poly_voices.js` (oraz opcjonalnie `factory_presets.json`) do
 `Documents\Ableton\User Library\Presets\Instruments\Max Instrument\ReMixturTrautonium\`.
 
+## Interaktywne diagramy przepływu sygnału
+
+Otwórz [`docs/przeplyw_sygnalu.html`](docs/przeplyw_sygnalu.html) w przeglądarce (plik jest samodzielny, działa offline, bez zależności zewnętrznych). Strona ma trzy zakładki:
+
+- **01 · ReMixturTrautonium v1.1** — pełny tor urządzenia: MIDI/MPE/CC → `poly_voices.js`/`osmose_mpe.js` → `gen~` (pitch i temperament, master, 4 kanały + aux z `RJ_Swarf`, wspólna szyna, 2× SVF na kanał, miks/pan, ADSR + bramka, suma głosów) → frequency shifter SSB (LPF, para I/Q, modulator z LFO, HP, miks O/U/O+U) → wyjście stereo;
+- **02 · Neumixturtrautonium (VST 2005)** — rekonstrukcja grafu SE1: N0001 (szyna wysokości), N0002 (bramka/obwiednia), N0003 (wspólna szyna filtrów), N0004 (banki), oscylatory DLL → `RJ_Swarf` → `WaveShaper` → 2× SV Filter → `Pan` → `VCA` → `UD-Reverb` → `Delay2`/HP/„Pitch Shifter” → wyjście, a także `RJ_Temper`, wibrato, `BPM Clock V2`, `MIDI ControlMeister` i tory martwe;
+- **03 · Mixturtrautonium Sali (1948–1952)** — tor jednego bandmanualu (×2 niezależnie): master na tyratronie → synchronizacja z patentu Sali → 4 generatory subharmoniczne `f/n` → poziomy → wspólna suma (także `Neben-Oszillator` i szum) → 4 filtry formantowe BP/LP → `Kanal-Verstärker` (nacisk) → `Summen-Verstärker` (pedał) → wyjście, plus `Schlagwerk`, metronom/`Abklinggerät` i zewnętrzny `Tonumsetzer TU1` (frequency shifter, 1965).
+
+Kliknięcie bloku lub linii podświetla trasę w górę i w dół strumienia i pokazuje w panelu obok rolę, wzory, różnice wobec innych warstw oraz linki do plików źródłowych. Przełączniki warstw ukrywają sterowanie, dodatki lub tor martwy; przyciski powiększenia i „Dopasuj” zmieniają skalę diagramu. Symulator pod diagramem liczy na żywo częstotliwości (master, kanały, Aux, Nachbar) i cutoffy filtrów (dla urządzenia; wg wzorów z `gen_core.genexpr`) albo wartości poglądowe dla VST i instrumentu fizycznego; **nie generuje dźwięku**.
+
 ## Instalacja i użycie
 
 1. W Live: Browser → User Library → Presets → Instruments → Max Instrument → ReMixturTrautonium;
@@ -140,6 +151,11 @@ Po buildzie skopiuj `ReMixturTrautonium.amxd`, `remixturtrautonium_ui.js`, `osmo
 7. Osmose: podłącz portem 1 (play), w Live MIDI From = Osmose Port 1; w Osmose preset „mpe”
    (lub legacy single-channel). Patch ma `is_mpe = 1`.
 8. Touché: standalone wysyła CC16–CC19 (dostępne jako źródła S/R).
+9. Menu presetów (`Preset`, `Preset stroju`, `Wibr. preset`) mają wpis `—` (indeks 0) jako stan
+   początkowy i pokazują nazwę wybranego presetu. Wyjście menu jest bramkowane przez 100 ms
+   po starcie urządzenia (`thisdevice → delay 100 → message 1 → gate`), więc wczytanie projektu
+   nie nadpisuje wykręconych parametrów presetem (np. „Morton”). Ponowny wybór tego samego
+   presetu wymaga zmiany pozycji menu (jak w każdym `live.menu`).
 
 ## Weryfikacja v1.1
 
