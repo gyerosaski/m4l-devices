@@ -518,6 +518,11 @@ Rmix = (R1 + R2) * pgain;
 // --- 6. Frequency shifter SSB: para kwadraturowa I/Q (6+6 all-pass), modulator, LFO, miks O/U/O+U
 // Tabele wspolczynnikow all-pass (wybor najblizszego samplerate: 44.1/48/88.2/96/192 kHz).
 // H(z) = (z^-1 - a)/(1 - a z^-1); galaz A = I, galaz B = Q, faza(A)-faza(B) ~ +90 deg.
+// Inicjalizacja na najwyzszym poziomie przed if - genexpr wymaga definicji przed galeziami.
+fa1 = -0.62310370; fa2 = 0.29880970; fa3 = 0.77195120;
+fa4 = 0.93825710; fa5 = 0.98423060; fa6 = 0.99638530;
+fb1 = -0.09664570; fb2 = 0.58641420; fb3 = 0.87978070;
+fb4 = 0.99215420; fb5 = 0.96870670; fb6 = 0.99895510;
 if (sr < 46050) {
 	fa1 = -0.68002300; fa2 = 0.21465450; fa3 = 0.73764760;
 	fa4 = 0.92928020; fa5 = 0.98222270; fa6 = 0.99598510;
