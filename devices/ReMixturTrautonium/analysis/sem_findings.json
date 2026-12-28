@@ -1,0 +1,169 @@
+{
+  "note": "Stage B disassembly notes (RVA = VA - 0x10000000 inside each SEM module; main-DLL RVAs are absolute image RVAs). UD-REVERB.SEM intentionally skipped (reverb to be removed from device).",
+  "RJ_SWARF.SEP": {
+    "exports": {"getModuleProperties": "0x1930", "makeModule": "0x1960"},
+    "ctor": "0x1100", "pin_registration": "0x1230", "dsp": "0x1000..0x10a0", "wrapper_timer": "0x10b0",
+    "pins": [
+      {"tag": 0, "name": "Input", "offset": "0x58", "dir": "in", "role": "audio from Oscillator.Audio Out"},
+      {"tag": 1, "name": "Wake", "offset": "0x5c", "dir": "in", "role": "unused in DSP"},
+      {"tag": 2, "name": "Pitch", "offset": "0x60", "dir": "in", "role": "control voltage for mix/bypass law"},
+      {"tag": 3, "name": "Output", "offset": "0x64", "dir": "out", "role": "to Ctl_WaveShape.P0"}
+    ],
+    "state": {"prev_sample": "obj+0x6c", "reset_on_gate": false},
+    "constants": {"bypass_below": 0.5, "upper": 0.6, "slope": 5.0, "sum": 1.0, "half": 0.5},
+    "pseudocode": [
+      "if pitch < 0.5: out = in",
+      "elif pitch <= 0.6: t=(0.6-pitch)*5; out=(1-t)*in + t*prev",
+      "else: out = (in + prev)*0.5",
+      "prev = in"
+    ],
+    "typical_behavior": "pitch>0.6V (normal 1V/oct range) -> Out[n]=(In[n]+In[n-1])/2 (1-zero half-sample averager)",
+    "device_difference": "device has no Swarf stage; oscillator goes straight to filters."
+  },
+  "RJ_TEMPER.SEP": {
+    "exports": {"getModuleProperties": "0x1ce0", "makeModule": "0x1d10"},
+    "pin_registration": "0x1430", "jump_table": "0x1660", "dsp": "0x1000..0x12a8",
+    "pins": [
+      {"tag": 0, "name": "Input", "offset": "0x58", "type": "float"},
+      {"tag": 1, "name": "Post Input", "offset": "0x5c", "type": "float"},
+      {"tag": 2, "name": "Root", "offset": "0x60", "type": "int", "enum": "A=0,Ab=1,G=2,F#=3,F=4,E=5,Eb=6,D=7,Db=8,C=9,B=10,Bb=11"},
+      {"tag": 3, "name": "IIb", "offset": "0x62", "type": "int", "range": "-20,20"},
+      {"tag": 4, "name": "II", "offset": "0x64", "type": "int", "range": "-15,10"},
+      {"tag": 5, "name": "IIIb", "offset": "0x66", "type": "int", "range": "-15,20"},
+      {"tag": 6, "name": "III", "offset": "0x68", "type": "int", "range": "-15,10"},
+      {"tag": 7, "name": "IV", "offset": "0x6a", "type": "int", "range": "-8,8"},
+      {"tag": 8, "name": "Vb", "offset": "0x6c", "type": "int", "range": "-20,20"},
+      {"tag": 9, "name": "V", "offset": "0x6e", "type": "int", "range": "-8,8"},
+      {"tag": 10, "name": "VIb", "offset": "0x70", "type": "int", "range": "-20,20"},
+      {"tag": 11, "name": "VI", "offset": "0x72", "type": "int", "range": "-20,10"},
+      {"tag": 12, "name": "VIb (duplicate label)", "offset": "0x74", "type": "int", "range": "-10,20"},
+      {"tag": 13, "name": "VII", "offset": "0x76", "type": "int", "range": "-20,20"},
+      {"tag": 14, "name": "Output", "offset": "0x78", "type": "float"}
+    ],
+    "constants": {"sentinel_input": -20.0, "scale_in": 10.0, "frac_steps": 24.0, "volt_per_unit": 0.08341667, "divisor": 1024.0},
+    "pseudocode": [
+      "if Input == -20.0: Output = previous_output; skip",
+      "v=Input*10; fl=floor(v); fr=v-fl",
+      "n = trunc(fr*24 + 2*Root) mod 24",
+      "deg = lookup(n): [1,2]->IIb, [3,4]->II, [5,6]->IIIb, [7,8]->III, [9,10]->IV, [11,12]->Vb, [13,14]->V, [15,16]->VIb, [17,18]->VI, [19,20]->VIb2, [21,22]->VII; n==0 or 23 -> 0",
+      "corr_volts = deg * 0.08341667 / 1024.0",
+      "Output = corr_volts + Post_Input + Input"
+    ],
+    "unit_scale": "1 unit = 0.08341667/1024 V = ~0.0978 cent at 1V/oct; max +-20 units -> ~+-1.95 ct",
+    "finding": "Quantised/buggy original lookup: for exact 12-TET semitones (1/12 V) index steps by 20 mod 24 (= -4), so only half of fields reachable depending on Root parity.",
+    "graph_combo_values": {"Root": 7, "IIb": 1, "II": 0, "IIIb": 0, "III": 0, "IV": -1, "Vb": 0, "V": 1, "VIb": 0, "VI": 0, "VIb2": -1, "VII": 0},
+    "device_difference": "device has clean continuous 11-degree cent temperament with Root and 7 presets; original is tiny +/-2ct quantised correction (keep device implementation)."
+  },
+  "CLOCK2.SEP": {
+    "exports": {"getModuleProperties": "0x2980", "makeModule": "0x29d0"},
+    "pin_registration": "0x10e0", "jump_table": "0x1190", "dsp": "0x11b0",
+    "module": {"name": "Synthedit BPM Clock V2", "inst": "BPM Clock2", "author": "Jeff M"},
+    "pins": [
+      {"tag": 0, "name": "Pulse Out", "offset": "0x6c", "dir": "out"},
+      {"tag": 1, "name": "Bar Start", "offset": "0x80", "dir": "out"},
+      {"tag": 2, "name": "Tempo Out", "offset": "0x58", "dir": "out"},
+      {"tag": 3, "name": "Transport Run", "offset": "0x94", "dir": "out"},
+      {"tag": 4, "name": "Pulse Divide", "offset": "0xc0", "dir": "in", "type": "int", "enum": "64=64,32=32,24=24,16=16,12=12,8=8,6=6,4=4,3=3,2=2,1=1"}
+    ],
+    "role_in_graph": "Pulse Out (P0) -> AND Gate#1833 input (with gate bus N0002 and slider Input#1835); AND Gate output -> ADSR#1251.P0 and ADSR#1814.P0 -> rhythmic retrigger of envelope. Pulse Divide P4 <- combo Pulse Divide#1824 (value 4).",
+    "device_difference": "device has no host-tempo clock/retrigger or Pulse Divide; ADSR starts only from note gate."
+  },
+  "MIDICONTROLMEISTER_A.SEP": {
+    "export": {"main": "0x1f00"},
+    "module": {"name": "dehaupt MIDI ControlMeister_A", "version": "V1.1.1"},
+    "pins": [
+      {"tag": 0, "name": "MIDI In"}, {"tag": 1, "name": "Channel", "enum": "ALL,1,2,...,16"},
+      {"tag": 2, "name": "MIDI Out", "role": "to MIDI Automator.MIDI In"},
+      {"tag": 3, "name": "ID", "type": "txt", "graph_value": " 123456789"},
+      {"tag": 4, "name": "Instance", "type": "int", "range": "0,99", "graph_value": 0}
+    ],
+    "shared_file": "%s\\%s\\MIDIControllers.txt",
+    "role": "sits between MIDI source and SE MIDI Automator MIDI In; shares controller assignments with module B via shared memory file"
+  },
+  "MIDICONTROLMEISTER_B.SEP": {
+    "export": {"main": "0x22e0"},
+    "module": {"name": "dehaupt MIDI ControlMeister_B", "version": "V1.1.1"},
+    "pins": [
+      {"tag": 0, "name": "MIDI In"}, {"tag": 1, "name": "MIDI Automator In", "role": "from MIDI Automator.MIDI Out"},
+      {"tag": 2, "name": "Learn", "role": "toggle learn mode (graph: Slider Learn#1034)"},
+      {"tag": 3, "name": "Reset All", "role": "clear all learned assignments"},
+      {"tag": 4, "name": "Status", "role": "LED on while learning (graph: Ctl_LED#1047)"},
+      {"tag": 5, "name": "ID", "type": "txt", "graph_value": " 123456789"},
+      {"tag": 6, "name": "Instance", "type": "int", "range": "0,99", "graph_value": 0}
+    ],
+    "procedure_from_help_strings": [
+      "Press Learn to enter learn mode (Status/LED lights).",
+      "Move the SE control to assign.",
+      "Move the external MIDI controller; link is stored and LED goes out.",
+      "Press Learn again to exit without assignment; Reset All clears all assignments."
+    ],
+    "device_difference": "device has no internal MIDI learn / controller-to-parameter matrix (only Live MIDI map plus fixed CC1->Bank and CC2/4/11/16-19->S/R)."
+  },
+  "DLL_builtins": {
+    "Oscillator": {
+      "pin_registration": "0xadf70..0xaf2a0", "vtable": "0x15088c", "ctor": "0xaaf40", "factory": "0xaf8d0",
+      "pins": [
+        {"tag": 0, "name": "Pitch", "default": 5, "desc": "1V/oct, 5V=Middle A"},
+        {"tag": 1, "name": "Pulse Width", "default": 5, "range": "-10..10V = 0..100%"},
+        {"tag": 2, "name": "Waveform", "default": 1, "enum": "0 Sine,1 Saw,2 Ramp,3 Triangle,4 Pulse,5 White Noise,6 Pink Noise"},
+        {"tag": 3, "name": "Audio Out"},
+        {"tag": 4, "name": "Sync", "default": 0, "range": "-5..5"},
+        {"tag": 5, "name": "Phase Mod", "default": 0}, {"tag": 6, "name": "Freq Scale", "default": 0, "enum": "0=1V/oct,1=1V/kHz"},
+        {"tag": 7, "name": "PM Depth", "default": 5}, {"tag": 8, "name": "Smooth Peaks (Gibbs Effect)", "default": 1},
+        {"tag": 9, "name": "Sync X-Fade (Anti Alias)", "default": 1}
+      ],
+      "kernel_dispatcher": "~0xad1f0..0xad430 selects among ~16 process kernels 0xab550..0xacff0 by waveform/anti-alias/sync/pulse/freq-scale settings; White Noise kernel 0xaafc0 (LCG seed=seed*0x19660D+0x3C6EF35F, uniform from mantissa &0x7FFFFF|0x3F800000, buffer obj+0x128); Pink Noise kernel 0xab020; pulse-width handler 0xad219",
+      "device_difference": "device: PolyBLEP saw only, no PW, no Sync, no Phase Mod/PM Depth, no Freq Scale 1V/kHz, no Gibbs, no Anti-Alias/Sync X-Fade, no noise waveforms, no lookup/specialised kernels."
+    },
+    "SV_Filter": {
+      "pin_registration": "0x89400..", "vtable": "0x14dcb4", "factory": "0x8a370", "dispatcher": "0x89030",
+      "kernels": ["0x886c0", "0x88a70", "0x88260", "0x88410"],
+      "helper_coeff": ["0x88f30 (pitch/freq scale)", "0x885b0/0x88600 (resonance limit table)"],
+      "pins": [
+        {"tag": 0, "name": "Signal"}, {"tag": 1, "name": "Pitch", "default": 5, "desc": "cutoff 1V/oct"},
+        {"tag": 2, "name": "Resonance", "default": 5}, {"tag": 3, "name": "Low Pass"}, {"tag": 4, "name": "Hi Pass"},
+        {"tag": 5, "name": "Band Pass"}, {"tag": 6, "name": "Band Reject"}, {"tag": 7, "name": "Freq Scale", "default": 0}
+      ],
+      "kernel_0x886c0_facts": {
+        "topology": "state-variable filter with 2 integrator states (obj+0x90, obj+0x94), 4 outputs computed in parallel: LP/HP/BP/BR at buffers +0xc4/+0xc8/+0xcc/+0xd0; input +0xb8, Pitch +0xbc, Resonance +0xc0",
+        "cutoff": "if pitch<0: branch 440*2^(pitch*10-5); else 512-entry cutoff lookup table with linear interpolation; *2*pi/sr; clamp by resonance limit",
+        "resonance": "input clamped [0, 0.9992]; 'SV Resonance Limit' table indexed by (int)((2-2r)*(-512)); damping = min(g, limit)",
+        "loop": "s2 = s2 + g*s1; out1=s2; x=input - A*s1 - s2; s1 = s1 + g*x; out2=s1; out3=x; out4=x+s2; denormal +-1e-18; fldcw precision switch",
+        "constants": {"zero": 0.0, "res_max": 0.9992, "two": 2.0, "res_table_scale": -512.0, "denormal": 1.0e-18, "two_pi": 6.28318548, "freq_mul": 10000.0, "freq_440": 440.0}
+      },
+      "device_difference": "device: one TPT SVF bandpass per channel, cf in kHz * (f0/440)^fol * 2^(mslide-0.5), Q 0.5..24.5 from 0..100%; original: 4 outputs LP/HP/BP/BR, 2 integrators, per-sample Pitch 1V/oct (512 table) or 1V/kHz, Resonance 0..0.9992 with limit table, 4 quality kernels."
+    },
+    "ADSR": {
+      "factory": "0xcbda0", "ctor": "0xca560", "vtable": "0x153274", "dispatcher": "0xcbbb0",
+      "kernels": ["0xca280", "0xca340", "0xca3b0", "0xca440"], "scheduler": ["0xca230", "0xca690"],
+      "pins": [
+        {"tag": 0, "name": "Gate", "default": 1, "desc": ">0V triggers Attack"},
+        {"tag": 1, "name": "Attack", "default": 0, "desc": "0V fastest, 10V slowest"},
+        {"tag": 2, "name": "Decay", "default": 5}, {"tag": 3, "name": "Sustain", "default": 7, "desc": "0..10V"},
+        {"tag": 4, "name": "Release", "default": 4}, {"tag": 5, "name": "Overall Level", "default": 10}, {"tag": 6, "name": "Signal Out"}
+      ],
+      "facts": "4 process kernels chosen by word [obj+0x150] and [obj+0x104]; event scheduler (buffers 0xca690/0xca230, counters obj+0x130/0x134); kernel 0xca3b0 clamps to +-0x3f7fbe77 (~0.998) and converts float buffers to int16 with scale 15.0 (0x41700000) - fixed-point internal buffer.",
+      "graph_instances": {"1251": "main ADSR (UI sliders)", "1814": "fixed A0 D5 S10 R0", "2142": "vibrato envelope A/R sliders 0..12, D5 S10", "721": "top-level A0 D0.05 S0 R0.05"},
+      "device_difference": "device: single float ADSR per voice, UI %->ms (nonlinear), Sustain 0..100%, no Overall Level input, no second ADSR / GateOrADSRMix, no clock/AND gate scheduler, no 0..10V rate semantics, no fixed-point kernel."
+    },
+    "X_Mix": {
+      "vtable": "0x14cb04", "factory": "0x76d80", "dispatcher": "0x762d0", "kernels": ["0x75e90", "0x75f70", "0x76070", "0x76290"],
+      "pins": [
+        {"tag": 0, "name": "Input A"}, {"tag": 1, "name": "Input B"}, {"tag": 2, "name": "Mix", "default": 0, "desc": "+5V=A .. -5V=B"},
+        {"tag": 3, "name": "Signal Out", "default": 5}, {"tag": 4, "name": "Fade Law", "default": 1, "enum": "0 Equal Intensity,1 Equal Power(+3dB),2 Sqr Root"}
+      ],
+      "facts": "dispatcher recomputes weights (0x100b1690/0x100b1740) and selects one of 4 process kernels; kernel 0x75e90 = linear out=A*wA+B*wB with weights at obj+0xa4/0xa8; kernels 0x75f70/0x76070 apply nonlinear fade laws with clamps; Fade Law=2 handled separately; old X-Mix object also has timer-based fallback at 0x76290.",
+      "device_difference": "device has no X-Mix module, no GateOrADSRMix slider, no three fade laws; mixing hardcoded in genexpr."
+    },
+    "Delay2": {
+      "pins": [
+        {"tag": 0, "name": "Signal In"}, {"tag": 1, "name": "Modulation", "default": 10, "desc": "0..10V delay time modulation"},
+        {"tag": 2, "name": "Signal Out"}, {"tag": 3, "name": "Delay Time (secs)", "default": 1.0, "desc": "max 10s"},
+        {"tag": 4, "name": "Interpolate Output", "default": 0}, {"tag": 5, "name": "Feedback", "default": 0, "desc": "0..10"}
+      ],
+      "graph_usage": "6 instances: Delay2#1727/#1731/#1743/#1747 (P3=0.1s,P4=1) inside Pitch Shifter; Delay2#1052/#1797 (P3=1.0s,P4=0/1) in post-reverb network (to be removed with reverb). Unipolar 0..10V variant.",
+      "analysis_limitation": "process kernel not traced reliably (factory 0x10128cf6 is a wrapper onto SE object in .data); described from DLL pin registration/strings and graph usage.",
+      "device_difference": "device has no Delay2 line (up to 10s, modulation 0..10V, interpolation, feedback 0..10); pitch shifter is two 45ms Hann windows + LP, no comb delay chain."
+    }
+  }
+}

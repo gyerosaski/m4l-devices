@@ -1,9 +1,15 @@
-# NeuTrautonium — etap A: analiza semantyczna grafu SE1
+# ReMixturTrautonium — etap A: analiza semantyczna grafu SE1
 
 Etap A planu („analiza sparsowanego grafu SE1”) jest zakończony. Ten raport podsumowuje
 ustalenia z dokumentu `SE1_decoded.bin` (parser `se1_walk.py` → pełny graf) oraz z tabel
 parametrów modułów wbudowanych odczytanych z kodu rejestracji modułów w
 `Neumixturtrautonium.dll` (sekcja `.rdata`).
+
+> **Uwaga projektowa (v1.1):** ustalenia poniżej dotyczą historycznego VST i pozostają bez
+> zmian. Decyzją projektową „Pitch Shifter” z VST został zastąpiony w urządzeniu
+> frequency shifterem SSB (para kwadraturowa I/Q) — patrz
+> [`../docs/plan_frequency_shifter_ssb.md`](../docs/plan_frequency_shifter_ssb.md) oraz
+> [`fs_design.md`](fs_design.md).
 
 Pliki wynikowe w `analysis/`:
 

@@ -1,5 +1,6 @@
-// NeuTrautonium: alokacja 2 glosow + tryby gry (Polifonia 2 / Legato / Mono).
-// Wejscie: listy [pitch, velocity] z midiparse (velocity 0 = note-off) oraz komunikat "playmode N".
+// ReMixturTrautonium: alokacja 2 glosow + tryby gry (Polifonia 2 / Legato / Mono) + priorytet mono.
+// Wejscie: listy [pitch, velocity] z midiparse (velocity 0 = note-off),
+//          komunikaty "playmode N" (0/1/2) oraz "monoprio N" (0 Off, 1 Low, 2 High, 3 Last).
 // Wyjscia:
 //   0 = komunikaty do gen~: "v1pitch N", "v1vel N", "v1gate 0/1", "v1trig 0/1" (i analogicznie v2...)
 //   1 = komunikaty do jsui: "pitch N", "gate 0/1" (panel Stan)
@@ -8,6 +9,8 @@ inlets = 1;
 outlets = 2;
 
 var mode = 0;                  // 0 = Polifonia 2, 1 = Legato, 2 = Mono
+var priority = 3;              // 0 = Off, 1 = Low, 2 = High, 3 = Last
+var retrigOn = 0;                // Retrigger w Legato (0/1)
 var vpitch = [60, 60];
 var vactive = [0, 0];
 var vorder = [0, 0];
@@ -28,6 +31,16 @@ function playmode(v) {
 	if (isNaN(v) || v === mode) return;
 	mode = v;
 	releaseAll();
+}
+
+function monoprio(v) {
+	v = Math.round(Number(v));
+	if (isNaN(v)) return;
+	priority = Math.max(0, Math.min(3, v));
+}
+
+function retrig(v) {
+	retrigOn = (Number(v) > 0.5) ? 1 : 0;
 }
 
 function send(vi, key, val) {
@@ -56,6 +69,23 @@ function removeHeld(pitch) {
 function addHeld(pitch, vel) {
 	removeHeld(pitch);
 	held.push({ pitch: pitch, vel: vel });
+}
+
+// Wybor nuty z listy trzymanych wg priorytetu mono (Off/Low/High/Last)
+function pickHeld() {
+	if (held.length === 0) return null;
+	if (priority === 1) {
+		var low = held[0];
+		for (var i = 1; i < held.length; i++) if (held[i].pitch < low.pitch) low = held[i];
+		return low;
+	}
+	if (priority === 2) {
+		var high = held[0];
+		for (var i = 1; i < held.length; i++) if (held[i].pitch > high.pitch) high = held[i];
+		return high;
+	}
+	// Last (3) oraz Off (0) = ostatnio nacisnieta nuta
+	return held[held.length - 1];
 }
 
 function releaseAll() {
@@ -90,32 +120,31 @@ function noteOn(pitch, vel) {
 		send(vi, "gate", 1);
 		trig(vi);
 		disp(pitch, 1);
-	} else if (mode === 1) {
-		// Legato: 1 glos; pierwsza nuta atakuje, nakladana zmienia tylko wysokosc
-		if (had === 0) {
-			vpitch[0] = pitch;
-			vactive[0] = 1;
-			vorder[0] = ++order;
-			send(0, "pitch", pitch);
-			send(0, "vel", vel);
-			send(0, "gate", 1);
-			trig(0);
-		} else {
-			vpitch[0] = pitch;
-			vactive[0] = 1;
-			send(0, "pitch", pitch);
-		}
-		disp(pitch, 1);
 	} else {
-		// Mono: 1 glos; kazda nowa nuta ponownie uruchamia atak
-		vpitch[0] = pitch;
+		// Legato (1) / Mono (2): jeden glos z priorytetem mono
+		var target = pickHeld();
+		if (!target) return;
+		var first = (had === 0) || !vactive[0];
+		var changed = (vpitch[0] !== target.pitch);
+		vpitch[0] = target.pitch;
 		vactive[0] = 1;
 		vorder[0] = ++order;
-		send(0, "pitch", pitch);
-		send(0, "vel", vel);
-		send(0, "gate", 1);
-		trig(0);
-		disp(pitch, 1);
+		if (first) {
+			send(0, "pitch", target.pitch);
+			send(0, "vel", target.vel);
+			send(0, "gate", 1);
+			trig(0);
+		} else if (mode === 2) {
+			// Mono: kazda nowa nuta ponownie uruchamia atak
+			send(0, "pitch", target.pitch);
+			send(0, "vel", target.vel);
+			trig(0);
+		} else if (changed) {
+			// Legato: nakladana nuta zmienia tylko wysokosc; Retrigger (opcjonalnie) ponawia atak
+			send(0, "pitch", target.pitch);
+			if (retrigOn) { send(0, "vel", target.vel); trig(0); }
+		}
+		disp(target.pitch, 1);
 	}
 }
 
@@ -138,18 +167,15 @@ function noteOff(pitch) {
 			vactive[0] = 0;
 			send(0, "gate", 0);
 			disp(pitch, 0);
-		} else if (vpitch[0] === pitch) {
-			// wracamy do ostatnio trzymanej nuty
-			var fb = held[held.length - 1];
-			vpitch[0] = fb.pitch;
-			send(0, "pitch", fb.pitch);
-			if (mode === 2) {
-				send(0, "vel", fb.vel);
-				trig(0);
-			}
-			disp(fb.pitch, 1);
 		} else {
-			disp(vpitch[0], 1);
+			var target = pickHeld();
+			if (target && target.pitch !== vpitch[0]) {
+				vpitch[0] = target.pitch;
+				send(0, "pitch", target.pitch);
+				send(0, "vel", target.vel);
+				if (mode === 2) trig(0);
+			}
+			if (target) disp(target.pitch, 1);
 		}
 	}
 }

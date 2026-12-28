@@ -1,32 +1,31 @@
-"""Build NeuTrautonium.amxd (Max for Live Instrument, legacy ampf/ptch container).
+"""Build ReMixturTrautonium.amxd (Max for Live Instrument, legacy ampf/ptch container).
 
-NeuTrautonium to clean-room reimplementacja w Max for Live instrumentu
+ReMixturTrautonium v1.1 to clean-room reimplementacja Max for Live instrumentu
 Neumixturtrautonium (SynthEdit 1.x, 2005, Rick Jelliffe), oparta na wynikach
-reverse engineeringu oryginalnego DLL:
+reverse engineeringu oryginalnego DLL (etapy A i B):
 - synteza subharmoniczna: 4 kanaly (podzial 1..20) + oscylator pomocniczy,
-- TRZY BANKI (I/II/III) podzialow oscylatorow subharmonicznych; aktywny bank
-  wybiera sie menu "Bank" albo kolkiem modulacji MIDI (CC1) - jak w oryginale,
-- Nachbar: dodatkowe strojenie oscylatora kanalu 4 do tonow sasiednich
-  (przesuniecie w centach, osobna wartosc dla kazdego banku I/II/III),
-- reczny bend (wibrato) z kontrolera Expressive E Osmose: ruch klawisza na boki
-  (pitch bend MPE, zakres stalowy +/-48 poltonow - zakres ustawia sie w Osmose),
-- rezonatory SVF (jeden na kanal) z globalnym dostrojeniem,
-- obwiednia ADSR z czuloscia na velocity + modulacje S/R (S Mod / R Mod, zrodla:
-  Osmose Press/Slide, Velocity, CC1/2/4/11 i osie Touché CC16..CC19),
-- pogłos (4 kombinatory na strone) i pitch shifter (dwa okna Hanna).
+- TRZY BANKI (I/II/III) podzialow; aktywny bank wybiera menu "Bank" albo CC1,
+- Nachbar kanalu 4: 0..-240 ct na bank (oryginalne suwaki Output 0..-0,2 V),
+- tor glosu: Oscillator -> RJ_Swarf (polprobkowy averager) -> wspolna szyna ->
+  2x SV Filter na kanal (Hi Pass -> Band Pass) -> Pan,
+- filtry wg oryginalu: Pitch (-1..9 V, 1 V/okt), Resonance (0..9,7 V), Follow/Formant,
+- ADSR z drugim ADSR bramkowym i Gate/ADSR Mix (X-Mix), Aftertouch/Modulation -> Sustain,
+- wibrato automatyczne z obwiednia, Octave -1/0/+1, Fine +/-100 ct, Portamento 0..10 V,
+- 2 glosy (Polifonia 2 / Legato / Mono), priorytet mono, Retrigger w Legato,
+- modulacje S/R (S Mod / R Mod; Osmose, Touche, CC, velocity),
+- frequency shifter SSB (para kwadraturowa I/Q all-pass, modulator, LFO, miks O/U/O+U; bez poglosu),
+- 16 fabrycznych presetow oryginalu (Morton..Plucked) z odzyskanych danych SE1.
 
 UI w stylu natywnych urzadzen Live 12:
-- tlo, panele, naglowki, podpisy i wartosci rysuje jsui (neutrautonium_ui.js),
-- kontrolki to live.dial (appearance 0, Free) i live.menu z polskimi adnotacjami
-  Info View (annotation_name + annotation); kazdy live.dial ma jawne needlemode
-  (1 Unipolar / 2 Bipolar) i kolory dialcolor=akcent luku wartosci,
-  fgdialcolor=kolor pierscienia (Live 12.4 / Max 9.1),
-- kazda kontrolka wysyla "<param> <wartosc>" do gen~ (param objects) i do jsui.
+- tlo, panele, naglowki, podpisy i wartosci rysuje jsui (remixturtrautonium_ui.js),
+- kontrolki to live.dial / live.menu / live.toggle / live.tab z polskimi adnotacjami
+  Info View (annotation_name + annotation), bez hint; kazdy live.dial ma jawny
+  needlemode i kolory dialcolor=akcent, fgdialcolor=tlo.
 
 Uruchomienie (z dowolnego katalogu):
     python build_device.py
-Wynik (obok skryptu, devices/NeuTrautonium/):
-    NeuTrautonium.amxd  oraz  NeuTrautonium.maxpat
+Wynik (obok skryptu, devices/ReMixturTrautonium/):
+    ReMixturTrautonium.amxd  oraz  ReMixturTrautonium.maxpat
 """
 import json
 import re
@@ -34,8 +33,8 @@ import struct
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-OUT_AMXD = HERE / "NeuTrautonium.amxd"
-OUT_MAXPAT = HERE / "NeuTrautonium.maxpat"
+OUT_AMXD = HERE / "ReMixturTrautonium.amxd"
+OUT_MAXPAT = HERE / "ReMixturTrautonium.maxpat"
 GEN_FILE = HERE / "gen_core.genexpr"
 OSMOSE_JS = HERE / "osmose_mpe.js"
 POLY_JS = HERE / "poly_voices.js"
@@ -56,7 +55,7 @@ C_MENU_BG = [0.149, 0.149, 0.149, 1.0]
 C_MENU_EDGE = [0.247, 0.247, 0.247, 1.0]
 C_DARK = [0.059, 0.059, 0.059, 1.0]
 
-# --- geometria (identyczna z neutrautonium_ui.js)
+# --- geometria (identyczna z remixturtrautonium_ui.js)
 R1_CY = 54.0
 R2_CY = 132.0
 DIAL = 44.0
@@ -83,10 +82,17 @@ FILTER_DX_TOG = 212
 TOGGLE = 22.0
 BANK_PANEL = [1076, 90, 176, 70]
 BANK_MENU_RECT = [1084, 112, 160, 20]
-VIB_PRESET_RECT = [164, 122, 58, 20]
-PLAY_MODE_RECT = [24, 64, 200, 20]     # strona "Gra": menu Tryb gry
+VIB_PRESET_RECT = [380, 122, 58, 20]
+VIB_MENU_CX = 409.0
+PLAY_MODE_RECT = [24, 52, 220, 20]     # strona "Gra": menu Tryb gry
+GRA_OCT_RECT = [24, 92, 150, 20]       # strona "Gra": menu Oktawa
+GRA_PRIO_RECT = [24, 132, 150, 20]     # strona "Gra": menu Priorytet mono
+GRA_RETRIG_RECT = [220, 132, 22, 22]   # strona "Gra": toggle Retrigger (Legato)
 TP_ROOT_RECT = [512, 14, 180, 22]      # strona "Strój": menu Root
-TP_PRESET_RECT = [720, 46, 320, 22]    # strona "Strój": menu Preset
+TP_PRESET_RECT = [722, 78, 320, 22]    # strona "Strój": menu Preset stroju
+FACTORY_PRESET_RECT = [722, 44, 320, 22]  # strona "Strój": preset fabryczny
+SR_EXP_CX = [670, 760, 850]            # strona "S/R": Aftertouch, Modulacja, Gate/ADSR
+SR_EXP_CY = 92.0
 TP_DIAL_CX = [128 + i * 46 for i in range(11)]
 TP_ROMANS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"]
 TP_PRESETS = []
@@ -97,6 +103,10 @@ TP_PRESETS.append(("Just intonation (C)", 0, [11.731, 3.91, 15.641, -13.686, -1.
 TP_PRESETS.append(("Werckmeister III", 0, [-9.775, -7.82, -5.865, -9.775, -1.955, -11.73, -3.91, -7.82, -11.73, -3.91, -7.82]))
 TP_PRESETS.append(("Kirnberger III", 0, [-9.775, -6.843, -5.865, -13.686, -1.955, -9.776, -3.422, -7.82, -10.265, -3.91, -11.731]))
 TP_PRESETS.append(("Maqam Rast (ćwierćtony)", 0, [0, 0, 0, -50, 0, 0, 0, 0, 0, 0, -50]))
+FACTORY_FILE = HERE / "factory_presets.json"
+FACTORY_DATA = json.loads(FACTORY_FILE.read_text(encoding="utf-8"))
+FACTORY_NAMES = FACTORY_DATA["names"]
+FACTORY_PRESETS = FACTORY_DATA["presets"]
 # strona "S/R": modulacje Sustain / Release (source -> gen~, wygladzanie ~15 ms)
 SR_DIAL_CX = [72, 180]                 # S Mod, R Mod
 SR_DIAL_CY = 84.0
@@ -120,19 +130,21 @@ SR_SOURCES = [
     "Touché prawo (CC19)",
 ]
 DIAL_R2 = {
-    "transpose": 35, "tune": 81, "portamento": 127,
-    "vibrato": 266, "vbrate": 316, "vbatk": 366, "vbrel": 416,
-    "attack": 493, "decay": 539, "sustain": 585, "release": 631, "velsens": 677,
-    "revmix": 735, "revsize": 781, "pshift": 831, "psmix": 877,
-    "level": 928,
+    "transpose": 38, "tune": 94, "portamento": 150,
+    "vibrato": 220, "vbrate": 264, "vbatk": 308, "vbrel": 352,
+    "attack": 470, "decay": 514, "sustain": 558, "release": 602, "velsens": 646,
+    "fshift": 708, "ffine": 752, "fmix": 796, "fmod": 840, "frate": 884,
+    "level": 944,
 }
-CF_DEFAULTS = [0.44, 0.22, 0.1467, 0.11]   # kHz: czestotliwosc filtra przy A4 (= f_sub w banku I)
+# oryginalne wartosci startowe (preset 0 "Morton" / wartosci z DLL)
+FP_DEFAULTS = [4.47, 6.64, 6.61, 7.30]
+FR_DEFAULTS = [4.07, 4.53, 3.33, 4.25]
 FILTER_KEYS = set()
 for _i in range(1, 5):
-    FILTER_KEYS.update(("q%d" % _i, "cf%d" % _i, "fol%d" % _i))
-PAGE2_KEYS = {"playmode"}              # strona "Gra"
-PAGE3_KEYS = {"tproot", "tpreset"} | set("tp%d" % i for i in range(1, 12))   # strona "Strój"
-PAGE4_KEYS = {"smod", "rmod", "smodsrc", "rmodsrc"}                         # strona "S/R"
+    FILTER_KEYS.update(("fp%d" % _i, "fr%d" % _i, "fol%d" % _i))
+PAGE2_KEYS = {"playmode", "octave", "monoprio", "retrig"}   # strona "Gra"
+PAGE3_KEYS = {"tproot", "tpreset", "preset"} | set("tp%d" % i for i in range(1, 12))   # strona "Strój"
+PAGE4_KEYS = {"smod", "rmod", "smodsrc", "rmodsrc", "aftertouch", "modsens", "gateadsr"}  # strona "S/R"
 
 
 def page_visible(pidx, key):
@@ -198,26 +210,26 @@ def _add_channel(i):
                        "init": init, "accent": acc, "title": ttl, "body": body,
                        "cx": px + DIAL_CH[j], "cy": R1_CY, "fmt": fmt})
 
-    # --- strona "Filtry": Q, częstotliwość f (kHz) i przełącznik Follow/Formant
-    PARAMS.append({"key": "q" + n, "kind": "dial", "long": "Kanał " + n + " Rezonans", "short": "K" + n + " Q",
-                   "min": 0, "max": 100, "init": 50, "accent": acc,
-                   "cx": fx + FILTER_DX_Q, "cy": FILTER_CY, "fmt": "pct",
-                   "title": "Rezonans kanału " + n,
-                   "body": "Ustawia dobroć rezonatora SVF kanału " + n +
-                           ". Większa wartość zawęża pasmo rezonansu i mocniej podkreśla składową subharmoniczną."})
-    PARAMS.append({"key": "cf" + n, "kind": "dial", "long": "Kanał " + n + " Częstotliwość filtra",
-                   "short": "K" + n + " Częst.", "min": 0.05, "max": 8.0, "init": CF_DEFAULTS[i],
-                   "accent": acc, "cx": fx + FILTER_DX_CF, "cy": FILTER_CY, "fmt": "hzcut",
-                   "title": "Częstotliwość filtra kanału " + n,
-                   "body": "Ustawia częstotliwość filtra kanału " + n + " w kHz. W trybie Formant jest to stała "
-                           "częstotliwość środkowa, a w trybie Follow częstotliwość odniesienia dla tonu A4, "
-                           "która podąża za wysokością dźwięku."})
-    PARAMS.append({"key": "fol" + n, "kind": "toggle", "long": "Kanał " + n + " Follow",
-                   "short": "K" + n + " Follow", "min": 0, "max": 1, "init": 1, "accent": acc,
-                   "rect": [float(fx + FILTER_DX_TOG - TOGGLE / 2), float(FILTER_CY - TOGGLE / 2), TOGGLE, TOGGLE],
+    # --- strona "Filtry": oryginalne Pitch (1 V/okt), Resonance (0..9,7 V) i Follow/Formant
+    PARAMS.append({"key": "fp" + n, "kind": "dial", "long": "Kanał " + n + " Pitch filtra",
+                   "short": "K" + n + " Pitch", "min": -1.0, "max": 9.0, "init": FP_DEFAULTS[i],
+                   "accent": acc, "cx": fx + FILTER_DX_CF, "cy": FILTER_CY, "fmt": "vf",
+                   "title": "Pitch filtra kanału " + n,
+                   "body": "Oryginalny suwak Pitch kanału " + n + " w woltach (−1…9 V). W trybie Formant wyznacza "
+                           "stałą częstotliwość filtra, a w trybie Follow jest dodawany do napięcia tonu (1 V/okt)."})
+    PARAMS.append({"key": "fr" + n, "kind": "dial", "long": "Kanał " + n + " Rezonans",
+                   "short": "K" + n + " Rezon.", "min": 0.0, "max": 9.7, "init": FR_DEFAULTS[i],
+                   "accent": acc, "cx": fx + FILTER_DX_Q, "cy": FILTER_CY, "fmt": "vf1",
+                   "title": "Rezonans filtra kanału " + n,
+                   "body": "Oryginalny suwak Resonance kanału " + n + " w woltach (0…9,7 V). Steruje tłumieniem "
+                           "dwóch filtrów SV (HP → BP); większa wartość daje ostrzejszy rezonans."})
+    PARAMS.append({"key": "fol" + n, "kind": "menu", "enum": ["Formant", "Follow"], "offset": 0,
+                   "long": "Kanał " + n + " Tryb filtra", "short": "K" + n + " Tryb",
+                   "min": 0, "max": 1, "init": 1, "accent": acc,
+                   "rect": [float(fx + FILTER_DX_TOG - 32), float(FILTER_CY - 10), 64.0, 20.0],
                    "title": "Tryb filtra kanału " + n,
-                   "body": "Przełącza filtr kanału " + n + " między trybem Follow (filtr podąża za wysokością "
-                           "dźwięku) a trybem Formant (stała częstotliwość środkowa)."})
+                   "body": "Przełącza filtr kanału " + n + " między oryginalnym trybem Follow (cutoff podąża za "
+                           "wysokością dźwięku) a Formant (stały cutoff z suwaka Pitch).", "fmt": "enum"})
 
 
 for i in range(4):
@@ -229,11 +241,11 @@ for b, letter in enumerate(BANK_LETTERS):
     PARAMS.append({
         "key": "nb" + letter, "kind": "dial",
         "long": "Nachbar Bank %s (kanał 4)" % roman, "short": "Nachbar %s" % roman,
-        "min": -100, "max": 100, "init": 0, "accent": C_NEUTRAL,
+        "min": -240, "max": 0, "init": 0, "accent": C_NEUTRAL,
         "cx": DIAL_NB[b], "cy": R1_CY, "fmt": "ct",
         "title": "Nachbar kanału 4, bank %s" % roman,
-        "body": "Dostraja oscylator kanału 4 w banku %s do tonów sąsiednich wokół podziału subharmonicznego. "
-                "Wartość podaje przesunięcie w centach; zero oznacza dokładny podział." % roman,
+        "body": "Oryginalne strojenie Nachbar kanału 4 w banku %s: 0…−240 ct (0…−0,2 V). Wartość ujemna obniża "
+                "oscylator kanału 4 względem podziału subharmonicznego (0 = dokładny podział)." % roman,
     })
 
 PARAMS.append({"key": "auxdet", "kind": "dial", "long": "Oscylator pomocniczy Frequenz", "short": "Aux Frequenz",
@@ -243,23 +255,23 @@ PARAMS.append({"key": "auxdet", "kind": "dial", "long": "Oscylator pomocniczy Fr
                        "domyślnie 4,8 ct). Oscylator podąża za tonem i przy zmieszaniu z rezonatorami daje wolne "
                        "dudnienie oraz efekt celesty."})
 PARAMS.append({"key": "auxmix", "kind": "dial", "long": "Oscylator pomocniczy Poziom", "short": "Aux Mix",
-               "min": 0, "max": 100, "init": 0, "accent": C_PINK, "cx": DIAL_AUX[1], "cy": R1_CY, "fmt": "pct",
+               "min": 0.0, "max": 8.0, "init": 7.26, "accent": C_PINK, "cx": DIAL_AUX[1], "cy": R1_CY, "fmt": "voltv",
                "title": "Poziom oscylatora pomocniczego",
-               "body": "Ustawia poziom oscylatora pomocniczego podawanego do wszystkich rezonatorów. "
-                       "Przy zerze oscylator jest niesłyszalny i słychać wyłącznie generatory subharmoniczne."})
+               "body": "Oryginalny suwak Input 2 (Aux Mix) 0…8 V; domyślnie 7,26 V jak w pierwszym presecie. "
+                       "Ustawia poziom oscylatora pomocniczego podawanego na wspólną szynę rezonatorów."})
 
 ROW2_DEFS = [
     ("transpose", "Transpozycja", "Transp.", -24, 24, 0, C_NEUTRAL, "st",
      "Transpozycja",
      "Przesuwa wysokość dźwięku w semitonach. Wartość zero pozostawia nuty MIDI na ich pierwotnej wysokości."),
-    ("tune", "Strojenie precyzyjne", "Tune", -50, 50, 0, C_NEUTRAL, "ct",
-     "Strojenie precyzyjne",
-     "Dostraja wysokość dźwięku w centach. Sto centów odpowiada dokładnie jednemu semitonowi."),
-    ("portamento", "Portamento", "Portam.", 0, 100, 0, C_NEUTRAL, "ms",
+    ("tune", "Strojenie precyzyjne (Fine)", "Tune", -100, 100, 0, C_NEUTRAL, "ct",
+     "Strojenie precyzyjne (Fine)",
+     "Oryginalny suwak Fine ±100 centów (±0,0833 V). Dostraja wysokość dźwięku; sto centów to jeden semiton."),
+    ("portamento", "Portamento", "Portam.", 0, 10, 0, C_NEUTRAL, "portam10",
      "Portamento",
-     "Ustawia czas płynnego przejścia między nutami w procentach skali od zera do dwóch sekund. "
-     "Przy zerze wysokość zmienia się natychmiast."),
-    ("vibrato", "Głębokość wibrata", "Wibrato", 0, 100, 15, C_CYAN, "ctplain",
+     "Oryginalny suwak Portamento Time 0…10 V. Ustawia czas płynnego przejścia między nutami (do ok. 2 s); "
+     "przy zerze wysokość zmienia się natychmiast."),
+    ("vibrato", "Głębokość wibrata", "Wibrato", 0, 100, 12, C_CYAN, "ctplain",
      "Głębokość wibrata",
      "Ustawia głębokość automatycznego wibrata w centach. Wibrato ma opóźnione wejście: "
      "po naciśnięciu nuty jego głębokość narasta przez czas Atak i wygasa przez Release."),
@@ -286,24 +298,32 @@ ROW2_DEFS = [
      "Poziom podtrzymania",
      "Ustawia poziom obwiedni utrzymywany przez czas trzymania nuty w procentach wartości szczytowej."),
     ("release", "Obwiednia Wygaszenie", "Release", 0, 100, 40, C_ORANGE, "ms",
-     "Wygaszenie obwiedni",
+     "Wygaszanie obwiedni",
      "Ustawia czas wygaszania obwiedni po puszczeniu nuty w procentach skali do pięciu sekund. "
      "Dłuższe wartości dają płynny, długi ogon."),
     ("velsens", "Czułość na velocity", "Velocity", 0, 100, 60, C_ORANGE, "pct",
      "Czułość na velocity",
      "Ustawia wpływ siły nacisku klawisza na głośność. Przy zerze velocity nie ma wpływu na głośność dźwięku."),
-    ("revmix", "Pogłos Poziom", "Pogłos", 0, 100, 25, C_CYAN, "pct",
-     "Poziom pogłosu",
-     "Ustawia ilość sygnału pogłosu w miksie wyjściowym. Przy zerze pogłos jest całkowicie wytłumiony."),
-    ("revsize", "Pogłos Rozmiar", "Rozmiar", 0, 100, 50, C_CYAN, "pct",
-     "Rozmiar pogłosu",
-     "Ustawia czas wybrzmiewania pogłosu przez wydłużenie sprzężenia kombinatorów. Większa wartość daje dłuższy ogon."),
-    ("pshift", "Pitch shifter Przesunięcie", "Shift", -12, 12, 0, C_SILVER, "st",
-     "Przesunięcie wysokości",
-     "Ustawia przesunięcie wysokości dźwięku w pitch shifterze w semitonach. Wartość zero nie zmienia wysokości."),
-    ("psmix", "Pitch shifter Poziom", "Pitch mix", 0, 100, 0, C_SILVER, "pct",
-     "Poziom pitch shiftera",
-     "Ustawia udział przesuniętego sygnału w wyjściu. Przy zerze słychać wyłącznie sygnał suchy."),
+    ("fshift", "Frequency Shifter Shift", "Shift", -5000, 3000, 0, C_SILVER, "hz_signed",
+     "Frequency shifter — Shift",
+     "Przesuwa całe widmo o stałą wartość w hercach, od −5000 do +3000 Hz. Wartości dodatnie przesuwają je "
+     "w górę, ujemne w dół; poniżej 0 Hz składowe odbijają się."),
+    ("ffine", "Frequency Shifter Fine", "Fine", -100, 100, 0, C_SILVER, "hz_signed1",
+     "Frequency shifter — Fine",
+     "Precyzyjnie dostraja frequency shifter w hercach (−100…+100 Hz); suma z Shift jest ograniczana do "
+     "−5000…+3000 Hz. Małe wartości dają wolne dudnienia."),
+    ("fmix", "Frequency Shifter Mix", "Mix", 0, 100, 0, C_SILVER, "pct",
+     "Frequency shifter — Mix",
+     "Miesza sygnał suchy z przesuniętym liniowo: 0% to czysty oryginał (O), 50% to suma O+U, "
+     "a 100% to tylko sygnał przesunięty (U)."),
+    ("fmod", "Frequency Shifter LFO Depth", "Mod.", 0, 500, 0, C_SILVER, "hz_int",
+     "Frequency shifter — Mod. LFO",
+     "Ustawia głębokość LFO modulującego Δf frequency shiftera (0…500 Hz). Przy zerze przesunięcie jest "
+     "stałe i statyczne; większe wartości dają ruchome widmo."),
+    ("frate", "Frequency Shifter LFO Rate", "Rate", 0.05, 10.0, 0.5, C_SILVER, "hz2",
+     "Frequency shifter — Rate",
+     "Ustawia częstotliwość swobodnie biegnącego LFO frequency shiftera (0,05…10 Hz), który zmienia Shift "
+     "i Fine w czasie dla ruchomego widma; przy Mod. 0 Hz przesunięcie jest statyczne."),
     ("level", "Poziom wyjściowy", "Poziom", 0, 100, 80, C_SILVER, "pct",
      "Poziom wyjściowy",
      "Ustawia ogólny poziom głośności urządzenia. Wartość sto procent odpowiada poziomowi nominalnemu."),
@@ -348,6 +368,29 @@ PARAMS.append({"key": "playmode", "kind": "menu", "enum": ["Polifonia 2", "Legat
                        "(jeden głos z ponownym atakiem).",
                "fmt": "enum"})
 
+# oryginalne menu Octave (z Tuner) i Mono Note Priority (z Midi to CV)
+PARAMS.append({"key": "octave", "kind": "menu", "enum": ["−1 okt.", "0", "+1 okt."], "offset": 0,
+               "long": "Oktawa", "short": "Oktawa", "min": 0, "max": 2, "init": 1, "accent": C_NEUTRAL,
+               "rect": [float(v) for v in GRA_OCT_RECT],
+               "title": "Oktawa (Tuner)",
+               "body": "Oryginalny suwak Octave z sekcji Tuner: −1, 0 lub +1 oktawa dodawana do wysokości "
+                       "wszystkich oscylatorów (także oscylatora pomocniczego).",
+               "fmt": "enum"})
+PARAMS.append({"key": "monoprio", "kind": "menu", "enum": ["Off", "Low", "High", "Last"], "offset": 0,
+               "ui_only": True,
+               "long": "Priorytet mono", "short": "Priorytet", "min": 0, "max": 3, "init": 3, "accent": C_CYAN,
+               "rect": [float(v) for v in GRA_PRIO_RECT],
+               "title": "Priorytet nut w trybie mono / legato",
+               "body": "Oryginalne Mono Note Priority: Last wybiera ostatnio naciśnięty klawisz, Low najniższy, "
+                       "High najwyższy, Off działa jak Last. Ma znaczenie przy nakładaniu i puszczaniu nut w Legato/Mono.",
+               "fmt": "enum"})
+PARAMS.append({"key": "retrig", "kind": "toggle", "ui_only": True,
+               "long": "Retrigger (Legato)", "short": "Retrigger", "min": 0, "max": 1, "init": 0, "accent": C_CYAN,
+               "rect": [float(v) for v in GRA_RETRIG_RECT],
+               "title": "Retrigger obwiedni w Legato",
+               "body": "Oryginalna opcja Retrigger: gdy jest włączona, nakładana nuta w trybie Legato ponownie "
+                       "uruchamia atak obwiedni (w trybie Mono atak jest zawsze ponawiany)."})
+
 # strona "Strój": 11 odchyłek stopni I–XI (centy) + root
 for _k in range(11):
     _r = TP_ROMANS[_k]
@@ -371,6 +414,14 @@ PARAMS.append({"key": "tpreset", "kind": "menu", "enum": [p[0] for p in TP_PRESE
                "rect": [float(v) for v in TP_PRESET_RECT], "title": "Preset stroju",
                "body": "Wczytuje gotowy strój: równomierny, pitagorejski, średniotonowy 1/4, just intonation, "
                        "Werckmeister III, Kirnberger III lub Maqam Rast. Preset ustawia root = C i 11 odchyłek.",
+               "fmt": "enum"})
+PARAMS.append({"key": "preset", "kind": "menu", "enum": list(FACTORY_NAMES), "offset": 0,
+               "ui_only": True, "long": "Preset fabryczny", "short": "Preset",
+               "min": 0, "max": len(FACTORY_NAMES) - 1, "init": 0, "accent": C_ORANGE,
+               "rect": [float(v) for v in FACTORY_PRESET_RECT], "title": "Preset fabryczny (16)",
+               "body": "Wczytuje jeden z 16 fabrycznych presetów oryginału (Morton…Plucked): dzielniki trzech "
+                       "banków, Pitch/Rezonans/Pan/Mix kanałów, Nachbar, Aux, wibrato, obwiednię i ekspresję. "
+                       "Frequency shifter pozostaje bez zmian.",
                "fmt": "enum"})
 
 # strona "S/R": modulacje Sustain (smod) i Release (rmod) + wybor zrodla (Osmose/Touché/CC/velocity)
@@ -402,6 +453,26 @@ PARAMS.append({"key": "rmodsrc", "kind": "menu", "enum": list(SR_SOURCES), "offs
                        "Mod Wheel (CC1), Breath (CC2), Foot pedal (CC4), Expression (CC11) albo oś Touché "
                        "(CC16–CC19). Mod Wheel (CC1) jednocześnie przełącza Bank, jak w oryginale.",
                "fmt": "enum"})
+
+# strona "S/R": oryginalne suwaki ekspresji i bramki (Aftertouch, Modulation -> Sustain; Gate/ADSR Mix)
+PARAMS.append({"key": "aftertouch", "kind": "dial", "long": "Aftertouch → Sustain", "short": "Aftertouch",
+               "min": 0.0, "max": 10.0, "init": 0.0, "accent": C_CYAN,
+               "cx": SR_EXP_CX[0], "cy": SR_EXP_CY, "fmt": "vf1s",
+               "title": "Aftertouch (Sustain)",
+               "body": "Oryginalny suwak Aftertouch 0…10 V: nacisk (channel pressure / Osmose Press) podnosi poziom "
+                       "Sustain obwiedni o Amount × ciśnienie. Zero wyłącza tę ścieżkę."})
+PARAMS.append({"key": "modsens", "kind": "dial", "long": "Modulation → Sustain", "short": "Modulacja",
+               "min": 0.0, "max": 10.0, "init": 0.0, "accent": C_CYAN,
+               "cx": SR_EXP_CX[1], "cy": SR_EXP_CY, "fmt": "vf1s",
+               "title": "Modulation (Sustain)",
+               "body": "Oryginalny suwak Modulation 0…10 V: kółko modulacji (CC1, także wybór Banku) podnosi poziom "
+                       "Sustain o Amount × wartość CC1. Zero wyłącza tę ścieżkę."})
+PARAMS.append({"key": "gateadsr", "kind": "dial", "long": "Gate / ADSR Mix", "short": "Gate/ADSR",
+               "min": -2.0, "max": 5.0, "init": 3.0, "accent": C_ORANGE,
+               "cx": SR_EXP_CX[2], "cy": SR_EXP_CY, "fmt": "vf1s",
+               "title": "Gate / ADSR Mix (X-Mix)",
+               "body": "Oryginalny suwak GateOrADSRMix −2…+5 V: +5 V to czysta obwiednia ADSR, −2 V przesuwa "
+                       "miks w stronę drugiej, bramkowej obwiedni (ADSR#1814: atak 0, podtrzymanie 10, release 0)."})
 
 # strona (taby) urzadzenia: 0 = Miks, 1 = Filtry, 2 = Gra, 3 = Strój, 4 = S/R; steruje widocznoscia kontrolek i rysowaniem jsui
 PARAMS.append({"key": "page", "kind": "tab", "enum": ["Miks", "Filtry", "Gra", "Strój", "S/R"], "offset": 0,
@@ -740,7 +811,7 @@ def build_gen_patcher():
 def build() -> dict:
     p = Patcher()
     # 1) tlo: jsui jako PIERWSZY box z background=1 i ignoreclick=1
-    disp = p.jsui("neutrautonium_ui.js", [40.0, 180.0, WIDTH, HEIGHT], [0.0, 0.0, WIDTH, HEIGHT])
+    disp = p.jsui("remixturtrautonium_ui.js", [40.0, 180.0, WIDTH, HEIGHT], [0.0, 0.0, WIDTH, HEIGHT])
 
     # 2) gen~ z wbudowanym patcherem gen (codebox + param objects)
     gen_id = p.add_box({
@@ -791,8 +862,9 @@ def build() -> dict:
     # 5) live.thisdevice -> bang wszystkich kontroli (wysyla aktualne wartosci po wczytaniu)
     thisdev = p.newobj("live.thisdevice", [640.0, 20.0, 110.0, 22.0], 0, 3, ["bang", "int", "int"], "thisdev_obj")
 
-    # 6) kontrolki: 52 live.dial + 19 live.menu + 4 live.toggle + 1 live.tab (kolejnosc = kolejnosc parametrow Live)
+    # 6) kontrolki: 55 live.dial + 26 live.menu + 1 live.toggle + 1 live.tab (kolejnosc = kolejnosc parametrow Live)
     bank_id = None
+    preset_id = None
     dial_ids = {}
     ctrl_ids = {}
     thispatcher = p.newobj("thispatcher", [1180.0, 700.0, 90.0, 22.0], 1, 1, [""], "thispatcher_obj")
@@ -813,8 +885,12 @@ def build() -> dict:
             pre = p.newobj("prepend " + spec["key"], [30.0 + (order % 15) * 58.0, 700.0 + (order // 15) * 30.0, 100.0, 22.0],
                            1, 1, [""])
             p.connect(cid, 0, pre, 0)
-            p.connect(pre, 0, gen_id, 0)
-            p.connect(pre, 0, disp, 0)
+            if spec["key"] == "retrig":
+                # Retrigger -> js poly_voices.js (tylko Legato; Mono zawsze ponawia atak)
+                p.connect(pre, 0, poly_js, 0)
+            else:
+                p.connect(pre, 0, gen_id, 0)
+                p.connect(pre, 0, disp, 0)
             # live.toggle: bang PRZELACZA stan, wiec zamiast banga wysylamy "outputvalue"
             ov = p.message("outputvalue", [30.0 + (order % 15) * 58.0, 790.0 + (order // 15) * 30.0, 70.0, 22.0],
                            fid="toggle_ov_" + spec["key"])
@@ -852,6 +928,17 @@ def build() -> dict:
                 p.connect(cid, 0, pre_mode, 0)
                 p.connect(pre_mode, 0, poly_js, 0)
                 p.connect(thisdev, 0, cid, 0)
+                continue
+            if spec["key"] == "monoprio":
+                # Priorytet mono -> js poly_voices.js (0 Off, 1 Low, 2 High, 3 Last)
+                pre_prio = p.newobj("prepend monoprio", [700.0, 548.0, 110.0, 22.0], 1, 1, [""], "prepend_monoprio")
+                p.connect(cid, 0, pre_prio, 0)
+                p.connect(pre_prio, 0, poly_js, 0)
+                p.connect(thisdev, 0, cid, 0)
+                continue
+            if spec["key"] == "preset":
+                # Preset fabryczny: podlaczenie komunikatow po zbudowaniu wszystkich kontrolek (na koncu build())
+                preset_id = cid
                 continue
             if spec["key"] == "tpreset":
                 # Preset stroju -> select -> komunikaty do menu Root i 11 gale k temperamenu
@@ -898,6 +985,25 @@ def build() -> dict:
                 p.connect(pre, 0, disp, 0)
         p.connect(thisdev, 0, cid, 0)
 
+    # 6b) Preset fabryczny (16 pierwszych presetow oryginalu): select -> komunikaty -> kontrolki
+    assert preset_id is not None
+    npre = len(FACTORY_PRESETS)
+    psel = p.newobj("select " + " ".join(str(i) for i in range(npre)),
+                    [560.0, 300.0, 160.0, 22.0], 1, npre, [""] * npre, "preset_select")
+    p.connect(preset_id, 0, psel, 0)
+    for idx, pd in enumerate(FACTORY_PRESETS):
+        for ki, (key, val) in enumerate(pd.items()):
+            if key == "name":
+                continue
+            assert key in ctrl_ids, "preset key %s has no control" % key
+            mid = "preset_msg_%d_%s" % (idx, key)
+            p.message(str(val), [560.0 + (idx % 4) * 150.0, 340.0 + ki * 20.0 + (idx // 4) * 90.0, 46.0, 22.0], fid=mid)
+            p.connect(psel, idx, mid, 0)
+            p.connect(mid, 0, ctrl_ids[key], 0)
+            if key in ("playmode", "monoprio"):
+                # dodatkowo bezposrednio do js poly_voices.js (niezaleznie od bagna live.menu)
+                p.connect(mid, 0, "prepend_" + key, 0)
+
     # 7) kolko modulacji (CC1) wybiera bank: midiparse outlet 2 = [controller, value]
     #    route 1 -> wartosc -> expr int(value / 42.6667) -> live.menu Bank (int 0..2)
     ctl_route = p.newobj("route 1", [470.0, 80.0, 60.0, 22.0], 1, 2, ["", ""], "ctl_route")
@@ -933,12 +1039,12 @@ def build() -> dict:
         "enablehscroll": 1,
         "enablevscroll": 1,
         "devicewidth": float(WIDTH),
-        "description": "NeuTrautonium - reimplementacja Neumixturtrautonium (subharmonic synthesis, 3 banks of dividers via CC1, Nachbar tuning of channel 4, Osmose manual bend, SVF resonators, ADSR, S/R modulations from Osmose/Touché/CC, reverb, pitch shifter) w Max for Live",
+        "description": "ReMixturTrautonium - reimplementacja Neumixturtrautonium (subharmonic synthesis, 3 banks of dividers via CC1, Nachbar tuning of channel 4, Osmose manual bend, SVF resonators, ADSR, S/R modulations from Osmose/Touché/CC, SSB frequency shifter) w Max for Live",
         "digest": "",
         "tags": "",
         "style": "",
         "subpatcher_template": "",
-        "title": "NeuTrautonium",
+        "title": "ReMixturTrautonium",
         # "Patch supports MPE" w Inspectorze Max for Live: bez tego Live nie
         # przekazuje do midiin/MPE per-nutowego pitch bendu (ani CC74).
         "is_mpe": 1,
@@ -977,7 +1083,7 @@ def validate(patcher: dict) -> None:
     visible = [b for b in boxes if b.get("presentation") == 1]
     first = visible[0]
     assert first.get("maxclass") == "jsui" and first.get("background") == 1 and first.get("ignoreclick") == 1
-    assert first.get("filename") == "neutrautonium_ui.js"
+    assert first.get("filename") == "remixturtrautonium_ui.js"
     assert first.get("presentation_rect") == [0.0, 0.0, float(WIDTH), float(HEIGHT)]
     for b in visible:
         r = b.get("presentation_rect", [0, 0, 0, 0])
@@ -990,9 +1096,9 @@ def validate(patcher: dict) -> None:
     menus = [b for b in controls if b.get("maxclass") == "live.menu"]
     toggles = [b for b in controls if b.get("maxclass") == "live.toggle"]
     tabs = [b for b in controls if b.get("maxclass") == "live.tab"]
-    assert len(dials) == 51 and len(menus) == 19 and len(toggles) == 4 and len(tabs) == 1, \
-        "expected 51 dials + 19 menus + 4 toggles + 1 tab, got %d + %d + %d + %d" % (len(dials), len(menus), len(toggles), len(tabs))
-    assert len(controls) == len(PARAMS) == 75
+    assert len(dials) == 55 and len(menus) == 26 and len(toggles) == 1 and len(tabs) == 1, \
+        "expected 55 dials + 26 menus + 1 toggle + 1 tab, got %d + %d + %d + %d" % (len(dials), len(menus), len(toggles), len(tabs))
+    assert len(controls) == len(PARAMS) == 83
 
     longs, shorts = set(), set()
     for b in controls:
@@ -1155,10 +1261,33 @@ def validate(patcher: dict) -> None:
                        for pl in patcher["lines"]), "page message %s not wired to thispatcher" % fid
             assert any(pl["patchline"]["source"] == ["page_select", pidx] and pl["patchline"]["destination"] == [fid, 0]
                        for pl in patcher["lines"]), "page select outlet %d not wired to %s" % (pidx, fid)
-    # filtr per kanal: brak globalnego resf, sa cf/fol
+    # filtr per kanal wg oryginalu: Pitch (fp), Resonance (fr), Follow/Formant (fol, menu)
     assert "resf" not in [s["key"] for s in PARAMS]
     for ch in range(1, 5):
-        assert ("obj-param-cf%d" % ch) in pobj and ("obj-param-fol%d" % ch) in pobj and ("obj-param-q%d" % ch) in pobj
+        assert ("obj-param-fp%d" % ch) in pobj and ("obj-param-fol%d" % ch) in pobj and ("obj-param-fr%d" % ch) in pobj
+    # nowe elementy etapu C
+    assert "obj-param-octave" in pobj and "obj-param-gateadsr" in pobj and "obj-param-aftertouch" in pobj and "obj-param-modsens" in pobj
+    for k in ("fshift", "ffine", "fmix", "fmod", "frate"):
+        assert ("obj-param-" + k) in pobj, "missing gen param " + k
+    for gone in ("revmix", "revsize", "pshift", "cf1", "q1"):
+        assert gone not in [s["key"] for s in PARAMS], "old param still present: " + gone
+    for gone in ("psamt", "psmix", "psmod", "pspm", "psfreq"):
+        assert gone not in [s["key"] for s in PARAMS], "old pitch shifter param still present: " + gone
+        assert not re.search(r"\b%s\b" % re.escape(gone), codebox["code"]), \
+            "old pitch shifter param still in genexpr: " + gone
+        assert all(gone not in pd for pd in FACTORY_PRESETS), \
+            "old pitch shifter param still in factory presets: " + gone
+    assert "monoprio" not in [s["key"] for s in PARAMS if not s.get("ui_only")]
+    assert "prepend_monoprio" in by_id and "preset_select" in by_id and "tpreset_select" in by_id
+    for idx, pd in enumerate(FACTORY_PRESETS):
+        for key in pd:
+            if key == "name":
+                continue
+            mid = "preset_msg_%d_%s" % (idx, key)
+            assert mid in by_id, "missing preset message %s" % mid
+            cid_key = [b["id"] for b in controls if b.get("varname") == key][0]
+            assert any(pl["patchline"]["source"] == [mid, 0] and pl["patchline"]["destination"] == [cid_key, 0]
+                       for pl in patcher["lines"]), "preset message %s -> %s not wired" % (mid, key)
     assert any(pl["patchline"]["source"] == ["gen_obj", 0] and pl["patchline"]["destination"] == ["plugout_obj", 0]
                for pl in patcher["lines"])
     assert any(pl["patchline"]["source"] == ["gen_obj", 1] and pl["patchline"]["destination"] == ["plugout_obj", 1]
@@ -1176,7 +1305,7 @@ def validate(patcher: dict) -> None:
     # divider menus go through [+ 1] before prepend
     offs = [b for b in boxes if b.get("maxclass") == "newobj" and b.get("text") == "+ 1"]
     assert len(offs) == 12, "expected 12 divider offsets, got %d" % len(offs)
-    print("sanity OK: 51 dials (jawne needlemode 1/2 + dialcolor=akcent, fgdialcolor=tlo) + 19 menus + 4 toggles + 1 tab, taby Miks/Filtry/Gra/Stroj/S-R, modulacje S/R (Osmose, Touché, CC, velocity), temperament + presety, 2 glosy + legato, filtry per kanal, Polish Info View")
+    print("sanity OK: 55 dials + 26 menus + 1 toggle + 1 tab (83 kontrolki), taby Miks/Filtry/Gra/Stroj/S-R, oryginalne filtry Pitch/Resonance/Follow, frequency shifter SSB (I/Q all-pass), 16 presetow fabrycznych, 2 glosy + legato, Polish Info View")
 
 
 if __name__ == "__main__":
