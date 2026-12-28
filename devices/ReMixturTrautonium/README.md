@@ -7,7 +7,8 @@ ideach i rozwiązaniach zaczerpniętych z trzech grup źródeł:
   subharmoniczne, mixture/banki podziałów, rezonatory formantowe, oscylator pomocniczy;
 - **wtyczki Neumixturtrautonium** (Rick Jelliffe, 2005; SynthEdit 1.x, VST 2, 32-bit) —
   architektura syntezy, zakresy parametrów, presety fabryczne, analiza grafu i DLL
-  (etapy A i B);
+  (etapy A i B; zob. [`docs/reverse_engineering_vst.md`](docs/reverse_engineering_vst.md)
+  oraz raporty w `analysis/`);
 - **innych źródeł** — m.in. frequency shifter SSB Sali (1965), opracowania muzealne
   i techniczne o Trautonium/Mixturtrautonium oraz autorskie rozwiązania dostosowane
   do Live 12 (Osmose MPE, Touché, CC, temperamenty, tryby gry, modulacje S/R).
@@ -110,7 +111,10 @@ Wszystkie kontrolki mają polskie `annotation_name` + `annotation` (Info View), 
 | `poly_voices.js` | alokacja 2 głosów, Legato/Mono, priorytet mono, Retrigger |
 | `factory_presets.json` | 16 fabrycznych presetów (mapowanie na parametry device) |
 | `ReMixturTrautonium.amxd` / `ReMixturTrautonium.maxpat` | produkty buildu |
-| `screenshots/01_live_device.png` … `05_sr.png` | zrzuty stron z v0.9 (do odświeżenia po testach UI v1.0) |
+| `docs/reverse_engineering_vst.md` | scalone kluczowe ustalenia reverse engineeringu wzorca VST (etapy A i B): graf SE1, architektura, algorytmy `RJ_Swarf`/`RJ_Temper`/`CLOCK2`, MIDI learn, moduły DLL, dane presetowe, mapa różnic |
+| `docs/analiza_mixturtrautonium.md` | analiza porównawcza: historyczne Mixturtrautonium Sali a ReMixturTrautonium (opis v0.9 z zaznaczonymi zmianami v1.1; pełny stan v1.1 — README) |
+| `docs/plan_frequency_shifter_ssb.md` | plan wdrożenia i kryteria frequency shiftera SSB |
+| `screenshots/01_live_device.png` … `05_sr.png` | zrzuty stron z v0.9 (do odświeżenia; brak panelu `Frequency shifter`) |
 | `analysis/` | etap A: netlista SE1, piny modułów, dane presetowe; etap B: raport deasemblacji SEM, `sem_findings.json`; `fs_reference.py` + `fs_design.md`: model referencyjny i wyniki frequency shiftera SSB |
 
 Przebudowa:
@@ -128,7 +132,7 @@ Po buildzie skopiuj `ReMixturTrautonium.amxd`, `remixturtrautonium_ui.js`, `osmo
 1. W Live: Browser → User Library → Presets → Instruments → Max Instrument → ReMixturTrautonium;
    przeciągnij na ścieżkę **MIDI**.
 2. Graj nutami MIDI. Menu `I`, `II`, `III` w panelach kanałów ustawiają dzielniki w trzech
-   bankach; `Bank` (lub CC1) wybiera bank. `Nachbar` obniża kanał 4 o 0…240 ct w banku.
+   bankach; `Bank` (lub CC1) wybiera bank. `Nachbar` obniża kanał 4 o 0…−240 ct w banku.
 3. Strona **Filtry**: `Pitch` w woltach (1 V/okt), `Rezonans` w woltach, `Tryb` Follow/Formant.
 4. Strona **Gra**: tryb gry, Oktawa, Priorytet mono, Retrigger.
 5. Strona **Strój**: `Preset` (16 fabrycznych) lub `Preset stroju` (temperamenty) + Root/gałki.
@@ -202,9 +206,50 @@ Po buildzie skopiuj `ReMixturTrautonium.amxd`, `remixturtrautonium_ui.js`, `osmo
   (w tym zrzut strony **Miks** z panelem `Frequency shifter`).
 - **Pogłos**: usunięty z urządzenia (decyzja); nie ma `UD-Reverb` ani Delay2 w torze pogłosu.
 
-## Etapy A/B (analiza — bez zmian w kodzie)
+## Reverse engineering wzorca VST (etapy A/B)
 
-Wyniki i dane źródłowe: `analysis/stageA_report.md` (netlista 751 linii, 446 sieci, piny
-modułów, tabela wzorzec VST vs device, dane 128 presetów) oraz `analysis/stageB_report.md` +
-`analysis/sem_findings.json` (deasemblacja `RJ_SWARF`, `RJ_TEMPER`, `CLOCK2`,
-`MIDI ControlMeister A/B` i modułów wbudowanych; `UD-Reverb` pominięty).
+Scalone kluczowe ustalenia z analizy wtyczki Neumixturtrautonium znajdują się w
+[`docs/reverse_engineering_vst.md`](docs/reverse_engineering_vst.md). Pełne raporty i dane
+źródłowe: `analysis/stageA_report.md`, `analysis/stageB_report.md`, `analysis/sem_findings.json`
+oraz pliki `analysis/se1_*.json` / `analysis/se1_*.py`.
+
+Najważniejsze ustalenia:
+
+- **Graf SE1 (etap A):** 3779 uchwytów, 2605 gniazd, 751 linii (735 sygnałowych + 16 GUI),
+  135 modułów `CUG`, 446 sieci, 0 nierozwiązanych referencji. Największe sieci: N0001 (115,
+  szyna wysokości), N0002 (48, gate/obwiednia), N0003 (25, wspólne wejście 8 filtrów SV),
+  N0004 (22, wybór banku). Wyjścia wielu modułów na jednej sieci sumują się.
+- **Tor główny wzorca:** 4 kanały subharmoniczne + aux → `Oscillator → RJ_Swarf →
+  Ctl_WaveShape → wspólna szyna N0003` → 2× SV Filter na kanał (filtr 1 Hi Pass → filtr 2
+  Band Pass → `Pan`). Cutoff: `clamp(Pitch + Follow/Formant, 1…8,5) − 0,5 V`. Wysokość kanału:
+  `Pitch_bus − log2(n) − 1 V` (przy 1 V/okt `f0/(2n)`), Nachbar 0…−240 ct per bank, Aux Mix
+  0…8 V (domyślnie 7,26 V). `Aux Frequenz` 0…12 ct jest w oryginale wpięty w całą szynę pitch
+  (w urządzeniu świadomie tylko w oscylator pomocniczy).
+- **Głos i ekspresja:** `MidiToCV` (Bend Range 12, Mono Mode, Retrigger, Portamento, priorytet
+  Off/Low/High/Last), ADSR #1251 + drugi ADSR bramkowy #1814 + X-Mix `GateOrADSRMix`
+  −2…+5 V; Aftertouch i Modulacja dodają do Sustain; Velocity i Volume skalują Overall Level;
+  wibrato 2…8 Hz z obwiednią ADSR; `Expression` i `Release Mod` mają w grafie martwe,
+  niepodłączone wejścia. `BPM Clock V2` + `AND Gate` bramkują ADSR zegarem (w urządzeniu
+  odłożone).
+- **RJ_Swarf (etap B):** dla Pitch > 0,6 V dwupunktowy averager
+  `(in+prev)/2`; < 0,5 V przelot; 0,5–0,6 V crossfade; pin `Wake` nieużywany w DSP, brak resetu
+  na bramce. Wdrożony w urządzeniu po każdym z 5 oscylatorów.
+- **RJ_Temper (etap B):** kwantyzowany indeks z `frac(Input·10)·24 + 2·Root`, korekta
+  `deg·0.08341667/1024` V (≈ 0,098 ct/jednostkę, maks. ≈ ±2 ct), błąd parzystości pól; sentinel
+  −20 V. Nie portowany 1:1 — urządzenie ma autorski, ciągły temperament centowy.
+- **CLOCK2 / MIDI learn (etap B):** `Synthedit BPM Clock V2` (`Pulse Out`, `Bar Start`,
+  `Tempo Out`, `Transport Run`, `Pulse Divide` 64…1) → AND Gate → ADSR; `MIDI ControlMeister
+  A/B` + `SE MIDI Automator` to learn CC z zapisem do `%s\%s\MIDIControllers.txt`. Oba
+  mechanizmy nie są wdrożone (Live MIDI Map i źródła S/R zastępują learn; clock odłożony).
+- **Moduły wbudowane DLL (etap B):** `Oscillator` — 10 pinów, 7 przebiegów + szumy, PW, Sync,
+  Phase Mod/PM Depth, Freq Scale, Gibbs, Anti-Alias, ~16 kerneli; `SV Filter` — 8 pinów,
+  4 wyjścia LP/HP/BP/BR, 2 integratory, tabela cutoffu 512 wpisów, tabela limitu rezonansu,
+  4 kernele; `ADSR` — 7 pinów, 4 kernele, scheduler, bufor int16; `X-Mix` — 5 pinów, 3 prawa
+  fade; `Delay2` — 6 pinów, opóźnienie do 10 s, użyty w pitch shifterze i torze po pogłosie.
+- **Pitch shifter i pogłos (etap A):** „Pitch Shifter” w VST to 4× `Delay2` + 2× `Ideal Ramp`
+  + X-Mix (delayowy, nie frequency shifter Sali; w grafie widoczne podejrzane połączenia);
+  w v1.1 zastąpiony frequency shifterem SSB. `UD-Reverb` (Size/Width/Damp/Reverb Mix) wraz
+  z siecią Delay2/1-Pole-HP/X-Mix pominięty; pogłos usunięty z urządzenia.
+- **Presety:** 128 nazw, 87 kontrolek (pierwsze 16 wpisów tablic zróżnicowane, dalsze bloki
+  stałe), 5 banków WaveShapera (pierwsze 8 wpisów każdego z tą samą krzywą), `Patch Mem - List B`
+  (pierwsze 16 niezerowe). Urządzenie używa presetów 0–15 (`factory_presets.json`).

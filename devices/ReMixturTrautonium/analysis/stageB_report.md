@@ -3,6 +3,13 @@
 Zakres etapu B zgodnie z ustaleniem: **tylko analiza i lista różnic, bez implementacji zmian
 w urządzeniu**. `UD-REVERB.SEM` **pominięty** (pogłos zostanie usunięty z urządzenia).
 
+> **Uwaga projektowa (v1.1):** porównania „device v0.9” w tym raporcie odnoszą się do stanu
+> sprzed wdrożenia etapu C. Aktualny stan (m.in. `RJ_Swarf`, 2× SV Filter/kanał na wspólnej
+> szynie, ADSR + drugi ADSR bramkowy + `Gate/ADSR`, 16 presetów, frequency shifter SSB zamiast
+> pitch shiftera, usunięty pogłos) i mapę różnic wobec wzorca VST opisują
+> [`../docs/reverse_engineering_vst.md`](../docs/reverse_engineering_vst.md) oraz
+> [`../README.md`](../README.md). Ustalenia techniczne z tego raportu pozostają bez zmian.
+
 Analizowane pliki (32-bit PE, MSVC CRT, x87, bez symboli — capstone 32-bit):
 
 | Plik | Rozmiar | Export | Moduł |

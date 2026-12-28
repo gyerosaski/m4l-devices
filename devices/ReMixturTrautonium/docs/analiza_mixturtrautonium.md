@@ -2,7 +2,7 @@
 
 **Dokument:** `devices/ReMixturTrautonium/docs/analiza_mixturtrautonium.md`  
 **Data:** 2026-12-28  
-**Dotyczy:** ReMixturTrautonium (architektura v0.9; zmiany v1.1 — frequency shifter SSB i usunięcie pogłosu — opisane w [`../README.md`](../README.md) i [`plan_frequency_shifter_ssb.md`](plan_frequency_shifter_ssb.md))  
+**Dotyczy:** ReMixturTrautonium v1.1 (sekcje 3.2–3.3 i część tabel 4.1–4.2 zachowują opis v0.9 jako tło porównawcze; aktualny stan parametrów i funkcji opisuje [`../README.md`](../README.md), a kluczowe ustalenia reverse engineeringu wzorca VST — [`reverse_engineering_vst.md`](reverse_engineering_vst.md))  
 **Zakres:** budowa i zasada działania historycznego Mixturtrautonium (1948–1952) oraz porównanie z naszym instrumentem Max for Live.
 
 > **ReMixturTrautonium to nowy instrument, nie kopia 1:1.** Powstał jako autorska synteza rozwiązań zaczerpniętych z trzech grup źródeł: historycznego Mixturtrautonium Oskara Sali (1948–1952), wtyczki Neumixturtrautonium Ricka Jelliffe'a (2005) oraz innych źródeł — m.in. frequency shiftera SSB Sali, opracowań muzealnych i technicznych o Trautonium oraz nowoczesnych interfejsów (MPE Osmose, Touché, CC, temperamenty). Nie jest klonem, portem ani wierną reimplementacją żadnego z nich: świadomie upraszcza, zmienia i rozwija ich cechy. Poniższe porównania wyjaśniają pochodzenie poszczególnych rozwiązań i charakter różnic, a nie oceniają zgodności z jednym wzorcem.
@@ -16,13 +16,13 @@ Pytanie „oryginalne Mixturtrautonium a nasz device” wymaga rozdzielenia wars
 | Poziom | Co to jest | Rola w tym dokumencie |
 |---|---|---|
 | **Oryginał historyczny** | Mixturtrautonium Oskara Sali, zbudowane w latach 1948–1952, egzemplarz w Deutsches Museum Bonn (Inv. 2004-385), później rozszerzane przez Salę o Schlagwerk, szum i metronom | właściwy „oryginał historyczny”; jedno ze źródeł idei |
-| **Wzorzec VST (2005)** | **Neumixturtrautonium** Ricka Jelliffe'a (SynthEdit 1.x, VST 2, 32-bit); architektura zdekodowana w `analysis/stageA_report.md` | jedno z głównych źródeł architektury i parametrów; wyjaśnia, skąd device ma część funkcji, których nie było w 1952 r. |
+| **Wzorzec VST (2005)** | **Neumixturtrautonium** Ricka Jelliffe'a (SynthEdit 1.x, VST 2, 32-bit); architektura zdekodowana w `analysis/stageA_report.md`, algorytmy SEM i modułów DLL w `analysis/stageB_report.md`; zob. też [`reverse_engineering_vst.md`](reverse_engineering_vst.md) | jedno z głównych źródeł architektury i parametrów; wyjaśnia, skąd device ma część funkcji, których nie było w 1952 r. |
 | **Inne źródła** | m.in. frequency shifter SSB Sali (1965), opracowania Deutsches Museum/Donhausera i Doepfera, nowoczesne sterowanie (Osmose MPE, Touché, CC), temperamenty i rozwiązania Live 12 | źródła inspiracji i funkcji dodatkowych; również nie są odwzorowywane 1:1 |
-| **Nasz device** | **ReMixturTrautonium** — nowy instrument Max for Live (`gen~` + `jsui` + JS), 2 głosy, 75 kontrolek Live (v0.9; 83 kontrolki w v1.1) | oceniany instrument; celowo odmienny od każdego wzorca |
+| **Nasz device** | **ReMixturTrautonium** — nowy instrument Max for Live (`gen~` + `jsui` + JS), 2 głosy, 83 kontrolki Live w v1.1 (75 w v0.9) | oceniany instrument; celowo odmienny od każdego wzorca |
 
 > **Uwaga terminologiczna:** w tym dokumencie „oryginał historyczny” oznacza instrument Sali z lat 1948–1952. Wtyczkę Neumixturtrautonium (2005) nazywamy „wzorcem VST” lub „wtyczką”; w starszych opisach i komentarzach kodu bywała ona roboczo nazywana „oryginałem”, ale nie jest celem odwzorowania 1:1. Rozróżnienie jest istotne np. dla wyboru banku kółkiem modulacji CC1: pochodzi on z warstwy VST, a historyczne Mixturtrautonium nie miało MIDI ani kółka modulacji.
 
-**Metodyka.** Część historyczną opracowano na podstawie źródeł muzealnych i technicznych [1]–[6] (w tym monografii Deutsches Museum Studies 11 i patentu US 2 740 892). Część o device oparto na kodzie źródłowym i dokumentacji repo [7]: `gen_core.genexpr`, `build_device.py`, `poly_voices.js`, `osmose_mpe.js`, `README.md` oraz `analysis/stageA_report.md`. Nie wykonywano odsłuchów porównawczych ani pomiarów brzmienia — porównanie dotyczy architektury, sterowania i funkcji.
+**Metodyka.** Część historyczną opracowano na podstawie źródeł muzealnych i technicznych [1]–[6] (w tym monografii Deutsches Museum Studies 11 i patentu US 2 740 892). Część o device oparto na kodzie źródłowym i dokumentacji repo [7]: `gen_core.genexpr`, `build_device.py`, `poly_voices.js`, `osmose_mpe.js`, `README.md`, `analysis/stageA_report.md`, `analysis/stageB_report.md` oraz [`reverse_engineering_vst.md`](reverse_engineering_vst.md). Nie wykonywano odsłuchów porównawczych ani pomiarów brzmienia — porównanie dotyczy architektury, sterowania i funkcji.
 
 **Źródła i ich ograniczenia.** Tam, gdzie źródła się różnią (zakres dzielników, opis egzemplarza z późniejszej repliki, terminologia VCA/obwiedni), zaznaczono to w sekcji 5.
 
@@ -160,16 +160,16 @@ master (tyratron, piła)
 
 ### 3.1. Ogólna architektura
 
-> **Stan opisu:** poniższa charakterystyka przedstawia architekturę v0.9. W v1.1 usunięto pogłos i zastąpiono delayowy pitch shifter frequency shifterem SSB (para kwadraturowa I/Q); aktualny stan parametrów i funkcji opisuje [`../README.md`](../README.md).
+> **Stan opisu:** sekcje 3.2–3.3 opisują architekturę v0.9 jako tło porównawcze, z zaznaczonymi zmianami v1.1. W v1.1 usunięto pogłos, zastąpiono delayowy pitch shifter frequency shifterem SSB (para kwadraturowa I/Q), wdrożono `RJ_Swarf`, 2× SV Filter/kanał na wspólnej szynie, 16 presetów fabrycznych i 83 kontrolki; aktualny stan parametrów i funkcji opisuje [`../README.md`](../README.md), a ustalenia reverse engineeringu — [`reverse_engineering_vst.md`](reverse_engineering_vst.md).
 
 - Instrument M4L (`.amxd`, chunk `iiii`) z jednym **`gen~`** zawierającym kod `gen_core.genexpr` (32-bit float, stereo) [7].
 - **2 głosy** w jednym `gen~` (`v1*`, `v2*`) [7].
 - Wejście nut: `midiparse` → `js poly_voices.js` → parametry `v1pitch/v1vel/v1gate/v1trig` i analogiczne `v2*` [7].
 - Wejście MPE i kontrolerów: surowe bajty z `midiin` → `js osmose_mpe.js` → `mbend`, `mpress`, `mslide`, `mafter`, `mcc74`, `mcc1`, `mcc2`, `mcc4`, `mcc11`, `mcc16..mcc19` [7].
 - UI: `jsui`/mgraphics rysuje tło, panele, podpisy i wartości; kontrolki to prawdziwe obiekty `live.dial` / `live.menu` / `live.toggle` / `live.tab` [7].
-- **75 kontrolek Live:** 51 diali, 19 menu, 4 toggle, 1 tab (plus `Device On` w Live daje 76 parametrów) [7].
+- **Kontrolki Live:** 83 kontrolki w v1.1 (55 diali, 26 menu, 1 toggle, 1 tab; plus `Device On` daje 84 parametry); w v0.9 było 75 kontrolek (51 diali, 19 menu, 4 toggle, 1 tab) [7].
 - Pięć zakładek: **Miks**, **Filtry**, **Gra**, **Strój**, **S/R** [7].
-- Brak pełnego banku 128 presetów VST (nie był odtwarzany 1:1); w v0.9 są 3 presety wibrata i 7 presetów stroju, a w v1.1 dodano 16 wybranych presetów fabrycznych; stan zapisuje się w secie `.als` [7].
+- Brak pełnego banku 128 presetów VST (nie był odtwarzany 1:1); w v0.9 są 3 presety wibrata i 7 presetów stroju, a w v1.1 dodano 16 wybranych presetów fabrycznych (0–15; 16–127 pominięte decyzją); stan zapisuje się w secie `.als` [7].
 
 ### 3.2. Tor dźwięku jednego głosu (z `gen_core.genexpr`)
 
@@ -187,31 +187,32 @@ master (tyratron, piła)
    f_n = \frac{f_0}{d_n}, \qquad d_n \in \{1,\ldots,20\}
    \]
 
-   `d_n` pochodzi z aktywnego banku (I/II/III). Kanał 4 jest dodatkowo dostrajany:
+   `d_n` pochodzi z aktywnego banku (I/II/III). Kanał 4 jest dodatkowo dostrajany (w v1.1 zakres 0…−240 ct, w v0.9 było ±100 ct):
 
    \[
-   f_4 = \frac{f_0}{d_4} \cdot 2^{\text{Nachbar}/1200}, \qquad \text{Nachbar} \in [-100, +100]\ \text{ct}
+   f_4 = \frac{f_0}{d_4} \cdot 2^{\text{Nachbar}/1200}, \qquad \text{Nachbar} \in [-240, 0]\ \text{ct}
    \]
 
-   Każda fala jest **piłą z korekcją polyBLEP** (band-limited sawtooth) [7].
+   Każda fala jest **piłą z korekcją polyBLEP** (band-limited sawtooth); w v1.1 po każdym z 5 oscylatorów (4 kanały + aux) pracuje dodatkowo `RJ_Swarf` (dwupróbkowy averager dla Pitch > 0,6 V, przelot < 0,5 V, crossfade 0,5–0,6 V) [7].
 4. **Oscylator pomocniczy.** Piła o częstotliwości
 
    \[
    f_{\text{aux}} = f_0 \cdot 2^{\text{Aux Frequenz}/1200}, \qquad \text{Aux Frequenz} \in [0, 12]\ \text{ct}
    \]
 
-   (domyślnie 4,8 ct), miksowana z każdym z czterech kanałów przed filtrem (wspólny poziom `Aux Mix`, domyślnie 0%) [7].
-5. **Filtry per kanał.** Każdy kanał ma własny **SVF bandpass** (TPT). Częstotliwość środkowa:
+   (domyślnie 4,8 ct). W v1.1 oscylator pomocniczy wchodzi na **wspólną szynę** wszystkich kanałów przez `Aux Mix` 0…8 V (domyślnie 7,26 V; w v0.9 był miksowany z każdym kanałem i domyślnie 0%) [7].
+5. **Filtry per kanał (v1.1).** Wszystkie kanały i aux wchodzą na **wspólną szynę N0003**; każdy kanał ma **2× SV Filter** (filtr 1: Hi Pass → filtr 2: Band Pass → `Pan`) [7]:
 
    \[
-   f_{\text{filtr},n} = c_{f,n}\cdot 1000 \cdot \left(\frac{f_0}{440}\right)^{\text{fol}_n} \cdot 2^{\text{MPE Slide}-0{,}5}\ \text{Hz}
+   c_v = \operatorname{clamp}(\text{Pitch} + \text{Follow}\cdot\text{ton}, 1\ldots 8{,}5) - 0{,}5,\qquad
+   f = 440 \cdot 2^{c_v - 5} \cdot 2^{\text{MPE Slide}-0{,}5}\ \text{Hz}
    \]
 
-   gdzie `cf` = 0,05–8,0 kHz, `fol` = 1 (Follow) lub 0 (Formant), Q = 0,5–24,5 (z gałki 0–100%), ograniczenie 20 Hz–0,45·sr. Wejściem filtra jest **własna piła kanału + wspólny aux** [7].
+   `Pitch` −1…9 V (1 V/okt), `Rezonans` 0…9,7 V, `Tryb` Formant/Follow; Q = 0,5·100^(r/9,7) (przybliżenie wzoru, bez tabel DLL wzorca). W v0.9 każdy kanał miał 1 SVF bandpass z `cf` 0,05–8,0 kHz, Q 0,5–24,5 i wzorem `cf·1000·(f0/440)^fol·2^(MPE Slide−0,5)` [7].
 6. **Miks kanałów i głosu.** Każdy kanał ma `Mix` (0–100%) i `Pan` (–100…+100, równe moce); sumy kanałów tworzą lewy/prawy sygnał głosu. Głośność głosu = obwiednia ADSR × czułość na velocity × 0,10 [7].
 7. **Suma głosów.** `L = (L1 + L2) · pgain`, gdzie `pgain = 0,65 + 0,35·mpress` (MPE Press; domyślnie 1) [7].
-8. **Pogłos.** 4 kombinatory na stronę (długości w stylu Freeverb, przeliczane względem 44,1 kHz), sprzężenie zwrotne 0,70–0,94 zależne od `Rozmiar`, **stałe tłumienie 0,30**, mokry sygnał z `Pogłos` (0–100%); brak regulacji Width/Damp; sygnał wejściowy pogłosu to suma mono (L+R)/2 [7].
-9. **Pitch shifter.** Dwa okna Hanna po 45 ms z przesuwanym wskaźnikiem odczytu, przesunięcie `Shift` ±12 półtonów, miks `Pitch mix` 0–100%, dolnoprzepustowy filtr na ścieżce przesuniętej [7].
+8. **Pogłos (tylko v0.9; usunięty w v1.1).** 4 kombinatory na stronę (długości w stylu Freeverb, przeliczane względem 44,1 kHz), sprzężenie zwrotne 0,70–0,94 zależne od `Rozmiar`, **stałe tłumienie 0,30**, mokry sygnał z `Pogłos` (0–100%); brak regulacji Width/Damp; sygnał wejściowy pogłosu to suma mono (L+R)/2 [7]. W v1.1 pogłos usunięto z DSP, UI i parametrów; `UD-Reverb` wzorca VST pominięto w analizie.
+9. **Pitch shifter (tylko v0.9; zastąpiony w v1.1).** Dwa okna Hanna po 45 ms z przesuwanym wskaźnikiem odczytu, przesunięcie `Shift` ±12 półtonów, miks `Pitch mix` 0–100%, dolnoprzepustowy filtr na ścieżce przesuniętej [7]. W v1.1 działa **frequency shifter SSB** (para kwadraturowa I/Q all-pass 6+6, modulator, LPF 15 kHz, HP 15 Hz, LFO, Mix 0/50/100%) z parametrami `Shift`/`Fine`/`Mix`/`Mod.`/`Rate`; szczegóły w [`plan_frequency_shifter_ssb.md`](plan_frequency_shifter_ssb.md) i [`../analysis/fs_design.md`](../analysis/fs_design.md).
 10. **Wyjście.** `Poziom` 0–100% × 1,2, ograniczenie ±0,98 [7].
 
 ### 3.3. Tryby gry, banki i modulacje
@@ -222,14 +223,14 @@ master (tyratron, piła)
 | **Legato** | Jeden głos; nakładana nuta zmienia tylko wysokość (płynnie przez Portamento), bez ponownego ataku obwiedni ani wibrata; puszczenie wraca do ostatnio trzymanej nuty [7] |
 | **Mono** | Jeden głos; każda nowa nuta z ponownym atakiem; puszczenie wraca do trzymanej nuty z retriggerem [7] |
 | **Banki I/II/III** | 3 banki × 4 dzielniki `1:1…1:20`, **wspólne dla obu głosów**; domyślnie I: 1/2/3/4, II: 1/3/4/6, III: 2/3/5/8; wybór menu `Bank` lub CC1: 0–42 → I, 43–85 → II, 86–127 → III [7] |
-| **Nachbar** | 3 gałki ±100 ct (osobno dla banku I/II/III), działa tylko na kanał 4 [7] |
-| **Filtry** | 4 SVF bandpass na głos (8 w instrumencie); `Follow` (domyślnie ON) lub `Formant`; CC74 przesuwa cutoff o ±½ oktawy [7] |
+| **Nachbar** | 3 gałki **0…−240 ct** (osobno dla banku I/II/III), działa tylko na kanał 4; w v0.9 było ±100 ct [7] |
+| **Filtry** | **2× SVF na kanał** (8 na głos, 16 w instrumencie) na wspólnej szynie, tor Hi Pass → Band Pass → Pan; `Pitch` −1…9 V, `Rezonans` 0…9,7 V, `Tryb` Follow/Formant; CC74 przesuwa cutoff o ±½ oktawy (w v0.9: 1 SVF bandpass/kanał) [7] |
 | **Wibrato** | Automatyczne LFO sinusoidalne 2–8 Hz (domyślnie 6 Hz), głębokość 0–100 ct (domyślnie 15), obwiednia atak/release 0–12 s (domyślnie 25%/20% → odpowiednio 0,75 s/0,48 s), presety I/II/III; faza zerowana przy note-on/trig [7] |
-| **Obwiednia** | ADSR per głos: Atak 0–2 s (`2000·(x/100)³ ms`), Decay 0–2 s (`2000·(x/100)² ms`), Sustain 0–100%, Release 0–5 s (`5000·(x/100)^2,5 ms`); czułość velocity 0–100% (domyślnie 60%) [7] |
+| **Obwiednia** | ADSR per głos: Atak 0–2 s (`2000·(x/100)³ ms`), Decay 0–2 s (`2000·(x/100)² ms`), Sustain 0–100%, Release 0–5 s (`5000·(x/100)^2,5 ms`); czułość velocity 0–100% (domyślnie 60%); w v1.1 dodatkowo drugi ADSR bramkowy (A0 D5 S10 R0), miks `Gate/ADSR` (−2…+5 V) oraz Aftertouch/Modulacja dodające do Sustain [7] |
 | **Modulacje S/R** | `S Mod` (0–100%) podnosi Sustain: `sus + amt·src·(1−sus)`; `R Mod` (0–100%) wydłuża Release maks. 8×: `rel·2^(amt·src·3)`; źródła: Osmose Press, Osmose Slide (CC74), Velocity (per głos), CC1, CC2, CC4, CC11, CC16–CC19 (Touché); domyślnie wyłączone [7] |
-| **Temperament** | Root C…B, 11 odchyłek ±50 ct, presety: 12-TET, Pitagorejski, Średniotonowy 1/4, Just intonation (C), Werckmeister III, Kirnberger III, Maqam Rast (ćwierćtony); wartości autorskie, nie z deasemblacji `RJ_TEMPER.SEP` [7] |
+| **Temperament** | Root C…B, 11 odchyłek ±50 ct, presety: 12-TET, Pitagorejski, Średniotonowy 1/4, Just intonation (C), Werckmeister III, Kirnberger III, Maqam Rast (ćwierćtony); wartości autorskie — świadomie nie portują wadliwego, kwantyzowanego `RJ_Temper` z VST (zob. [`reverse_engineering_vst.md`](reverse_engineering_vst.md)) [7] |
 | **MPE (Osmose)** | Pitch bend ±48 st (wspólny), channel pressure → wzmocnienie 65–100% (wspólne), CC74 → mnożnik filtrów ±½ oktawy (wspólny); parser filtruje bend/pressure/CC74 po kanale aktywnej nuty [7] |
-| **Efekty** | Pogłos (Mix, Rozmiar) i pitch shifter (Shift ±12 st, Pitch mix) — oba wbudowane, globalne [7] |
+| **Efekty** | W v1.1: **frequency shifter SSB** (Shift −5000…+3000 Hz, Fine ±100 Hz, Mix 0–100%, Mod. 0–500 Hz, Rate 0,05–10 Hz) — globalny; pogłos i delayowy pitch shifter (v0.9) usunięte [7] |
 
 ---
 
@@ -237,31 +238,31 @@ master (tyratron, piła)
 
 ### 4.1. Tabela porównawcza
 
-| Obszar | Oryginalne Mixturtrautonium (1948–1952, z późniejszymi rozszerzeniami) | ReMixturTrautonium v0.9 (Max for Live) | Ocena / charakter różnicy |
+| Obszar | Oryginalne Mixturtrautonium (1948–1952, z późniejszymi rozszerzeniami) | ReMixturTrautonium v1.1 (Max for Live; w nawiasach stan v0.9) | Ocena / charakter różnicy |
 |---|---|---|---|
-| **Postać fizyczna** | Analogowy instrument lampowo-mechaniczny: 2 bandmanuale, 2 pedały, ok. 106 kg, 930 × 880 × 550 mm, metal/drewno/elektronika [1][2][5] | Wtyczka M4L (`.amxd` + JS), 1 `gen~`, 2 głosy cyfrowe, 75 parametrów [7] | Inna natura; brak fizycznej mechaniki i lamp |
+| **Postać fizyczna** | Analogowy instrument lampowo-mechaniczny: 2 bandmanuale, 2 pedały, ok. 106 kg, 930 × 880 × 550 mm, metal/drewno/elektronika [1][2][5] | Wtyczka M4L (`.amxd` + JS), 1 `gen~`, 2 głosy cyfrowe, 83 kontrolki Live / 84 parametry [7] | Inna natura; brak fizycznej mechaniki i lamp |
 | **Sterowanie wysokością** | Ciągła struna rezystancyjna nad płytą; pozycja palca → napięcie; brak progów, swobodne glissando; ok. 3½ oktawy [2][5][6] | Nuty MIDI (półtony), `Portam.` 0–2 s, pitch bend MPE ±48 st, `Transp.`/`Tune` [7] | Oryginał ciągły i analogowy; device kwantyzuje do nut MIDI (poza portamento/bendem) |
 | **Strojenie / temperament** | Czyste stosunki całkowite wynikające z podziału masteru; brak programowalnego temperamentu; gracz uwzględnia czystą intonację [3][5] | Mapping 12-TET + Root + 11 odchyłek ±50 ct + 7 presetów (autorskie, inspirowane `RJ_Temper` z VST) [7] | Rozszerzenie/odejście; historycznie nie było takich presetów |
 | **Liczba niezależnych głosów** | Dwa manuale, każde monofoniczne, z **własnym** masterem, czterema subharmonicznymi, filtrami, wzmacniaczami i pedałem; można grać dwie niezależne linie o różnych barwach [3][5] | 2 głosy we wspólnym `gen~`; **wszystkie parametry brzmieniowe są wspólne**; per głos tylko pitch/velocity/gate/faza/obwiednia/portamento; bend/press/slide wspólne [7] | Pozornie 2 głosy, ale to **nie** dwa niezależne manuale: brak osobnych mixture, filtrów i barw dla głosów |
 | **Master oscillator** | 1 na manual; tyratronowy oscylator relaksacyjny (piła), strojony ręcznie przez manual (napięciem siatki) [3][6] | Cyfrowy master per głos: `f0` z nuty MIDI + temperament + strojenie + wibrato + bend [7] | Zasada podobna (master → podziały), realizacja cyfrowa |
-| **Generacja subharmonicznych** | 4 generatory na manual (tyratrony) synchronizowane z masterem patentowanym układem; wyjście piłokształtne; regulatory poziomu [3][4][6] | 4 kanały na głos: piła polyBLEP `f0/d_n`; brak synchronizacji analogowej, brak lamp, brak przesterowania [7] | Rdzeń matematyczny zachowany; brak analogowej charakterystyki i ograniczeń synchronizacji |
+| **Generacja subharmonicznych** | 4 generatory na manual (tyratrony) synchronizowane z masterem patentowanym układem; wyjście piłokształtne; regulatory poziomu [3][4][6] | 4 kanały na głos: piła polyBLEP `f0/(2·d_n)` (w v0.9 `f0/d_n`) + `RJ_Swarf` (półpróbkowy averager); brak synchronizacji analogowej, brak lamp, brak przesterowania [7] | Rdzeń matematyczny zachowany; brak analogowej charakterystyki i ograniczeń synchronizacji |
 | **Zakres dzielnika** | Do 1:20 wg Deutsches Museum [3]; późniejsza replika 1:24 [5]; patent wspomina 1:16 w jednym z opisów [6] | `1:1…1:20` dla każdego z 4 kanałów × 3 banki [7] | Zgodne z historycznym 1:20; różnica względem późniejszej repliki |
 | **Banki / mixture** | 3 niezależne zestawy na **każdy manual**, przełączane bocznym ruchem pedału (przekaźniki) [3][5] | 3 **globalne** banki I/II/III, wspólne dla obu głosów; wybór menu lub CC1 [7] | Uproszczenie: w device jest jeden bank na cały instrument, nie na manual |
 | **Szybka zmiana oktawy** | Dedykowane przełączniki 1,2,4 / 2,4,8 / 4,8,16 bez zmiany mixture [3] | Brak dedykowanej funkcji; `Transp.` ±24 półtony [7] | Brak historycznego przełącznika; częściowo zastąpione transpozycją |
 | **Poziom i panorama subharmonicznych** | Osobny poziom każdej subharmonicznej; miks sumowany; brak w źródłach panoramy per kanał [3][5] | `K1..K4 Mix` i `K1..K4 Pan` (równe moce) [7] | Pan stereo per kanał to rozszerzenie |
-| **Nachbar (kanał 4)** | Brak udokumentowanego odpowiednika w historycznym Mixturtrautonium [3][5] | 3 gałki ±100 ct per bank na kanał 4 [7] | Cecha z VST (w VST 0…−240 ct [7]); nie z 1952 r. |
-| **Oscylator pomocniczy** | „Neben-Oszillator” o **niezależnej częstotliwości** względem masteru; dudnienia, phasing, vibrato, dodatkowe interwały [5] | Piła `f0·2^(0…12 ct/1200)`; tylko dostrojenie względem masteru, dodawana do wszystkich filtrów; `Aux Mix` 0–100% [7] | Ograniczone: daje wolne dudnienie/celestę, ale nie niezależny ton |
-| **Filtry — liczba i typ** | 4 filtry formantowe na manual (8 łącznie); każdy przełączany BP/LP; ręczna freq, Q, poziom wej./wyj., przesterowanie „trompeten” [5] | 1 SVF **bandpass** na kanał (4 na głos, 8 w instrumencie); Q 0,5–24,5; cf 0,05–8 kHz; brak LP i bypassu [7] | Inny typ: brak LP i przesterowania; liczby 4/głos są zbieżne przypadkowo |
-| **Topologia filtrów** | Wspólna suma 4 subharmonicznych (+ aux/noise) wchodzi do 4 równoległych filtrów; wyjścia mieszane przez dystrybucję; dopiero potem summing amp [3][5] | Każdy filtr dostaje **tylko własną piłę kanału + wspólny aux**; dopiero po filtrach następuje Mix/Pan i suma głosu [7] | Istotna różnica brzmieniowa: w oryginale każdy filtr widzi cały akord subharmoniczny |
-| **Sterowanie filtrami** | Ręczne ustawienia; brak key-follow i VCF; filtrów nie moduluje się obwiedniami [3][5] | `Follow` (cf skaluje się z f0/440) lub `Formant` (stałe cf); MPE Slide ±½ oktawy [7] | Key-follow i MPE Slide to rozszerzenia |
-| **Obwiednie / artykulacja** | Brak ADSR na głos; dynamika z nacisku manualu (płynny rezystor) + pedał; Schlagwerk: 2× A/R, tryb triggered lub free-running LFO sterujący wzmocnieniem kanału; brak velocity [3][5] | ADSR per głos (A/D 0–2 s, S 0–100%, R 0–5 s), czułość velocity, obwiednia wibrata; retrigger przy note-on [7] | ADSR i velocity są syntezatorowe/VST-owe, nie historyczne |
+| **Nachbar (kanał 4)** | Brak udokumentowanego odpowiednika w historycznym Mixturtrautonium [3][5] | 3 gałki **0…−240 ct** per bank na kanał 4 (w v0.9 ±100 ct) [7] | Cecha z VST (w VST 0…−240 ct [7]); nie z 1952 r. |
+| **Oscylator pomocniczy** | „Neben-Oszillator” o **niezależnej częstotliwości** względem masteru; dudnienia, phasing, vibrato, dodatkowe interwały [5] | Piła `f0·2^(0…12 ct/1200)` wchodząca na wspólną szynę przez `Aux Mix` 0…8 V (domyślnie 7,26 V; w v0.9 0–100%, domyślnie 0%); tylko dostrojenie względem masteru [7] | Ograniczone: daje wolne dudnienie/celestę, ale nie niezależny ton |
+| **Filtry — liczba i typ** | 4 filtry formantowe na manual (8 łącznie); każdy przełączany BP/LP; ręczna freq, Q, poziom wej./wyj., przesterowanie „trompeten” [5] | **2× SVF na kanał** (8 na głos, 16 w instrumencie): filtr 1 Hi Pass → filtr 2 Band Pass → Pan; `Pitch` −1…9 V (1 V/okt), `Rezonans` 0…9,7 V, `Tryb` Formant/Follow; cutoff `clamp(Pitch+Follow·ton, 1…8,5)−0,5 V`, `f=440·2^(cv−5)·2^(MPE Slide−0,5)`; brak LP/BR i przesterowania (w v0.9: 1 SVF bandpass/kanał) [7] | Inny typ: brak LP/BR, przesterowania i tabel DLL; topologia zbliżona do wzorca VST, nie do historycznego oryginału |
+| **Topologia filtrów** | Wspólna suma 4 subharmonicznych (+ aux/noise) wchodzi do 4 równoległych filtrów; wyjścia mieszane przez dystrybucję; dopiero potem summing amp [3][5] | **Wspólna szyna N0003**: 4 kanały + aux wchodzą razem do 8 SVF (2 na kanał, Hi Pass → Band Pass → Pan); po filtrach Mix/Pan i suma głosu [7] | Zbliżona do wzorca VST (wspólna szyna), ale inna niż historyczny oryginał (brak LP, inne wyjścia) |
+| **Sterowanie filtrami** | Ręczne ustawienia; brak key-follow i VCF; filtrów nie moduluje się obwiedniami [3][5] | `Follow` (cutoff zależny od tonu) lub `Formant` (stałe `Pitch`); MPE Slide ±½ oktawy [7] | Key-follow i MPE Slide to rozszerzenia |
+| **Obwiednie / artykulacja** | Brak ADSR na głos; dynamika z nacisku manualu (płynny rezystor) + pedał; Schlagwerk: 2× A/R, tryb triggered lub free-running LFO sterujący wzmocnieniem kanału; brak velocity [3][5] | ADSR per głos (A/D 0–2 s, S 0–100%, R 0–5 s) + drugi ADSR bramkowy (A0 D5 S10 R0) i miks `Gate/ADSR` (−2…+5 V); Aftertouch/Modulacja → Sustain; czułość velocity, obwiednia wibrata; retrigger przy note-on [7] | ADSR i velocity są syntezatorowe/VST-owe, nie historyczne |
 | **Głośność / ekspresja** | Nacisk manualu → Kanal-Verstärker; pedał → Summen-Verstärker; płynne pianissimo; brak MIDI [2][3][5] | Velocity per nuta; MPE Press → gain 65–100% (wspólny); S/R Mod; CC4/CC11 tylko przez S/R; brak nacisku→barwy/przesterowania [7] | Brak fizycznego nacisku i pedału głośności; ekspresja uproszczona |
 | **Szum, perkusja, metronom** | Wbudowany generator szumu (routowany przez/poza filtry); Schlagwerk z metronomem, układem wybrzmiewania i efektem mandolinowym; późniejsze rozszerzenia [2][3][5] | Brak źródła szumu, brak perkusji, metronomu i układu wybrzmiewania [7] | Brak |
 | **Wibrato i portamento** | Wibrato naturalne ruchem palca; aux do dudnień; glissando/portamento z natury taśmy; brak parametru LFO vibrato [5] | Automatyczne vibrato (2–8 Hz, 0–100 ct, A/R 0–12 s, 3 presety) + `Portam.` 0–2 s + Legato [7] | Presety i LFO autorskie (VST/interpretacja), nie historyczny mechanizm |
-| **Efekty** | Zewnętrzny **frequency shifter** (przesuwa składowe o stałą wartość) [3]; zewnętrzne delay/pogłos/taśma [3][5] | Wbudowany pogłos 4-kombinatorowy (Mix, Rozmiar; stały damping 0,30) + pitch shifter 2×Hann 45 ms ±12 st [7] | Inne efekty; **pitch shifter ≠ frequency shifter**; pogłos nie jest `UD-Reverb` z VST |
+| **Efekty** | Zewnętrzny **frequency shifter** (przesuwa składowe o stałą wartość) [3]; zewnętrzne delay/pogłos/taśma [3][5] | Wbudowany **frequency shifter SSB** (Shift −5000…+3000 Hz, Fine ±100 Hz, Mix 0–100%, Mod. 0–500 Hz, Rate 0,05–10 Hz); pogłos i delayowy pitch shifter usunięte (w v0.9: pogłos 4-kombinatorowy + pitch shifter 2×Hann 45 ms ±12 st) [7] | Co do klasy efektu zgodne z ideą Sali (przesunięcie częstotliwości), ale realizacja cyfrowa I/Q all-pass, nie lampowy SSB; brak pogłosu |
 | **Sterowanie / integracja** | Brak MIDI; mechanika i napięcia [2][5] | MIDI notes/CC/MPE, USB; automatyzacja parametrów Live; CC1 → Bank; brak MIDI learn [7] | Nowoczesna integracja; brak odpowiednika w oryginale |
-| **Presety / pamięć** | Brak pamięci presetów i automatyzacji; wszystkie nastawy mechaniczne/ręczne; 3 mixture per manual [3] | 75 parametrów w `.als`; 3 presety wibrata, 7 presetów stroju; brak 128 presetów VST [7] | Inna filozofia; brak banku presetów VST |
-| **Warstwa VST (dla uczciwości)** | Historyczny oryginał nie miał VST; Neumixturtrautonium (2005) to 4 kanały × 3 banki, 2 głosy, 2 SVF/kanał na wspólnej szynie, tor Osc→Swarf→WaveShaper→SVF, Nachbar 0…−240 ct, Aux wpięty w szynę pitch, 128 presetów [7] | Device ma 1 SVF/kanał, Nachbar ±100 ct, Aux tylko dla aux, brak Swarf/WaveShaper, 7 presetów stroju [7] | Device nie jest też wierną kopią VST — to nowy instrument świadomie czerpiący z obu warstw, upraszczający i rozwijający ich rozwiązania |
+| **Presety / pamięć** | Brak pamięci presetów i automatyzacji; wszystkie nastawy mechaniczne/ręczne; 3 mixture per manual [3] | 83 kontrolki Live w `.als`; 3 presety wibrata, 7 presetów stroju, **16 presetów fabrycznych VST** (0–15; 16–127 pominięte); brak pełnego banku 128 [7] | Inna filozofia; wybór 16 presetów VST zamiast całego banku |
+| **Warstwa VST (dla uczciwości)** | Historyczny oryginał nie miał VST; Neumixturtrautonium (2005) to 4 kanały × 3 banki, 2 głosy, 2 SVF/kanał na wspólnej szynie, tor Osc→Swarf→WaveShaper→SVF, Nachbar 0…−240 ct, Aux wpięty w szynę pitch, 128 presetów [7] | Device v1.1 ma 2 SVF/kanał na wspólnej szynie N0003, `RJ_Swarf`, Nachbar 0…−240 ct, Aux Frequenz tylko dla aux, 16 presetów fabrycznych; **brak WaveShapera** w torze audio, oscylator tylko piła polyBLEP, `BPM Clock` i MIDI learn nieimplementowane; frequency shifter SSB zamiast pitch shiftera; pogłos usunięty [7] | Device nie jest wierną kopią VST — świadomie czerpie z obu warstw, upraszcza i rozwija ich rozwiązania; kluczowe ustalenia i mapa różnic: [`reverse_engineering_vst.md`](reverse_engineering_vst.md) |
 
 ### 4.2. Bilans zgodności
 
@@ -270,38 +271,38 @@ master (tyratron, piła)
 | **Rdzeń: 4 subharmoniczne z podziału masteru** | **zachowany** | 4 kanały, piła, dzielniki `1..20`, 3 banki [7] |
 | **3 mixture i ich przełączanie** | **częściowo** | są 3 banki, ale globalne, nie per manual; przełączanie CC1/menu zamiast pedału [7] |
 | **Dwumanuałowość i niezależność głosów** | **niezachowana** | 2 głosy o wspólnych parametrach brzmieniowych; brak podziału na niezależne manuale [7] |
-| **Filtracja formantowa** | **uproszczona** | tylko BP; inna topologia (filtr per kanał zamiast wspólnej sumy na 4 filtry); brak LP i przesterowania [7] |
+| **Filtracja formantowa** | **uproszczona** | 2× SVF na kanał (HP → BP) na wspólnej szynie, bliżej wzorca VST niż historycznego oryginału; brak LP i przesterowania, brak tabel DLL [7] |
 | **Dynamika i ekspresja** | **uproszczona** | velocity + wspólny MPE Press zamiast nacisku manualu i pedału; brak płynnego rezystora [7] |
 | **Schlagwerk, szum, perkusja** | **brak** | brak źródeł szumu, AR/LFO, metronomu, wybrzmiewania [7] |
 | **Oscylator pomocniczy** | **uproszczony** | tylko detune 0–12 ct względem masteru; brak niezależnej nastawy częstotliwości [7] |
-| **Efekty** | **inne** | wbudowany pitch shifter i pogłos zamiast zewnętrznego frequency shiftera, delayów, taśmy [3][7] |
-| **Temperament i presety** | **rozszerzenie** | 7 presetów stroju, 11 odchyłek, root — autorskie; historycznie brak [7] |
-| **Interfejs i integracja** | **rozszerzenie** | M4L, MIDI, MPE, automatyzacja, 75 parametrów; historycznie brak [7] |
+| **Efekty** | **inne** | wbudowany frequency shifter SSB (cyfrowy I/Q all-pass) zamiast zewnętrznego lampowego frequency shiftera i taśmy; pogłos usunięty [3][7] |
+| **Temperament i presety** | **rozszerzenie** | 7 presetów stroju, 11 odchyłek, root — autorskie; 16 presetów fabrycznych z VST; historycznie brak [7] |
+| **Interfejs i integracja** | **rozszerzenie** | M4L, MIDI, MPE, automatyzacja, 83 kontrolki / 84 parametry; historycznie brak [7] |
 | **Mechanika i analogowość** | **brak** | software; czysta synteza cyfrowa bez lamp, szumu i przesterowań [7] |
 
 ### 4.3. Co z tego wynika dla brzmienia i gry
 
-1. **Wspólna szyna filtrów to najważniejsza różnica brzmieniowa.** W oryginale wszystkie cztery subharmoniczne (plus aux i szum) mieszają się przed filtrami, więc każdy z czterech równoległych filtrów formantowych działa na całym akordzie. W naszym device filtr kanału 1 słyszy tylko piłę kanału 1 + aux, filtr kanału 2 tylko piłę kanału 2 + aux itd. Nawet przy tych samych dzielnikach i zbliżonych ustawieniach filtrów otrzymuje się więc inną strukturę widmową i inne współdziałanie rezonansów.
+1. **Wspólna szyna filtrów to w v1.1 cecha zbliżająca do wzorca VST.** W oryginale historycznym wszystkie cztery subharmoniczne (plus aux i szum) mieszają się przed czterema równoległymi filtrami formantowymi (część z nich LP). W v1.1 device również ma wspólną szynę N0003: sygnał wszystkich kanałów i aux wchodzi do 8 SVF (2 na kanał: Hi Pass → Band Pass), więc każdy łańcuch filtrów widzi cały akord. Różnica względem historii polega na braku LP/BR, innym przesterowaniu i braku tabel DLL wzorca VST.
 
-2. **Brak dwóch niezależnych manuali.** „Polifonia 2” pozwala zagrać dwie nuty, ale obie korzystają z jednego zestawu mixture (banku), tych samych filtrów, obwiedni, wibrata i frequency shiftera (w v1.0 także pogłosu i pitch shiftera). W oryginale można było mieć na górnym manualu inną mixture i inną barwę niż na dolnym, a pedały niezależnie przełączać i regulować głośność każdej ręki.
+2. **Brak dwóch niezależnych manuali.** „Polifonia 2” pozwala zagrać dwie nuty, ale obie korzystają z jednego zestawu mixture (banku), tych samych filtrów, obwiedni, wibrata i frequency shiftera. W oryginale można było mieć na górnym manualu inną mixture i inną barwę niż na dolnym, a pedały niezależnie przełączać i regulować głośność każdej ręki.
 
 3. **Brak ciągłego gestu i nacisku.** Struna, płynny rezystor glicerynowy i pedał dają continuum wysokości, dynamiki i barwy, którego nie zastąpi velocity ani kilka wspólnych osi MPE. Device ma wprawdzie portamento, pitch bend i wibrato, ale pitch jest docelowo nutą MIDI, a nacisk nie steruje barwą ani przesterowaniem.
 
-4. **Inna artykulacja i inny „brud”.** Oryginał ma naturalne wybrzmienia, szum, przesterowanie filtrów w stylu trąbki, niedoskonałości lamp i synchronizacji; device jest czysty, cyfrowy, z ADSR per głos i velocity. Względem oryginału historycznego brakuje analogowego przesterowania i szumu; względem wzorca VST device pomija dodatkowo stopnie `RJ_Swarf`/`Ctl_WaveShape` [7].
+4. **Inna artykulacja i inny „brud”.** Oryginał ma naturalne wybrzmienia, szum, przesterowanie filtrów w stylu trąbki, niedoskonałości lamp i synchronizacji; device jest czysty, cyfrowy, z ADSR per głos i velocity. Względem oryginału historycznego brakuje analogowego przesterowania i szumu; względem wzorca VST device pomija dodatkowo `Ctl_WaveShape` (WaveShaper) w torze audio, a oscylator ogranicza do piły polyBLEP [7].
 
 5. **Efekty pełnią inną rolę.** Frequency shifter Sali przesuwa składowe widma o stałą wartość i zmienia relacje interwałowe. W v1.0 device miał zamiast tego delayowy pitch shifter (przesunięcie wysokości z zachowaniem w przybliżeniu relacji harmonicznych); w v1.1 zastąpiono go frequency shifterem SSB (para kwadraturowa I/Q), zgodnie z planem wdrożenia. Pogłos kombinatoryczny w v1.0 był autorską implementacją, a nie `UD-Reverb` z VST ani zewnętrznym pogłosem studyjnym Sali; w v1.1 został usunięty.
 
 6. **Co device oddaje dobrze:** zasadę „jedna nuta → cztery subharmoniczne → akord”, piłokształtny charakter subharmonicznych, trzy zestawy podziałów, regulację poziomu każdego kanału oraz ideę kształtowania barwy rezonatorami. To sprawia, że device jest sensownym, nowym instrumentem w duchu subharmonicznej syntezy — nie jest przy tym wierną rekonstrukcją konstrukcji z 1952 r. ani kopią wtyczki z 2005 r.
 
-### 4.4. Sugestie dalszych prac (opcjonalne, niezaimplementowane)
+### 4.4. Sugestie dalszych prac (opcjonalne; stan v1.1)
 
 Jeśli priorytetem jest zbliżenie do oryginału historycznego:
 
 1. **Niezależność manuali:** dodać per-głosowy zestaw banków/mixture i filtrów oraz tryb „dwa manuale” (np. podział strefami lub kanałami MIDI), z niezależnymi CC/pedałami dla każdego głosu.
-2. **Filtry:** przenieść mieszanie przed filtry — wspólna suma 4 subharmonicznych + aux (+ ewentualny szum) → 4 równoległe filtry BP/LP z poziomem wej./wyj. i kontrolowanym przesterowaniem; rozważyć 2 SVF na kanał jak w grafie VST.
+2. **Filtry:** w v1.1 zrealizowano już wspólną szynę i 2 SVF na kanał (HP → BP) na wzór grafu VST; nadal opcjonalne pozostają wyjścia LP/BR, tabele DLL, limit rezonansu i kontrolowane przesterowanie.
 3. **Oscylator pomocniczy i szum:** umożliwić niezależną częstotliwość oscylatora pomocniczego (nie tylko ±12 ct) oraz dodać generator szumu z routingiem przez filtry.
-4. **Dynamika i Schlagwerk:** mapować MPE Press na wzmocnienie kanału, CC4/CC11 na wzmocnienie sumy, dodać AR z trybem trigger/free-run LFO oraz opcjonalny mix Gate/ADSR.
-5. **Efekty i proveniencja:** dodać frequency shifter (zrealizowane w v1.1 jako SSB I/Q — patrz [`plan_frequency_shifter_ssb.md`](plan_frequency_shifter_ssb.md)); w UI/README oznaczyć, które funkcje pochodzą z VST 2005, a które są autorskie (Nachbar, presety wibrata, temperament, S/R, MPE).
+4. **Dynamika i Schlagwerk:** mapować MPE Press na wzmocnienie kanału, CC4/CC11 na wzmocnienie sumy, dodać AR z trybem trigger/free-run LFO oraz opcjonalny mix Gate/ADSR (drugi ADSR i miks Gate/ADSR są już w v1.1).
+5. **Efekty i proveniencja:** frequency shifter SSB jest zrealizowany w v1.1 (patrz [`plan_frequency_shifter_ssb.md`](plan_frequency_shifter_ssb.md)); w README oznaczono już pochodzenie funkcji z VST 2005 vs rozwiązania autorskie (Nachbar, presety wibrata, temperament, S/R, MPE).
 
 ### 4.5. Frequency shifter Sali a „Pitch Shifter” w VST Neumixturtrautonium
 
@@ -367,6 +368,8 @@ Jeśli priorytetem jest zbliżenie do oryginału historycznego:
    - `devices/ReMixturTrautonium/gen_core.genexpr` — rdzeń DSP (wzory, filtry, obwiednie, efekt);  
    - `devices/ReMixturTrautonium/build_device.py` — definicje parametrów, routing, taby, walidacja;  
    - `devices/ReMixturTrautonium/poly_voices.js`, `osmose_mpe.js` — alokacja głosów i parser MPE/CC;  
-   - `devices/ReMixturTrautonium/analysis/stageA_report.md` — analiza grafu Neumixturtrautonium VST i tabela „wzorzec VST vs device v0.9”.
+   - `devices/ReMixturTrautonium/analysis/stageA_report.md` — analiza grafu Neumixturtrautonium VST i tabela „wzorzec VST vs device v0.9”;
+   - `devices/ReMixturTrautonium/analysis/stageB_report.md` + `sem_findings.json` — deasemblacja SEM i modułów DLL wzorca VST;
+   - `devices/ReMixturTrautonium/docs/reverse_engineering_vst.md` — scalone kluczowe ustalenia reverse engineeringu i mapa różnic wobec v1.1.
 8. **trautonium.de (Jürgen Hiller), „Geschichte des Trautoniums: Das Mixturtrautonium”** — datowanie 1948–1952, późniejsze rozszerzenia o Schlagwerk, szum i układy perkusyjne, zasada czterech subharmonicznych, ekspozycja w Deutsches Museum Bonn.  
    <https://trautonium.de/history5.htm>

@@ -117,7 +117,7 @@ Nazwy i opisy pochodzą z kodu rejestracji modułów w DLL (łańcuchy `name`/`d
 ### Tor główny
 
 - **4 kanały subharmoniczne** (`mix page/channel 1..4`) — każdy ma:
-  - `Oscillator` (P2 = 1 → Saw; domyślnie P1=5, P7=5, P8=1, P9=1) → `RJ_Swarf` (P0 audio, P1 wake/gate N0002, P2 pitch N0001) → `Ctl_WaveShape` (P0 in, P1 out) → `Level Adj#2107` (P0 = aux WaveShaper, P1 = slider `Input 2` Aux Mix) → wspólna szyna **N0003**;
+  - `Oscillator` (P2 = 1 → Saw; domyślnie P1=5, P7=5, P8=1, P9=1) → `RJ_Swarf` (P0 audio, P1 wake/gate N0002, P2 pitch N0001) → `Ctl_WaveShape` (P0 in, P1 out) → bezpośrednio wspólna szyna **N0003** (przez `WaveShaper.P1`; `Level Adj#2107` z Aux Mix dotyczy tylko ścieżki aux — patrz niżej);
   - **dwa SV Filter**: `SV Filter` (filtr 1: P0 = N0003, P1 = cutoff N0055, P2 = Resonance, P4 Hi Pass → P0 filtra 2; filtr 2: P5 Band Pass → `Pan` P0). Cutoff obu filtrów: `clamp(Pitch_slider + Follow/Formant, 1…8,5) − 0,5` (Fixed Value `Pitch=-0.5`); w trybie Follow switch podaje szynę pitch N0001, w Formant 0 V. `Pitch_slider` (−1…9 V) jest więc offsetsem cutoffu w Follow albo stałą częstotliwością Formant. `Resonance` slider → P2 filtrów (w kanale 1 tylko filtr#2461; patrz rozbieżności).
   - **podział**: 3 przełączniki `Switch (Many->1)` po 20 wejść z `Fixed Values` = `log2(1..20)` (0, 1, 1,58496, 2, …, 4,32193); combos `Choice` wybierają dzielnik w banku I/II/III; `Switch#2517` wybiera aktywny bank (P0 = globalna szyna Choice N0004; P1 = log2(n)), wynik idzie do `Subtract#2531.Input2`; `Oscillator.Pitch = Pitch_bus − log2(n) − 1 V` (Fixed Value `Input 2=-1`); kanał 4 dodatkowo sumuje Nachbar (0…−0,2 V) przed odjęciem;
   - kanał 4: 3 suwaki Nachbar `Output` (0…−0,2 V) i `Switch#3732` (Choice z N0004);
