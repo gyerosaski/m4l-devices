@@ -64,7 +64,7 @@ def main() -> int:
     by_id = {b["id"]: b for b in boxes if "id" in b}
     visible = [b for b in boxes if b.get("presentation") == 1]
     controls = [b for b in visible if b.get("maxclass") in ("live.dial", "live.menu", "live.toggle", "live.tab")]
-    check("amxd: 105 kontroli (70 diali + 33 menu + 1 toggle + 1 tab)", len(controls) == 105, len(controls))
+    check("amxd: 109 kontroli (70 diali + 37 menu + 1 toggle + 1 tab)", len(controls) == 109, len(controls))
     check("amxd: wszystkie kontrolki maja polskie annotation_name + annotation",
           all(b.get("annotation_name") and b.get("annotation") for b in controls))
     by_var = {b.get("varname"): b for b in controls if b.get("varname")}

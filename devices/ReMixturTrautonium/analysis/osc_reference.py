@@ -429,7 +429,8 @@ def check_genexpr_sync():
                 "1.3333333333", "History pms(2), wdrives(20), anas(30), nois(20);",
                 "History pw1s(50), pw2s(50), pw3s(50), pw4s(50), pwxs(50);",
                 "History pmd1s(0), pmd2s(0), pmd3s(0), pmd4s(0), pmdxs(0);",
-                "v1mph1(0)", "v2mphx(0)", "wv1a1", "wv2sx", "f1cn4", "f2cp1",
+                "v1mph1(0)", "v2mphx(0)", "wv1a1", "wv2sx",
+                "v1cvt1", "v1fc1 = 440 * exp(0.69314718056 * v1cvs1)", "flQ1 = 0.70710678 * exp(0.69314718056",
                 "nseedL(1234567), nseedR(89101112)"):
         if tok not in code:
             problems.append("token missing: " + tok)

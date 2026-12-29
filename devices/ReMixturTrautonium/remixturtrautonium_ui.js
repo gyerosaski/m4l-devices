@@ -48,6 +48,10 @@ var VIB_MENU_CX = 409.0;
 var PAGE_PANEL = [1084, 4, 168, 84];
 var FILTER_X = [8, 276, 544, 812], FILTER_W = 264, FILTER_CY = 92.0;
 var FILTER_DX_CF = 78, FILTER_DX_Q = 142, FILTER_DX_TOG = 212;
+var FILTER_TYPE_PANEL = [1084, 92, 168, 68];
+var FILTER_TYPE_LABEL_X = [1088, 1169];
+var FILTER_TYPE_MENU_X = [1103, 1184];
+var FILTER_TYPE_ROW_Y = [112, 136];
 var SR_EXP_CX = [670, 760, 850], SR_EXP_CY = 92.0;
 var SR_FSMOD_CX = 966.0;
 var SR_FSMODSRC_X = 1016.0;
@@ -66,10 +70,10 @@ var P = {
   d3a: 2, d3b: 3, d3c: 4,
   d4a: 3, d4b: 5, d4c: 7,
   nba: 0, nbb: 0, nbc: 0,
-  fp1: 4.47, fr1: 4.07, fol1: 1, mix1: 70, pan1: -40,
-  fp2: 6.64, fr2: 4.53, fol2: 1, mix2: 65, pan2: 40,
-  fp3: 6.61, fr3: 3.33, fol3: 1, mix3: 55, pan3: -20,
-  fp4: 7.30, fr4: 4.25, fol4: 1, mix4: 50, pan4: 20,
+  fp1: 4.47, fr1: 4.07, fol1: 1, ft1: 0, mix1: 70, pan1: -40,
+  fp2: 6.64, fr2: 4.53, fol2: 1, ft2: 0, mix2: 65, pan2: 40,
+  fp3: 6.61, fr3: 3.33, fol3: 1, ft3: 0, mix3: 55, pan3: -20,
+  fp4: 7.30, fr4: 4.25, fol4: 1, ft4: 0, mix4: 50, pan4: 20,
   auxdet: 4.8, auxmix: 7.26,
   transpose: 0, tune: 0, portamento: 0, vibrato: 12,
   vbrate: 6.0, vbatk: 25, vbrel: 20,
@@ -98,6 +102,7 @@ for (var i = 0; i < 4; i++) {
   ACC["fp" + chans[i]] = CH_COL[i];
   ACC["fr" + chans[i]] = CH_COL[i];
   ACC["fol" + chans[i]] = CH_COL[i];
+  ACC["ft" + chans[i]] = CH_COL[i];
   ACC["mix" + chans[i]] = CH_COL[i];
   ACC["pan" + chans[i]] = CH_COL[i];
   ACC["wave" + chans[i]] = CH_COL[i];
@@ -289,7 +294,7 @@ function drawTabs() {
   else if (P.page > 3.5) hint = "S/R: Sustain, ekspresja";
   else if (P.page > 2.5) hint = "Strój: temperament, preset";
   else if (P.page > 1.5) hint = "Gra: tryb, oktawa, zegar";
-  else if (P.page > 0.5) hint = "Filtry: Pitch, Rezonans, Tryb";
+  else if (P.page > 0.5) hint = "Filtry: Pitch, Rezonans, Typ";
   text(PAGE_PANEL[0] + PAGE_PANEL[2] / 2.0, 77, hint, C_LABEL, 8.6, F_REG, "center");
 }
 
@@ -334,7 +339,7 @@ function paintFiltry() {
     var fx = FILTER_X[i], n = i + 1;
     var kp = "fp" + n, kq = "fr" + n, kf = "fol" + n;
     panel(fx, 4, FILTER_W, 156);
-    text(fx + 10, 24, "Kanał " + n + " – 2× SV Filter (HP → BP)", C_HEAD, 10.4, F_BOLD);
+    text(fx + 10, 24, "Kanał " + n + " – 2× SV Filter", C_HEAD, 10.4, F_BOLD);
     text(fx + FILTER_DX_CF, 62, "Pitch", C_LABEL, 9.2, F_REG, "center");
     text(fx + FILTER_DX_Q, 62, "Rezonans", C_LABEL, 9.2, F_REG, "center");
     text(fx + FILTER_DX_TOG, 62, "Tryb", C_LABEL, 9.2, F_REG, "center");
@@ -345,6 +350,13 @@ function paintFiltry() {
     text(fx + FILTER_W / 2.0, 147, "Formant: stały cutoff · Follow: + ton (1 V/okt)",
          C_DIM, 8.4, F_REG, "center");
     text(fx + FILTER_W / 2.0, 157, "cutoff = clamp(Pitch + Tryb, 1…8,5) − 0,5 V", C_DIM, 8.0, F_REG, "center");
+  }
+  // panel Typ filtra (K1..K4) w wolnym miejscu pod panelem Strona
+  panel(FILTER_TYPE_PANEL[0], FILTER_TYPE_PANEL[1], FILTER_TYPE_PANEL[2], FILTER_TYPE_PANEL[3]);
+  text(FILTER_TYPE_PANEL[0] + 10, 107, "Typ filtra", C_HEAD, 10.2, F_BOLD);
+  for (var t = 0; t < 4; t++) {
+    var tc = t % 2, tr = (t - tc) / 2;
+    text(FILTER_TYPE_LABEL_X[tc], FILTER_TYPE_ROW_Y[tr] + 14, "K" + (t + 1), C_LABEL, 9.0, F_BOLD);
   }
 }
 
@@ -453,6 +465,7 @@ function setParam(key, v) { P[key] = Number(v); mgraphics.redraw(); }
 function fp1(v) { setParam("fp1", v); } function fp2(v) { setParam("fp2", v); } function fp3(v) { setParam("fp3", v); } function fp4(v) { setParam("fp4", v); }
 function fr1(v) { setParam("fr1", v); } function fr2(v) { setParam("fr2", v); } function fr3(v) { setParam("fr3", v); } function fr4(v) { setParam("fr4", v); }
 function fol1(v) { setParam("fol1", v); } function fol2(v) { setParam("fol2", v); } function fol3(v) { setParam("fol3", v); } function fol4(v) { setParam("fol4", v); }
+function ft1(v) { setParam("ft1", v); } function ft2(v) { setParam("ft2", v); } function ft3(v) { setParam("ft3", v); } function ft4(v) { setParam("ft4", v); }
 function mix1(v) { setParam("mix1", v); } function mix2(v) { setParam("mix2", v); } function mix3(v) { setParam("mix3", v); } function mix4(v) { setParam("mix4", v); }
 function pan1(v) { setParam("pan1", v); } function pan2(v) { setParam("pan2", v); } function pan3(v) { setParam("pan3", v); } function pan4(v) { setParam("pan4", v); }
 function d1a(v) { setParam("d1a", v); } function d1b(v) { setParam("d1b", v); } function d1c(v) { setParam("d1c", v); }
