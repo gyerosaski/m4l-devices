@@ -2,7 +2,8 @@
 
 Dokument towarzyszy wdrożeniu planu
 [`docs/plan_frequency_shifter_ssb.md`](../docs/plan_frequency_shifter_ssb.md)
-(ReMixturTrautonium v1.1). Model referencyjny i testy: [`fs_reference.py`](fs_reference.py).
+(ReMixturTrautonium v1.1). Model referencyjny i testy: [`fs_reference.py`](fs_reference.py);
+test regresyjny DSP: [`test_regression.py`](test_regression.py).
 
 ## 1. Architektura
 
@@ -85,6 +86,19 @@ Wynik: **ALL PASS** (wszystkie testy):
 - brak DC na wyjściu mokrym (DC < 1e-10, także przy `Shift = −f_in`);
 - LFO (Mod 100 Hz, Rate 1 Hz) oscyluje chwilowe Δf wokół Shift;
 - testy tonu 1 kHz +200 Hz na wszystkich pięciu sample rate (tłumienie ≤ −59 dB).
+
+### 4.1. Test regresyjny DSP (`python analysis/test_regression.py`)
+
+Krótki, powtarzalny (deterministyczny sygnał 1 kHz + 250 Hz, 44,1 kHz) test ochronny
+przed regresją brzmienia przy kolejnych zmianach `gen_core.genexpr`. Wynik: **ALL PASS**
+(3 testy):
+
+- `check_genexpr_sync` — tabele all-pass i nazwy parametrów FS w `genexpr` zgodne z modelem;
+- **brak trzasków przy skokach parametrów** — sekwencja skoków `Mix` 0↔100% i `Shift`
+  0↔±500 Hz (także +500→−500 Hz na mokro), ciągły sygnał i stan: max |Δpróbki| = 0,1599
+  (tyle samo co w stanie ustalonym; limit 1,10×), DC = 1,3e−6, brak NaN/inf;
+- **Mix 50% i stabilność** — pełna skala 1 kHz, Shift ±200/±500 Hz: peak 0,996 ≤ 1,01,
+  DC 1,2e−12, brak NaN/inf; skrajny Shift −5000/+3000 Hz (Mix 100% i 50%): peak 0,998 ≤ 1,05.
 
 ## 5. Ograniczenia i uwagi
 

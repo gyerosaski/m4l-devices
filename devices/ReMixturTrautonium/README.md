@@ -116,7 +116,7 @@ Wszystkie kontrolki mają polskie `annotation_name` + `annotation` (Info View), 
 | `docs/analiza_mixturtrautonium.md` | analiza porównawcza: historyczne Mixturtrautonium Sali a ReMixturTrautonium (opis v0.9 z zaznaczonymi zmianami v1.1; pełny stan v1.1 — README) |
 | `docs/plan_frequency_shifter_ssb.md` | plan wdrożenia i kryteria frequency shiftera SSB |
 | `screenshots/01_live_device.png` … `05_sr.png` | zrzuty wszystkich 5 stron z v1.1 (Live 12.4.17, 100%, 1285×222; 2026-12-29) |
-| `analysis/` | etap A: netlista SE1, piny modułów, dane presetowe; etap B: raport deasemblacji SEM, `sem_findings.json`; `fs_reference.py` + `fs_design.md`: model referencyjny i wyniki frequency shiftera SSB |
+| `analysis/` | etap A: netlista SE1, piny modułów, dane presetowe; etap B: raport deasemblacji SEM, `sem_findings.json`; `fs_reference.py` + `test_regression.py` + `fs_design.md`: model referencyjny, test regresyjny DSP i wyniki frequency shiftera SSB |
 
 Przebudowa:
 
@@ -176,6 +176,11 @@ Otwórz [`docs/przeplyw_sygnalu.html`](docs/przeplyw_sygnalu.html) w przeglądar
   43–49 dB w 80 Hz–16 kHz i 56–59 dB w 30–80 Hz (44,1–192 kHz), opóźnienie grupowe
   0,341–0,357 ms @ 1 kHz, testy 1 kHz ±200 Hz, odbicia −1200 Hz, 200+400 Hz → 600+800 Hz,
   Fine/clamp, Mix 0/50/100%, brak DC, LFO, headroom. Szczegóły: `analysis/fs_design.md`.
+- `python analysis/test_regression.py`: **ALL PASS — 3 testy** — powtarzalny test regresyjny
+  DSP FS: zgodność `genexpr` z modelem (`check_genexpr_sync`), brak trzasków przy skokach
+  `Mix` 0↔100% i `Shift` 0↔±500 Hz (max |Δpróbki| 0,1599 ≤ 1,10× stan ustalony, DC 1,3e−6,
+  brak NaN/inf), headroom Mix 50% (peak 0,996, DC 1,2e−12) i stabilność przy skrajnym
+  `Shift` (−5000/+3000 Hz, peak 0,998). Szczegóły: `analysis/fs_design.md`, sekcja 4.1.
 - **Live 12.4.17 (Windows), finalny build z User Library:**
   - device ładuje się jako `MxDeviceInstrument` `ReMixturTrautonium` z **84 parametrami**;
     `Shift` (−5000…+3000 Hz), `Fine` (−100…+100 Hz), `Mix` (0…100%), `Mod.` (0…500 Hz),
