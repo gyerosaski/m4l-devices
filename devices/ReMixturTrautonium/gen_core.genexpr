@@ -1,17 +1,23 @@
-// ReMixturTrautonium - rdzen DSP (genexpr, gen~) v1.1
+// ReMixturTrautonium - rdzen DSP (genexpr, gen~) v1.1 + Etap 3 (MPE per glos, zegar ADSR)
 // Clean-room reimplementacja Neumixturtrautonium (SynthEdit 1.x, 2005, Rick Jelliffe).
 // Tor glosu wg etapow A/B: 4 kanaly subharmoniczne + aux -> wspolna szyna -> 2x SV Filter
 // na kanal (HP -> BP) -> Pan; RJ_Swarf (polprobkowy averager); Pitch/Resonance/Follow
 // wg oryginalu; Nachbar 0..-240 ct; Aux Mix 0..8 V; ADSR + drugi ADSR (gate) i GateOrADSRMix;
 // frequency shifter SSB (para kwadraturowa I/Q all-pass, modulator, LFO, miks O/U/O+U).
 // Poglos usuniety (decyzja projektowa).
+// Etap 3: ekspresja per glos (v1*/v2* bend/press/slide z kanalu MPE nuty; mbend/mpress/
+// mslide = kanal 1/master/legacy), zegar ADSR z Live: audio in 2 = plugphasor~ (faza
+// beatu 0..1, 0 gdy transport stoi), clkdiv wybiera podzial; AND Gate z gate nuty
+// (analogicznie do BPM Clock V2 -> AND Gate -> ADSR w oryginale).
 //
 // Wszystkie parametry to param objects w patcherze gen~ (build_device.py).
 
 // --- 0. Stan (History = pamiec miedzy probkami)
 History p1(60), p2(60);
-History gprev1(0), stage1(0), env1(0), tprev1(0);
-History gprev2(0), stage2(0), env2(0), tprev2(0);
+History gprev1(0), stage1(0), env1(0), tprev1(0), egprev1(0);
+History gprev2(0), stage2(0), env2(0), tprev2(0), egprev2(0);
+History clkprev(0);
+History v1bends(0), v2bends(0), v1slides(0.5), v2slides(0.5), v1presss(1), v2presss(1);
 History vph1(0), vvenv1(0), vvstage1(0);
 History vph2(0), vvenv2(0), vvstage2(0);
 History mb(0);
@@ -51,11 +57,26 @@ vatk_ms = 12000 * pow(vbatk / 100, 2);
 vrel_ms = 12000 * pow(vbrel / 100, 2);
 octshift = (octave - 1) * 12;
 mba = 1 - exp(-1 / (0.003 * sr));
+mka = 1 - exp(-1 / (0.015 * sr));
+// Kanal 1 MIDI / master (legacy): globalne mbend/mpress/mslide - bez zmian znaczenia.
 mb = mb + mba * (mbend - mb);
 bendct = mb * 4800;
 msfac = pow(2, mslide - 0.5);
 pgain = 0.65 + 0.35 * mpress;
-mka = 1 - exp(-1 / (0.015 * sr));
+// MPE per glos: wygladzone bend/press/slide kazdego z 2 glosow (wartosci neutralne
+// 0 / 1 / 0.5 daja dokladnie te same wyniki co v1.1).
+v1bends = v1bends + mba * (v1bend - v1bends);
+v2bends = v2bends + mba * (v2bend - v2bends);
+v1slides = v1slides + mka * (v1slide - v1slides);
+v2slides = v2slides + mka * (v2slide - v2slides);
+v1presss = v1presss + mka * (v1press - v1presss);
+v2presss = v2presss + mka * (v2press - v2presss);
+bct1 = bendct + v1bends * 4800;
+bct2 = bendct + v2bends * 4800;
+msfac1 = msfac * pow(2, v1slides - 0.5);
+msfac2 = msfac * pow(2, v2slides - 0.5);
+pgain1 = 0.65 + 0.35 * v1presss;
+pgain2 = 0.65 + 0.35 * v2presss;
 saft = saft + mka * (mafter - saft);
 scc74 = scc74 + mka * (mcc74 - scc74);
 scc1 = scc1 + mka * (mcc1 - scc1);
@@ -72,8 +93,33 @@ ssrc = ssrc + scc16 * (smodsrc == 8) + scc17 * (smodsrc == 9) + scc18 * (smodsrc
 rsrc = saft * (rmodsrc == 1) + scc74 * (rmodsrc == 2) + scc1 * (rmodsrc == 4) + scc2 * (rmodsrc == 5);
 rsrc = rsrc + scc4 * (rmodsrc == 6) + scc11 * (rmodsrc == 7);
 rsrc = rsrc + scc16 * (rmodsrc == 8) + scc17 * (rmodsrc == 9) + scc18 * (rmodsrc == 10) + scc19 * (rmodsrc == 11);
+// Etap 3 (opcjonalne): zewnetrzne zrodlo modulacji frequency shiftera (dodawane do Shift).
+// fsmodsrc = 0 (Wylaczony) lub fsmod = 0 daje fsmext = 0 -> tor FS bez zmian (bypass Mix 0%).
+fsmsrc = saft * (fsmodsrc == 1) + scc74 * (fsmodsrc == 2) + scc1 * (fsmodsrc == 3);
+fsmsrc = fsmsrc + scc2 * (fsmodsrc == 4) + scc4 * (fsmodsrc == 5) + scc11 * (fsmodsrc == 6);
+fsmsrc = fsmsrc + scc16 * (fsmodsrc == 7) + scc17 * (fsmodsrc == 8) + scc18 * (fsmodsrc == 9) + scc19 * (fsmodsrc == 10);
+fsmext = clamp(fsmod, 0, 1000) * fsmsrc;
 smodamt = smod / 100;
 rmodamt = rmod / 100;
+
+// --- 1b. Zegar ADSR z Live (analogia BPM Clock V2 -> AND Gate -> ADSR)
+// in2 = plugphasor~: faza beatu 0..1 (0 gdy transport zatrzymany).
+// clkdiv: 0 = Wyl., 1 = 1/4, 2 = 1/8, 3 = 1/16, 4 = 1/32, 5 = 1/64.
+// clkppb = liczba impulsow na beat (1/4 = 1 impuls/beat, 1/64 = 16 impulsow/beat);
+// kazdy podzial miesci sie calkowicie w jednym beatcie, wiec faza plugphasor~
+// wystarcza do dokladnego (audio-rate) wyznaczenia pulsu 50% wypelnienia.
+clkppb = 0;
+if (clkdiv > 0.5 && clkdiv < 1.5) { clkppb = 1; } else if (clkdiv >= 1.5 && clkdiv < 2.5) { clkppb = 2; } else if (clkdiv >= 2.5 && clkdiv < 3.5) { clkppb = 4; } else if (clkdiv >= 3.5 && clkdiv < 4.5) { clkppb = 8; } else if (clkdiv >= 4.5) { clkppb = 16; }
+clkph = in2 * clkppb;
+clkfrac = clkph - floor(clkph);
+clkhi = 0;
+if (clkfrac < 0.5) { clkhi = 1; }
+clkd = in2 - clkprev;
+clkrun = 0;
+if (clkd * clkd > 0.00000000000001) { clkrun = 1; }
+clkprev = in2;
+clkact = 0;
+if (clkdiv > 0.5 && clkrun > 0.5) { clkact = 1; }
 
 bk0 = (bank < 0.5);
 bk1 = (bank >= 0.5) * (bank < 1.5);
@@ -100,14 +146,31 @@ auxgain = auxmix / 8;
 gatmix = clamp((gateadsr + 5) / 10, 0, 1);
 
 // --- GLOS 1
-if ((v1trig - tprev1) * (v1trig - tprev1) > 0.25) { stage1 = 1; vvstage1 = 1; vvenv1 = 0; vph1 = 0; }
+// Efektywny gate ADSR: nuta AND pulse zegara (gdy zegar aktywny i transport gra);
+// bez zegara = sam gate nuty (jak v1.1). Drugi ADSR (bramkowy) i wibrato zostaja
+// sterowane wylacznie gate nuty (zachowanie gate nuty).
+eg1 = v1gate;
+if (clkact > 0.5) {
+	eg1 = 0;
+	if (v1gate > 0.5 && clkhi > 0.5) { eg1 = 1; }
+}
+if ((v1trig - tprev1) * (v1trig - tprev1) > 0.25) {
+	vvstage1 = 1; vvenv1 = 0; vph1 = 0;
+	if (clkact <= 0.5 || eg1 > 0.5) { stage1 = 1; }
+}
 tprev1 = v1trig;
 if (v1gate > 0.5) {
-	if (gprev1 <= 0.5) { stage1 = 1; vvstage1 = 1; vvenv1 = 0; vph1 = 0; }
+	if (gprev1 <= 0.5) { vvstage1 = 1; vvenv1 = 0; vph1 = 0; }
 } else {
-	if (gprev1 > 0.5) { stage1 = 4; vvstage1 = 3; }
+	if (gprev1 > 0.5) { vvstage1 = 3; }
 }
 gprev1 = v1gate;
+if (eg1 > 0.5) {
+	if (egprev1 <= 0.5) { stage1 = 1; }
+} else {
+	if (egprev1 > 0.5) { stage1 = 4; }
+}
+egprev1 = eg1;
 mvel1 = v1vel / 127;
 sv1 = (smodsrc == 3) * mvel1 + (1 - (smodsrc == 3)) * ssrc;
 rv1 = (rmodsrc == 3) * mvel1 + (1 - (rmodsrc == 3)) * rsrc;
@@ -154,8 +217,8 @@ o1b = o1b + (d1tb == 4) * tp4 + (d1tb == 5) * tp5 + (d1tb == 6) * tp6;
 o1b = o1b + (d1tb == 7) * tp7 + (d1tb == 8) * tp8 + (d1tb == 9) * tp9;
 o1b = o1b + (d1tb == 10) * tp10 + (d1tb == 11) * tp11;
 tpo1 = o1a + (o1b - o1a) * frc1;
-v1f0 = 440 * pow(2, (p1 - 69 + tpo1 / 100) / 12) * pow(2, (transpose + octshift + tune / 100 + vib1 / 100 + bendct / 100) / 12);
-v1vn = 5 + (p1 - 69) / 12 + (transpose + octshift + (tune + vib1 + bendct + tpo1) / 100) / 12;
+v1f0 = 440 * pow(2, (p1 - 69 + tpo1 / 100) / 12) * pow(2, (transpose + octshift + tune / 100 + vib1 / 100 + bct1 / 100) / 12);
+v1vn = 5 + (p1 - 69) / 12 + (transpose + octshift + (tune + vib1 + bct1 + tpo1) / 100) / 12;
 v1f1 = v1f0 / (2 * d1);
 v1ph1 = v1ph1 + v1f1 / sr;
 if (v1ph1 >= 1) { v1ph1 = v1ph1 - 1; }
@@ -209,7 +272,7 @@ if (v1vn < 0.5) { v1cx = v1ox; } else if (v1vn <= 0.6) { v1stx = (0.6 - v1vn) * 
 v1swx = v1ox;
 v1bus = v1c1 + v1c2 + v1c3 + v1c4 + v1cx * auxgain;
 v1cv1 = clamp(fp1 + fol1 * v1vn, 1, 8.5) - 0.5;
-v1fc1 = 440 * pow(2, v1cv1 - 5) * msfac;
+v1fc1 = 440 * pow(2, v1cv1 - 5) * msfac1;
 if (v1fc1 > 0.45 * sr) { v1fc1 = 0.45 * sr; }
 if (v1fc1 < 20) { v1fc1 = 20; }
 v1g1 = tan(pi * v1fc1 / sr);
@@ -232,7 +295,7 @@ v1bp1 = v1yb1 / sqrt(v1Q1);
 v1b1i1 = 2 * v1yb1 - v1b1i1;
 v1b1i2 = 2 * v1zb1 - v1b1i2;
 v1cv2 = clamp(fp2 + fol2 * v1vn, 1, 8.5) - 0.5;
-v1fc2 = 440 * pow(2, v1cv2 - 5) * msfac;
+v1fc2 = 440 * pow(2, v1cv2 - 5) * msfac1;
 if (v1fc2 > 0.45 * sr) { v1fc2 = 0.45 * sr; }
 if (v1fc2 < 20) { v1fc2 = 20; }
 v1g2 = tan(pi * v1fc2 / sr);
@@ -255,7 +318,7 @@ v1bp2 = v1yb2 / sqrt(v1Q2);
 v1b2i1 = 2 * v1yb2 - v1b2i1;
 v1b2i2 = 2 * v1zb2 - v1b2i2;
 v1cv3 = clamp(fp3 + fol3 * v1vn, 1, 8.5) - 0.5;
-v1fc3 = 440 * pow(2, v1cv3 - 5) * msfac;
+v1fc3 = 440 * pow(2, v1cv3 - 5) * msfac1;
 if (v1fc3 > 0.45 * sr) { v1fc3 = 0.45 * sr; }
 if (v1fc3 < 20) { v1fc3 = 20; }
 v1g3 = tan(pi * v1fc3 / sr);
@@ -278,7 +341,7 @@ v1bp3 = v1yb3 / sqrt(v1Q3);
 v1b3i1 = 2 * v1yb3 - v1b3i1;
 v1b3i2 = 2 * v1zb3 - v1b3i2;
 v1cv4 = clamp(fp4 + fol4 * v1vn, 1, 8.5) - 0.5;
-v1fc4 = 440 * pow(2, v1cv4 - 5) * msfac;
+v1fc4 = 440 * pow(2, v1cv4 - 5) * msfac1;
 if (v1fc4 > 0.45 * sr) { v1fc4 = 0.45 * sr; }
 if (v1fc4 < 20) { v1fc4 = 20; }
 v1g4 = tan(pi * v1fc4 / sr);
@@ -301,19 +364,33 @@ v1bp4 = v1yb4 / sqrt(v1Q4);
 v1b4i1 = 2 * v1yb4 - v1b4i1;
 v1b4i2 = 2 * v1zb4 - v1b4i2;
 v1vg = (1 - velsens / 100) + (velsens / 100) * (v1vel / 127);
-v1amp = envis1 * v1vg * 0.10;
+v1amp = envis1 * v1vg * 0.10 * pgain1;
 L1 = (v1bp1 * gL1 + v1bp2 * gL2 + v1bp3 * gL3 + v1bp4 * gL4) * v1amp;
 R1 = (v1bp1 * gR1 + v1bp2 * gR2 + v1bp3 * gR3 + v1bp4 * gR4) * v1amp;
 
 // --- GLOS 2
-if ((v2trig - tprev2) * (v2trig - tprev2) > 0.25) { stage2 = 1; vvstage2 = 1; vvenv2 = 0; vph2 = 0; }
+eg2 = v2gate;
+if (clkact > 0.5) {
+	eg2 = 0;
+	if (v2gate > 0.5 && clkhi > 0.5) { eg2 = 1; }
+}
+if ((v2trig - tprev2) * (v2trig - tprev2) > 0.25) {
+	vvstage2 = 1; vvenv2 = 0; vph2 = 0;
+	if (clkact <= 0.5 || eg2 > 0.5) { stage2 = 1; }
+}
 tprev2 = v2trig;
 if (v2gate > 0.5) {
-	if (gprev2 <= 0.5) { stage2 = 1; vvstage2 = 1; vvenv2 = 0; vph2 = 0; }
+	if (gprev2 <= 0.5) { vvstage2 = 1; vvenv2 = 0; vph2 = 0; }
 } else {
-	if (gprev2 > 0.5) { stage2 = 4; vvstage2 = 3; }
+	if (gprev2 > 0.5) { vvstage2 = 3; }
 }
 gprev2 = v2gate;
+if (eg2 > 0.5) {
+	if (egprev2 <= 0.5) { stage2 = 1; }
+} else {
+	if (egprev2 > 0.5) { stage2 = 4; }
+}
+egprev2 = eg2;
 mvel2 = v2vel / 127;
 sv2 = (smodsrc == 3) * mvel2 + (1 - (smodsrc == 3)) * ssrc;
 rv2 = (rmodsrc == 3) * mvel2 + (1 - (rmodsrc == 3)) * rsrc;
@@ -360,8 +437,8 @@ o2b = o2b + (d2tb == 4) * tp4 + (d2tb == 5) * tp5 + (d2tb == 6) * tp6;
 o2b = o2b + (d2tb == 7) * tp7 + (d2tb == 8) * tp8 + (d2tb == 9) * tp9;
 o2b = o2b + (d2tb == 10) * tp10 + (d2tb == 11) * tp11;
 tpo2 = o2a + (o2b - o2a) * frc2;
-v2f0 = 440 * pow(2, (p2 - 69 + tpo2 / 100) / 12) * pow(2, (transpose + octshift + tune / 100 + vib2 / 100 + bendct / 100) / 12);
-v2vn = 5 + (p2 - 69) / 12 + (transpose + octshift + (tune + vib2 + bendct + tpo2) / 100) / 12;
+v2f0 = 440 * pow(2, (p2 - 69 + tpo2 / 100) / 12) * pow(2, (transpose + octshift + tune / 100 + vib2 / 100 + bct2 / 100) / 12);
+v2vn = 5 + (p2 - 69) / 12 + (transpose + octshift + (tune + vib2 + bct2 + tpo2) / 100) / 12;
 v2f1 = v2f0 / (2 * d1);
 v2ph1 = v2ph1 + v2f1 / sr;
 if (v2ph1 >= 1) { v2ph1 = v2ph1 - 1; }
@@ -415,7 +492,7 @@ if (v2vn < 0.5) { v2cx = v2ox; } else if (v2vn <= 0.6) { v2stx = (0.6 - v2vn) * 
 v2swx = v2ox;
 v2bus = v2c1 + v2c2 + v2c3 + v2c4 + v2cx * auxgain;
 v2cv1 = clamp(fp1 + fol1 * v2vn, 1, 8.5) - 0.5;
-v2fc1 = 440 * pow(2, v2cv1 - 5) * msfac;
+v2fc1 = 440 * pow(2, v2cv1 - 5) * msfac2;
 if (v2fc1 > 0.45 * sr) { v2fc1 = 0.45 * sr; }
 if (v2fc1 < 20) { v2fc1 = 20; }
 v2g1 = tan(pi * v2fc1 / sr);
@@ -438,7 +515,7 @@ v2bp1 = v2yb1 / sqrt(v2Q1);
 v2b1i1 = 2 * v2yb1 - v2b1i1;
 v2b1i2 = 2 * v2zb1 - v2b1i2;
 v2cv2 = clamp(fp2 + fol2 * v2vn, 1, 8.5) - 0.5;
-v2fc2 = 440 * pow(2, v2cv2 - 5) * msfac;
+v2fc2 = 440 * pow(2, v2cv2 - 5) * msfac2;
 if (v2fc2 > 0.45 * sr) { v2fc2 = 0.45 * sr; }
 if (v2fc2 < 20) { v2fc2 = 20; }
 v2g2 = tan(pi * v2fc2 / sr);
@@ -461,7 +538,7 @@ v2bp2 = v2yb2 / sqrt(v2Q2);
 v2b2i1 = 2 * v2yb2 - v2b2i1;
 v2b2i2 = 2 * v2zb2 - v2b2i2;
 v2cv3 = clamp(fp3 + fol3 * v2vn, 1, 8.5) - 0.5;
-v2fc3 = 440 * pow(2, v2cv3 - 5) * msfac;
+v2fc3 = 440 * pow(2, v2cv3 - 5) * msfac2;
 if (v2fc3 > 0.45 * sr) { v2fc3 = 0.45 * sr; }
 if (v2fc3 < 20) { v2fc3 = 20; }
 v2g3 = tan(pi * v2fc3 / sr);
@@ -484,7 +561,7 @@ v2bp3 = v2yb3 / sqrt(v2Q3);
 v2b3i1 = 2 * v2yb3 - v2b3i1;
 v2b3i2 = 2 * v2zb3 - v2b3i2;
 v2cv4 = clamp(fp4 + fol4 * v2vn, 1, 8.5) - 0.5;
-v2fc4 = 440 * pow(2, v2cv4 - 5) * msfac;
+v2fc4 = 440 * pow(2, v2cv4 - 5) * msfac2;
 if (v2fc4 > 0.45 * sr) { v2fc4 = 0.45 * sr; }
 if (v2fc4 < 20) { v2fc4 = 20; }
 v2g4 = tan(pi * v2fc4 / sr);
@@ -507,7 +584,7 @@ v2bp4 = v2yb4 / sqrt(v2Q4);
 v2b4i1 = 2 * v2yb4 - v2b4i1;
 v2b4i2 = 2 * v2zb4 - v2b4i2;
 v2vg = (1 - velsens / 100) + (velsens / 100) * (v2vel / 127);
-v2amp = envis2 * v2vg * 0.10;
+v2amp = envis2 * v2vg * 0.10 * pgain2;
 L2 = (v2bp1 * gL1 + v2bp2 * gL2 + v2bp3 * gL3 + v2bp4 * gL4) * v2amp;
 R2 = (v2bp1 * gR1 + v2bp2 * gR2 + v2bp3 * gR3 + v2bp4 * gR4) * v2amp;
 
@@ -560,7 +637,7 @@ fmixa = 1 - exp(-1 / (0.005 * sr));
 // LFO (swobodnie biegnacy), skladanie i wygladzanie f_eff oraz mix (0..1)
 fslfo = fslfo + clamp(frate, 0.05, 10) / sr;
 if (fslfo >= 1) { fslfo = fslfo - 1; }
-fefft = clamp(fshift, -5000, 3000) + clamp(ffine, -100, 100) + clamp(fmod, 0, 500) * sin(twopi * fslfo);
+fefft = clamp(fshift, -5000, 3000) + clamp(ffine, -100, 100) + clamp(fmod, 0, 500) * sin(twopi * fslfo) + fsmext;
 fefft = clamp(fefft, -5000, 3000);
 feffs = feffs + feffa * (fefft - feffs);
 fmixs = fmixs + fmixa * (clamp(fmix / 100, 0, 1) - fmixs);
