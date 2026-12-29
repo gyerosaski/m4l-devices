@@ -1,4 +1,4 @@
-// ReMixturTrautonium v1.1 - panel jsui (mgraphics) w stylu natywnych urzadzen Live 12
+// ReMixturTrautonium v1.2 (Etap 1: oscylatory i barwa) - panel jsui (mgraphics) w stylu natywnych urzadzen Live 12
 // Tlo, panele, naglowki, podpisy i wartosci rysuje jsui; kontrolki to prawdziwe
 // live.dial i live.menu. Odbiera komunikaty "<param> <wartosc>" z prependow
 // oraz "pitch"/"gate" z routingu MIDI.
@@ -51,6 +51,13 @@ var FILTER_DX_CF = 78, FILTER_DX_Q = 142, FILTER_DX_TOG = 212;
 var SR_EXP_CX = [670, 760, 850], SR_EXP_CY = 92.0;
 var SR_FSMOD_CX = 966.0;
 var SR_FSMODSRC_X = 1016.0;
+// strona "Oscyl" (Etap 1) - spojne z build_device.py
+var OSC_PANEL_X = [8, 202, 396, 590, 784], OSC_PANEL_W = 190;
+var OSC_DIAL_DX = [52, 138], OSC_DIAL_CY = 104.0;
+var OSC_SUF = ["1", "2", "3", "4", "x"];
+var OSC_TITLES = ["Kanał 1", "Kanał 2", "Kanał 3", "Kanał 4", "Pomocniczy"];
+var PM_PANEL = [978, 4, 94, 156], PM_DIAL_CX = 1025.0, PM_DIAL_CY = 66.0;
+var BARWA_PANEL = [1076, 90, 176, 70], BARWA_DIAL_CX = [1109, 1164, 1219];
 
 // --- parametry: wartosci domyslne
 var P = {
@@ -72,6 +79,10 @@ var P = {
   tproot: 0, tpreset: 0, preset: 0,
   smod: 0, rmod: 0, smodsrc: 0, rmodsrc: 0,
   aftertouch: 0, modsens: 0, gateadsr: 3.0, fsmod: 0, fsmodsrc: 0,
+  wave1: 0, wave2: 0, wave3: 0, wave4: 0, wavex: 0,
+  pw1: 50, pw2: 50, pw3: 50, pw4: 50, pwx: 50,
+  pmd1: 0, pmd2: 0, pmd3: 0, pmd4: 0, pmdx: 0,
+  pm: 2.0, wdrive: 20, analog: 30, noise: 20,
   pitch: 60, gate: 0
 };
 var SR_DIAL_CX = [72, 180], SR_DIAL_CY = 84.0;
@@ -89,7 +100,12 @@ for (var i = 0; i < 4; i++) {
   ACC["fol" + chans[i]] = CH_COL[i];
   ACC["mix" + chans[i]] = CH_COL[i];
   ACC["pan" + chans[i]] = CH_COL[i];
+  ACC["wave" + chans[i]] = CH_COL[i];
+  ACC["pw" + chans[i]] = CH_COL[i];
+  ACC["pmd" + chans[i]] = CH_COL[i];
 }
+ACC.wavex = C_PINK; ACC.pwx = C_PINK; ACC.pmdx = C_PINK;
+ACC.pm = C_CYAN; ACC.wdrive = C_ORANGE; ACC.analog = C_ORANGE; ACC.noise = C_ORANGE;
 ACC.nba = C_SILVER; ACC.nbb = C_SILVER; ACC.nbc = C_SILVER;
 ACC.auxdet = C_PINK; ACC.auxmix = C_PINK;
 ACC.transpose = C_LABEL; ACC.tune = C_LABEL; ACC.portamento = C_LABEL;
@@ -114,7 +130,10 @@ var CAP = {
   fshift: "Shift", ffine: "Fine", fmix: "Mix", fmod: "Mod.", frate: "Rate",
   level: "Poziom",
   smod: "S Mod", rmod: "R Mod",
-  aftertouch: "Aftert.", modsens: "Modul.", gateadsr: "Gate/ADSR", fsmod: "FS Mod"
+  aftertouch: "Aftert.", modsens: "Modul.", gateadsr: "Gate/ADSR", fsmod: "FS Mod",
+  pw1: "PW", pw2: "PW", pw3: "PW", pw4: "PW", pwx: "PW",
+  pmd1: "PM Depth", pmd2: "PM Depth", pmd3: "PM Depth", pmd4: "PM Depth", pmdx: "PM Depth",
+  pm: "Stosunek", wdrive: "Drive", analog: "Analog", noise: "Noise"
 };
 for (var _ti2 = 0; _ti2 < 11; _ti2++) {
   var _tk = "tp" + (_ti2 + 1);
@@ -169,6 +188,10 @@ function fmt(key, v) {
   }
   if (key === "aftertouch" || key === "modsens") return v.toFixed(1) + " V";
   if (key === "gateadsr") return (v > 0 ? "+" : "") + v.toFixed(1) + " V";
+  if (key === "pw1" || key === "pw2" || key === "pw3" || key === "pw4" || key === "pwx" ||
+      key === "pmd1" || key === "pmd2" || key === "pmd3" || key === "pmd4" || key === "pmdx" ||
+      key === "wdrive" || key === "analog" || key === "noise") return Math.round(v) + "%";
+  if (key === "pm") return v.toFixed(2) + "×";
   return String(Math.round(v));
 }
 
@@ -262,7 +285,8 @@ function drawTabs() {
   panel(PAGE_PANEL[0], PAGE_PANEL[1], PAGE_PANEL[2], PAGE_PANEL[3]);
   text(PAGE_PANEL[0] + 10, R1_HEAD, "Strona", C_HEAD, 10.8, F_BOLD);
   var hint = "Miks: kanały, efekty";
-  if (P.page > 3.5) hint = "S/R: Sustain, ekspresja";
+  if (P.page > 4.5) hint = "Oscyl: przebieg, PW, PM, barwa";
+  else if (P.page > 3.5) hint = "S/R: Sustain, ekspresja";
   else if (P.page > 2.5) hint = "Strój: temperament, preset";
   else if (P.page > 1.5) hint = "Gra: tryb, oktawa, zegar";
   else if (P.page > 0.5) hint = "Filtry: Pitch, Rezonans, Tryb";
@@ -384,9 +408,40 @@ function paintSR() {
   text(614, 155, "FS Mod dodaje źródło (Osmose/CC) do Shift; źródła S/R i Mod Wheel CC1 działają jak w v1.1.", C_DIM, 8.2, F_REG);
 }
 
+function paintOscyl() {
+  for (var i = 0; i < 5; i++) {
+    var px = OSC_PANEL_X[i], s = OSC_SUF[i];
+    panel(px, 4, OSC_PANEL_W, 156);
+    text(px + 8, 22, OSC_TITLES[i], C_HEAD, 10.4, F_BOLD);
+    text(px + 9, 39, "Przebieg", C_LABEL, 8.6, F_REG);
+    caption(px + OSC_DIAL_DX[0], OSC_DIAL_CY - 21, "pw" + s);
+    value(px + OSC_DIAL_DX[0], OSC_DIAL_CY + 26, "pw" + s);
+    caption(px + OSC_DIAL_DX[1], OSC_DIAL_CY - 21, "pmd" + s);
+    value(px + OSC_DIAL_DX[1], OSC_DIAL_CY + 26, "pmd" + s);
+    text(px + 95, 146, "Saw = piła rosnąca (zgodna z v1.1)", C_DIM, 8.0, F_REG, "center");
+    text(px + 95, 156, "PW działa z Pulse, PM Depth z Phase Mod.", C_DIM, 8.0, F_REG, "center");
+  }
+  panel(PM_PANEL[0], PM_PANEL[1], PM_PANEL[2], PM_PANEL[3]);
+  text(PM_PANEL[0] + PM_PANEL[2] / 2.0, 21, "Phase Mod", C_HEAD, 9.8, F_BOLD, "center");
+  caption(PM_DIAL_CX, PM_DIAL_CY - 21, "pm");
+  value(PM_DIAL_CX, PM_DIAL_CY + 26, "pm");
+  text(PM_DIAL_CX, 114, "Modulacja fazy", C_DIM, 8.0, F_REG, "center");
+  text(PM_DIAL_CX, 126, "wszystkich osc.;", C_DIM, 8.0, F_REG, "center");
+  text(PM_DIAL_CX, 138, "stosunek × f.", C_DIM, 8.0, F_REG, "center");
+  text(PM_DIAL_CX, 150, "0 = wyłączona", C_DIM, 8.0, F_REG, "center");
+  panel(BARWA_PANEL[0], BARWA_PANEL[1], BARWA_PANEL[2], BARWA_PANEL[3]);
+  text(BARWA_PANEL[0] + 6, R2_HEAD, "Barwa", C_HEAD, 10.4, F_BOLD);
+  var bk = ["wdrive", "analog", "noise"];
+  for (var j = 0; j < 3; j++) {
+    caption(BARWA_DIAL_CX[j], R2_CAP, bk[j]);
+    value(BARWA_DIAL_CX[j], R2_VAL, bk[j]);
+  }
+}
+
 function paint() {
   setColor(C_BG); mgraphics.rectangle(0, 0, W, H); mgraphics.fill();
-  if (P.page > 3.5) paintSR();
+  if (P.page > 4.5) paintOscyl();
+  else if (P.page > 3.5) paintSR();
   else if (P.page > 2.5) paintTemper();
   else if (P.page > 1.5) paintGra();
   else if (P.page > 0.5) paintFiltry();
@@ -425,4 +480,8 @@ function vibrato(v) { setParam("vibrato", v); } function vbrate(v) { setParam("v
 function attack(v) { setParam("attack", v); } function decay(v) { setParam("decay", v); } function sustain(v) { setParam("sustain", v); } function release(v) { setParam("release", v); } function velsens(v) { setParam("velsens", v); }
 function fshift(v) { setParam("fshift", v); } function ffine(v) { setParam("ffine", v); } function fmix(v) { setParam("fmix", v); } function fmod(v) { setParam("fmod", v); } function frate(v) { setParam("frate", v); }
 function level(v) { setParam("level", v); } function bank(v) { setParam("bank", v); }
+function wave1(v) { setParam("wave1", v); } function wave2(v) { setParam("wave2", v); } function wave3(v) { setParam("wave3", v); } function wave4(v) { setParam("wave4", v); } function wavex(v) { setParam("wavex", v); }
+function pw1(v) { setParam("pw1", v); } function pw2(v) { setParam("pw2", v); } function pw3(v) { setParam("pw3", v); } function pw4(v) { setParam("pw4", v); } function pwx(v) { setParam("pwx", v); }
+function pmd1(v) { setParam("pmd1", v); } function pmd2(v) { setParam("pmd2", v); } function pmd3(v) { setParam("pmd3", v); } function pmd4(v) { setParam("pmd4", v); } function pmdx(v) { setParam("pmdx", v); }
+function pm(v) { setParam("pm", v); } function wdrive(v) { setParam("wdrive", v); } function analog(v) { setParam("analog", v); } function noise(v) { setParam("noise", v); }
 function pitch(v) { P.pitch = Number(v); mgraphics.redraw(); } function gate(v) { P.gate = Number(v); mgraphics.redraw(); }

@@ -1,13 +1,16 @@
 """Build ReMixturTrautonium.amxd (Max for Live Instrument, legacy ampf/ptch container).
 
-ReMixturTrautonium v1.1 to clean-room reimplementacja Max for Live instrumentu
-Neumixturtrautonium (SynthEdit 1.x, 2005, Rick Jelliffe), oparta na wynikach
+ReMixturTrautonium v1.2 (Etap 1: oscylatory i barwa) to clean-room reimplementacja Max for Live
+instrumentu Neumixturtrautonium (SynthEdit 1.x, 2005, Rick Jelliffe), oparta na wynikach
 reverse engineeringu oryginalnego DLL (etapy A i B):
 - synteza subharmoniczna: 4 kanaly (podzial 1..20) + oscylator pomocniczy,
 - TRZY BANKI (I/II/III) podzialow; aktywny bank wybiera menu "Bank" albo CC1,
 - Nachbar kanalu 4: 0..-240 ct na bank (oryginalne suwaki Output 0..-0,2 V),
-- tor glosu: Oscillator -> RJ_Swarf (polprobkowy averager) -> wspolna szyna ->
+- tor glosu: Oscillator -> RJ_Swarf (polprobkowy averager) -> WaveShaper -> wspolna szyna ->
   2x SV Filter na kanal (Hi Pass -> Band Pass) -> Pan,
+- Etap 1: oscylator per kanal/aux (Saw domyslny / Sine / Ramp / Triangle / Pulse, polyBLEP,
+  polyBLAMP, Pulse Width, Phase Mod + PM Depth), charakter analogowy (dryf, saturacja,
+  szum tla), WaveShaper z odzyskanej krzywej znormalizowanej + Drive, szybkie 2^x zamiast pow(),
 - filtry wg oryginalu: Pitch (-1..9 V, 1 V/okt), Resonance (0..9,7 V), Follow/Formant,
 - ADSR z drugim ADSR bramkowym i Gate/ADSR Mix (X-Mix), Aftertouch/Modulation -> Sustain,
 - wibrato automatyczne z obwiednia, Octave -1/0/+1, Fine +/-100 ct, Portamento 0..10 V,
@@ -72,7 +75,7 @@ DIAL_NB = [842, 888, 934]             # Nachbar: banki I, II, III (wiersz 1, obo
 PANEL_AUX = 988
 DIAL_AUX = [1011, 1057]               # oscylator pomocniczy (wiersz 1, panel Pomocniczy)
 PAGE_PANEL = [1084, 4, 168, 84]
-PAGE_TAB_RECT = [1094, 38, 152, 24]
+PAGE_TAB_RECT = [1090, 38, 156, 24]
 FILTER_X = [8, 276, 544, 812]         # strona "Filtry": 4 panele kanalow
 FILTER_W = 264
 FILTER_CY = 92.0
@@ -97,6 +100,20 @@ SR_EXP_CY = 92.0
 SR_FSMOD_CX = 966.0                    # strona "S/R": FS Mod (zewnętrzna modulacja frequency shiftera)
 SR_FSMODSRC_RECT = [1016, 82, 214, 20]
 TP_DIAL_CX = [128 + i * 46 for i in range(11)]
+# strona "Oscyl" (Etap 1): 4 kanaly + aux (menu przebiegu, PW, PM Depth) + panel Phase Mod + panel Barwa
+OSC_PANEL_X = [8, 202, 396, 590, 784]
+OSC_PANEL_W = 190
+OSC_SUF = ["1", "2", "3", "4", "x"]
+OSC_DIAL_DX = [52, 138]                 # PW, PM Depth wzgledem lewej krawedzi panelu
+OSC_DIAL_CY = 104.0
+OSC_MENU_Y = 43.0
+OSC_MENU_W = 174.0
+WAVES = ["Saw", "Sine", "Ramp", "Triangle", "Pulse"]
+PM_PANEL = [978, 4, 94, 156]
+PM_DIAL_CX = 1025.0
+PM_DIAL_CY = 66.0
+BARWA_PANEL = [1076, 90, 176, 70]
+BARWA_DIAL_CX = [1109, 1164, 1219]      # Drive, Analog, Noise
 TP_ROMANS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"]
 TP_PRESETS = []
 TP_PRESETS.append(("Równomierny (12-TET)", 0, [0] * 11))
@@ -163,10 +180,16 @@ PAGE2_KEYS = {"playmode", "octave", "monoprio", "retrig", "clkdiv"}   # strona "
 PAGE3_KEYS = {"tproot", "tpreset", "preset"} | set("tp%d" % i for i in range(1, 12))   # strona "Strój"
 PAGE4_KEYS = {"smod", "rmod", "smodsrc", "rmodsrc", "aftertouch", "modsens", "gateadsr",
               "fsmod", "fsmodsrc"}  # strona "S/R"
+PAGE5_KEYS = (
+    {"wave%s" % s for s in OSC_SUF} | {"pw%s" % s for s in OSC_SUF} | {"pmd%s" % s for s in OSC_SUF}
+    | {"pm", "wdrive", "analog", "noise"}
+)  # strona "Oscyl"
 
 
 def page_visible(pidx, key):
-    """Czy kontrolka `key` jest widoczna na stronie `pidx` (0 Miks, 1 Filtry, 2 Gra, 3 Strój, 4 S/R)."""
+    """Czy kontrolka `key` jest widoczna na stronie `pidx` (0 Miks, 1 Filtry, 2 Gra, 3 Strój, 4 S/R, 5 Oscyl)."""
+    if pidx == 5:
+        return key in PAGE5_KEYS
     if pidx == 4:
         return key in PAGE4_KEYS
     if pidx == 3:
@@ -175,7 +198,8 @@ def page_visible(pidx, key):
         return key in PAGE2_KEYS
     if pidx == 1:
         return key in FILTER_KEYS
-    return key not in FILTER_KEYS and key not in PAGE2_KEYS and key not in PAGE3_KEYS and key not in PAGE4_KEYS
+    return (key not in FILTER_KEYS and key not in PAGE2_KEYS and key not in PAGE3_KEYS
+            and key not in PAGE4_KEYS and key not in PAGE5_KEYS)
 
 # domyslne podzialy w trzech bankach (kanaly 1..4): bank I, II, III
 BANK_DIVS = {
@@ -528,15 +552,89 @@ PARAMS.append({"key": "clkdiv", "kind": "menu", "enum": [c[0] for c in CLK_DIVS]
                        "względem beatu (1/4 = jeden puls na ćwierćnutę); Wył. zostawia ADSR tylko pod kontrolą nuty.",
                "fmt": "enum"})
 
-# strona (taby) urzadzenia: 0 = Miks, 1 = Filtry, 2 = Gra, 3 = Strój, 4 = S/R; steruje widocznoscia kontrolek i rysowaniem jsui
-PARAMS.append({"key": "page", "kind": "tab", "enum": ["Miks", "Filtry", "Gra", "Strój", "S/R"], "offset": 0,
+# --- strona "Oscyl" (Etap 1): oscylator per kanal + aux (przebieg, PW, PM Depth) + Phase Mod + Barwa
+OSC_NAMES = [
+    ("1", "Kanał 1", "K1", 0),
+    ("2", "Kanał 2", "K2", 1),
+    ("3", "Kanał 3", "K3", 2),
+    ("4", "Kanał 4", "K4", 3),
+    ("x", "Oscylator pomocniczy", "Aux", 4),
+]
+for _s, _lng, _sht, _pi in OSC_NAMES:
+    _px = OSC_PANEL_X[_pi]
+    _acc = [C_ORANGE, C_CYAN, C_NEUTRAL, C_NEUTRAL, C_PINK][_pi]
+    _what = "kanału %s" % _s if _s != "x" else "oscylatora pomocniczego"
+    PARAMS.append({
+        "key": "wave" + _s, "kind": "menu", "enum": list(WAVES), "offset": 0,
+        "long": "%s Przebieg" % _lng, "short": "%s Wave" % _sht,
+        "min": 0, "max": len(WAVES) - 1, "init": 0, "accent": _acc,
+        "rect": [float(_px + 8), OSC_MENU_Y, OSC_MENU_W, 20.0],
+        "title": "Przebieg oscylatora: %s" % ("Pomocniczy" if _s == "x" else "Kanał " + _s),
+        "body": "Wybiera przebieg %s: Saw (piła rosnąca, domyślna, zgodna z v1.1), Sine (sinus), "
+                "Ramp (piła opadająca), Triangle (trójkąt) lub Pulse (impuls o szerokości PW). "
+                "Saw, Ramp i Pulse używają polyBLEP, Triangle polyBLAMP." % _what,
+        "fmt": "enum",
+    })
+    PARAMS.append({
+        "key": "pw" + _s, "kind": "dial",
+        "long": "%s Szerokość impulsu" % _lng, "short": "%s PW" % _sht,
+        "min": 0, "max": 100, "init": 50, "accent": _acc,
+        "cx": _px + OSC_DIAL_DX[0], "cy": OSC_DIAL_CY, "fmt": "pct",
+        "title": "Pulse Width: %s" % ("Pomocniczy" if _s == "x" else "Kanał " + _s),
+        "body": "Ustawia wypełnienie (Pulse Width) przebiegu Pulse dla %s: 50%% daje falę kwadratową, "
+                "mniejsze wartości zwężają impuls. Działa tylko przy przebiegu Pulse; zmiana jest "
+                "wygładzana (8 ms), więc nie powoduje klików." % _what,
+    })
+    PARAMS.append({
+        "key": "pmd" + _s, "kind": "dial",
+        "long": "%s Głębokość PM" % _lng, "short": "%s PM Depth" % _sht,
+        "min": 0, "max": 100, "init": 0, "accent": _acc,
+        "cx": _px + OSC_DIAL_DX[1], "cy": OSC_DIAL_CY, "fmt": "pct",
+        "title": "PM Depth: %s" % ("Pomocniczy" if _s == "x" else "Kanał " + _s),
+        "body": "Ustawia głębokość modulacji fazy dla %s w procentach: 0%% wyłącza modulację, 100%% daje "
+                "maksymalne odchylenie ±0,5 cyklu. Stosunek modulatora do fali wybiera wspólna gałka "
+                "Phase Mod; modulacja działa też przy zmianie przebiegu." % _what,
+    })
+
+PARAMS.append({"key": "pm", "kind": "dial", "long": "Phase Mod stosunek modulatora", "short": "Phase Mod",
+               "min": 0.0, "max": 8.0, "init": 2.0, "accent": C_CYAN,
+               "cx": PM_DIAL_CX, "cy": PM_DIAL_CY, "fmt": "ratio",
+               "title": "Phase Mod — stosunek modulatora",
+               "body": "Ustawia stosunek częstotliwości modulatora fazy do częstotliwości każdego oscylatora "
+                       "(0…8×, domyślnie 2,00×; PM w stylu Yamahy). Zero wyłącza modulację, wartości "
+                       "niecałkowite dają dźwięki nieharmoniczne, a PM Depth dobiera głębokość w kanale."})
+PARAMS.append({"key": "wdrive", "kind": "dial", "long": "WaveShaper Drive", "short": "Drive",
+               "min": 0, "max": 100, "init": 20, "accent": C_ORANGE,
+               "cx": BARWA_DIAL_CX[0], "cy": R2_CY, "fmt": "pct",
+               "title": "WaveShaper — Drive",
+               "body": "Miesza sygnał po RJ_Swarf z odzyskaną krzywą WaveShaper (znormalizowaną, zero przy "
+                       "zerze, bez DC): 0% to pełne pominięcie, 100% to pełne kształcenie krzywą. Domyślne "
+                       "20% dodaje delikatną lampową asymetrię bez podbijania poziomu."})
+PARAMS.append({"key": "analog", "kind": "dial", "long": "Charakter analogowy", "short": "Analog",
+               "min": 0, "max": 100, "init": 30, "accent": C_ORANGE,
+               "cx": BARWA_DIAL_CX[1], "cy": R2_CY, "fmt": "pct",
+               "title": "Charakter analogowy (dryf, saturacja)",
+               "body": "Ustawia powolny dryf strojenia każdego oscylatora (do ±3,5 centa przy 100%, "
+                       "nieskorelowane LFO 0,06–0,15 Hz) oraz delikatną nieparzystą saturację szczytów. "
+                       "Domyślne 30% daje żywszy ton przy zachowaniu strojenia i poziomu."})
+PARAMS.append({"key": "noise", "kind": "dial", "long": "Szum tła analogowy", "short": "Noise",
+               "min": 0, "max": 100, "init": 20, "accent": C_ORANGE,
+               "cx": BARWA_DIAL_CX[2], "cy": R2_CY, "fmt": "pct",
+               "title": "Szum tła (analogowy)",
+               "body": "Dodaje bardzo niski, bezstronny szum tła (biały, zero-średni, niezależny L/P): 100% "
+                       "to amplituda 0,001 (ok. −65 dBFS RMS), domyślne 20% to ok. −93 dBFS. Zero całkowicie "
+                       "wyłącza szum, nie podnosząc poziomu ani DC."})
+
+# strona (taby) urzadzenia: 0 = Miks, 1 = Filtry, 2 = Gra, 3 = Stroj, 4 = S/R, 5 = Oscyl;
+# steruje widocznoscia kontrolek i rysowaniem jsui
+PARAMS.append({"key": "page", "kind": "tab", "enum": ["Miks", "Filtry", "Gra", "Strój", "S/R", "Oscyl"], "offset": 0,
                "ui_only": True,
-               "long": "Strona", "short": "Strona", "min": 0, "max": 4, "init": 0, "accent": C_CYAN,
+               "long": "Strona", "short": "Strona", "min": 0, "max": 5, "init": 0, "accent": C_CYAN,
                "rect": [float(v) for v in PAGE_TAB_RECT],
                "title": "Strona urządzenia",
                "body": "Przełącza widok urządzenia między stroną Miks (kanały, miks, wibrato, efekty), "
-                       "Filtry (częstotliwość, dobroć, Follow/Formant), Gra (tryb gry), Strój (temperament) "
-                       "i S/R (modulacje Sustain i Release z Osmose, Touché lub CC).",
+                       "Filtry (częstotliwość, dobroć, Follow/Formant), Gra (tryb gry), Strój (temperament), "
+                       "S/R (modulacje Sustain i Release) i Oscyl (przebiegi, PW, PM, barwa).",
                "fmt": "enum"})
 
 # parametry MIDI / glosow (nie sa kontrolkami Live; trafiaja do gen~ jako param objects)
@@ -807,11 +905,11 @@ class Patcher:
             "numoutlets": 3,
             "outlettype": ["", "", "float"],
             "parameter_enable": 1,
-            "patching_rect": [col, row, 144.0, 24.0],
+            "patching_rect": [col, row, 160.0, 24.0],
             "presentation": 1,
             "presentation_rect": [float(v) for v in spec["rect"]],
             "fontname": "Ableton Sans Small",
-            "fontsize": 10.0,
+            "fontsize": 9.0,
             "bgcolor": list(C_MENU_BG),
             "activebgcolor": list(C_MENU_BG),
             "bgoncolor": [0.267, 0.267, 0.267, 1.0],
@@ -941,7 +1039,7 @@ def build() -> dict:
     # 5) live.thisdevice -> bang wszystkich kontroli (wysyla aktualne wartosci po wczytaniu)
     thisdev = p.newobj("live.thisdevice", [640.0, 20.0, 110.0, 22.0], 0, 3, ["bang", "int", "int"], "thisdev_obj")
 
-    # 6) kontrolki: 55 live.dial + 26 live.menu + 1 live.toggle + 1 live.tab (kolejnosc = kolejnosc parametrow Live)
+    # 6) kontrolki: 69 live.dial + 31 live.menu + 1 live.toggle + 1 live.tab (kolejnosc = kolejnosc parametrow Live)
     bank_id = None
     preset_id = None
     dial_ids = {}
@@ -998,9 +1096,9 @@ def build() -> dict:
             pre_page = p.newobj("prepend page", [1180.0, 620.0, 80.0, 22.0], 1, 1, [""], "prepend_page")
             p.connect(cid, 0, pre_page, 0)
             p.connect(pre_page, 0, disp, 0)
-            sel = p.newobj("select 0 1 2 3 4", [1180.0, 650.0, 80.0, 22.0], 1, 5, [""] * 5, "page_select")
+            sel = p.newobj("select 0 1 2 3 4 5", [1180.0, 650.0, 80.0, 22.0], 1, 6, [""] * 6, "page_select")
             p.connect(cid, 0, sel, 0)
-            for pidx in range(5):
+            for pidx in range(6):
                 for k in ctrl_ids:
                     if k == "page":
                         continue
@@ -1148,7 +1246,7 @@ def build() -> dict:
         "enablehscroll": 1,
         "enablevscroll": 1,
         "devicewidth": float(WIDTH),
-        "description": "ReMixturTrautonium - reimplementacja Neumixturtrautonium (subharmonic synthesis, 3 banks of dividers via CC1, Nachbar tuning of channel 4, Osmose manual bend, SVF resonators, ADSR, S/R modulations from Osmose/Touché/CC, SSB frequency shifter) w Max for Live",
+        "description": "ReMixturTrautonium - reimplementacja Neumixturtrautonium (subharmonic synthesis, 3 banks of dividers via CC1, Nachbar tuning of channel 4, per-channel oscillators: Saw/Sine/Ramp/Triangle/Pulse with polyBLEP/polyBLAMP, Pulse Width, Phase Mod + PM Depth, analog drift/saturation/noise, normalized WaveShaper with Drive, SVF resonators, ADSR, S/R modulations, SSB frequency shifter) w Max for Live",
         "digest": "",
         "tags": "",
         "style": "",
@@ -1205,9 +1303,9 @@ def validate(patcher: dict) -> None:
     menus = [b for b in controls if b.get("maxclass") == "live.menu"]
     toggles = [b for b in controls if b.get("maxclass") == "live.toggle"]
     tabs = [b for b in controls if b.get("maxclass") == "live.tab"]
-    assert len(dials) == 56 and len(menus) == 28 and len(toggles) == 1 and len(tabs) == 1, \
-        "expected 56 dials + 28 menus + 1 toggle + 1 tab, got %d + %d + %d + %d" % (len(dials), len(menus), len(toggles), len(tabs))
-    assert len(controls) == len(PARAMS) == 86
+    assert len(dials) == 70 and len(menus) == 33 and len(toggles) == 1 and len(tabs) == 1, \
+        "expected 70 dials + 33 menus + 1 toggle + 1 tab, got %d + %d + %d + %d" % (len(dials), len(menus), len(toggles), len(tabs))
+    assert len(controls) == len(PARAMS) == 105
 
     longs, shorts = set(), set()
     for b in controls:
@@ -1242,8 +1340,8 @@ def validate(patcher: dict) -> None:
                       "focusbordercolor", "textcolor", "textoncolor"):
                 assert b.get(k), "tab %s missing %s" % (label, k)
             assert b.get("fontname") == "Ableton Sans Small"
-            assert vo.get("parameter_type") == 2 and vo.get("parameter_enum") == ["Miks", "Filtry", "Gra", "Strój", "S/R"]
-            assert vo["parameter_mmin"] == 0 and vo["parameter_mmax"] == 4
+            assert vo.get("parameter_type") == 2 and vo.get("parameter_enum") == ["Miks", "Filtry", "Gra", "Strój", "S/R", "Oscyl"]
+            assert vo["parameter_mmin"] == 0 and vo["parameter_mmax"] == 5
         else:
             for k in ("bgcolor", "activebgcolor", "bordercolor", "focusbordercolor", "textcolor",
                       "tricolor", "hltcolor", "hlttextcolor"):
@@ -1420,8 +1518,8 @@ def validate(patcher: dict) -> None:
     assert "thispatcher_obj" in by_id and by_id["thispatcher_obj"].get("text") == "thispatcher"
     page_keys = [s["key"] for s in PARAMS if s["kind"] in ("dial", "menu", "toggle")]
     assert len(page_keys) == len(controls) - 1
-    assert by_id["page_select"].get("numoutlets") == 5
-    for pidx in range(5):
+    assert by_id["page_select"].get("numoutlets") == 6
+    for pidx in range(6):
         for k in page_keys:
             want = page_visible(pidx, k)
             fid = "page_msg_%d_%s" % (pidx, k)
@@ -1475,7 +1573,27 @@ def validate(patcher: dict) -> None:
     # divider menus go through [+ 1] before prepend
     offs = [b for b in boxes if b.get("maxclass") == "newobj" and b.get("text") == "+ 1"]
     assert len(offs) == 12, "expected 12 divider offsets, got %d" % len(offs)
-    print("sanity OK: 56 dials + 28 menus + 1 toggle + 1 tab (86 kontrolki), taby Miks/Filtry/Gra/Stroj/S-R, oryginalne filtry Pitch/Resonance/Follow, frequency shifter SSB (I/Q all-pass), 16 presetow fabrycznych, 2 glosy + legato + MPE per glos, zegar ADSR z Live (clkdiv, plugphasor~), modulacja FS (fsmod/fsmodsrc), Polish Info View")
+    # Etap 1: oscylatory (przebiegi, PW, PM), barwa analogowa, WaveShaper, szybkie 2^x
+    for s in OSC_SUF:
+        for k in ("wave" + s, "pw" + s, "pmd" + s):
+            assert ("obj-param-" + k) in pobj, "missing gen param " + k
+        ws = [s2 for s2 in PARAMS if s2["key"] == "wave" + s][0]
+        assert ws["enum"] == WAVES and ws["init"] == 0, "wave%s must default to Saw (v1.1)" % s
+        assert [s2 for s2 in PARAMS if s2["key"] == "pw" + s][0]["init"] == 50
+        assert [s2 for s2 in PARAMS if s2["key"] == "pmd" + s][0]["init"] == 0
+    for k in ("pm", "wdrive", "analog", "noise"):
+        assert ("obj-param-" + k) in pobj, "missing gen param " + k
+        assert k in PAGE5_KEYS
+    for token in ("polyBLEP", "polyBLAMP", "1.8055555556", "16807", "2147483647", "e2c5 = 0.0018943786",
+                  "wv1a1", "f1en", "kf1", "iqf1", "dca = 1 - exp(-twopi * 5 / sr)"):
+        assert token in codebox["code"], "genexpr missing Etap 1 token: " + token
+    assert "msfac" not in codebox["code"], "legacy per-sample mslide pow should be folded into cutoff exp2"
+    assert "abs(" not in codebox["code"] and "&&" not in codebox["code"] and "!=" not in codebox["code"], \
+        "genexpr should stick to proven genexpr operators (no abs/&&/!=)"
+    print("sanity OK: 70 dials + 33 menus + 1 toggle + 1 tab (105 kontrolki), 6 tabow Miks/Filtry/Gra/Stroj/S-R/Oscyl, "
+          "oscylatory Saw/Sine/Ramp/Triangle/Pulse + PW + Phase Mod/PM Depth, barwa Analog/Noise/Drive + WaveShaper, "
+          "frequency shifter SSB + MPE per glos + zegar ADSR Live (clkdiv, plugphasor~) + FS Mod, "
+          "16 presetow fabrycznych, Polish Info View")
 
 
 if __name__ == "__main__":

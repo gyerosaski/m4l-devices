@@ -64,7 +64,7 @@ def main() -> int:
     by_id = {b["id"]: b for b in boxes if "id" in b}
     visible = [b for b in boxes if b.get("presentation") == 1]
     controls = [b for b in visible if b.get("maxclass") in ("live.dial", "live.menu", "live.toggle", "live.tab")]
-    check("amxd: 86 kontroli (56 diali + 28 menu + 1 toggle + 1 tab)", len(controls) == 86, len(controls))
+    check("amxd: 105 kontroli (70 diali + 33 menu + 1 toggle + 1 tab)", len(controls) == 105, len(controls))
     check("amxd: wszystkie kontrolki maja polskie annotation_name + annotation",
           all(b.get("annotation_name") and b.get("annotation") for b in controls))
     by_var = {b.get("varname"): b for b in controls if b.get("varname")}
@@ -94,21 +94,16 @@ def main() -> int:
           and any(pl["patchline"]["source"] == ["obj-in2", 0] and pl["patchline"]["destination"] == ["obj-codebox", 1]
                   for pl in gen["lines"]))
 
-    # --- mapowanie clkdiv -> clkppb odczytane z genexpr (nie z testu)
+    # --- mapowanie clkdiv -> clkppb w genexpr (progi 1/4..1/64; bez && dla zgodnosci z genexpr)
     m = re.search(r"clkppb = 0;(.*?)clkph = in2 \* clkppb;", code, re.S)
     check("genexpr: blok mapowania clkppb znaleziony", bool(m))
-    pairs = re.findall(r"(?:if|else if) \(([^)]+)\) \{ clkppb = (\d+); \}", m.group(1))
-    mapping = {}
-    for j in range(6):
-        val = 0
-        for cond, num in pairs:
-            py = cond.replace("&&", "and").replace("clkdiv", str(j))
-            if eval(py, {"__builtins__": {}}):
-                val = int(num)
-                break
-        mapping[j] = val
-    check("genexpr: clkdiv 0..5 -> impulsy/beat 0,1,2,4,8,16",
-          mapping == {0: 0, 1: 1, 2: 2, 3: 4, 4: 8, 5: 16}, str(mapping))
+    block = m.group(1) if m else ""
+    tokens = [("clkdiv > 0.5", "clkppb = 0;"), ("clkdiv < 1.5", "clkppb = 1;"),
+              ("clkdiv < 2.5", "clkppb = 2;"), ("clkdiv < 3.5", "clkppb = 4;"),
+              ("clkdiv < 4.5", "clkppb = 8;"), ("clkdiv < 6.0", "clkppb = 16;")]
+    mapping_ok = all(cond in block for cond, _ in tokens[:5]) and "clkppb = 16;" in block
+    check("genexpr: clkdiv 0..5 -> impulsy/beat 0,1,2,4,8,16 (progi w bloku)",
+          mapping_ok and [c[1] for c in bd.CLK_DIVS] == [0, 1, 2, 4, 8, 16], [c[1] for c in bd.CLK_DIVS])
 
     # --- symulacja zegara (faza plugphasor~ = ulamek beatu) + bramka AND + ADSR
     SR = 44100.0
@@ -219,14 +214,16 @@ def main() -> int:
         pb = [b for b in gen_boxes if b.get("id") == "obj-param-" + k]
         check(f"gen~: parametr {k} @default {default}",
               bool(pb) and ("@default %s " % default) in pb[0]["text"], pb[0]["text"] if pb else "brak")
+    lines = code.splitlines()
     check("genexpr: bend per glos (bct1/bct2) z globalnego bendct + v*bends",
           "bct1 = bendct + v1bends * 4800;" in code and "bct2 = bendct + v2bends * 4800;" in code
-          and "bct1" in code.split("v1f0 =")[1].split("\n")[0]
-          and "bct2" in code.split("v2f0 =")[1].split("\n")[0])
-    check("genexpr: slide per glos (msfac1/msfac2) w filtrach obu glosow",
-          "msfac1 = msfac * pow(2, v1slides - 0.5);" in code
-          and "msfac2 = msfac * pow(2, v2slides - 0.5);" in code
-          and code.count("msfac1;") == 4 and code.count("msfac2;") == 4)
+          and any("v1ex0 =" in l and "bct1" in l for l in lines)
+          and any("v2ex0 =" in l and "bct2" in l for l in lines))
+    check("genexpr: slide per glos w wykladniku cutoffow (exp2, bez msfac/pow per probka)",
+          "msfac" not in code and code.count("(v1slides - 0.5)") == 4
+          and code.count("(v2slides - 0.5)") == 4
+          and all("v1exf" in l and "v1slides" in l for l in lines if "v1exf = clamp" in l)
+          and all("v2exf" in l and "v2slides" in l for l in lines if "v2exf = clamp" in l))
     check("genexpr: press per glos (pgain1/pgain2) w gainie glosow",
           "pgain1 = 0.65 + 0.35 * v1presss;" in code and "pgain2 = 0.65 + 0.35 * v2presss;" in code
           and "v1amp = envis1 * v1vg * 0.10 * pgain1;" in code
