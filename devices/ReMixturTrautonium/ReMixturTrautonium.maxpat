@@ -44,7 +44,7 @@
 		"enablehscroll": 1,
 		"enablevscroll": 1,
 		"devicewidth": 1260.0,
-		"description": "ReMixturTrautonium - reimplementacja Neumixturtrautonium (subharmonic synthesis, 3 banks of dividers via CC1, Nachbar tuning of channel 4, Osmose manual bend, SVF resonators, ADSR, S/R modulations from Osmose/Touché/CC, SSB frequency shifter) w Max for Live",
+		"description": "ReMixturTrautonium - reimplementacja Neumixturtrautonium (subharmonic synthesis, 3 banks of dividers via CC1, Nachbar tuning of channel 4, per-channel oscillators: Saw/Sine/Ramp/Triangle/Pulse with polyBLEP/polyBLAMP, Pulse Width, Phase Mod + PM Depth, analog drift/saturation/noise, normalized WaveShaper with Drive, SVF resonators, ADSR, S/R modulations, SSB frequency shifter) w Max for Live",
 		"digest": "",
 		"tags": "",
 		"style": "",
@@ -135,7 +135,7 @@
 									"fontface": 0,
 									"fontname": "<Monospaced>",
 									"fontsize": 12.0,
-									"code": "// ReMixturTrautonium - rdzen DSP (genexpr, gen~) v1.1\n// Clean-room reimplementacja Neumixturtrautonium (SynthEdit 1.x, 2005, Rick Jelliffe).\n// Tor glosu wg etapow A/B: 4 kanaly subharmoniczne + aux -> wspolna szyna -> 2x SV Filter\n// na kanal (HP -> BP) -> Pan; RJ_Swarf (polprobkowy averager); Pitch/Resonance/Follow\n// wg oryginalu; Nachbar 0..-240 ct; Aux Mix 0..8 V; ADSR + drugi ADSR (gate) i GateOrADSRMix;\n// frequency shifter SSB (para kwadraturowa I/Q all-pass, modulator, LFO, miks O/U/O+U).\n// Poglos usuniety (decyzja projektowa).\n//\n// Wszystkie parametry to param objects w patcherze gen~ (build_device.py).\n\n// --- 0. Stan (History = pamiec miedzy probkami)\nHistory p1(60), p2(60);\nHistory gprev1(0), stage1(0), env1(0), tprev1(0);\nHistory gprev2(0), stage2(0), env2(0), tprev2(0);\nHistory vph1(0), vvenv1(0), vvstage1(0);\nHistory vph2(0), vvenv2(0), vvstage2(0);\nHistory mb(0);\nHistory saft(0), scc74(0), scc1(0), scc2(0), scc4(0), scc11(0), scc16(0), scc17(0), scc18(0), scc19(0);\nHistory v1ph1(0), v1ph2(0), v1ph3(0), v1ph4(0), v1phx(0);\nHistory v2ph1(0), v2ph2(0), v2ph3(0), v2ph4(0), v2phx(0);\nHistory v1sw1(0), v1sw2(0), v1sw3(0), v1sw4(0), v1swx(0);\nHistory v2sw1(0), v2sw2(0), v2sw3(0), v2sw4(0), v2swx(0);\nHistory v1a1i1(0), v1a1i2(0), v1b1i1(0), v1b1i2(0);\nHistory v1a2i1(0), v1a2i2(0), v1b2i1(0), v1b2i2(0);\nHistory v1a3i1(0), v1a3i2(0), v1b3i1(0), v1b3i2(0);\nHistory v1a4i1(0), v1a4i2(0), v1b4i1(0), v1b4i2(0);\nHistory v2a1i1(0), v2a1i2(0), v2b1i1(0), v2b1i2(0);\nHistory v2a2i1(0), v2a2i2(0), v2b2i1(0), v2b2i2(0);\nHistory v2a3i1(0), v2a3i2(0), v2b3i1(0), v2b3i2(0);\nHistory v2a4i1(0), v2a4i2(0), v2b4i1(0), v2b4i2(0);\nHistory fsaL1(0), fsaL2(0), fsaL3(0), fsaL4(0), fsaL5(0), fsaL6(0);\nHistory fsbL1(0), fsbL2(0), fsbL3(0), fsbL4(0), fsbL5(0), fsbL6(0);\nHistory fsaR1(0), fsaR2(0), fsaR3(0), fsaR4(0), fsaR5(0), fsaR6(0);\nHistory fsbR1(0), fsbR2(0), fsbR3(0), fsbR4(0), fsbR5(0), fsbR6(0);\nHistory flpL1(0), flpL2(0), flpR1(0), flpR2(0);\nHistory fhlL(0), fhlR(0);\nHistory fsph(0), fslfo(0), feffs(0), fmixs(0);\n\n// --- 1. Wspolne: czasy, bend, ekspresja, banki, pan\nsr = samplerate;\ncg = 1;\nif (portamento > 0.005) {\n\tpm_ms = 2000 * pow(portamento / 10, 2);\n\tcg = 1 - exp(-1 / ((pm_ms / 1000) * sr));\n}\nsus = sustain / 100;\natk_ms = 2000 * pow(attack / 100, 3);\ndec_ms = 2000 * pow(decay / 100, 2);\nrel_ms = 5000 * pow(release / 100, 2.5);\nvatk_ms = 12000 * pow(vbatk / 100, 2);\nvrel_ms = 12000 * pow(vbrel / 100, 2);\noctshift = (octave - 1) * 12;\nmba = 1 - exp(-1 / (0.003 * sr));\nmb = mb + mba * (mbend - mb);\nbendct = mb * 4800;\nmsfac = pow(2, mslide - 0.5);\npgain = 0.65 + 0.35 * mpress;\nmka = 1 - exp(-1 / (0.015 * sr));\nsaft = saft + mka * (mafter - saft);\nscc74 = scc74 + mka * (mcc74 - scc74);\nscc1 = scc1 + mka * (mcc1 - scc1);\nscc2 = scc2 + mka * (mcc2 - scc2);\nscc4 = scc4 + mka * (mcc4 - scc4);\nscc11 = scc11 + mka * (mcc11 - scc11);\nscc16 = scc16 + mka * (mcc16 - scc16);\nscc17 = scc17 + mka * (mcc17 - scc17);\nscc18 = scc18 + mka * (mcc18 - scc18);\nscc19 = scc19 + mka * (mcc19 - scc19);\nssrc = saft * (smodsrc == 1) + scc74 * (smodsrc == 2) + scc1 * (smodsrc == 4) + scc2 * (smodsrc == 5);\nssrc = ssrc + scc4 * (smodsrc == 6) + scc11 * (smodsrc == 7);\nssrc = ssrc + scc16 * (smodsrc == 8) + scc17 * (smodsrc == 9) + scc18 * (smodsrc == 10) + scc19 * (smodsrc == 11);\nrsrc = saft * (rmodsrc == 1) + scc74 * (rmodsrc == 2) + scc1 * (rmodsrc == 4) + scc2 * (rmodsrc == 5);\nrsrc = rsrc + scc4 * (rmodsrc == 6) + scc11 * (rmodsrc == 7);\nrsrc = rsrc + scc16 * (rmodsrc == 8) + scc17 * (rmodsrc == 9) + scc18 * (rmodsrc == 10) + scc19 * (rmodsrc == 11);\nsmodamt = smod / 100;\nrmodamt = rmod / 100;\n\nbk0 = (bank < 0.5);\nbk1 = (bank >= 0.5) * (bank < 1.5);\nbk2 = (bank >= 1.5);\nd1 = d1a * bk0 + d1b * bk1 + d1c * bk2;\nd2 = d2a * bk0 + d2b * bk1 + d2c * bk2;\nd3 = d3a * bk0 + d3b * bk1 + d3c * bk2;\nd4 = d4a * bk0 + d4b * bk1 + d4c * bk2;\nnb = nba * bk0 + nbb * bk1 + nbc * bk2;\n\nang1 = (pan1 / 100 + 1) * pi / 4;\ngL1 = (mix1 / 100) * cos(ang1);\ngR1 = (mix1 / 100) * sin(ang1);\nang2 = (pan2 / 100 + 1) * pi / 4;\ngL2 = (mix2 / 100) * cos(ang2);\ngR2 = (mix2 / 100) * sin(ang2);\nang3 = (pan3 / 100 + 1) * pi / 4;\ngL3 = (mix3 / 100) * cos(ang3);\ngR3 = (mix3 / 100) * sin(ang3);\nang4 = (pan4 / 100 + 1) * pi / 4;\ngL4 = (mix4 / 100) * cos(ang4);\ngR4 = (mix4 / 100) * sin(ang4);\nauxgain = auxmix / 8;\ngatmix = clamp((gateadsr + 5) / 10, 0, 1);\n\n// --- GLOS 1\nif ((v1trig - tprev1) * (v1trig - tprev1) > 0.25) { stage1 = 1; vvstage1 = 1; vvenv1 = 0; vph1 = 0; }\ntprev1 = v1trig;\nif (v1gate > 0.5) {\n\tif (gprev1 <= 0.5) { stage1 = 1; vvstage1 = 1; vvenv1 = 0; vph1 = 0; }\n} else {\n\tif (gprev1 > 0.5) { stage1 = 4; vvstage1 = 3; }\n}\ngprev1 = v1gate;\nmvel1 = v1vel / 127;\nsv1 = (smodsrc == 3) * mvel1 + (1 - (smodsrc == 3)) * ssrc;\nrv1 = (rmodsrc == 3) * mvel1 + (1 - (rmodsrc == 3)) * rsrc;\nsusb1 = sus + (aftertouch / 10) * saft + (modsens / 10) * scc1;\nif (susb1 > 1) { susb1 = 1; }\nsus1 = susb1 + smodamt * sv1 * (1 - susb1);\nif (sus1 > 1) { sus1 = 1; }\nrel1_ms = rel_ms * pow(2, rmodamt * rv1 * 3);\nif (stage1 == 1) {\n\tenv1 = env1 + 1 / (atk_ms / 1000 * sr + 1);\n\tif (env1 >= 1) { env1 = 1; stage1 = 2; }\n} else if (stage1 == 2) {\n\tenv1 = env1 - (1 - sus1) / (dec_ms / 1000 * sr + 1);\n\tif (env1 <= sus1) { env1 = sus1; stage1 = 3; }\n} else if (stage1 == 3) {\n\tenv1 = sus1;\n} else if (stage1 == 4) {\n\tenv1 = env1 * exp(-4.6 / (rel1_ms / 1000 * sr + 1));\n\tif (env1 < 0.00005) { env1 = 0; stage1 = 0; }\n}\nif (vvstage1 == 1) {\n\tvvenv1 = vvenv1 + 1 / (vatk_ms / 1000 * sr + 1);\n\tif (vvenv1 >= 1) { vvenv1 = 1; vvstage1 = 2; }\n} else if (vvstage1 == 2) {\n\tvvenv1 = 1;\n} else if (vvstage1 == 3) {\n\tvvenv1 = vvenv1 * exp(-4.6 / (vrel_ms / 1000 * sr + 1));\n\tif (vvenv1 < 0.00005) { vvenv1 = 0; vvstage1 = 0; }\n}\nenvis1 = gatmix * env1 + (1 - gatmix) * v1gate;\nif (portamento > 0.005) { p1 = p1 + (v1pitch - p1) * cg; } else { p1 = v1pitch; }\nvph1 = vph1 + vbrate / sr;\nif (vph1 >= 1) { vph1 = vph1 - 1; }\nvib1 = sin(twopi * vph1) * vibrato * vvenv1;\nn1 = floor(p1); frc1 = p1 - n1;\nd1ta = (n1 - tproot + 24) % 12;\nd1tb = (d1ta + 1) % 12;\no1a = (d1ta == 1) * tp1 + (d1ta == 2) * tp2 + (d1ta == 3) * tp3;\no1a = o1a + (d1ta == 4) * tp4 + (d1ta == 5) * tp5 + (d1ta == 6) * tp6;\no1a = o1a + (d1ta == 7) * tp7 + (d1ta == 8) * tp8 + (d1ta == 9) * tp9;\no1a = o1a + (d1ta == 10) * tp10 + (d1ta == 11) * tp11;\no1b = (d1tb == 1) * tp1 + (d1tb == 2) * tp2 + (d1tb == 3) * tp3;\no1b = o1b + (d1tb == 4) * tp4 + (d1tb == 5) * tp5 + (d1tb == 6) * tp6;\no1b = o1b + (d1tb == 7) * tp7 + (d1tb == 8) * tp8 + (d1tb == 9) * tp9;\no1b = o1b + (d1tb == 10) * tp10 + (d1tb == 11) * tp11;\ntpo1 = o1a + (o1b - o1a) * frc1;\nv1f0 = 440 * pow(2, (p1 - 69 + tpo1 / 100) / 12) * pow(2, (transpose + octshift + tune / 100 + vib1 / 100 + bendct / 100) / 12);\nv1vn = 5 + (p1 - 69) / 12 + (transpose + octshift + (tune + vib1 + bendct + tpo1) / 100) / 12;\nv1f1 = v1f0 / (2 * d1);\nv1ph1 = v1ph1 + v1f1 / sr;\nif (v1ph1 >= 1) { v1ph1 = v1ph1 - 1; }\nv1dt1 = v1f1 / sr;\nv1o1 = 2 * v1ph1 - 1;\nif (v1ph1 < v1dt1) { v1bu1 = v1ph1 / v1dt1; v1o1 = v1o1 - (2 * v1bu1 - v1bu1 * v1bu1 - 1); }\nelse if (v1ph1 > 1 - v1dt1) { v1bu1 = (v1ph1 - 1) / v1dt1; v1o1 = v1o1 - (v1bu1 * v1bu1 + 2 * v1bu1 + 1); }\nv1c1 = v1o1; v1st1 = 0;\nif (v1vn < 0.5) { v1c1 = v1o1; } else if (v1vn <= 0.6) { v1st1 = (0.6 - v1vn) * 5; v1c1 = (1 - v1st1) * v1o1 + v1st1 * v1sw1; } else { v1c1 = (v1o1 + v1sw1) * 0.5; }\nv1sw1 = v1o1;\nv1f2 = v1f0 / (2 * d2);\nv1ph2 = v1ph2 + v1f2 / sr;\nif (v1ph2 >= 1) { v1ph2 = v1ph2 - 1; }\nv1dt2 = v1f2 / sr;\nv1o2 = 2 * v1ph2 - 1;\nif (v1ph2 < v1dt2) { v1bu2 = v1ph2 / v1dt2; v1o2 = v1o2 - (2 * v1bu2 - v1bu2 * v1bu2 - 1); }\nelse if (v1ph2 > 1 - v1dt2) { v1bu2 = (v1ph2 - 1) / v1dt2; v1o2 = v1o2 - (v1bu2 * v1bu2 + 2 * v1bu2 + 1); }\nv1c2 = v1o2; v1st2 = 0;\nif (v1vn < 0.5) { v1c2 = v1o2; } else if (v1vn <= 0.6) { v1st2 = (0.6 - v1vn) * 5; v1c2 = (1 - v1st2) * v1o2 + v1st2 * v1sw2; } else { v1c2 = (v1o2 + v1sw2) * 0.5; }\nv1sw2 = v1o2;\nv1f3 = v1f0 / (2 * d3);\nv1ph3 = v1ph3 + v1f3 / sr;\nif (v1ph3 >= 1) { v1ph3 = v1ph3 - 1; }\nv1dt3 = v1f3 / sr;\nv1o3 = 2 * v1ph3 - 1;\nif (v1ph3 < v1dt3) { v1bu3 = v1ph3 / v1dt3; v1o3 = v1o3 - (2 * v1bu3 - v1bu3 * v1bu3 - 1); }\nelse if (v1ph3 > 1 - v1dt3) { v1bu3 = (v1ph3 - 1) / v1dt3; v1o3 = v1o3 - (v1bu3 * v1bu3 + 2 * v1bu3 + 1); }\nv1c3 = v1o3; v1st3 = 0;\nif (v1vn < 0.5) { v1c3 = v1o3; } else if (v1vn <= 0.6) { v1st3 = (0.6 - v1vn) * 5; v1c3 = (1 - v1st3) * v1o3 + v1st3 * v1sw3; } else { v1c3 = (v1o3 + v1sw3) * 0.5; }\nv1sw3 = v1o3;\nv1f4 = v1f0 / (2 * d4) * pow(2, nb / 1200);\nv1ph4 = v1ph4 + v1f4 / sr;\nif (v1ph4 >= 1) { v1ph4 = v1ph4 - 1; }\nv1dt4 = v1f4 / sr;\nv1o4 = 2 * v1ph4 - 1;\nif (v1ph4 < v1dt4) { v1bu4 = v1ph4 / v1dt4; v1o4 = v1o4 - (2 * v1bu4 - v1bu4 * v1bu4 - 1); }\nelse if (v1ph4 > 1 - v1dt4) { v1bu4 = (v1ph4 - 1) / v1dt4; v1o4 = v1o4 - (v1bu4 * v1bu4 + 2 * v1bu4 + 1); }\nv1c4 = v1o4; v1st4 = 0;\nif (v1vn < 0.5) { v1c4 = v1o4; } else if (v1vn <= 0.6) { v1st4 = (0.6 - v1vn) * 5; v1c4 = (1 - v1st4) * v1o4 + v1st4 * v1sw4; } else { v1c4 = (v1o4 + v1sw4) * 0.5; }\nv1sw4 = v1o4;\nv1fx = v1f0 * pow(2, auxdet / 1200);\nif (v1fx > 0.49 * sr) { v1fx = 0.49 * sr; }\nv1phx = v1phx + v1fx / sr;\nif (v1phx >= 1) { v1phx = v1phx - 1; }\nv1dtx = v1fx / sr;\nv1ox = 2 * v1phx - 1;\nif (v1phx < v1dtx) { v1bux = v1phx / v1dtx; v1ox = v1ox - (2 * v1bux - v1bux * v1bux - 1); }\nelse if (v1phx > 1 - v1dtx) { v1bux = (v1phx - 1) / v1dtx; v1ox = v1ox - (v1bux * v1bux + 2 * v1bux + 1); }\nv1cx = v1ox; v1stx = 0;\nif (v1vn < 0.5) { v1cx = v1ox; } else if (v1vn <= 0.6) { v1stx = (0.6 - v1vn) * 5; v1cx = (1 - v1stx) * v1ox + v1stx * v1swx; } else { v1cx = (v1ox + v1swx) * 0.5; }\nv1swx = v1ox;\nv1bus = v1c1 + v1c2 + v1c3 + v1c4 + v1cx * auxgain;\nv1cv1 = clamp(fp1 + fol1 * v1vn, 1, 8.5) - 0.5;\nv1fc1 = 440 * pow(2, v1cv1 - 5) * msfac;\nif (v1fc1 > 0.45 * sr) { v1fc1 = 0.45 * sr; }\nif (v1fc1 < 20) { v1fc1 = 20; }\nv1g1 = tan(pi * v1fc1 / sr);\nv1r1 = clamp(fr1 / 9.7, 0, 1);\nv1Q1 = 0.5 * pow(100, v1r1);\nv1k1 = 1 / v1Q1;\nv1aa1 = 1 / (1 + v1g1 * (v1g1 + v1k1));\nv1ab1 = v1g1 * v1aa1;\nv1ac1 = v1g1 * v1ab1;\nv1wa1 = v1bus - v1a1i2;\nv1ya1 = v1aa1 * v1a1i1 + v1ab1 * v1wa1;\nv1za1 = v1a1i2 + v1ab1 * v1a1i1 + v1ac1 * v1wa1;\nv1hp1 = v1bus - v1k1 * v1ya1 - v1za1;\nv1a1i1 = 2 * v1ya1 - v1a1i1;\nv1a1i2 = 2 * v1za1 - v1a1i2;\nv1wb1 = v1hp1 - v1b1i2;\nv1yb1 = v1aa1 * v1b1i1 + v1ab1 * v1wb1;\nv1zb1 = v1b1i2 + v1ab1 * v1b1i1 + v1ac1 * v1wb1;\nv1bp1 = v1yb1 / sqrt(v1Q1);\nv1b1i1 = 2 * v1yb1 - v1b1i1;\nv1b1i2 = 2 * v1zb1 - v1b1i2;\nv1cv2 = clamp(fp2 + fol2 * v1vn, 1, 8.5) - 0.5;\nv1fc2 = 440 * pow(2, v1cv2 - 5) * msfac;\nif (v1fc2 > 0.45 * sr) { v1fc2 = 0.45 * sr; }\nif (v1fc2 < 20) { v1fc2 = 20; }\nv1g2 = tan(pi * v1fc2 / sr);\nv1r2 = clamp(fr2 / 9.7, 0, 1);\nv1Q2 = 0.5 * pow(100, v1r2);\nv1k2 = 1 / v1Q2;\nv1aa2 = 1 / (1 + v1g2 * (v1g2 + v1k2));\nv1ab2 = v1g2 * v1aa2;\nv1ac2 = v1g2 * v1ab2;\nv1wa2 = v1bus - v1a2i2;\nv1ya2 = v1aa2 * v1a2i1 + v1ab2 * v1wa2;\nv1za2 = v1a2i2 + v1ab2 * v1a2i1 + v1ac2 * v1wa2;\nv1hp2 = v1bus - v1k2 * v1ya2 - v1za2;\nv1a2i1 = 2 * v1ya2 - v1a2i1;\nv1a2i2 = 2 * v1za2 - v1a2i2;\nv1wb2 = v1hp2 - v1b2i2;\nv1yb2 = v1aa2 * v1b2i1 + v1ab2 * v1wb2;\nv1zb2 = v1b2i2 + v1ab2 * v1b2i1 + v1ac2 * v1wb2;\nv1bp2 = v1yb2 / sqrt(v1Q2);\nv1b2i1 = 2 * v1yb2 - v1b2i1;\nv1b2i2 = 2 * v1zb2 - v1b2i2;\nv1cv3 = clamp(fp3 + fol3 * v1vn, 1, 8.5) - 0.5;\nv1fc3 = 440 * pow(2, v1cv3 - 5) * msfac;\nif (v1fc3 > 0.45 * sr) { v1fc3 = 0.45 * sr; }\nif (v1fc3 < 20) { v1fc3 = 20; }\nv1g3 = tan(pi * v1fc3 / sr);\nv1r3 = clamp(fr3 / 9.7, 0, 1);\nv1Q3 = 0.5 * pow(100, v1r3);\nv1k3 = 1 / v1Q3;\nv1aa3 = 1 / (1 + v1g3 * (v1g3 + v1k3));\nv1ab3 = v1g3 * v1aa3;\nv1ac3 = v1g3 * v1ab3;\nv1wa3 = v1bus - v1a3i2;\nv1ya3 = v1aa3 * v1a3i1 + v1ab3 * v1wa3;\nv1za3 = v1a3i2 + v1ab3 * v1a3i1 + v1ac3 * v1wa3;\nv1hp3 = v1bus - v1k3 * v1ya3 - v1za3;\nv1a3i1 = 2 * v1ya3 - v1a3i1;\nv1a3i2 = 2 * v1za3 - v1a3i2;\nv1wb3 = v1hp3 - v1b3i2;\nv1yb3 = v1aa3 * v1b3i1 + v1ab3 * v1wb3;\nv1zb3 = v1b3i2 + v1ab3 * v1b3i1 + v1ac3 * v1wb3;\nv1bp3 = v1yb3 / sqrt(v1Q3);\nv1b3i1 = 2 * v1yb3 - v1b3i1;\nv1b3i2 = 2 * v1zb3 - v1b3i2;\nv1cv4 = clamp(fp4 + fol4 * v1vn, 1, 8.5) - 0.5;\nv1fc4 = 440 * pow(2, v1cv4 - 5) * msfac;\nif (v1fc4 > 0.45 * sr) { v1fc4 = 0.45 * sr; }\nif (v1fc4 < 20) { v1fc4 = 20; }\nv1g4 = tan(pi * v1fc4 / sr);\nv1r4 = clamp(fr4 / 9.7, 0, 1);\nv1Q4 = 0.5 * pow(100, v1r4);\nv1k4 = 1 / v1Q4;\nv1aa4 = 1 / (1 + v1g4 * (v1g4 + v1k4));\nv1ab4 = v1g4 * v1aa4;\nv1ac4 = v1g4 * v1ab4;\nv1wa4 = v1bus - v1a4i2;\nv1ya4 = v1aa4 * v1a4i1 + v1ab4 * v1wa4;\nv1za4 = v1a4i2 + v1ab4 * v1a4i1 + v1ac4 * v1wa4;\nv1hp4 = v1bus - v1k4 * v1ya4 - v1za4;\nv1a4i1 = 2 * v1ya4 - v1a4i1;\nv1a4i2 = 2 * v1za4 - v1a4i2;\nv1wb4 = v1hp4 - v1b4i2;\nv1yb4 = v1aa4 * v1b4i1 + v1ab4 * v1wb4;\nv1zb4 = v1b4i2 + v1ab4 * v1b4i1 + v1ac4 * v1wb4;\nv1bp4 = v1yb4 / sqrt(v1Q4);\nv1b4i1 = 2 * v1yb4 - v1b4i1;\nv1b4i2 = 2 * v1zb4 - v1b4i2;\nv1vg = (1 - velsens / 100) + (velsens / 100) * (v1vel / 127);\nv1amp = envis1 * v1vg * 0.10;\nL1 = (v1bp1 * gL1 + v1bp2 * gL2 + v1bp3 * gL3 + v1bp4 * gL4) * v1amp;\nR1 = (v1bp1 * gR1 + v1bp2 * gR2 + v1bp3 * gR3 + v1bp4 * gR4) * v1amp;\n\n// --- GLOS 2\nif ((v2trig - tprev2) * (v2trig - tprev2) > 0.25) { stage2 = 1; vvstage2 = 1; vvenv2 = 0; vph2 = 0; }\ntprev2 = v2trig;\nif (v2gate > 0.5) {\n\tif (gprev2 <= 0.5) { stage2 = 1; vvstage2 = 1; vvenv2 = 0; vph2 = 0; }\n} else {\n\tif (gprev2 > 0.5) { stage2 = 4; vvstage2 = 3; }\n}\ngprev2 = v2gate;\nmvel2 = v2vel / 127;\nsv2 = (smodsrc == 3) * mvel2 + (1 - (smodsrc == 3)) * ssrc;\nrv2 = (rmodsrc == 3) * mvel2 + (1 - (rmodsrc == 3)) * rsrc;\nsusb2 = sus + (aftertouch / 10) * saft + (modsens / 10) * scc1;\nif (susb2 > 1) { susb2 = 1; }\nsus2 = susb2 + smodamt * sv2 * (1 - susb2);\nif (sus2 > 1) { sus2 = 1; }\nrel2_ms = rel_ms * pow(2, rmodamt * rv2 * 3);\nif (stage2 == 1) {\n\tenv2 = env2 + 1 / (atk_ms / 1000 * sr + 1);\n\tif (env2 >= 1) { env2 = 1; stage2 = 2; }\n} else if (stage2 == 2) {\n\tenv2 = env2 - (1 - sus2) / (dec_ms / 1000 * sr + 1);\n\tif (env2 <= sus2) { env2 = sus2; stage2 = 3; }\n} else if (stage2 == 3) {\n\tenv2 = sus2;\n} else if (stage2 == 4) {\n\tenv2 = env2 * exp(-4.6 / (rel2_ms / 1000 * sr + 1));\n\tif (env2 < 0.00005) { env2 = 0; stage2 = 0; }\n}\nif (vvstage2 == 1) {\n\tvvenv2 = vvenv2 + 1 / (vatk_ms / 1000 * sr + 1);\n\tif (vvenv2 >= 1) { vvenv2 = 1; vvstage2 = 2; }\n} else if (vvstage2 == 2) {\n\tvvenv2 = 1;\n} else if (vvstage2 == 3) {\n\tvvenv2 = vvenv2 * exp(-4.6 / (vrel_ms / 1000 * sr + 1));\n\tif (vvenv2 < 0.00005) { vvenv2 = 0; vvstage2 = 0; }\n}\nenvis2 = gatmix * env2 + (1 - gatmix) * v2gate;\nif (portamento > 0.005) { p2 = p2 + (v2pitch - p2) * cg; } else { p2 = v2pitch; }\nvph2 = vph2 + vbrate / sr;\nif (vph2 >= 1) { vph2 = vph2 - 1; }\nvib2 = sin(twopi * vph2) * vibrato * vvenv2;\nn2 = floor(p2); frc2 = p2 - n2;\nd2ta = (n2 - tproot + 24) % 12;\nd2tb = (d2ta + 1) % 12;\no2a = (d2ta == 1) * tp1 + (d2ta == 2) * tp2 + (d2ta == 3) * tp3;\no2a = o2a + (d2ta == 4) * tp4 + (d2ta == 5) * tp5 + (d2ta == 6) * tp6;\no2a = o2a + (d2ta == 7) * tp7 + (d2ta == 8) * tp8 + (d2ta == 9) * tp9;\no2a = o2a + (d2ta == 10) * tp10 + (d2ta == 11) * tp11;\no2b = (d2tb == 1) * tp1 + (d2tb == 2) * tp2 + (d2tb == 3) * tp3;\no2b = o2b + (d2tb == 4) * tp4 + (d2tb == 5) * tp5 + (d2tb == 6) * tp6;\no2b = o2b + (d2tb == 7) * tp7 + (d2tb == 8) * tp8 + (d2tb == 9) * tp9;\no2b = o2b + (d2tb == 10) * tp10 + (d2tb == 11) * tp11;\ntpo2 = o2a + (o2b - o2a) * frc2;\nv2f0 = 440 * pow(2, (p2 - 69 + tpo2 / 100) / 12) * pow(2, (transpose + octshift + tune / 100 + vib2 / 100 + bendct / 100) / 12);\nv2vn = 5 + (p2 - 69) / 12 + (transpose + octshift + (tune + vib2 + bendct + tpo2) / 100) / 12;\nv2f1 = v2f0 / (2 * d1);\nv2ph1 = v2ph1 + v2f1 / sr;\nif (v2ph1 >= 1) { v2ph1 = v2ph1 - 1; }\nv2dt1 = v2f1 / sr;\nv2o1 = 2 * v2ph1 - 1;\nif (v2ph1 < v2dt1) { v2bu1 = v2ph1 / v2dt1; v2o1 = v2o1 - (2 * v2bu1 - v2bu1 * v2bu1 - 1); }\nelse if (v2ph1 > 1 - v2dt1) { v2bu1 = (v2ph1 - 1) / v2dt1; v2o1 = v2o1 - (v2bu1 * v2bu1 + 2 * v2bu1 + 1); }\nv2c1 = v2o1; v2st1 = 0;\nif (v2vn < 0.5) { v2c1 = v2o1; } else if (v2vn <= 0.6) { v2st1 = (0.6 - v2vn) * 5; v2c1 = (1 - v2st1) * v2o1 + v2st1 * v2sw1; } else { v2c1 = (v2o1 + v2sw1) * 0.5; }\nv2sw1 = v2o1;\nv2f2 = v2f0 / (2 * d2);\nv2ph2 = v2ph2 + v2f2 / sr;\nif (v2ph2 >= 1) { v2ph2 = v2ph2 - 1; }\nv2dt2 = v2f2 / sr;\nv2o2 = 2 * v2ph2 - 1;\nif (v2ph2 < v2dt2) { v2bu2 = v2ph2 / v2dt2; v2o2 = v2o2 - (2 * v2bu2 - v2bu2 * v2bu2 - 1); }\nelse if (v2ph2 > 1 - v2dt2) { v2bu2 = (v2ph2 - 1) / v2dt2; v2o2 = v2o2 - (v2bu2 * v2bu2 + 2 * v2bu2 + 1); }\nv2c2 = v2o2; v2st2 = 0;\nif (v2vn < 0.5) { v2c2 = v2o2; } else if (v2vn <= 0.6) { v2st2 = (0.6 - v2vn) * 5; v2c2 = (1 - v2st2) * v2o2 + v2st2 * v2sw2; } else { v2c2 = (v2o2 + v2sw2) * 0.5; }\nv2sw2 = v2o2;\nv2f3 = v2f0 / (2 * d3);\nv2ph3 = v2ph3 + v2f3 / sr;\nif (v2ph3 >= 1) { v2ph3 = v2ph3 - 1; }\nv2dt3 = v2f3 / sr;\nv2o3 = 2 * v2ph3 - 1;\nif (v2ph3 < v2dt3) { v2bu3 = v2ph3 / v2dt3; v2o3 = v2o3 - (2 * v2bu3 - v2bu3 * v2bu3 - 1); }\nelse if (v2ph3 > 1 - v2dt3) { v2bu3 = (v2ph3 - 1) / v2dt3; v2o3 = v2o3 - (v2bu3 * v2bu3 + 2 * v2bu3 + 1); }\nv2c3 = v2o3; v2st3 = 0;\nif (v2vn < 0.5) { v2c3 = v2o3; } else if (v2vn <= 0.6) { v2st3 = (0.6 - v2vn) * 5; v2c3 = (1 - v2st3) * v2o3 + v2st3 * v2sw3; } else { v2c3 = (v2o3 + v2sw3) * 0.5; }\nv2sw3 = v2o3;\nv2f4 = v2f0 / (2 * d4) * pow(2, nb / 1200);\nv2ph4 = v2ph4 + v2f4 / sr;\nif (v2ph4 >= 1) { v2ph4 = v2ph4 - 1; }\nv2dt4 = v2f4 / sr;\nv2o4 = 2 * v2ph4 - 1;\nif (v2ph4 < v2dt4) { v2bu4 = v2ph4 / v2dt4; v2o4 = v2o4 - (2 * v2bu4 - v2bu4 * v2bu4 - 1); }\nelse if (v2ph4 > 1 - v2dt4) { v2bu4 = (v2ph4 - 1) / v2dt4; v2o4 = v2o4 - (v2bu4 * v2bu4 + 2 * v2bu4 + 1); }\nv2c4 = v2o4; v2st4 = 0;\nif (v2vn < 0.5) { v2c4 = v2o4; } else if (v2vn <= 0.6) { v2st4 = (0.6 - v2vn) * 5; v2c4 = (1 - v2st4) * v2o4 + v2st4 * v2sw4; } else { v2c4 = (v2o4 + v2sw4) * 0.5; }\nv2sw4 = v2o4;\nv2fx = v2f0 * pow(2, auxdet / 1200);\nif (v2fx > 0.49 * sr) { v2fx = 0.49 * sr; }\nv2phx = v2phx + v2fx / sr;\nif (v2phx >= 1) { v2phx = v2phx - 1; }\nv2dtx = v2fx / sr;\nv2ox = 2 * v2phx - 1;\nif (v2phx < v2dtx) { v2bux = v2phx / v2dtx; v2ox = v2ox - (2 * v2bux - v2bux * v2bux - 1); }\nelse if (v2phx > 1 - v2dtx) { v2bux = (v2phx - 1) / v2dtx; v2ox = v2ox - (v2bux * v2bux + 2 * v2bux + 1); }\nv2cx = v2ox; v2stx = 0;\nif (v2vn < 0.5) { v2cx = v2ox; } else if (v2vn <= 0.6) { v2stx = (0.6 - v2vn) * 5; v2cx = (1 - v2stx) * v2ox + v2stx * v2swx; } else { v2cx = (v2ox + v2swx) * 0.5; }\nv2swx = v2ox;\nv2bus = v2c1 + v2c2 + v2c3 + v2c4 + v2cx * auxgain;\nv2cv1 = clamp(fp1 + fol1 * v2vn, 1, 8.5) - 0.5;\nv2fc1 = 440 * pow(2, v2cv1 - 5) * msfac;\nif (v2fc1 > 0.45 * sr) { v2fc1 = 0.45 * sr; }\nif (v2fc1 < 20) { v2fc1 = 20; }\nv2g1 = tan(pi * v2fc1 / sr);\nv2r1 = clamp(fr1 / 9.7, 0, 1);\nv2Q1 = 0.5 * pow(100, v2r1);\nv2k1 = 1 / v2Q1;\nv2aa1 = 1 / (1 + v2g1 * (v2g1 + v2k1));\nv2ab1 = v2g1 * v2aa1;\nv2ac1 = v2g1 * v2ab1;\nv2wa1 = v2bus - v2a1i2;\nv2ya1 = v2aa1 * v2a1i1 + v2ab1 * v2wa1;\nv2za1 = v2a1i2 + v2ab1 * v2a1i1 + v2ac1 * v2wa1;\nv2hp1 = v2bus - v2k1 * v2ya1 - v2za1;\nv2a1i1 = 2 * v2ya1 - v2a1i1;\nv2a1i2 = 2 * v2za1 - v2a1i2;\nv2wb1 = v2hp1 - v2b1i2;\nv2yb1 = v2aa1 * v2b1i1 + v2ab1 * v2wb1;\nv2zb1 = v2b1i2 + v2ab1 * v2b1i1 + v2ac1 * v2wb1;\nv2bp1 = v2yb1 / sqrt(v2Q1);\nv2b1i1 = 2 * v2yb1 - v2b1i1;\nv2b1i2 = 2 * v2zb1 - v2b1i2;\nv2cv2 = clamp(fp2 + fol2 * v2vn, 1, 8.5) - 0.5;\nv2fc2 = 440 * pow(2, v2cv2 - 5) * msfac;\nif (v2fc2 > 0.45 * sr) { v2fc2 = 0.45 * sr; }\nif (v2fc2 < 20) { v2fc2 = 20; }\nv2g2 = tan(pi * v2fc2 / sr);\nv2r2 = clamp(fr2 / 9.7, 0, 1);\nv2Q2 = 0.5 * pow(100, v2r2);\nv2k2 = 1 / v2Q2;\nv2aa2 = 1 / (1 + v2g2 * (v2g2 + v2k2));\nv2ab2 = v2g2 * v2aa2;\nv2ac2 = v2g2 * v2ab2;\nv2wa2 = v2bus - v2a2i2;\nv2ya2 = v2aa2 * v2a2i1 + v2ab2 * v2wa2;\nv2za2 = v2a2i2 + v2ab2 * v2a2i1 + v2ac2 * v2wa2;\nv2hp2 = v2bus - v2k2 * v2ya2 - v2za2;\nv2a2i1 = 2 * v2ya2 - v2a2i1;\nv2a2i2 = 2 * v2za2 - v2a2i2;\nv2wb2 = v2hp2 - v2b2i2;\nv2yb2 = v2aa2 * v2b2i1 + v2ab2 * v2wb2;\nv2zb2 = v2b2i2 + v2ab2 * v2b2i1 + v2ac2 * v2wb2;\nv2bp2 = v2yb2 / sqrt(v2Q2);\nv2b2i1 = 2 * v2yb2 - v2b2i1;\nv2b2i2 = 2 * v2zb2 - v2b2i2;\nv2cv3 = clamp(fp3 + fol3 * v2vn, 1, 8.5) - 0.5;\nv2fc3 = 440 * pow(2, v2cv3 - 5) * msfac;\nif (v2fc3 > 0.45 * sr) { v2fc3 = 0.45 * sr; }\nif (v2fc3 < 20) { v2fc3 = 20; }\nv2g3 = tan(pi * v2fc3 / sr);\nv2r3 = clamp(fr3 / 9.7, 0, 1);\nv2Q3 = 0.5 * pow(100, v2r3);\nv2k3 = 1 / v2Q3;\nv2aa3 = 1 / (1 + v2g3 * (v2g3 + v2k3));\nv2ab3 = v2g3 * v2aa3;\nv2ac3 = v2g3 * v2ab3;\nv2wa3 = v2bus - v2a3i2;\nv2ya3 = v2aa3 * v2a3i1 + v2ab3 * v2wa3;\nv2za3 = v2a3i2 + v2ab3 * v2a3i1 + v2ac3 * v2wa3;\nv2hp3 = v2bus - v2k3 * v2ya3 - v2za3;\nv2a3i1 = 2 * v2ya3 - v2a3i1;\nv2a3i2 = 2 * v2za3 - v2a3i2;\nv2wb3 = v2hp3 - v2b3i2;\nv2yb3 = v2aa3 * v2b3i1 + v2ab3 * v2wb3;\nv2zb3 = v2b3i2 + v2ab3 * v2b3i1 + v2ac3 * v2wb3;\nv2bp3 = v2yb3 / sqrt(v2Q3);\nv2b3i1 = 2 * v2yb3 - v2b3i1;\nv2b3i2 = 2 * v2zb3 - v2b3i2;\nv2cv4 = clamp(fp4 + fol4 * v2vn, 1, 8.5) - 0.5;\nv2fc4 = 440 * pow(2, v2cv4 - 5) * msfac;\nif (v2fc4 > 0.45 * sr) { v2fc4 = 0.45 * sr; }\nif (v2fc4 < 20) { v2fc4 = 20; }\nv2g4 = tan(pi * v2fc4 / sr);\nv2r4 = clamp(fr4 / 9.7, 0, 1);\nv2Q4 = 0.5 * pow(100, v2r4);\nv2k4 = 1 / v2Q4;\nv2aa4 = 1 / (1 + v2g4 * (v2g4 + v2k4));\nv2ab4 = v2g4 * v2aa4;\nv2ac4 = v2g4 * v2ab4;\nv2wa4 = v2bus - v2a4i2;\nv2ya4 = v2aa4 * v2a4i1 + v2ab4 * v2wa4;\nv2za4 = v2a4i2 + v2ab4 * v2a4i1 + v2ac4 * v2wa4;\nv2hp4 = v2bus - v2k4 * v2ya4 - v2za4;\nv2a4i1 = 2 * v2ya4 - v2a4i1;\nv2a4i2 = 2 * v2za4 - v2a4i2;\nv2wb4 = v2hp4 - v2b4i2;\nv2yb4 = v2aa4 * v2b4i1 + v2ab4 * v2wb4;\nv2zb4 = v2b4i2 + v2ab4 * v2b4i1 + v2ac4 * v2wb4;\nv2bp4 = v2yb4 / sqrt(v2Q4);\nv2b4i1 = 2 * v2yb4 - v2b4i1;\nv2b4i2 = 2 * v2zb4 - v2b4i2;\nv2vg = (1 - velsens / 100) + (velsens / 100) * (v2vel / 127);\nv2amp = envis2 * v2vg * 0.10;\nL2 = (v2bp1 * gL1 + v2bp2 * gL2 + v2bp3 * gL3 + v2bp4 * gL4) * v2amp;\nR2 = (v2bp1 * gR1 + v2bp2 * gR2 + v2bp3 * gR3 + v2bp4 * gR4) * v2amp;\n\n// --- 5. Suma glosow\nLmix = (L1 + L2) * pgain;\nRmix = (R1 + R2) * pgain;\n\n// --- 6. Frequency shifter SSB: para kwadraturowa I/Q (6+6 all-pass), modulator, LFO, miks O/U/O+U\n// Tabele wspolczynnikow all-pass (wybor najblizszego samplerate: 44.1/48/88.2/96/192 kHz).\n// H(z) = (z^-1 - a)/(1 - a z^-1); galaz A = I, galaz B = Q, faza(A)-faza(B) ~ +90 deg.\n// Inicjalizacja na najwyzszym poziomie przed if - genexpr wymaga definicji przed galeziami.\nfa1 = -0.62310370; fa2 = 0.29880970; fa3 = 0.77195120;\nfa4 = 0.93825710; fa5 = 0.98423060; fa6 = 0.99638530;\nfb1 = -0.09664570; fb2 = 0.58641420; fb3 = 0.87978070;\nfb4 = 0.99215420; fb5 = 0.96870670; fb6 = 0.99895510;\nif (sr < 46050) {\n\tfa1 = -0.68002300; fa2 = 0.21465450; fa3 = 0.73764760;\n\tfa4 = 0.92928020; fa5 = 0.98222270; fa6 = 0.99598510;\n\tfb1 = -0.19001820; fb2 = 0.52796260; fb3 = 0.86167340;\n\tfb4 = 0.96441490; fb5 = 0.99123080; fb6 = 0.99884290;\n} else if (sr < 68100) {\n\tfa1 = -0.62310370; fa2 = 0.29880970; fa3 = 0.77195120;\n\tfa4 = 0.93825710; fa5 = 0.98423060; fa6 = 0.99638530;\n\tfb1 = -0.09664570; fb2 = 0.58641420; fb3 = 0.87978070;\n\tfb4 = 0.99215420; fb5 = 0.96870670; fb6 = 0.99895510;\n} else if (sr < 92100) {\n\tfa1 = -0.26635410; fa2 = 0.63122130; fa3 = 0.89232030;\n\tfa4 = 0.97074390; fa5 = 0.99221890; fa6 = 0.99814390;\n\tfb1 = 0.33754440; fb2 = 0.79822100; fb3 = 0.94357270;\n\tfb4 = 0.98490280; fb5 = 0.99603980; fb6 = 0.99945880;\n} else if (sr < 144000) {\n\tfa1 = -0.21919960; fa2 = 0.65983950; fa3 = 0.90164110;\n\tfa4 = 0.97330080; fa5 = 0.99288650; fa6 = 0.99829990;\n\tfb1 = 0.38082780; fb2 = 0.81511900; fb3 = 0.94850980;\n\tfb4 = 0.98621240; fb5 = 0.99637570; fb6 = 0.99950410;\n} else {\n\tfa1 = 0.15205470; fa2 = 0.82256820; fa3 = 0.95155100;\n\tfa4 = 0.98696230; fa5 = 0.99650820; fa6 = 0.99915970;\n\tfb1 = 0.65014540; fb2 = 0.90724080; fb3 = 0.97482230;\n\tfb4 = 0.99325510; fb5 = 0.99821410; fb6 = 0.99975450;\n}\n// wspolczynniki LPF wejsciowego 2-pole (15 kHz, max 0.45*sr), HP mokrego 15 Hz i wygladzania\nflpfc = 15000;\nif (flpfc > 0.45 * sr) { flpfc = 0.45 * sr; }\nflpa = 1 - exp(-twopi * flpfc / sr);\nfhpa = 1 - exp(-twopi * 15 / sr);\nfeffa = 1 - exp(-1 / (0.006 * sr));\nfmixa = 1 - exp(-1 / (0.005 * sr));\n\n// LFO (swobodnie biegnacy), skladanie i wygladzanie f_eff oraz mix (0..1)\nfslfo = fslfo + clamp(frate, 0.05, 10) / sr;\nif (fslfo >= 1) { fslfo = fslfo - 1; }\nfefft = clamp(fshift, -5000, 3000) + clamp(ffine, -100, 100) + clamp(fmod, 0, 500) * sin(twopi * fslfo);\nfefft = clamp(fefft, -5000, 3000);\nfeffs = feffs + feffa * (fefft - feffs);\nfmixs = fmixs + fmixa * (clamp(fmix / 100, 0, 1) - fmixs);\n\n// akumulator fazy oscylatora zespolonego (ciagly f_eff, zawijanie takze dla f_eff < 0)\nfsph = fsph + feffs / sr;\nfsph = fsph - floor(fsph);\nfco = cos(twopi * fsph);\nfso = sin(twopi * fsph);\n\n// LPF wejsciowy 2-pole (dwa 1-pole) na L/R\nflpL1 = flpL1 + flpa * (Lmix - flpL1);\nflpL2 = flpL2 + flpa * (flpL1 - flpL2);\nflpR1 = flpR1 + flpa * (Rmix - flpR1);\nflpR2 = flpR2 + flpa * (flpR1 - flpR2);\n\n// para kwadraturowa L: galaz A (I) i galaz B (Q), transposed DF2, 6 sekcji\nfsx = flpL2;\nfsy = -fa1 * fsx + fsaL1; fsaL1 = fsx + fa1 * fsy; fsx = fsy;\nfsy = -fa2 * fsx + fsaL2; fsaL2 = fsx + fa2 * fsy; fsx = fsy;\nfsy = -fa3 * fsx + fsaL3; fsaL3 = fsx + fa3 * fsy; fsx = fsy;\nfsy = -fa4 * fsx + fsaL4; fsaL4 = fsx + fa4 * fsy; fsx = fsy;\nfsy = -fa5 * fsx + fsaL5; fsaL5 = fsx + fa5 * fsy; fsx = fsy;\nfsy = -fa6 * fsx + fsaL6; fsaL6 = fsx + fa6 * fsy; fsx = fsy;\nfsIL = fsx;\nfsx = flpL2;\nfsy = -fb1 * fsx + fsbL1; fsbL1 = fsx + fb1 * fsy; fsx = fsy;\nfsy = -fb2 * fsx + fsbL2; fsbL2 = fsx + fb2 * fsy; fsx = fsy;\nfsy = -fb3 * fsx + fsbL3; fsbL3 = fsx + fb3 * fsy; fsx = fsy;\nfsy = -fb4 * fsx + fsbL4; fsbL4 = fsx + fb4 * fsy; fsx = fsy;\nfsy = -fb5 * fsx + fsbL5; fsbL5 = fsx + fb5 * fsy; fsx = fsy;\nfsy = -fb6 * fsx + fsbL6; fsbL6 = fsx + fb6 * fsy; fsx = fsy;\nfsQL = fsx;\n\n// para kwadraturowa R\nfsx = flpR2;\nfsy = -fa1 * fsx + fsaR1; fsaR1 = fsx + fa1 * fsy; fsx = fsy;\nfsy = -fa2 * fsx + fsaR2; fsaR2 = fsx + fa2 * fsy; fsx = fsy;\nfsy = -fa3 * fsx + fsaR3; fsaR3 = fsx + fa3 * fsy; fsx = fsy;\nfsy = -fa4 * fsx + fsaR4; fsaR4 = fsx + fa4 * fsy; fsx = fsy;\nfsy = -fa5 * fsx + fsaR5; fsaR5 = fsx + fa5 * fsy; fsx = fsy;\nfsy = -fa6 * fsx + fsaR6; fsaR6 = fsx + fa6 * fsy; fsx = fsy;\nfsIR = fsx;\nfsx = flpR2;\nfsy = -fb1 * fsx + fsbR1; fsbR1 = fsx + fb1 * fsy; fsx = fsy;\nfsy = -fb2 * fsx + fsbR2; fsbR2 = fsx + fb2 * fsy; fsx = fsy;\nfsy = -fb3 * fsx + fsbR3; fsbR3 = fsx + fb3 * fsy; fsx = fsy;\nfsy = -fb4 * fsx + fsbR4; fsbR4 = fsx + fb4 * fsy; fsx = fsy;\nfsy = -fb5 * fsx + fsbR5; fsbR5 = fsx + fb5 * fsy; fsx = fsy;\nfsy = -fb6 * fsx + fsbR6; fsbR6 = fsx + fb6 * fsy; fsx = fsy;\nfsQR = fsx;\n\n// modulator SSB (gorna wstega dla f_eff > 0), HP 15 Hz na sciezce mokrej (brak DC)\nfsWL = fsIL * fco - fsQL * fso;\nfsWR = fsIR * fco - fsQR * fso;\nfshL = fsWL - fhlL;\nfhlL = fhlL + fhpa * fshL;\nfshR = fsWR - fhlR;\nfhlR = fhlR + fhpa * fshR;\n\n// miks suchy/wet: 0% = O (identyfikacja sucha), 50% = O+U, 100% = U\nLf = Lmix * (1 - fmixs) + fshL * fmixs;\nRf = Rmix * (1 - fmixs) + fshR * fmixs;\n\n// --- 7. Wyjscie\nlvl = level / 100 * 1.2;\nout1 = clip(Lf * lvl, -0.98, 0.98);\nout2 = clip(Rf * lvl, -0.98, 0.98);\n"
+									"code": "// ReMixturTrautonium - rdzen DSP (genexpr, gen~) v1.2 (Etap 1: oscylatory i barwa)\n// Clean-room reimplementacja Neumixturtrautonium (SynthEdit 1.x, 2005, Rick Jelliffe).\n// Tor glosu wg etapow A/B: 4 kanaly subharmoniczne + aux -> wspolna szyna -> 2x SV Filter\n// na kanal (HP -> BP) -> Pan; RJ_Swarf (polprobkowy averager); Pitch/Resonance/Follow\n// wg oryginalu; Nachbar 0..-240 ct; Aux Mix 0..8 V; ADSR + drugi ADSR (gate) i GateOrADSRMix;\n// frequency shifter SSB (para kwadraturowa I/Q all-pass, modulator, LFO, miks O/U/O+U).\n// Poglos usuniety (decyzja projektowa).\n//\n// Etap 1 (v1.2, additive):\n// - oscylator per kanal/aux: Saw (domyslny, zgodny z v1.1) / Sine / Ramp / Triangle / Pulse,\n//   Pulse Width, Phase Mod (stosunek modulatora, PM w stylu Yamahy) + PM Depth per oscylator;\n//   polyBLEP dla Saw/Ramp/Pulse, polyBLAMP dla Triangle, bezklikowy slew przy zmianie przebiegu,\n//   wygladzanie PW/PM/Drive (8 ms);\n// - charakter analogowy/tyratronowy: powolny dryf strojenia per kanal (5 wolnych LFO),\n//   delikatna nieparzysta saturacja (Pade tanh) i bardzo niski szum tla (LCG Park-Millera);\n// - WaveShaper po RJ_Swarf (przed wspolna szyna): odzyskana krzywa z VST (-5..5 -> -3.7..5),\n//   znormalizowana do [-0.2..1.25], zerowa przy x=0, mieszana z sygnalem przez Drive,\n//   nastepnie saturacja analogowa i DC blocker (5 Hz) - brak DC i ochrona headroomu;\n// - wydajnosc: szybkie 2^x (wielomian Czebyszewa 5. stopnia + cache 2^n) w f0 i cutoffach,\n//   cache Q/k/1/sqrt(Q) i 2^(aux/nachbar) na zmiane parametru (zero pow() w stanie ustalonym).\n//\n// Wszystkie parametry to param objects w patcherze gen~ (build_device.py).\n\n// --- 0. Stan (History = pamiec miedzy probkami)\nHistory p1(60), p2(60);\nHistory gprev1(0), stage1(0), env1(0), tprev1(0);\nHistory gprev2(0), stage2(0), env2(0), tprev2(0);\nHistory vph1(0), vvenv1(0), vvstage1(0);\nHistory vph2(0), vvenv2(0), vvstage2(0);\nHistory mb(0);\nHistory saft(0), scc74(0), scc1(0), scc2(0), scc4(0), scc11(0), scc16(0), scc17(0), scc18(0), scc19(0);\nHistory v1ph1(0), v1ph2(0), v1ph3(0), v1ph4(0), v1phx(0);\nHistory v2ph1(0), v2ph2(0), v2ph3(0), v2ph4(0), v2phx(0);\nHistory v1mph1(0), v1mph2(0), v1mph3(0), v1mph4(0), v1mphx(0);\nHistory v2mph1(0), v2mph2(0), v2mph3(0), v2mph4(0), v2mphx(0);\nHistory v1sw1(0), v1sw2(0), v1sw3(0), v1sw4(0), v1swx(0);\nHistory v2sw1(0), v2sw2(0), v2sw3(0), v2sw4(0), v2swx(0);\nHistory v1a1i1(0), v1a1i2(0), v1b1i1(0), v1b1i2(0);\nHistory v1a2i1(0), v1a2i2(0), v1b2i1(0), v1b2i2(0);\nHistory v1a3i1(0), v1a3i2(0), v1b3i1(0), v1b3i2(0);\nHistory v1a4i1(0), v1a4i2(0), v1b4i1(0), v1b4i2(0);\nHistory v2a1i1(0), v2a1i2(0), v2b1i1(0), v2b1i2(0);\nHistory v2a2i1(0), v2a2i2(0), v2b2i1(0), v2b2i2(0);\nHistory v2a3i1(0), v2a3i2(0), v2b3i1(0), v2b3i2(0);\nHistory v2a4i1(0), v2a4i2(0), v2b4i1(0), v2b4i2(0);\nHistory fsaL1(0), fsaL2(0), fsaL3(0), fsaL4(0), fsaL5(0), fsaL6(0);\nHistory fsbL1(0), fsbL2(0), fsbL3(0), fsbL4(0), fsbL5(0), fsbL6(0);\nHistory fsaR1(0), fsaR2(0), fsaR3(0), fsaR4(0), fsaR5(0), fsaR6(0);\nHistory fsbR1(0), fsbR2(0), fsbR3(0), fsbR4(0), fsbR5(0), fsbR6(0);\nHistory flpL1(0), flpL2(0), flpR1(0), flpR2(0);\nHistory fhlL(0), fhlR(0);\nHistory fsph(0), fslfo(0), feffs(0), fmixs(0);\n// Etap 1: wygladzane parametry, dryf, cache wspolczynnikow, stany WaveShaper/DC i slewu przebiegu\nHistory pw1s(50), pw2s(50), pw3s(50), pw4s(50), pwxs(50);\nHistory pmd1s(0), pmd2s(0), pmd3s(0), pmd4s(0), pmdxs(0);\nHistory pms(2), wdrives(20), anas(30), nois(20);\nHistory dph1(0.13), dph2(0.57), dph3(0.81), dph4(0.32), dphx(0.69);\nHistory fr1p(-999), fr2p(-999), fr3p(-999), fr4p(-999);\nHistory qf1(0.5), kf1(2), iqf1(1.4142135624), qf2(0.5), kf2(2), iqf2(1.4142135624);\nHistory qf3(0.5), kf3(2), iqf3(1.4142135624), qf4(0.5), kf4(2), iqf4(1.4142135624);\nHistory auxdetp(-999), nbp(-999), auxf(1), nbf(1);\nHistory v1d1(0), v1d2(0), v1d3(0), v1d4(0), v1dx(0);\nHistory v2d1(0), v2d2(0), v2d3(0), v2d4(0), v2dx(0);\nHistory wv1a1(0), wv1a2(0), wv1a3(0), wv1a4(0), wv1ax(0);\nHistory wv1g1(0), wv1g2(0), wv1g3(0), wv1g4(0), wv1gx(0);\nHistory wv1s1(0), wv1s2(0), wv1s3(0), wv1s4(0), wv1sx(0);\nHistory wv2a1(0), wv2a2(0), wv2a3(0), wv2a4(0), wv2ax(0);\nHistory wv2g1(0), wv2g2(0), wv2g3(0), wv2g4(0), wv2gx(0);\nHistory wv2s1(0), wv2s2(0), wv2s3(0), wv2s4(0), wv2sx(0);\nHistory f1en(-999), f1ep(1), f1cn1(-999), f1cp1(1), f1cn2(-999), f1cp2(1), f1cn3(-999), f1cp3(1), f1cn4(-999), f1cp4(1);\nHistory f2en(-999), f2ep(1), f2cn1(-999), f2cp1(1), f2cn2(-999), f2cp2(1), f2cn3(-999), f2cp3(1), f2cn4(-999), f2cp4(1);\nHistory nseedL(1234567), nseedR(89101112);\n\n// --- 1. Wspolne: czasy, bend, ekspresja, banki, pan\nsr = samplerate;\ncg = 1;\nif (portamento > 0.005) {\n\ttpp = portamento / 10;\n\tpm_ms = 2000 * tpp * tpp;\n\tcg = 1 - exp(-1 / ((pm_ms / 1000) * sr));\n}\nsus = sustain / 100;\ntaf = attack / 100; atk_ms = 2000 * taf * taf * taf;\ntdf = decay / 100; dec_ms = 2000 * tdf * tdf;\ntrf = release / 100; rel_ms = 5000 * trf * trf * sqrt(trf);\ntvaf = vbatk / 100; vatk_ms = 12000 * tvaf * tvaf;\ntvrf = vbrel / 100; vrel_ms = 12000 * tvrf * tvrf;\noctshift = (octave - 1) * 12;\nmba = 1 - exp(-1 / (0.003 * sr));\nmb = mb + mba * (mbend - mb);\nbendct = mb * 4800;\npgain = 0.65 + 0.35 * mpress;\nmka = 1 - exp(-1 / (0.015 * sr));\nsaft = saft + mka * (mafter - saft);\nscc74 = scc74 + mka * (mcc74 - scc74);\nscc1 = scc1 + mka * (mcc1 - scc1);\nscc2 = scc2 + mka * (mcc2 - scc2);\nscc4 = scc4 + mka * (mcc4 - scc4);\nscc11 = scc11 + mka * (mcc11 - scc11);\nscc16 = scc16 + mka * (mcc16 - scc16);\nscc17 = scc17 + mka * (mcc17 - scc17);\nscc18 = scc18 + mka * (mcc18 - scc18);\nscc19 = scc19 + mka * (mcc19 - scc19);\nssrc = saft * (smodsrc == 1) + scc74 * (smodsrc == 2) + scc1 * (smodsrc == 4) + scc2 * (smodsrc == 5);\nssrc = ssrc + scc4 * (smodsrc == 6) + scc11 * (smodsrc == 7);\nssrc = ssrc + scc16 * (smodsrc == 8) + scc17 * (smodsrc == 9) + scc18 * (smodsrc == 10) + scc19 * (smodsrc == 11);\nrsrc = saft * (rmodsrc == 1) + scc74 * (rmodsrc == 2) + scc1 * (rmodsrc == 4) + scc2 * (rmodsrc == 5);\nrsrc = rsrc + scc4 * (rmodsrc == 6) + scc11 * (rmodsrc == 7);\nrsrc = rsrc + scc16 * (rmodsrc == 8) + scc17 * (rmodsrc == 9) + scc18 * (rmodsrc == 10) + scc19 * (rmodsrc == 11);\nsmodamt = smod / 100;\nrmodamt = rmod / 100;\n\nbk0 = (bank < 0.5);\nbk1 = (bank >= 0.5) * (bank < 1.5);\nbk2 = (bank >= 1.5);\nd1 = d1a * bk0 + d1b * bk1 + d1c * bk2;\nd2 = d2a * bk0 + d2b * bk1 + d2c * bk2;\nd3 = d3a * bk0 + d3b * bk1 + d3c * bk2;\nd4 = d4a * bk0 + d4b * bk1 + d4c * bk2;\nnb = nba * bk0 + nbb * bk1 + nbc * bk2;\n\nang1 = (pan1 / 100 + 1) * pi / 4;\ngL1 = (mix1 / 100) * cos(ang1);\ngR1 = (mix1 / 100) * sin(ang1);\nang2 = (pan2 / 100 + 1) * pi / 4;\ngL2 = (mix2 / 100) * cos(ang2);\ngR2 = (mix2 / 100) * sin(ang2);\nang3 = (pan3 / 100 + 1) * pi / 4;\ngL3 = (mix3 / 100) * cos(ang3);\ngR3 = (mix3 / 100) * sin(ang3);\nang4 = (pan4 / 100 + 1) * pi / 4;\ngL4 = (mix4 / 100) * cos(ang4);\ngR4 = (mix4 / 100) * sin(ang4);\nauxgain = auxmix / 8;\ngatmix = clamp((gateadsr + 5) / 10, 0, 1);\n\n// --- 1b. Etap 1: wygladzanie parametrow, dryf analogowy, cache wspolczynnikow, 2^x\npsa = 1 - exp(-1 / (0.008 * sr));\npw1s = pw1s + psa * (clamp(pw1, 2, 98) - pw1s);\npw2s = pw2s + psa * (clamp(pw2, 2, 98) - pw2s);\npw3s = pw3s + psa * (clamp(pw3, 2, 98) - pw3s);\npw4s = pw4s + psa * (clamp(pw4, 2, 98) - pw4s);\npwxs = pwxs + psa * (clamp(pwx, 2, 98) - pwxs);\npmd1s = pmd1s + psa * (clamp(pmd1, 0, 100) - pmd1s);\npmd2s = pmd2s + psa * (clamp(pmd2, 0, 100) - pmd2s);\npmd3s = pmd3s + psa * (clamp(pmd3, 0, 100) - pmd3s);\npmd4s = pmd4s + psa * (clamp(pmd4, 0, 100) - pmd4s);\npmdxs = pmdxs + psa * (clamp(pmdx, 0, 100) - pmdxs);\npms = pms + psa * (clamp(pm, 0, 8) - pms);\nwdrives = wdrives + psa * (clamp(wdrive, 0, 100) - wdrives);\nanas = anas + psa * (clamp(analog, 0, 100) - anas);\nnois = nois + psa * (clamp(noise, 0, 100) - nois);\nwdrv = wdrives / 100;\nasat = (anas / 100) * 0.45;\nngain = (nois / 100) * (nois / 100) * 0.001;\ndca = 1 - exp(-twopi * 5 / sr);\n// dryf strojenia per kanal: 5 wolnych LFO (0.06-0.15 Hz), centy max +-3.5 ct przy Analog=100%\n// 2^(ct/1200) ~= 1 + 0.0005776227 * ct (|ct| <= 3.5 => blad < 1e-6); wspolny dla obu glosow\ndph1 = dph1 + 0.061 / sr; if (dph1 >= 1) { dph1 = dph1 - 1; }\ndph2 = dph2 + 0.089 / sr; if (dph2 >= 1) { dph2 = dph2 - 1; }\ndph3 = dph3 + 0.127 / sr; if (dph3 >= 1) { dph3 = dph3 - 1; }\ndph4 = dph4 + 0.151 / sr; if (dph4 >= 1) { dph4 = dph4 - 1; }\ndphx = dphx + 0.103 / sr; if (dphx >= 1) { dphx = dphx - 1; }\ndamp = (anas / 100) * 3.5;\ndran1 = 1 + 0.0005776227 * damp * sin(twopi * dph1);\ndran2 = 1 + 0.0005776227 * damp * sin(twopi * dph2);\ndran3 = 1 + 0.0005776227 * damp * sin(twopi * dph3);\ndran4 = 1 + 0.0005776227 * damp * sin(twopi * dph4);\ndranx = 1 + 0.0005776227 * damp * sin(twopi * dphx);\nid1 = 1 / (2 * d1); id2 = 1 / (2 * d2); id3 = 1 / (2 * d3); id4 = 1 / (2 * d4);\n// Q/k/1/sqrt(Q) filtrow zaleza tylko od fr1..fr4: przeliczane tylko przy zmianie parametru\nif (1 - (fr1 == fr1p)) { fr1p = fr1; qf1 = 0.5 * pow(100, clamp(fr1 / 9.7, 0, 1)); kf1 = 1 / qf1; iqf1 = 1 / sqrt(qf1); }\nif (1 - (fr2 == fr2p)) { fr2p = fr2; qf2 = 0.5 * pow(100, clamp(fr2 / 9.7, 0, 1)); kf2 = 1 / qf2; iqf2 = 1 / sqrt(qf2); }\nif (1 - (fr3 == fr3p)) { fr3p = fr3; qf3 = 0.5 * pow(100, clamp(fr3 / 9.7, 0, 1)); kf3 = 1 / qf3; iqf3 = 1 / sqrt(qf3); }\nif (1 - (fr4 == fr4p)) { fr4p = fr4; qf4 = 0.5 * pow(100, clamp(fr4 / 9.7, 0, 1)); kf4 = 1 / qf4; iqf4 = 1 / sqrt(qf4); }\n// 2^(Aux Frequenz/1200) i 2^(Nachbar/1200): cache na zmiane parametru (zamiast 4x pow na probke)\nif (1 - (auxdet == auxdetp)) { auxdetp = auxdet; auxf = pow(2, auxdet / 1200); }\nif (1 - (nb == nbp)) { nbp = nb; nbf = pow(2, nb / 1200); }\n// 2^f na f in [0,1): wielomian Czebyszewa 5. stopnia (blad wzgledny < 2.4e-7, ~0.0004 ct)\ne2c0 = 0.9999997695; e2c1 = 0.6931567788; e2c2 = 0.2401316836;\ne2c3 = 0.0558765685; e2c4 = 0.0089405778; e2c5 = 0.0018943786;\n\n\n// --- GLOS 1\nif ((v1trig - tprev1) * (v1trig - tprev1) > 0.25) { stage1 = 1; vvstage1 = 1; vvenv1 = 0; vph1 = 0; }\ntprev1 = v1trig;\nif (v1gate > 0.5) {\n\tif (gprev1 <= 0.5) { stage1 = 1; vvstage1 = 1; vvenv1 = 0; vph1 = 0; }\n} else {\n\tif (gprev1 > 0.5) { stage1 = 4; vvstage1 = 3; }\n}\ngprev1 = v1gate;\nmvel1 = v1vel / 127;\nsv1 = (smodsrc == 3) * mvel1 + (1 - (smodsrc == 3)) * ssrc;\nrv1 = (rmodsrc == 3) * mvel1 + (1 - (rmodsrc == 3)) * rsrc;\nsusb1 = sus + (aftertouch / 10) * saft + (modsens / 10) * scc1;\nif (susb1 > 1) { susb1 = 1; }\nsus1 = susb1 + smodamt * sv1 * (1 - susb1);\nif (sus1 > 1) { sus1 = 1; }\nif (stage1 == 1) {\n\tenv1 = env1 + 1 / (atk_ms / 1000 * sr + 1);\n\tif (env1 >= 1) { env1 = 1; stage1 = 2; }\n} else if (stage1 == 2) {\n\tenv1 = env1 - (1 - sus1) / (dec_ms / 1000 * sr + 1);\n\tif (env1 <= sus1) { env1 = sus1; stage1 = 3; }\n} else if (stage1 == 3) {\n\tenv1 = sus1;\n} else if (stage1 == 4) {\n\trel1_ms = rel_ms * pow(2, rmodamt * rv1 * 3);\n\tenv1 = env1 * exp(-4.6 / (rel1_ms / 1000 * sr + 1));\n\tif (env1 < 0.00005) { env1 = 0; stage1 = 0; }\n}\nif (vvstage1 == 1) {\n\tvvenv1 = vvenv1 + 1 / (vatk_ms / 1000 * sr + 1);\n\tif (vvenv1 >= 1) { vvenv1 = 1; vvstage1 = 2; }\n} else if (vvstage1 == 2) {\n\tvvenv1 = 1;\n} else if (vvstage1 == 3) {\n\tvvenv1 = vvenv1 * exp(-4.6 / (vrel_ms / 1000 * sr + 1));\n\tif (vvenv1 < 0.00005) { vvenv1 = 0; vvstage1 = 0; }\n}\nenvis1 = gatmix * env1 + (1 - gatmix) * v1gate;\nif (portamento > 0.005) { p1 = p1 + (v1pitch - p1) * cg; } else { p1 = v1pitch; }\nvph1 = vph1 + vbrate / sr;\nif (vph1 >= 1) { vph1 = vph1 - 1; }\nvib1 = sin(twopi * vph1) * vibrato * vvenv1;\nn1 = floor(p1); frc1 = p1 - n1;\nd1ta = (n1 - tproot + 24) % 12;\nd1tb = (d1ta + 1) % 12;\no1a = (d1ta == 1) * tp1 + (d1ta == 2) * tp2 + (d1ta == 3) * tp3;\no1a = o1a + (d1ta == 4) * tp4 + (d1ta == 5) * tp5 + (d1ta == 6) * tp6;\no1a = o1a + (d1ta == 7) * tp7 + (d1ta == 8) * tp8 + (d1ta == 9) * tp9;\no1a = o1a + (d1ta == 10) * tp10 + (d1ta == 11) * tp11;\no1b = (d1tb == 1) * tp1 + (d1tb == 2) * tp2 + (d1tb == 3) * tp3;\no1b = o1b + (d1tb == 4) * tp4 + (d1tb == 5) * tp5 + (d1tb == 6) * tp6;\no1b = o1b + (d1tb == 7) * tp7 + (d1tb == 8) * tp8 + (d1tb == 9) * tp9;\no1b = o1b + (d1tb == 10) * tp10 + (d1tb == 11) * tp11;\ntpo1 = o1a + (o1b - o1a) * frc1;\n// f0: 2^x = 2^floor(x) * P(frac(x)); 2^n cache na zmiane czesci calkowitej (statyczne strojenie: blad < 0.0004 ct)\nv1ex0 = ((p1 - 69) + tpo1 / 100 + transpose + octshift + (tune + vib1 + bendct) / 100) / 12;\nv1en0 = floor(v1ex0);\nif (1 - (v1en0 == f1en)) { f1en = v1en0; f1ep = pow(2, v1en0); }\nv1ef = v1ex0 - v1en0;\nv1f0 = 440 * f1ep * (e2c0 + v1ef * (e2c1 + v1ef * (e2c2 + v1ef * (e2c3 + v1ef * (e2c4 + v1ef * e2c5)))));\nv1vn = 5 + (p1 - 69) / 12 + (transpose + octshift + (tune + vib1 + bendct + tpo1) / 100) / 12;\n// oscylator 1\n\tv1f1 = v1f0 * id1 * dran1;\n\tv1dt1 = v1f1 / sr;\n\tv1ph1 = v1ph1 + v1dt1;\n\tv1ph1 = v1ph1 - floor(v1ph1);\n\tv1mph1 = v1mph1 + v1dt1 * pms;\n\tv1mph1 = v1mph1 - floor(v1mph1);\n\tif (pmd1s > 0.001) {\n\t\topma = (pmd1s / 100) * 0.5;\n\t\topmw = twopi * v1mph1;\n\t\topm = v1ph1 + opma * sin(opmw);\n\t\topm = opm - floor(opm);\n\t\todt = v1dt1 * (1 + opma * twopi * pms * cos(opmw));\n\t\todt = clamp(odt, 0.00001, 0.5);\n\t} else {\n\t\topm = v1ph1;\n\t\todt = clamp(v1dt1, 0.00001, 0.5);\n\t}\n\tif (1 - (wave1 == wv1a1)) { wv1a1 = wave1; wv1g1 = 96; }\n\tif (wave1 < 0.5) {\n\t\t// Saw (pila rosnaca - domyslna, zgodna z v1.1): 2*ph - 1 + polyBLEP\n\t\txo = 2 * opm - 1;\n\t\tif (opm < odt) { ou = opm / odt; xo = xo - (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo - (ou * ou + 2 * ou + 1); }\n\t} else if (wave1 < 1.5) {\n\t\t// Sine\n\t\txo = sin(twopi * opm);\n\t} else if (wave1 < 2.5) {\n\t\t// Ramp (pila opadajaca): 1 - 2*ph + polyBLEP\n\t\txo = 1 - 2 * opm;\n\t\tif (opm < odt) { ou = opm / odt; xo = xo + (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo + (ou * ou + 2 * ou + 1); }\n\t} else if (wave1 < 3.5) {\n\t\t// Triangle + polyBLAMP: grzbiet 0.25 (delta nachylenia -8), dolina 0.75 (+8)\n\t\tif (opm < 0.25) { xo = 4 * opm; }\n\t\telse if (opm < 0.75) { xo = 2 - 4 * opm; }\n\t\telse { xo = 4 * opm - 4; }\n\t\txd = opm - 0.25; if (xd > 0.5) { xd = xd - 1; } else if (xd < -0.5) { xd = xd + 1; }\n\t\tif (xd < odt) { if (xd > -odt) { ou = xd / odt; if (ou < 0) { ou = -ou; } ou = 1 - ou; xo = xo - 1.3333333333 * odt * ou * ou * ou; } }\n\t\txd = opm - 0.75; if (xd > 0.5) { xd = xd - 1; } else if (xd < -0.5) { xd = xd + 1; }\n\t\tif (xd < odt) { if (xd > -odt) { ou = xd / odt; if (ou < 0) { ou = -ou; } ou = 1 - ou; xo = xo + 1.3333333333 * odt * ou * ou * ou; } }\n\t} else {\n\t\t// Pulse zero-sredniowy (brak DC): +2(1-w) w [0,w), -2w w [w,1); polyBLEP na obu zboczach\n\t\txw = clamp(pw1s / 100, 0.02, 0.98);\n\t\tif (opm < xw) { xo = 2 * (1 - xw); } else { xo = -2 * xw; }\n\t\tif (opm < odt) { ou = opm / odt; xo = xo + (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo + (ou * ou + 2 * ou + 1); }\n\t\txpe = opm - xw; if (xpe < 0) { xpe = xpe + 1; }\n\t\tif (xpe < odt) { ou = xpe / odt; xo = xo - (2 * ou - ou * ou - 1); }\n\t\telse if (xpe > 1 - odt) { ou = (xpe - 1) / odt; xo = xo - (ou * ou + 2 * ou + 1); }\n\t}\n\tif (wv1g1 > 0) { wv1g1 = wv1g1 - 1; wv1s1 = wv1s1 + 0.25 * (xo - wv1s1); xo = wv1s1; } else { wv1s1 = xo; }\n\tv1o1 = xo;\n\tv1c1 = v1o1; v1st1 = 0;\n\tif (v1vn < 0.5) { v1c1 = v1o1; } else if (v1vn <= 0.6) { v1st1 = (0.6 - v1vn) * 5; v1c1 = (1 - v1st1) * v1o1 + v1st1 * v1sw1; } else { v1c1 = (v1o1 + v1sw1) * 0.5; }\n\tv1sw1 = v1o1;\n// oscylator 2\n\tv1f2 = v1f0 * id2 * dran2;\n\tv1dt2 = v1f2 / sr;\n\tv1ph2 = v1ph2 + v1dt2;\n\tv1ph2 = v1ph2 - floor(v1ph2);\n\tv1mph2 = v1mph2 + v1dt2 * pms;\n\tv1mph2 = v1mph2 - floor(v1mph2);\n\tif (pmd2s > 0.001) {\n\t\topma = (pmd2s / 100) * 0.5;\n\t\topmw = twopi * v1mph2;\n\t\topm = v1ph2 + opma * sin(opmw);\n\t\topm = opm - floor(opm);\n\t\todt = v1dt2 * (1 + opma * twopi * pms * cos(opmw));\n\t\todt = clamp(odt, 0.00001, 0.5);\n\t} else {\n\t\topm = v1ph2;\n\t\todt = clamp(v1dt2, 0.00001, 0.5);\n\t}\n\tif (1 - (wave2 == wv1a2)) { wv1a2 = wave2; wv1g2 = 96; }\n\tif (wave2 < 0.5) {\n\t\t// Saw (pila rosnaca - domyslna, zgodna z v1.1): 2*ph - 1 + polyBLEP\n\t\txo = 2 * opm - 1;\n\t\tif (opm < odt) { ou = opm / odt; xo = xo - (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo - (ou * ou + 2 * ou + 1); }\n\t} else if (wave2 < 1.5) {\n\t\t// Sine\n\t\txo = sin(twopi * opm);\n\t} else if (wave2 < 2.5) {\n\t\t// Ramp (pila opadajaca): 1 - 2*ph + polyBLEP\n\t\txo = 1 - 2 * opm;\n\t\tif (opm < odt) { ou = opm / odt; xo = xo + (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo + (ou * ou + 2 * ou + 1); }\n\t} else if (wave2 < 3.5) {\n\t\t// Triangle + polyBLAMP: grzbiet 0.25 (delta nachylenia -8), dolina 0.75 (+8)\n\t\tif (opm < 0.25) { xo = 4 * opm; }\n\t\telse if (opm < 0.75) { xo = 2 - 4 * opm; }\n\t\telse { xo = 4 * opm - 4; }\n\t\txd = opm - 0.25; if (xd > 0.5) { xd = xd - 1; } else if (xd < -0.5) { xd = xd + 1; }\n\t\tif (xd < odt) { if (xd > -odt) { ou = xd / odt; if (ou < 0) { ou = -ou; } ou = 1 - ou; xo = xo - 1.3333333333 * odt * ou * ou * ou; } }\n\t\txd = opm - 0.75; if (xd > 0.5) { xd = xd - 1; } else if (xd < -0.5) { xd = xd + 1; }\n\t\tif (xd < odt) { if (xd > -odt) { ou = xd / odt; if (ou < 0) { ou = -ou; } ou = 1 - ou; xo = xo + 1.3333333333 * odt * ou * ou * ou; } }\n\t} else {\n\t\t// Pulse zero-sredniowy (brak DC): +2(1-w) w [0,w), -2w w [w,1); polyBLEP na obu zboczach\n\t\txw = clamp(pw2s / 100, 0.02, 0.98);\n\t\tif (opm < xw) { xo = 2 * (1 - xw); } else { xo = -2 * xw; }\n\t\tif (opm < odt) { ou = opm / odt; xo = xo + (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo + (ou * ou + 2 * ou + 1); }\n\t\txpe = opm - xw; if (xpe < 0) { xpe = xpe + 1; }\n\t\tif (xpe < odt) { ou = xpe / odt; xo = xo - (2 * ou - ou * ou - 1); }\n\t\telse if (xpe > 1 - odt) { ou = (xpe - 1) / odt; xo = xo - (ou * ou + 2 * ou + 1); }\n\t}\n\tif (wv1g2 > 0) { wv1g2 = wv1g2 - 1; wv1s2 = wv1s2 + 0.25 * (xo - wv1s2); xo = wv1s2; } else { wv1s2 = xo; }\n\tv1o2 = xo;\n\tv1c2 = v1o2; v1st2 = 0;\n\tif (v1vn < 0.5) { v1c2 = v1o2; } else if (v1vn <= 0.6) { v1st2 = (0.6 - v1vn) * 5; v1c2 = (1 - v1st2) * v1o2 + v1st2 * v1sw2; } else { v1c2 = (v1o2 + v1sw2) * 0.5; }\n\tv1sw2 = v1o2;\n// oscylator 3\n\tv1f3 = v1f0 * id3 * dran3;\n\tv1dt3 = v1f3 / sr;\n\tv1ph3 = v1ph3 + v1dt3;\n\tv1ph3 = v1ph3 - floor(v1ph3);\n\tv1mph3 = v1mph3 + v1dt3 * pms;\n\tv1mph3 = v1mph3 - floor(v1mph3);\n\tif (pmd3s > 0.001) {\n\t\topma = (pmd3s / 100) * 0.5;\n\t\topmw = twopi * v1mph3;\n\t\topm = v1ph3 + opma * sin(opmw);\n\t\topm = opm - floor(opm);\n\t\todt = v1dt3 * (1 + opma * twopi * pms * cos(opmw));\n\t\todt = clamp(odt, 0.00001, 0.5);\n\t} else {\n\t\topm = v1ph3;\n\t\todt = clamp(v1dt3, 0.00001, 0.5);\n\t}\n\tif (1 - (wave3 == wv1a3)) { wv1a3 = wave3; wv1g3 = 96; }\n\tif (wave3 < 0.5) {\n\t\t// Saw (pila rosnaca - domyslna, zgodna z v1.1): 2*ph - 1 + polyBLEP\n\t\txo = 2 * opm - 1;\n\t\tif (opm < odt) { ou = opm / odt; xo = xo - (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo - (ou * ou + 2 * ou + 1); }\n\t} else if (wave3 < 1.5) {\n\t\t// Sine\n\t\txo = sin(twopi * opm);\n\t} else if (wave3 < 2.5) {\n\t\t// Ramp (pila opadajaca): 1 - 2*ph + polyBLEP\n\t\txo = 1 - 2 * opm;\n\t\tif (opm < odt) { ou = opm / odt; xo = xo + (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo + (ou * ou + 2 * ou + 1); }\n\t} else if (wave3 < 3.5) {\n\t\t// Triangle + polyBLAMP: grzbiet 0.25 (delta nachylenia -8), dolina 0.75 (+8)\n\t\tif (opm < 0.25) { xo = 4 * opm; }\n\t\telse if (opm < 0.75) { xo = 2 - 4 * opm; }\n\t\telse { xo = 4 * opm - 4; }\n\t\txd = opm - 0.25; if (xd > 0.5) { xd = xd - 1; } else if (xd < -0.5) { xd = xd + 1; }\n\t\tif (xd < odt) { if (xd > -odt) { ou = xd / odt; if (ou < 0) { ou = -ou; } ou = 1 - ou; xo = xo - 1.3333333333 * odt * ou * ou * ou; } }\n\t\txd = opm - 0.75; if (xd > 0.5) { xd = xd - 1; } else if (xd < -0.5) { xd = xd + 1; }\n\t\tif (xd < odt) { if (xd > -odt) { ou = xd / odt; if (ou < 0) { ou = -ou; } ou = 1 - ou; xo = xo + 1.3333333333 * odt * ou * ou * ou; } }\n\t} else {\n\t\t// Pulse zero-sredniowy (brak DC): +2(1-w) w [0,w), -2w w [w,1); polyBLEP na obu zboczach\n\t\txw = clamp(pw3s / 100, 0.02, 0.98);\n\t\tif (opm < xw) { xo = 2 * (1 - xw); } else { xo = -2 * xw; }\n\t\tif (opm < odt) { ou = opm / odt; xo = xo + (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo + (ou * ou + 2 * ou + 1); }\n\t\txpe = opm - xw; if (xpe < 0) { xpe = xpe + 1; }\n\t\tif (xpe < odt) { ou = xpe / odt; xo = xo - (2 * ou - ou * ou - 1); }\n\t\telse if (xpe > 1 - odt) { ou = (xpe - 1) / odt; xo = xo - (ou * ou + 2 * ou + 1); }\n\t}\n\tif (wv1g3 > 0) { wv1g3 = wv1g3 - 1; wv1s3 = wv1s3 + 0.25 * (xo - wv1s3); xo = wv1s3; } else { wv1s3 = xo; }\n\tv1o3 = xo;\n\tv1c3 = v1o3; v1st3 = 0;\n\tif (v1vn < 0.5) { v1c3 = v1o3; } else if (v1vn <= 0.6) { v1st3 = (0.6 - v1vn) * 5; v1c3 = (1 - v1st3) * v1o3 + v1st3 * v1sw3; } else { v1c3 = (v1o3 + v1sw3) * 0.5; }\n\tv1sw3 = v1o3;\n// oscylator 4\n\tv1f4 = v1f0 * id4 * dran4;\n\tv1dt4 = v1f4 / sr;\n\tv1ph4 = v1ph4 + v1dt4;\n\tv1ph4 = v1ph4 - floor(v1ph4);\n\tv1mph4 = v1mph4 + v1dt4 * pms;\n\tv1mph4 = v1mph4 - floor(v1mph4);\n\tif (pmd4s > 0.001) {\n\t\topma = (pmd4s / 100) * 0.5;\n\t\topmw = twopi * v1mph4;\n\t\topm = v1ph4 + opma * sin(opmw);\n\t\topm = opm - floor(opm);\n\t\todt = v1dt4 * (1 + opma * twopi * pms * cos(opmw));\n\t\todt = clamp(odt, 0.00001, 0.5);\n\t} else {\n\t\topm = v1ph4;\n\t\todt = clamp(v1dt4, 0.00001, 0.5);\n\t}\n\tif (1 - (wave4 == wv1a4)) { wv1a4 = wave4; wv1g4 = 96; }\n\tif (wave4 < 0.5) {\n\t\t// Saw (pila rosnaca - domyslna, zgodna z v1.1): 2*ph - 1 + polyBLEP\n\t\txo = 2 * opm - 1;\n\t\tif (opm < odt) { ou = opm / odt; xo = xo - (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo - (ou * ou + 2 * ou + 1); }\n\t} else if (wave4 < 1.5) {\n\t\t// Sine\n\t\txo = sin(twopi * opm);\n\t} else if (wave4 < 2.5) {\n\t\t// Ramp (pila opadajaca): 1 - 2*ph + polyBLEP\n\t\txo = 1 - 2 * opm;\n\t\tif (opm < odt) { ou = opm / odt; xo = xo + (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo + (ou * ou + 2 * ou + 1); }\n\t} else if (wave4 < 3.5) {\n\t\t// Triangle + polyBLAMP: grzbiet 0.25 (delta nachylenia -8), dolina 0.75 (+8)\n\t\tif (opm < 0.25) { xo = 4 * opm; }\n\t\telse if (opm < 0.75) { xo = 2 - 4 * opm; }\n\t\telse { xo = 4 * opm - 4; }\n\t\txd = opm - 0.25; if (xd > 0.5) { xd = xd - 1; } else if (xd < -0.5) { xd = xd + 1; }\n\t\tif (xd < odt) { if (xd > -odt) { ou = xd / odt; if (ou < 0) { ou = -ou; } ou = 1 - ou; xo = xo - 1.3333333333 * odt * ou * ou * ou; } }\n\t\txd = opm - 0.75; if (xd > 0.5) { xd = xd - 1; } else if (xd < -0.5) { xd = xd + 1; }\n\t\tif (xd < odt) { if (xd > -odt) { ou = xd / odt; if (ou < 0) { ou = -ou; } ou = 1 - ou; xo = xo + 1.3333333333 * odt * ou * ou * ou; } }\n\t} else {\n\t\t// Pulse zero-sredniowy (brak DC): +2(1-w) w [0,w), -2w w [w,1); polyBLEP na obu zboczach\n\t\txw = clamp(pw4s / 100, 0.02, 0.98);\n\t\tif (opm < xw) { xo = 2 * (1 - xw); } else { xo = -2 * xw; }\n\t\tif (opm < odt) { ou = opm / odt; xo = xo + (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo + (ou * ou + 2 * ou + 1); }\n\t\txpe = opm - xw; if (xpe < 0) { xpe = xpe + 1; }\n\t\tif (xpe < odt) { ou = xpe / odt; xo = xo - (2 * ou - ou * ou - 1); }\n\t\telse if (xpe > 1 - odt) { ou = (xpe - 1) / odt; xo = xo - (ou * ou + 2 * ou + 1); }\n\t}\n\tif (wv1g4 > 0) { wv1g4 = wv1g4 - 1; wv1s4 = wv1s4 + 0.25 * (xo - wv1s4); xo = wv1s4; } else { wv1s4 = xo; }\n\tv1o4 = xo;\n\tv1c4 = v1o4; v1st4 = 0;\n\tif (v1vn < 0.5) { v1c4 = v1o4; } else if (v1vn <= 0.6) { v1st4 = (0.6 - v1vn) * 5; v1c4 = (1 - v1st4) * v1o4 + v1st4 * v1sw4; } else { v1c4 = (v1o4 + v1sw4) * 0.5; }\n\tv1sw4 = v1o4;\n// oscylator x\n\tv1fx = v1f0 * auxf * dranx; if (v1fx > 0.49 * sr) { v1fx = 0.49 * sr; }\n\tv1dtx = v1fx / sr;\n\tv1phx = v1phx + v1dtx;\n\tv1phx = v1phx - floor(v1phx);\n\tv1mphx = v1mphx + v1dtx * pms;\n\tv1mphx = v1mphx - floor(v1mphx);\n\tif (pmdxs > 0.001) {\n\t\topma = (pmdxs / 100) * 0.5;\n\t\topmw = twopi * v1mphx;\n\t\topm = v1phx + opma * sin(opmw);\n\t\topm = opm - floor(opm);\n\t\todt = v1dtx * (1 + opma * twopi * pms * cos(opmw));\n\t\todt = clamp(odt, 0.00001, 0.5);\n\t} else {\n\t\topm = v1phx;\n\t\todt = clamp(v1dtx, 0.00001, 0.5);\n\t}\n\tif (1 - (wavex == wv1ax)) { wv1ax = wavex; wv1gx = 96; }\n\tif (wavex < 0.5) {\n\t\t// Saw (pila rosnaca - domyslna, zgodna z v1.1): 2*ph - 1 + polyBLEP\n\t\txo = 2 * opm - 1;\n\t\tif (opm < odt) { ou = opm / odt; xo = xo - (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo - (ou * ou + 2 * ou + 1); }\n\t} else if (wavex < 1.5) {\n\t\t// Sine\n\t\txo = sin(twopi * opm);\n\t} else if (wavex < 2.5) {\n\t\t// Ramp (pila opadajaca): 1 - 2*ph + polyBLEP\n\t\txo = 1 - 2 * opm;\n\t\tif (opm < odt) { ou = opm / odt; xo = xo + (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo + (ou * ou + 2 * ou + 1); }\n\t} else if (wavex < 3.5) {\n\t\t// Triangle + polyBLAMP: grzbiet 0.25 (delta nachylenia -8), dolina 0.75 (+8)\n\t\tif (opm < 0.25) { xo = 4 * opm; }\n\t\telse if (opm < 0.75) { xo = 2 - 4 * opm; }\n\t\telse { xo = 4 * opm - 4; }\n\t\txd = opm - 0.25; if (xd > 0.5) { xd = xd - 1; } else if (xd < -0.5) { xd = xd + 1; }\n\t\tif (xd < odt) { if (xd > -odt) { ou = xd / odt; if (ou < 0) { ou = -ou; } ou = 1 - ou; xo = xo - 1.3333333333 * odt * ou * ou * ou; } }\n\t\txd = opm - 0.75; if (xd > 0.5) { xd = xd - 1; } else if (xd < -0.5) { xd = xd + 1; }\n\t\tif (xd < odt) { if (xd > -odt) { ou = xd / odt; if (ou < 0) { ou = -ou; } ou = 1 - ou; xo = xo + 1.3333333333 * odt * ou * ou * ou; } }\n\t} else {\n\t\t// Pulse zero-sredniowy (brak DC): +2(1-w) w [0,w), -2w w [w,1); polyBLEP na obu zboczach\n\t\txw = clamp(pwxs / 100, 0.02, 0.98);\n\t\tif (opm < xw) { xo = 2 * (1 - xw); } else { xo = -2 * xw; }\n\t\tif (opm < odt) { ou = opm / odt; xo = xo + (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo + (ou * ou + 2 * ou + 1); }\n\t\txpe = opm - xw; if (xpe < 0) { xpe = xpe + 1; }\n\t\tif (xpe < odt) { ou = xpe / odt; xo = xo - (2 * ou - ou * ou - 1); }\n\t\telse if (xpe > 1 - odt) { ou = (xpe - 1) / odt; xo = xo - (ou * ou + 2 * ou + 1); }\n\t}\n\tif (wv1gx > 0) { wv1gx = wv1gx - 1; wv1sx = wv1sx + 0.25 * (xo - wv1sx); xo = wv1sx; } else { wv1sx = xo; }\n\tv1ox = xo;\n\tv1cx = v1ox; v1stx = 0;\n\tif (v1vn < 0.5) { v1cx = v1ox; } else if (v1vn <= 0.6) { v1stx = (0.6 - v1vn) * 5; v1cx = (1 - v1stx) * v1ox + v1stx * v1swx; } else { v1cx = (v1ox + v1swx) * 0.5; }\n\tv1swx = v1ox;\n\n// --- WaveShaper + barwa (5 x oscylator) i wspolna szyna v1bus\n// WaveShaper (krzywa z VST znormalizowana) + saturacja analogowa + DC blocker: v1c1\n\txs = clamp(v1c1, -1, 1);\n\tif (xs <= -0.76) { gs = 0.1388888889 * xs - 0.0611111111; }\n\telse if (xs <= -0.5) { gs = 0.1923076923 * xs - 0.0205128205; }\n\telse if (xs <= -0.22) { gs = 0.2380952381 * xs + 0.0023809524; }\n\telse if (xs <= 0) { gs = 0.2272727273 * xs; }\n\telse if (xs <= 0.22) { gs = 0.6060606061 * xs; }\n\telse if (xs <= 0.38) { gs = 1.1458333333 * xs - 0.11875; }\n\telse if (xs <= 0.56) { gs = 1.2037037037 * xs - 0.1407407407; }\n\telse if (xs <= 0.68) { gs = 1.8055555556 * xs - 0.4777777778; }\n\telse if (xs <= 0.8) { gs = 2.7777777778 * xs - 1.1388888889; }\n\telse { gs = 0.8333333333 * xs + 0.4166666667; }\n\txs = (1 - wdrv) * v1c1 + wdrv * gs;\n\tgs = xs * (27 + xs * xs) / (27 + 9 * xs * xs);\n\txs = xs - asat * (xs - gs);\n\tv1d1 = v1d1 + dca * (xs - v1d1);\n\tv1c1 = xs - v1d1;\n// WaveShaper (krzywa z VST znormalizowana) + saturacja analogowa + DC blocker: v1c2\n\txs = clamp(v1c2, -1, 1);\n\tif (xs <= -0.76) { gs = 0.1388888889 * xs - 0.0611111111; }\n\telse if (xs <= -0.5) { gs = 0.1923076923 * xs - 0.0205128205; }\n\telse if (xs <= -0.22) { gs = 0.2380952381 * xs + 0.0023809524; }\n\telse if (xs <= 0) { gs = 0.2272727273 * xs; }\n\telse if (xs <= 0.22) { gs = 0.6060606061 * xs; }\n\telse if (xs <= 0.38) { gs = 1.1458333333 * xs - 0.11875; }\n\telse if (xs <= 0.56) { gs = 1.2037037037 * xs - 0.1407407407; }\n\telse if (xs <= 0.68) { gs = 1.8055555556 * xs - 0.4777777778; }\n\telse if (xs <= 0.8) { gs = 2.7777777778 * xs - 1.1388888889; }\n\telse { gs = 0.8333333333 * xs + 0.4166666667; }\n\txs = (1 - wdrv) * v1c2 + wdrv * gs;\n\tgs = xs * (27 + xs * xs) / (27 + 9 * xs * xs);\n\txs = xs - asat * (xs - gs);\n\tv1d2 = v1d2 + dca * (xs - v1d2);\n\tv1c2 = xs - v1d2;\n// WaveShaper (krzywa z VST znormalizowana) + saturacja analogowa + DC blocker: v1c3\n\txs = clamp(v1c3, -1, 1);\n\tif (xs <= -0.76) { gs = 0.1388888889 * xs - 0.0611111111; }\n\telse if (xs <= -0.5) { gs = 0.1923076923 * xs - 0.0205128205; }\n\telse if (xs <= -0.22) { gs = 0.2380952381 * xs + 0.0023809524; }\n\telse if (xs <= 0) { gs = 0.2272727273 * xs; }\n\telse if (xs <= 0.22) { gs = 0.6060606061 * xs; }\n\telse if (xs <= 0.38) { gs = 1.1458333333 * xs - 0.11875; }\n\telse if (xs <= 0.56) { gs = 1.2037037037 * xs - 0.1407407407; }\n\telse if (xs <= 0.68) { gs = 1.8055555556 * xs - 0.4777777778; }\n\telse if (xs <= 0.8) { gs = 2.7777777778 * xs - 1.1388888889; }\n\telse { gs = 0.8333333333 * xs + 0.4166666667; }\n\txs = (1 - wdrv) * v1c3 + wdrv * gs;\n\tgs = xs * (27 + xs * xs) / (27 + 9 * xs * xs);\n\txs = xs - asat * (xs - gs);\n\tv1d3 = v1d3 + dca * (xs - v1d3);\n\tv1c3 = xs - v1d3;\n// WaveShaper (krzywa z VST znormalizowana) + saturacja analogowa + DC blocker: v1c4\n\txs = clamp(v1c4, -1, 1);\n\tif (xs <= -0.76) { gs = 0.1388888889 * xs - 0.0611111111; }\n\telse if (xs <= -0.5) { gs = 0.1923076923 * xs - 0.0205128205; }\n\telse if (xs <= -0.22) { gs = 0.2380952381 * xs + 0.0023809524; }\n\telse if (xs <= 0) { gs = 0.2272727273 * xs; }\n\telse if (xs <= 0.22) { gs = 0.6060606061 * xs; }\n\telse if (xs <= 0.38) { gs = 1.1458333333 * xs - 0.11875; }\n\telse if (xs <= 0.56) { gs = 1.2037037037 * xs - 0.1407407407; }\n\telse if (xs <= 0.68) { gs = 1.8055555556 * xs - 0.4777777778; }\n\telse if (xs <= 0.8) { gs = 2.7777777778 * xs - 1.1388888889; }\n\telse { gs = 0.8333333333 * xs + 0.4166666667; }\n\txs = (1 - wdrv) * v1c4 + wdrv * gs;\n\tgs = xs * (27 + xs * xs) / (27 + 9 * xs * xs);\n\txs = xs - asat * (xs - gs);\n\tv1d4 = v1d4 + dca * (xs - v1d4);\n\tv1c4 = xs - v1d4;\n// WaveShaper (krzywa z VST znormalizowana) + saturacja analogowa + DC blocker: v1cx\n\txs = clamp(v1cx, -1, 1);\n\tif (xs <= -0.76) { gs = 0.1388888889 * xs - 0.0611111111; }\n\telse if (xs <= -0.5) { gs = 0.1923076923 * xs - 0.0205128205; }\n\telse if (xs <= -0.22) { gs = 0.2380952381 * xs + 0.0023809524; }\n\telse if (xs <= 0) { gs = 0.2272727273 * xs; }\n\telse if (xs <= 0.22) { gs = 0.6060606061 * xs; }\n\telse if (xs <= 0.38) { gs = 1.1458333333 * xs - 0.11875; }\n\telse if (xs <= 0.56) { gs = 1.2037037037 * xs - 0.1407407407; }\n\telse if (xs <= 0.68) { gs = 1.8055555556 * xs - 0.4777777778; }\n\telse if (xs <= 0.8) { gs = 2.7777777778 * xs - 1.1388888889; }\n\telse { gs = 0.8333333333 * xs + 0.4166666667; }\n\txs = (1 - wdrv) * v1cx + wdrv * gs;\n\tgs = xs * (27 + xs * xs) / (27 + 9 * xs * xs);\n\txs = xs - asat * (xs - gs);\n\tv1dx = v1dx + dca * (xs - v1dx);\n\tv1cx = xs - v1dx;\n\tv1bus = v1c1 + v1c2 + v1c3 + v1c4 + v1cx * auxgain;\n\tv1exf = clamp(fp1 + fol1 * v1vn, 1, 8.5) - 0.5 - 5 + (mslide - 0.5);\n\tv1cn = floor(v1exf);\n\tif (1 - (v1cn == f1cn1)) { f1cn1 = v1cn; f1cp1 = pow(2, v1cn); }\n\tv1cf = v1exf - v1cn;\n\tv1fc1 = 440 * f1cp1 * (e2c0 + v1cf * (e2c1 + v1cf * (e2c2 + v1cf * (e2c3 + v1cf * (e2c4 + v1cf * e2c5)))));\n\tif (v1fc1 > 0.45 * sr) { v1fc1 = 0.45 * sr; }\n\tif (v1fc1 < 20) { v1fc1 = 20; }\n\tv1g1 = tan(pi * v1fc1 / sr);\n\tv1aa1 = 1 / (1 + v1g1 * (v1g1 + kf1));\n\tv1ab1 = v1g1 * v1aa1;\n\tv1ac1 = v1g1 * v1ab1;\n\tv1wa1 = v1bus - v1a1i2;\n\tv1ya1 = v1aa1 * v1a1i1 + v1ab1 * v1wa1;\n\tv1za1 = v1a1i2 + v1ab1 * v1a1i1 + v1ac1 * v1wa1;\n\tv1hp1 = v1bus - kf1 * v1ya1 - v1za1;\n\tv1a1i1 = 2 * v1ya1 - v1a1i1;\n\tv1a1i2 = 2 * v1za1 - v1a1i2;\n\tv1wb1 = v1hp1 - v1b1i2;\n\tv1yb1 = v1aa1 * v1b1i1 + v1ab1 * v1wb1;\n\tv1zb1 = v1b1i2 + v1ab1 * v1b1i1 + v1ac1 * v1wb1;\n\tv1bp1 = v1yb1 * iqf1;\n\tv1b1i1 = 2 * v1yb1 - v1b1i1;\n\tv1b1i2 = 2 * v1zb1 - v1b1i2;\n\tv1exf = clamp(fp2 + fol2 * v1vn, 1, 8.5) - 0.5 - 5 + (mslide - 0.5);\n\tv1cn = floor(v1exf);\n\tif (1 - (v1cn == f1cn2)) { f1cn2 = v1cn; f1cp2 = pow(2, v1cn); }\n\tv1cf = v1exf - v1cn;\n\tv1fc2 = 440 * f1cp2 * (e2c0 + v1cf * (e2c1 + v1cf * (e2c2 + v1cf * (e2c3 + v1cf * (e2c4 + v1cf * e2c5)))));\n\tif (v1fc2 > 0.45 * sr) { v1fc2 = 0.45 * sr; }\n\tif (v1fc2 < 20) { v1fc2 = 20; }\n\tv1g2 = tan(pi * v1fc2 / sr);\n\tv1aa2 = 1 / (1 + v1g2 * (v1g2 + kf2));\n\tv1ab2 = v1g2 * v1aa2;\n\tv1ac2 = v1g2 * v1ab2;\n\tv1wa2 = v1bus - v1a2i2;\n\tv1ya2 = v1aa2 * v1a2i1 + v1ab2 * v1wa2;\n\tv1za2 = v1a2i2 + v1ab2 * v1a2i1 + v1ac2 * v1wa2;\n\tv1hp2 = v1bus - kf2 * v1ya2 - v1za2;\n\tv1a2i1 = 2 * v1ya2 - v1a2i1;\n\tv1a2i2 = 2 * v1za2 - v1a2i2;\n\tv1wb2 = v1hp2 - v1b2i2;\n\tv1yb2 = v1aa2 * v1b2i1 + v1ab2 * v1wb2;\n\tv1zb2 = v1b2i2 + v1ab2 * v1b2i1 + v1ac2 * v1wb2;\n\tv1bp2 = v1yb2 * iqf2;\n\tv1b2i1 = 2 * v1yb2 - v1b2i1;\n\tv1b2i2 = 2 * v1zb2 - v1b2i2;\n\tv1exf = clamp(fp3 + fol3 * v1vn, 1, 8.5) - 0.5 - 5 + (mslide - 0.5);\n\tv1cn = floor(v1exf);\n\tif (1 - (v1cn == f1cn3)) { f1cn3 = v1cn; f1cp3 = pow(2, v1cn); }\n\tv1cf = v1exf - v1cn;\n\tv1fc3 = 440 * f1cp3 * (e2c0 + v1cf * (e2c1 + v1cf * (e2c2 + v1cf * (e2c3 + v1cf * (e2c4 + v1cf * e2c5)))));\n\tif (v1fc3 > 0.45 * sr) { v1fc3 = 0.45 * sr; }\n\tif (v1fc3 < 20) { v1fc3 = 20; }\n\tv1g3 = tan(pi * v1fc3 / sr);\n\tv1aa3 = 1 / (1 + v1g3 * (v1g3 + kf3));\n\tv1ab3 = v1g3 * v1aa3;\n\tv1ac3 = v1g3 * v1ab3;\n\tv1wa3 = v1bus - v1a3i2;\n\tv1ya3 = v1aa3 * v1a3i1 + v1ab3 * v1wa3;\n\tv1za3 = v1a3i2 + v1ab3 * v1a3i1 + v1ac3 * v1wa3;\n\tv1hp3 = v1bus - kf3 * v1ya3 - v1za3;\n\tv1a3i1 = 2 * v1ya3 - v1a3i1;\n\tv1a3i2 = 2 * v1za3 - v1a3i2;\n\tv1wb3 = v1hp3 - v1b3i2;\n\tv1yb3 = v1aa3 * v1b3i1 + v1ab3 * v1wb3;\n\tv1zb3 = v1b3i2 + v1ab3 * v1b3i1 + v1ac3 * v1wb3;\n\tv1bp3 = v1yb3 * iqf3;\n\tv1b3i1 = 2 * v1yb3 - v1b3i1;\n\tv1b3i2 = 2 * v1zb3 - v1b3i2;\n\tv1exf = clamp(fp4 + fol4 * v1vn, 1, 8.5) - 0.5 - 5 + (mslide - 0.5);\n\tv1cn = floor(v1exf);\n\tif (1 - (v1cn == f1cn4)) { f1cn4 = v1cn; f1cp4 = pow(2, v1cn); }\n\tv1cf = v1exf - v1cn;\n\tv1fc4 = 440 * f1cp4 * (e2c0 + v1cf * (e2c1 + v1cf * (e2c2 + v1cf * (e2c3 + v1cf * (e2c4 + v1cf * e2c5)))));\n\tif (v1fc4 > 0.45 * sr) { v1fc4 = 0.45 * sr; }\n\tif (v1fc4 < 20) { v1fc4 = 20; }\n\tv1g4 = tan(pi * v1fc4 / sr);\n\tv1aa4 = 1 / (1 + v1g4 * (v1g4 + kf4));\n\tv1ab4 = v1g4 * v1aa4;\n\tv1ac4 = v1g4 * v1ab4;\n\tv1wa4 = v1bus - v1a4i2;\n\tv1ya4 = v1aa4 * v1a4i1 + v1ab4 * v1wa4;\n\tv1za4 = v1a4i2 + v1ab4 * v1a4i1 + v1ac4 * v1wa4;\n\tv1hp4 = v1bus - kf4 * v1ya4 - v1za4;\n\tv1a4i1 = 2 * v1ya4 - v1a4i1;\n\tv1a4i2 = 2 * v1za4 - v1a4i2;\n\tv1wb4 = v1hp4 - v1b4i2;\n\tv1yb4 = v1aa4 * v1b4i1 + v1ab4 * v1wb4;\n\tv1zb4 = v1b4i2 + v1ab4 * v1b4i1 + v1ac4 * v1wb4;\n\tv1bp4 = v1yb4 * iqf4;\n\tv1b4i1 = 2 * v1yb4 - v1b4i1;\n\tv1b4i2 = 2 * v1zb4 - v1b4i2;\n\tv1vg = (1 - velsens / 100) + (velsens / 100) * (v1vel / 127);\n\tv1amp = envis1 * v1vg * 0.10;\n\tL1 = (v1bp1 * gL1 + v1bp2 * gL2 + v1bp3 * gL3 + v1bp4 * gL4) * v1amp;\n\tR1 = (v1bp1 * gR1 + v1bp2 * gR2 + v1bp3 * gR3 + v1bp4 * gR4) * v1amp;\n\n// --- GLOS 2\nif ((v2trig - tprev2) * (v2trig - tprev2) > 0.25) { stage2 = 1; vvstage2 = 1; vvenv2 = 0; vph2 = 0; }\ntprev2 = v2trig;\nif (v2gate > 0.5) {\n\tif (gprev2 <= 0.5) { stage2 = 1; vvstage2 = 1; vvenv2 = 0; vph2 = 0; }\n} else {\n\tif (gprev2 > 0.5) { stage2 = 4; vvstage2 = 3; }\n}\ngprev2 = v2gate;\nmvel2 = v2vel / 127;\nsv2 = (smodsrc == 3) * mvel2 + (1 - (smodsrc == 3)) * ssrc;\nrv2 = (rmodsrc == 3) * mvel2 + (1 - (rmodsrc == 3)) * rsrc;\nsusb2 = sus + (aftertouch / 10) * saft + (modsens / 10) * scc1;\nif (susb2 > 1) { susb2 = 1; }\nsus2 = susb2 + smodamt * sv2 * (1 - susb2);\nif (sus2 > 1) { sus2 = 1; }\nif (stage2 == 1) {\n\tenv2 = env2 + 1 / (atk_ms / 1000 * sr + 1);\n\tif (env2 >= 1) { env2 = 1; stage2 = 2; }\n} else if (stage2 == 2) {\n\tenv2 = env2 - (1 - sus2) / (dec_ms / 1000 * sr + 1);\n\tif (env2 <= sus2) { env2 = sus2; stage2 = 3; }\n} else if (stage2 == 3) {\n\tenv2 = sus2;\n} else if (stage2 == 4) {\n\trel2_ms = rel_ms * pow(2, rmodamt * rv2 * 3);\n\tenv2 = env2 * exp(-4.6 / (rel2_ms / 1000 * sr + 1));\n\tif (env2 < 0.00005) { env2 = 0; stage2 = 0; }\n}\nif (vvstage2 == 1) {\n\tvvenv2 = vvenv2 + 1 / (vatk_ms / 1000 * sr + 1);\n\tif (vvenv2 >= 1) { vvenv2 = 1; vvstage2 = 2; }\n} else if (vvstage2 == 2) {\n\tvvenv2 = 1;\n} else if (vvstage2 == 3) {\n\tvvenv2 = vvenv2 * exp(-4.6 / (vrel_ms / 1000 * sr + 1));\n\tif (vvenv2 < 0.00005) { vvenv2 = 0; vvstage2 = 0; }\n}\nenvis2 = gatmix * env2 + (1 - gatmix) * v2gate;\nif (portamento > 0.005) { p2 = p2 + (v2pitch - p2) * cg; } else { p2 = v2pitch; }\nvph2 = vph2 + vbrate / sr;\nif (vph2 >= 1) { vph2 = vph2 - 1; }\nvib2 = sin(twopi * vph2) * vibrato * vvenv2;\nn2 = floor(p2); frc2 = p2 - n2;\nd2ta = (n2 - tproot + 24) % 12;\nd2tb = (d2ta + 1) % 12;\no2a = (d2ta == 1) * tp1 + (d2ta == 2) * tp2 + (d2ta == 3) * tp3;\no2a = o2a + (d2ta == 4) * tp4 + (d2ta == 5) * tp5 + (d2ta == 6) * tp6;\no2a = o2a + (d2ta == 7) * tp7 + (d2ta == 8) * tp8 + (d2ta == 9) * tp9;\no2a = o2a + (d2ta == 10) * tp10 + (d2ta == 11) * tp11;\no2b = (d2tb == 1) * tp1 + (d2tb == 2) * tp2 + (d2tb == 3) * tp3;\no2b = o2b + (d2tb == 4) * tp4 + (d2tb == 5) * tp5 + (d2tb == 6) * tp6;\no2b = o2b + (d2tb == 7) * tp7 + (d2tb == 8) * tp8 + (d2tb == 9) * tp9;\no2b = o2b + (d2tb == 10) * tp10 + (d2tb == 11) * tp11;\ntpo2 = o2a + (o2b - o2a) * frc2;\n// f0: 2^x = 2^floor(x) * P(frac(x)); 2^n cache na zmiane czesci calkowitej (statyczne strojenie: blad < 0.0004 ct)\nv2ex0 = ((p2 - 69) + tpo2 / 100 + transpose + octshift + (tune + vib2 + bendct) / 100) / 12;\nv2en0 = floor(v2ex0);\nif (1 - (v2en0 == f2en)) { f2en = v2en0; f2ep = pow(2, v2en0); }\nv2ef = v2ex0 - v2en0;\nv2f0 = 440 * f2ep * (e2c0 + v2ef * (e2c1 + v2ef * (e2c2 + v2ef * (e2c3 + v2ef * (e2c4 + v2ef * e2c5)))));\nv2vn = 5 + (p2 - 69) / 12 + (transpose + octshift + (tune + vib2 + bendct + tpo2) / 100) / 12;\n// oscylator 1\n\tv2f1 = v2f0 * id1 * dran1;\n\tv2dt1 = v2f1 / sr;\n\tv2ph1 = v2ph1 + v2dt1;\n\tv2ph1 = v2ph1 - floor(v2ph1);\n\tv2mph1 = v2mph1 + v2dt1 * pms;\n\tv2mph1 = v2mph1 - floor(v2mph1);\n\tif (pmd1s > 0.001) {\n\t\topma = (pmd1s / 100) * 0.5;\n\t\topmw = twopi * v2mph1;\n\t\topm = v2ph1 + opma * sin(opmw);\n\t\topm = opm - floor(opm);\n\t\todt = v2dt1 * (1 + opma * twopi * pms * cos(opmw));\n\t\todt = clamp(odt, 0.00001, 0.5);\n\t} else {\n\t\topm = v2ph1;\n\t\todt = clamp(v2dt1, 0.00001, 0.5);\n\t}\n\tif (1 - (wave1 == wv2a1)) { wv2a1 = wave1; wv2g1 = 96; }\n\tif (wave1 < 0.5) {\n\t\t// Saw (pila rosnaca - domyslna, zgodna z v1.1): 2*ph - 1 + polyBLEP\n\t\txo = 2 * opm - 1;\n\t\tif (opm < odt) { ou = opm / odt; xo = xo - (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo - (ou * ou + 2 * ou + 1); }\n\t} else if (wave1 < 1.5) {\n\t\t// Sine\n\t\txo = sin(twopi * opm);\n\t} else if (wave1 < 2.5) {\n\t\t// Ramp (pila opadajaca): 1 - 2*ph + polyBLEP\n\t\txo = 1 - 2 * opm;\n\t\tif (opm < odt) { ou = opm / odt; xo = xo + (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo + (ou * ou + 2 * ou + 1); }\n\t} else if (wave1 < 3.5) {\n\t\t// Triangle + polyBLAMP: grzbiet 0.25 (delta nachylenia -8), dolina 0.75 (+8)\n\t\tif (opm < 0.25) { xo = 4 * opm; }\n\t\telse if (opm < 0.75) { xo = 2 - 4 * opm; }\n\t\telse { xo = 4 * opm - 4; }\n\t\txd = opm - 0.25; if (xd > 0.5) { xd = xd - 1; } else if (xd < -0.5) { xd = xd + 1; }\n\t\tif (xd < odt) { if (xd > -odt) { ou = xd / odt; if (ou < 0) { ou = -ou; } ou = 1 - ou; xo = xo - 1.3333333333 * odt * ou * ou * ou; } }\n\t\txd = opm - 0.75; if (xd > 0.5) { xd = xd - 1; } else if (xd < -0.5) { xd = xd + 1; }\n\t\tif (xd < odt) { if (xd > -odt) { ou = xd / odt; if (ou < 0) { ou = -ou; } ou = 1 - ou; xo = xo + 1.3333333333 * odt * ou * ou * ou; } }\n\t} else {\n\t\t// Pulse zero-sredniowy (brak DC): +2(1-w) w [0,w), -2w w [w,1); polyBLEP na obu zboczach\n\t\txw = clamp(pw1s / 100, 0.02, 0.98);\n\t\tif (opm < xw) { xo = 2 * (1 - xw); } else { xo = -2 * xw; }\n\t\tif (opm < odt) { ou = opm / odt; xo = xo + (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo + (ou * ou + 2 * ou + 1); }\n\t\txpe = opm - xw; if (xpe < 0) { xpe = xpe + 1; }\n\t\tif (xpe < odt) { ou = xpe / odt; xo = xo - (2 * ou - ou * ou - 1); }\n\t\telse if (xpe > 1 - odt) { ou = (xpe - 1) / odt; xo = xo - (ou * ou + 2 * ou + 1); }\n\t}\n\tif (wv2g1 > 0) { wv2g1 = wv2g1 - 1; wv2s1 = wv2s1 + 0.25 * (xo - wv2s1); xo = wv2s1; } else { wv2s1 = xo; }\n\tv2o1 = xo;\n\tv2c1 = v2o1; v2st1 = 0;\n\tif (v2vn < 0.5) { v2c1 = v2o1; } else if (v2vn <= 0.6) { v2st1 = (0.6 - v2vn) * 5; v2c1 = (1 - v2st1) * v2o1 + v2st1 * v2sw1; } else { v2c1 = (v2o1 + v2sw1) * 0.5; }\n\tv2sw1 = v2o1;\n// oscylator 2\n\tv2f2 = v2f0 * id2 * dran2;\n\tv2dt2 = v2f2 / sr;\n\tv2ph2 = v2ph2 + v2dt2;\n\tv2ph2 = v2ph2 - floor(v2ph2);\n\tv2mph2 = v2mph2 + v2dt2 * pms;\n\tv2mph2 = v2mph2 - floor(v2mph2);\n\tif (pmd2s > 0.001) {\n\t\topma = (pmd2s / 100) * 0.5;\n\t\topmw = twopi * v2mph2;\n\t\topm = v2ph2 + opma * sin(opmw);\n\t\topm = opm - floor(opm);\n\t\todt = v2dt2 * (1 + opma * twopi * pms * cos(opmw));\n\t\todt = clamp(odt, 0.00001, 0.5);\n\t} else {\n\t\topm = v2ph2;\n\t\todt = clamp(v2dt2, 0.00001, 0.5);\n\t}\n\tif (1 - (wave2 == wv2a2)) { wv2a2 = wave2; wv2g2 = 96; }\n\tif (wave2 < 0.5) {\n\t\t// Saw (pila rosnaca - domyslna, zgodna z v1.1): 2*ph - 1 + polyBLEP\n\t\txo = 2 * opm - 1;\n\t\tif (opm < odt) { ou = opm / odt; xo = xo - (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo - (ou * ou + 2 * ou + 1); }\n\t} else if (wave2 < 1.5) {\n\t\t// Sine\n\t\txo = sin(twopi * opm);\n\t} else if (wave2 < 2.5) {\n\t\t// Ramp (pila opadajaca): 1 - 2*ph + polyBLEP\n\t\txo = 1 - 2 * opm;\n\t\tif (opm < odt) { ou = opm / odt; xo = xo + (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo + (ou * ou + 2 * ou + 1); }\n\t} else if (wave2 < 3.5) {\n\t\t// Triangle + polyBLAMP: grzbiet 0.25 (delta nachylenia -8), dolina 0.75 (+8)\n\t\tif (opm < 0.25) { xo = 4 * opm; }\n\t\telse if (opm < 0.75) { xo = 2 - 4 * opm; }\n\t\telse { xo = 4 * opm - 4; }\n\t\txd = opm - 0.25; if (xd > 0.5) { xd = xd - 1; } else if (xd < -0.5) { xd = xd + 1; }\n\t\tif (xd < odt) { if (xd > -odt) { ou = xd / odt; if (ou < 0) { ou = -ou; } ou = 1 - ou; xo = xo - 1.3333333333 * odt * ou * ou * ou; } }\n\t\txd = opm - 0.75; if (xd > 0.5) { xd = xd - 1; } else if (xd < -0.5) { xd = xd + 1; }\n\t\tif (xd < odt) { if (xd > -odt) { ou = xd / odt; if (ou < 0) { ou = -ou; } ou = 1 - ou; xo = xo + 1.3333333333 * odt * ou * ou * ou; } }\n\t} else {\n\t\t// Pulse zero-sredniowy (brak DC): +2(1-w) w [0,w), -2w w [w,1); polyBLEP na obu zboczach\n\t\txw = clamp(pw2s / 100, 0.02, 0.98);\n\t\tif (opm < xw) { xo = 2 * (1 - xw); } else { xo = -2 * xw; }\n\t\tif (opm < odt) { ou = opm / odt; xo = xo + (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo + (ou * ou + 2 * ou + 1); }\n\t\txpe = opm - xw; if (xpe < 0) { xpe = xpe + 1; }\n\t\tif (xpe < odt) { ou = xpe / odt; xo = xo - (2 * ou - ou * ou - 1); }\n\t\telse if (xpe > 1 - odt) { ou = (xpe - 1) / odt; xo = xo - (ou * ou + 2 * ou + 1); }\n\t}\n\tif (wv2g2 > 0) { wv2g2 = wv2g2 - 1; wv2s2 = wv2s2 + 0.25 * (xo - wv2s2); xo = wv2s2; } else { wv2s2 = xo; }\n\tv2o2 = xo;\n\tv2c2 = v2o2; v2st2 = 0;\n\tif (v2vn < 0.5) { v2c2 = v2o2; } else if (v2vn <= 0.6) { v2st2 = (0.6 - v2vn) * 5; v2c2 = (1 - v2st2) * v2o2 + v2st2 * v2sw2; } else { v2c2 = (v2o2 + v2sw2) * 0.5; }\n\tv2sw2 = v2o2;\n// oscylator 3\n\tv2f3 = v2f0 * id3 * dran3;\n\tv2dt3 = v2f3 / sr;\n\tv2ph3 = v2ph3 + v2dt3;\n\tv2ph3 = v2ph3 - floor(v2ph3);\n\tv2mph3 = v2mph3 + v2dt3 * pms;\n\tv2mph3 = v2mph3 - floor(v2mph3);\n\tif (pmd3s > 0.001) {\n\t\topma = (pmd3s / 100) * 0.5;\n\t\topmw = twopi * v2mph3;\n\t\topm = v2ph3 + opma * sin(opmw);\n\t\topm = opm - floor(opm);\n\t\todt = v2dt3 * (1 + opma * twopi * pms * cos(opmw));\n\t\todt = clamp(odt, 0.00001, 0.5);\n\t} else {\n\t\topm = v2ph3;\n\t\todt = clamp(v2dt3, 0.00001, 0.5);\n\t}\n\tif (1 - (wave3 == wv2a3)) { wv2a3 = wave3; wv2g3 = 96; }\n\tif (wave3 < 0.5) {\n\t\t// Saw (pila rosnaca - domyslna, zgodna z v1.1): 2*ph - 1 + polyBLEP\n\t\txo = 2 * opm - 1;\n\t\tif (opm < odt) { ou = opm / odt; xo = xo - (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo - (ou * ou + 2 * ou + 1); }\n\t} else if (wave3 < 1.5) {\n\t\t// Sine\n\t\txo = sin(twopi * opm);\n\t} else if (wave3 < 2.5) {\n\t\t// Ramp (pila opadajaca): 1 - 2*ph + polyBLEP\n\t\txo = 1 - 2 * opm;\n\t\tif (opm < odt) { ou = opm / odt; xo = xo + (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo + (ou * ou + 2 * ou + 1); }\n\t} else if (wave3 < 3.5) {\n\t\t// Triangle + polyBLAMP: grzbiet 0.25 (delta nachylenia -8), dolina 0.75 (+8)\n\t\tif (opm < 0.25) { xo = 4 * opm; }\n\t\telse if (opm < 0.75) { xo = 2 - 4 * opm; }\n\t\telse { xo = 4 * opm - 4; }\n\t\txd = opm - 0.25; if (xd > 0.5) { xd = xd - 1; } else if (xd < -0.5) { xd = xd + 1; }\n\t\tif (xd < odt) { if (xd > -odt) { ou = xd / odt; if (ou < 0) { ou = -ou; } ou = 1 - ou; xo = xo - 1.3333333333 * odt * ou * ou * ou; } }\n\t\txd = opm - 0.75; if (xd > 0.5) { xd = xd - 1; } else if (xd < -0.5) { xd = xd + 1; }\n\t\tif (xd < odt) { if (xd > -odt) { ou = xd / odt; if (ou < 0) { ou = -ou; } ou = 1 - ou; xo = xo + 1.3333333333 * odt * ou * ou * ou; } }\n\t} else {\n\t\t// Pulse zero-sredniowy (brak DC): +2(1-w) w [0,w), -2w w [w,1); polyBLEP na obu zboczach\n\t\txw = clamp(pw3s / 100, 0.02, 0.98);\n\t\tif (opm < xw) { xo = 2 * (1 - xw); } else { xo = -2 * xw; }\n\t\tif (opm < odt) { ou = opm / odt; xo = xo + (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo + (ou * ou + 2 * ou + 1); }\n\t\txpe = opm - xw; if (xpe < 0) { xpe = xpe + 1; }\n\t\tif (xpe < odt) { ou = xpe / odt; xo = xo - (2 * ou - ou * ou - 1); }\n\t\telse if (xpe > 1 - odt) { ou = (xpe - 1) / odt; xo = xo - (ou * ou + 2 * ou + 1); }\n\t}\n\tif (wv2g3 > 0) { wv2g3 = wv2g3 - 1; wv2s3 = wv2s3 + 0.25 * (xo - wv2s3); xo = wv2s3; } else { wv2s3 = xo; }\n\tv2o3 = xo;\n\tv2c3 = v2o3; v2st3 = 0;\n\tif (v2vn < 0.5) { v2c3 = v2o3; } else if (v2vn <= 0.6) { v2st3 = (0.6 - v2vn) * 5; v2c3 = (1 - v2st3) * v2o3 + v2st3 * v2sw3; } else { v2c3 = (v2o3 + v2sw3) * 0.5; }\n\tv2sw3 = v2o3;\n// oscylator 4\n\tv2f4 = v2f0 * id4 * dran4;\n\tv2dt4 = v2f4 / sr;\n\tv2ph4 = v2ph4 + v2dt4;\n\tv2ph4 = v2ph4 - floor(v2ph4);\n\tv2mph4 = v2mph4 + v2dt4 * pms;\n\tv2mph4 = v2mph4 - floor(v2mph4);\n\tif (pmd4s > 0.001) {\n\t\topma = (pmd4s / 100) * 0.5;\n\t\topmw = twopi * v2mph4;\n\t\topm = v2ph4 + opma * sin(opmw);\n\t\topm = opm - floor(opm);\n\t\todt = v2dt4 * (1 + opma * twopi * pms * cos(opmw));\n\t\todt = clamp(odt, 0.00001, 0.5);\n\t} else {\n\t\topm = v2ph4;\n\t\todt = clamp(v2dt4, 0.00001, 0.5);\n\t}\n\tif (1 - (wave4 == wv2a4)) { wv2a4 = wave4; wv2g4 = 96; }\n\tif (wave4 < 0.5) {\n\t\t// Saw (pila rosnaca - domyslna, zgodna z v1.1): 2*ph - 1 + polyBLEP\n\t\txo = 2 * opm - 1;\n\t\tif (opm < odt) { ou = opm / odt; xo = xo - (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo - (ou * ou + 2 * ou + 1); }\n\t} else if (wave4 < 1.5) {\n\t\t// Sine\n\t\txo = sin(twopi * opm);\n\t} else if (wave4 < 2.5) {\n\t\t// Ramp (pila opadajaca): 1 - 2*ph + polyBLEP\n\t\txo = 1 - 2 * opm;\n\t\tif (opm < odt) { ou = opm / odt; xo = xo + (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo + (ou * ou + 2 * ou + 1); }\n\t} else if (wave4 < 3.5) {\n\t\t// Triangle + polyBLAMP: grzbiet 0.25 (delta nachylenia -8), dolina 0.75 (+8)\n\t\tif (opm < 0.25) { xo = 4 * opm; }\n\t\telse if (opm < 0.75) { xo = 2 - 4 * opm; }\n\t\telse { xo = 4 * opm - 4; }\n\t\txd = opm - 0.25; if (xd > 0.5) { xd = xd - 1; } else if (xd < -0.5) { xd = xd + 1; }\n\t\tif (xd < odt) { if (xd > -odt) { ou = xd / odt; if (ou < 0) { ou = -ou; } ou = 1 - ou; xo = xo - 1.3333333333 * odt * ou * ou * ou; } }\n\t\txd = opm - 0.75; if (xd > 0.5) { xd = xd - 1; } else if (xd < -0.5) { xd = xd + 1; }\n\t\tif (xd < odt) { if (xd > -odt) { ou = xd / odt; if (ou < 0) { ou = -ou; } ou = 1 - ou; xo = xo + 1.3333333333 * odt * ou * ou * ou; } }\n\t} else {\n\t\t// Pulse zero-sredniowy (brak DC): +2(1-w) w [0,w), -2w w [w,1); polyBLEP na obu zboczach\n\t\txw = clamp(pw4s / 100, 0.02, 0.98);\n\t\tif (opm < xw) { xo = 2 * (1 - xw); } else { xo = -2 * xw; }\n\t\tif (opm < odt) { ou = opm / odt; xo = xo + (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo + (ou * ou + 2 * ou + 1); }\n\t\txpe = opm - xw; if (xpe < 0) { xpe = xpe + 1; }\n\t\tif (xpe < odt) { ou = xpe / odt; xo = xo - (2 * ou - ou * ou - 1); }\n\t\telse if (xpe > 1 - odt) { ou = (xpe - 1) / odt; xo = xo - (ou * ou + 2 * ou + 1); }\n\t}\n\tif (wv2g4 > 0) { wv2g4 = wv2g4 - 1; wv2s4 = wv2s4 + 0.25 * (xo - wv2s4); xo = wv2s4; } else { wv2s4 = xo; }\n\tv2o4 = xo;\n\tv2c4 = v2o4; v2st4 = 0;\n\tif (v2vn < 0.5) { v2c4 = v2o4; } else if (v2vn <= 0.6) { v2st4 = (0.6 - v2vn) * 5; v2c4 = (1 - v2st4) * v2o4 + v2st4 * v2sw4; } else { v2c4 = (v2o4 + v2sw4) * 0.5; }\n\tv2sw4 = v2o4;\n// oscylator x\n\tv2fx = v2f0 * auxf * dranx; if (v2fx > 0.49 * sr) { v2fx = 0.49 * sr; }\n\tv2dtx = v2fx / sr;\n\tv2phx = v2phx + v2dtx;\n\tv2phx = v2phx - floor(v2phx);\n\tv2mphx = v2mphx + v2dtx * pms;\n\tv2mphx = v2mphx - floor(v2mphx);\n\tif (pmdxs > 0.001) {\n\t\topma = (pmdxs / 100) * 0.5;\n\t\topmw = twopi * v2mphx;\n\t\topm = v2phx + opma * sin(opmw);\n\t\topm = opm - floor(opm);\n\t\todt = v2dtx * (1 + opma * twopi * pms * cos(opmw));\n\t\todt = clamp(odt, 0.00001, 0.5);\n\t} else {\n\t\topm = v2phx;\n\t\todt = clamp(v2dtx, 0.00001, 0.5);\n\t}\n\tif (1 - (wavex == wv2ax)) { wv2ax = wavex; wv2gx = 96; }\n\tif (wavex < 0.5) {\n\t\t// Saw (pila rosnaca - domyslna, zgodna z v1.1): 2*ph - 1 + polyBLEP\n\t\txo = 2 * opm - 1;\n\t\tif (opm < odt) { ou = opm / odt; xo = xo - (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo - (ou * ou + 2 * ou + 1); }\n\t} else if (wavex < 1.5) {\n\t\t// Sine\n\t\txo = sin(twopi * opm);\n\t} else if (wavex < 2.5) {\n\t\t// Ramp (pila opadajaca): 1 - 2*ph + polyBLEP\n\t\txo = 1 - 2 * opm;\n\t\tif (opm < odt) { ou = opm / odt; xo = xo + (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo + (ou * ou + 2 * ou + 1); }\n\t} else if (wavex < 3.5) {\n\t\t// Triangle + polyBLAMP: grzbiet 0.25 (delta nachylenia -8), dolina 0.75 (+8)\n\t\tif (opm < 0.25) { xo = 4 * opm; }\n\t\telse if (opm < 0.75) { xo = 2 - 4 * opm; }\n\t\telse { xo = 4 * opm - 4; }\n\t\txd = opm - 0.25; if (xd > 0.5) { xd = xd - 1; } else if (xd < -0.5) { xd = xd + 1; }\n\t\tif (xd < odt) { if (xd > -odt) { ou = xd / odt; if (ou < 0) { ou = -ou; } ou = 1 - ou; xo = xo - 1.3333333333 * odt * ou * ou * ou; } }\n\t\txd = opm - 0.75; if (xd > 0.5) { xd = xd - 1; } else if (xd < -0.5) { xd = xd + 1; }\n\t\tif (xd < odt) { if (xd > -odt) { ou = xd / odt; if (ou < 0) { ou = -ou; } ou = 1 - ou; xo = xo + 1.3333333333 * odt * ou * ou * ou; } }\n\t} else {\n\t\t// Pulse zero-sredniowy (brak DC): +2(1-w) w [0,w), -2w w [w,1); polyBLEP na obu zboczach\n\t\txw = clamp(pwxs / 100, 0.02, 0.98);\n\t\tif (opm < xw) { xo = 2 * (1 - xw); } else { xo = -2 * xw; }\n\t\tif (opm < odt) { ou = opm / odt; xo = xo + (2 * ou - ou * ou - 1); }\n\t\telse if (opm > 1 - odt) { ou = (opm - 1) / odt; xo = xo + (ou * ou + 2 * ou + 1); }\n\t\txpe = opm - xw; if (xpe < 0) { xpe = xpe + 1; }\n\t\tif (xpe < odt) { ou = xpe / odt; xo = xo - (2 * ou - ou * ou - 1); }\n\t\telse if (xpe > 1 - odt) { ou = (xpe - 1) / odt; xo = xo - (ou * ou + 2 * ou + 1); }\n\t}\n\tif (wv2gx > 0) { wv2gx = wv2gx - 1; wv2sx = wv2sx + 0.25 * (xo - wv2sx); xo = wv2sx; } else { wv2sx = xo; }\n\tv2ox = xo;\n\tv2cx = v2ox; v2stx = 0;\n\tif (v2vn < 0.5) { v2cx = v2ox; } else if (v2vn <= 0.6) { v2stx = (0.6 - v2vn) * 5; v2cx = (1 - v2stx) * v2ox + v2stx * v2swx; } else { v2cx = (v2ox + v2swx) * 0.5; }\n\tv2swx = v2ox;\n\n// --- WaveShaper + barwa (5 x oscylator) i wspolna szyna v2bus\n// WaveShaper (krzywa z VST znormalizowana) + saturacja analogowa + DC blocker: v2c1\n\txs = clamp(v2c1, -1, 1);\n\tif (xs <= -0.76) { gs = 0.1388888889 * xs - 0.0611111111; }\n\telse if (xs <= -0.5) { gs = 0.1923076923 * xs - 0.0205128205; }\n\telse if (xs <= -0.22) { gs = 0.2380952381 * xs + 0.0023809524; }\n\telse if (xs <= 0) { gs = 0.2272727273 * xs; }\n\telse if (xs <= 0.22) { gs = 0.6060606061 * xs; }\n\telse if (xs <= 0.38) { gs = 1.1458333333 * xs - 0.11875; }\n\telse if (xs <= 0.56) { gs = 1.2037037037 * xs - 0.1407407407; }\n\telse if (xs <= 0.68) { gs = 1.8055555556 * xs - 0.4777777778; }\n\telse if (xs <= 0.8) { gs = 2.7777777778 * xs - 1.1388888889; }\n\telse { gs = 0.8333333333 * xs + 0.4166666667; }\n\txs = (1 - wdrv) * v2c1 + wdrv * gs;\n\tgs = xs * (27 + xs * xs) / (27 + 9 * xs * xs);\n\txs = xs - asat * (xs - gs);\n\tv2d1 = v2d1 + dca * (xs - v2d1);\n\tv2c1 = xs - v2d1;\n// WaveShaper (krzywa z VST znormalizowana) + saturacja analogowa + DC blocker: v2c2\n\txs = clamp(v2c2, -1, 1);\n\tif (xs <= -0.76) { gs = 0.1388888889 * xs - 0.0611111111; }\n\telse if (xs <= -0.5) { gs = 0.1923076923 * xs - 0.0205128205; }\n\telse if (xs <= -0.22) { gs = 0.2380952381 * xs + 0.0023809524; }\n\telse if (xs <= 0) { gs = 0.2272727273 * xs; }\n\telse if (xs <= 0.22) { gs = 0.6060606061 * xs; }\n\telse if (xs <= 0.38) { gs = 1.1458333333 * xs - 0.11875; }\n\telse if (xs <= 0.56) { gs = 1.2037037037 * xs - 0.1407407407; }\n\telse if (xs <= 0.68) { gs = 1.8055555556 * xs - 0.4777777778; }\n\telse if (xs <= 0.8) { gs = 2.7777777778 * xs - 1.1388888889; }\n\telse { gs = 0.8333333333 * xs + 0.4166666667; }\n\txs = (1 - wdrv) * v2c2 + wdrv * gs;\n\tgs = xs * (27 + xs * xs) / (27 + 9 * xs * xs);\n\txs = xs - asat * (xs - gs);\n\tv2d2 = v2d2 + dca * (xs - v2d2);\n\tv2c2 = xs - v2d2;\n// WaveShaper (krzywa z VST znormalizowana) + saturacja analogowa + DC blocker: v2c3\n\txs = clamp(v2c3, -1, 1);\n\tif (xs <= -0.76) { gs = 0.1388888889 * xs - 0.0611111111; }\n\telse if (xs <= -0.5) { gs = 0.1923076923 * xs - 0.0205128205; }\n\telse if (xs <= -0.22) { gs = 0.2380952381 * xs + 0.0023809524; }\n\telse if (xs <= 0) { gs = 0.2272727273 * xs; }\n\telse if (xs <= 0.22) { gs = 0.6060606061 * xs; }\n\telse if (xs <= 0.38) { gs = 1.1458333333 * xs - 0.11875; }\n\telse if (xs <= 0.56) { gs = 1.2037037037 * xs - 0.1407407407; }\n\telse if (xs <= 0.68) { gs = 1.8055555556 * xs - 0.4777777778; }\n\telse if (xs <= 0.8) { gs = 2.7777777778 * xs - 1.1388888889; }\n\telse { gs = 0.8333333333 * xs + 0.4166666667; }\n\txs = (1 - wdrv) * v2c3 + wdrv * gs;\n\tgs = xs * (27 + xs * xs) / (27 + 9 * xs * xs);\n\txs = xs - asat * (xs - gs);\n\tv2d3 = v2d3 + dca * (xs - v2d3);\n\tv2c3 = xs - v2d3;\n// WaveShaper (krzywa z VST znormalizowana) + saturacja analogowa + DC blocker: v2c4\n\txs = clamp(v2c4, -1, 1);\n\tif (xs <= -0.76) { gs = 0.1388888889 * xs - 0.0611111111; }\n\telse if (xs <= -0.5) { gs = 0.1923076923 * xs - 0.0205128205; }\n\telse if (xs <= -0.22) { gs = 0.2380952381 * xs + 0.0023809524; }\n\telse if (xs <= 0) { gs = 0.2272727273 * xs; }\n\telse if (xs <= 0.22) { gs = 0.6060606061 * xs; }\n\telse if (xs <= 0.38) { gs = 1.1458333333 * xs - 0.11875; }\n\telse if (xs <= 0.56) { gs = 1.2037037037 * xs - 0.1407407407; }\n\telse if (xs <= 0.68) { gs = 1.8055555556 * xs - 0.4777777778; }\n\telse if (xs <= 0.8) { gs = 2.7777777778 * xs - 1.1388888889; }\n\telse { gs = 0.8333333333 * xs + 0.4166666667; }\n\txs = (1 - wdrv) * v2c4 + wdrv * gs;\n\tgs = xs * (27 + xs * xs) / (27 + 9 * xs * xs);\n\txs = xs - asat * (xs - gs);\n\tv2d4 = v2d4 + dca * (xs - v2d4);\n\tv2c4 = xs - v2d4;\n// WaveShaper (krzywa z VST znormalizowana) + saturacja analogowa + DC blocker: v2cx\n\txs = clamp(v2cx, -1, 1);\n\tif (xs <= -0.76) { gs = 0.1388888889 * xs - 0.0611111111; }\n\telse if (xs <= -0.5) { gs = 0.1923076923 * xs - 0.0205128205; }\n\telse if (xs <= -0.22) { gs = 0.2380952381 * xs + 0.0023809524; }\n\telse if (xs <= 0) { gs = 0.2272727273 * xs; }\n\telse if (xs <= 0.22) { gs = 0.6060606061 * xs; }\n\telse if (xs <= 0.38) { gs = 1.1458333333 * xs - 0.11875; }\n\telse if (xs <= 0.56) { gs = 1.2037037037 * xs - 0.1407407407; }\n\telse if (xs <= 0.68) { gs = 1.8055555556 * xs - 0.4777777778; }\n\telse if (xs <= 0.8) { gs = 2.7777777778 * xs - 1.1388888889; }\n\telse { gs = 0.8333333333 * xs + 0.4166666667; }\n\txs = (1 - wdrv) * v2cx + wdrv * gs;\n\tgs = xs * (27 + xs * xs) / (27 + 9 * xs * xs);\n\txs = xs - asat * (xs - gs);\n\tv2dx = v2dx + dca * (xs - v2dx);\n\tv2cx = xs - v2dx;\n\tv2bus = v2c1 + v2c2 + v2c3 + v2c4 + v2cx * auxgain;\n\tv2exf = clamp(fp1 + fol1 * v2vn, 1, 8.5) - 0.5 - 5 + (mslide - 0.5);\n\tv2cn = floor(v2exf);\n\tif (1 - (v2cn == f2cn1)) { f2cn1 = v2cn; f2cp1 = pow(2, v2cn); }\n\tv2cf = v2exf - v2cn;\n\tv2fc1 = 440 * f2cp1 * (e2c0 + v2cf * (e2c1 + v2cf * (e2c2 + v2cf * (e2c3 + v2cf * (e2c4 + v2cf * e2c5)))));\n\tif (v2fc1 > 0.45 * sr) { v2fc1 = 0.45 * sr; }\n\tif (v2fc1 < 20) { v2fc1 = 20; }\n\tv2g1 = tan(pi * v2fc1 / sr);\n\tv2aa1 = 1 / (1 + v2g1 * (v2g1 + kf1));\n\tv2ab1 = v2g1 * v2aa1;\n\tv2ac1 = v2g1 * v2ab1;\n\tv2wa1 = v2bus - v2a1i2;\n\tv2ya1 = v2aa1 * v2a1i1 + v2ab1 * v2wa1;\n\tv2za1 = v2a1i2 + v2ab1 * v2a1i1 + v2ac1 * v2wa1;\n\tv2hp1 = v2bus - kf1 * v2ya1 - v2za1;\n\tv2a1i1 = 2 * v2ya1 - v2a1i1;\n\tv2a1i2 = 2 * v2za1 - v2a1i2;\n\tv2wb1 = v2hp1 - v2b1i2;\n\tv2yb1 = v2aa1 * v2b1i1 + v2ab1 * v2wb1;\n\tv2zb1 = v2b1i2 + v2ab1 * v2b1i1 + v2ac1 * v2wb1;\n\tv2bp1 = v2yb1 * iqf1;\n\tv2b1i1 = 2 * v2yb1 - v2b1i1;\n\tv2b1i2 = 2 * v2zb1 - v2b1i2;\n\tv2exf = clamp(fp2 + fol2 * v2vn, 1, 8.5) - 0.5 - 5 + (mslide - 0.5);\n\tv2cn = floor(v2exf);\n\tif (1 - (v2cn == f2cn2)) { f2cn2 = v2cn; f2cp2 = pow(2, v2cn); }\n\tv2cf = v2exf - v2cn;\n\tv2fc2 = 440 * f2cp2 * (e2c0 + v2cf * (e2c1 + v2cf * (e2c2 + v2cf * (e2c3 + v2cf * (e2c4 + v2cf * e2c5)))));\n\tif (v2fc2 > 0.45 * sr) { v2fc2 = 0.45 * sr; }\n\tif (v2fc2 < 20) { v2fc2 = 20; }\n\tv2g2 = tan(pi * v2fc2 / sr);\n\tv2aa2 = 1 / (1 + v2g2 * (v2g2 + kf2));\n\tv2ab2 = v2g2 * v2aa2;\n\tv2ac2 = v2g2 * v2ab2;\n\tv2wa2 = v2bus - v2a2i2;\n\tv2ya2 = v2aa2 * v2a2i1 + v2ab2 * v2wa2;\n\tv2za2 = v2a2i2 + v2ab2 * v2a2i1 + v2ac2 * v2wa2;\n\tv2hp2 = v2bus - kf2 * v2ya2 - v2za2;\n\tv2a2i1 = 2 * v2ya2 - v2a2i1;\n\tv2a2i2 = 2 * v2za2 - v2a2i2;\n\tv2wb2 = v2hp2 - v2b2i2;\n\tv2yb2 = v2aa2 * v2b2i1 + v2ab2 * v2wb2;\n\tv2zb2 = v2b2i2 + v2ab2 * v2b2i1 + v2ac2 * v2wb2;\n\tv2bp2 = v2yb2 * iqf2;\n\tv2b2i1 = 2 * v2yb2 - v2b2i1;\n\tv2b2i2 = 2 * v2zb2 - v2b2i2;\n\tv2exf = clamp(fp3 + fol3 * v2vn, 1, 8.5) - 0.5 - 5 + (mslide - 0.5);\n\tv2cn = floor(v2exf);\n\tif (1 - (v2cn == f2cn3)) { f2cn3 = v2cn; f2cp3 = pow(2, v2cn); }\n\tv2cf = v2exf - v2cn;\n\tv2fc3 = 440 * f2cp3 * (e2c0 + v2cf * (e2c1 + v2cf * (e2c2 + v2cf * (e2c3 + v2cf * (e2c4 + v2cf * e2c5)))));\n\tif (v2fc3 > 0.45 * sr) { v2fc3 = 0.45 * sr; }\n\tif (v2fc3 < 20) { v2fc3 = 20; }\n\tv2g3 = tan(pi * v2fc3 / sr);\n\tv2aa3 = 1 / (1 + v2g3 * (v2g3 + kf3));\n\tv2ab3 = v2g3 * v2aa3;\n\tv2ac3 = v2g3 * v2ab3;\n\tv2wa3 = v2bus - v2a3i2;\n\tv2ya3 = v2aa3 * v2a3i1 + v2ab3 * v2wa3;\n\tv2za3 = v2a3i2 + v2ab3 * v2a3i1 + v2ac3 * v2wa3;\n\tv2hp3 = v2bus - kf3 * v2ya3 - v2za3;\n\tv2a3i1 = 2 * v2ya3 - v2a3i1;\n\tv2a3i2 = 2 * v2za3 - v2a3i2;\n\tv2wb3 = v2hp3 - v2b3i2;\n\tv2yb3 = v2aa3 * v2b3i1 + v2ab3 * v2wb3;\n\tv2zb3 = v2b3i2 + v2ab3 * v2b3i1 + v2ac3 * v2wb3;\n\tv2bp3 = v2yb3 * iqf3;\n\tv2b3i1 = 2 * v2yb3 - v2b3i1;\n\tv2b3i2 = 2 * v2zb3 - v2b3i2;\n\tv2exf = clamp(fp4 + fol4 * v2vn, 1, 8.5) - 0.5 - 5 + (mslide - 0.5);\n\tv2cn = floor(v2exf);\n\tif (1 - (v2cn == f2cn4)) { f2cn4 = v2cn; f2cp4 = pow(2, v2cn); }\n\tv2cf = v2exf - v2cn;\n\tv2fc4 = 440 * f2cp4 * (e2c0 + v2cf * (e2c1 + v2cf * (e2c2 + v2cf * (e2c3 + v2cf * (e2c4 + v2cf * e2c5)))));\n\tif (v2fc4 > 0.45 * sr) { v2fc4 = 0.45 * sr; }\n\tif (v2fc4 < 20) { v2fc4 = 20; }\n\tv2g4 = tan(pi * v2fc4 / sr);\n\tv2aa4 = 1 / (1 + v2g4 * (v2g4 + kf4));\n\tv2ab4 = v2g4 * v2aa4;\n\tv2ac4 = v2g4 * v2ab4;\n\tv2wa4 = v2bus - v2a4i2;\n\tv2ya4 = v2aa4 * v2a4i1 + v2ab4 * v2wa4;\n\tv2za4 = v2a4i2 + v2ab4 * v2a4i1 + v2ac4 * v2wa4;\n\tv2hp4 = v2bus - kf4 * v2ya4 - v2za4;\n\tv2a4i1 = 2 * v2ya4 - v2a4i1;\n\tv2a4i2 = 2 * v2za4 - v2a4i2;\n\tv2wb4 = v2hp4 - v2b4i2;\n\tv2yb4 = v2aa4 * v2b4i1 + v2ab4 * v2wb4;\n\tv2zb4 = v2b4i2 + v2ab4 * v2b4i1 + v2ac4 * v2wb4;\n\tv2bp4 = v2yb4 * iqf4;\n\tv2b4i1 = 2 * v2yb4 - v2b4i1;\n\tv2b4i2 = 2 * v2zb4 - v2b4i2;\n\tv2vg = (1 - velsens / 100) + (velsens / 100) * (v2vel / 127);\n\tv2amp = envis2 * v2vg * 0.10;\n\tL2 = (v2bp1 * gL1 + v2bp2 * gL2 + v2bp3 * gL3 + v2bp4 * gL4) * v2amp;\n\tR2 = (v2bp1 * gR1 + v2bp2 * gR2 + v2bp3 * gR3 + v2bp4 * gR4) * v2amp;\n\n// --- 5. Suma glosow\nLmix = (L1 + L2) * pgain;\nRmix = (R1 + R2) * pgain;\n\n// --- 6. Frequency shifter SSB: para kwadraturowa I/Q (6+6 all-pass), modulator, LFO, miks O/U/O+U\n// Tabele wspolczynnikow all-pass (wybor najblizszego samplerate: 44.1/48/88.2/96/192 kHz).\n// H(z) = (z^-1 - a)/(1 - a z^-1); galaz A = I, galaz B = Q, faza(A)-faza(B) ~ +90 deg.\n// Inicjalizacja na najwyzszym poziomie przed if - genexpr wymaga definicji przed galeziami.\nfa1 = -0.62310370; fa2 = 0.29880970; fa3 = 0.77195120;\nfa4 = 0.93825710; fa5 = 0.98423060; fa6 = 0.99638530;\nfb1 = -0.09664570; fb2 = 0.58641420; fb3 = 0.87978070;\nfb4 = 0.99215420; fb5 = 0.96870670; fb6 = 0.99895510;\nif (sr < 46050) {\n\tfa1 = -0.68002300; fa2 = 0.21465450; fa3 = 0.73764760;\n\tfa4 = 0.92928020; fa5 = 0.98222270; fa6 = 0.99598510;\n\tfb1 = -0.19001820; fb2 = 0.52796260; fb3 = 0.86167340;\n\tfb4 = 0.96441490; fb5 = 0.99123080; fb6 = 0.99884290;\n} else if (sr < 68100) {\n\tfa1 = -0.62310370; fa2 = 0.29880970; fa3 = 0.77195120;\n\tfa4 = 0.93825710; fa5 = 0.98423060; fa6 = 0.99638530;\n\tfb1 = -0.09664570; fb2 = 0.58641420; fb3 = 0.87978070;\n\tfb4 = 0.99215420; fb5 = 0.96870670; fb6 = 0.99895510;\n} else if (sr < 92100) {\n\tfa1 = -0.26635410; fa2 = 0.63122130; fa3 = 0.89232030;\n\tfa4 = 0.97074390; fa5 = 0.99221890; fa6 = 0.99814390;\n\tfb1 = 0.33754440; fb2 = 0.79822100; fb3 = 0.94357270;\n\tfb4 = 0.98490280; fb5 = 0.99603980; fb6 = 0.99945880;\n} else if (sr < 144000) {\n\tfa1 = -0.21919960; fa2 = 0.65983950; fa3 = 0.90164110;\n\tfa4 = 0.97330080; fa5 = 0.99288650; fa6 = 0.99829990;\n\tfb1 = 0.38082780; fb2 = 0.81511900; fb3 = 0.94850980;\n\tfb4 = 0.98621240; fb5 = 0.99637570; fb6 = 0.99950410;\n} else {\n\tfa1 = 0.15205470; fa2 = 0.82256820; fa3 = 0.95155100;\n\tfa4 = 0.98696230; fa5 = 0.99650820; fa6 = 0.99915970;\n\tfb1 = 0.65014540; fb2 = 0.90724080; fb3 = 0.97482230;\n\tfb4 = 0.99325510; fb5 = 0.99821410; fb6 = 0.99975450;\n}\n// wspolczynniki LPF wejsciowego 2-pole (15 kHz, max 0.45*sr), HP mokrego 15 Hz i wygladzania\nflpfc = 15000;\nif (flpfc > 0.45 * sr) { flpfc = 0.45 * sr; }\nflpa = 1 - exp(-twopi * flpfc / sr);\nfhpa = 1 - exp(-twopi * 15 / sr);\nfeffa = 1 - exp(-1 / (0.006 * sr));\nfmixa = 1 - exp(-1 / (0.005 * sr));\n\n// LFO (swobodnie biegnacy), skladanie i wygladzanie f_eff oraz mix (0..1)\nfslfo = fslfo + clamp(frate, 0.05, 10) / sr;\nif (fslfo >= 1) { fslfo = fslfo - 1; }\nfefft = clamp(fshift, -5000, 3000) + clamp(ffine, -100, 100) + clamp(fmod, 0, 500) * sin(twopi * fslfo);\nfefft = clamp(fefft, -5000, 3000);\nfeffs = feffs + feffa * (fefft - feffs);\nfmixs = fmixs + fmixa * (clamp(fmix / 100, 0, 1) - fmixs);\n\n// akumulator fazy oscylatora zespolonego (ciagly f_eff, zawijanie takze dla f_eff < 0)\nfsph = fsph + feffs / sr;\nfsph = fsph - floor(fsph);\nfco = cos(twopi * fsph);\nfso = sin(twopi * fsph);\n\n// LPF wejsciowy 2-pole (dwa 1-pole) na L/R\nflpL1 = flpL1 + flpa * (Lmix - flpL1);\nflpL2 = flpL2 + flpa * (flpL1 - flpL2);\nflpR1 = flpR1 + flpa * (Rmix - flpR1);\nflpR2 = flpR2 + flpa * (flpR1 - flpR2);\n\n// para kwadraturowa L: galaz A (I) i galaz B (Q), transposed DF2, 6 sekcji\nfsx = flpL2;\nfsy = -fa1 * fsx + fsaL1; fsaL1 = fsx + fa1 * fsy; fsx = fsy;\nfsy = -fa2 * fsx + fsaL2; fsaL2 = fsx + fa2 * fsy; fsx = fsy;\nfsy = -fa3 * fsx + fsaL3; fsaL3 = fsx + fa3 * fsy; fsx = fsy;\nfsy = -fa4 * fsx + fsaL4; fsaL4 = fsx + fa4 * fsy; fsx = fsy;\nfsy = -fa5 * fsx + fsaL5; fsaL5 = fsx + fa5 * fsy; fsx = fsy;\nfsy = -fa6 * fsx + fsaL6; fsaL6 = fsx + fa6 * fsy; fsx = fsy;\nfsIL = fsx;\nfsx = flpL2;\nfsy = -fb1 * fsx + fsbL1; fsbL1 = fsx + fb1 * fsy; fsx = fsy;\nfsy = -fb2 * fsx + fsbL2; fsbL2 = fsx + fb2 * fsy; fsx = fsy;\nfsy = -fb3 * fsx + fsbL3; fsbL3 = fsx + fb3 * fsy; fsx = fsy;\nfsy = -fb4 * fsx + fsbL4; fsbL4 = fsx + fb4 * fsy; fsx = fsy;\nfsy = -fb5 * fsx + fsbL5; fsbL5 = fsx + fb5 * fsy; fsx = fsy;\nfsy = -fb6 * fsx + fsbL6; fsbL6 = fsx + fb6 * fsy; fsx = fsy;\nfsQL = fsx;\n\n// para kwadraturowa R\nfsx = flpR2;\nfsy = -fa1 * fsx + fsaR1; fsaR1 = fsx + fa1 * fsy; fsx = fsy;\nfsy = -fa2 * fsx + fsaR2; fsaR2 = fsx + fa2 * fsy; fsx = fsy;\nfsy = -fa3 * fsx + fsaR3; fsaR3 = fsx + fa3 * fsy; fsx = fsy;\nfsy = -fa4 * fsx + fsaR4; fsaR4 = fsx + fa4 * fsy; fsx = fsy;\nfsy = -fa5 * fsx + fsaR5; fsaR5 = fsx + fa5 * fsy; fsx = fsy;\nfsy = -fa6 * fsx + fsaR6; fsaR6 = fsx + fa6 * fsy; fsx = fsy;\nfsIR = fsx;\nfsx = flpR2;\nfsy = -fb1 * fsx + fsbR1; fsbR1 = fsx + fb1 * fsy; fsx = fsy;\nfsy = -fb2 * fsx + fsbR2; fsbR2 = fsx + fb2 * fsy; fsx = fsy;\nfsy = -fb3 * fsx + fsbR3; fsbR3 = fsx + fb3 * fsy; fsx = fsy;\nfsy = -fb4 * fsx + fsbR4; fsbR4 = fsx + fb4 * fsy; fsx = fsy;\nfsy = -fb5 * fsx + fsbR5; fsbR5 = fsx + fb5 * fsy; fsx = fsy;\nfsy = -fb6 * fsx + fsbR6; fsbR6 = fsx + fb6 * fsy; fsx = fsy;\nfsQR = fsx;\n\n// modulator SSB (gorna wstega dla f_eff > 0), HP 15 Hz na sciezce mokrej (brak DC)\nfsWL = fsIL * fco - fsQL * fso;\nfsWR = fsIR * fco - fsQR * fso;\nfshL = fsWL - fhlL;\nfhlL = fhlL + fhpa * fshL;\nfshR = fsWR - fhlR;\nfhlR = fhlR + fhpa * fshR;\n\n// szum tla (bardzo niski; Noise 0% = brak): LCG Park-Millera, 2 strumienie L/R, zero-sredni\n// Noise=100% -> amplituda 0.001 (~-65 dBFS RMS); domyslnie 20% -> ~-93 dBFS RMS\nnseedL = (nseedL * 16807) % 2147483647;\nnseedR = (nseedR * 16807) % 2147483647;\nfnoiseL = (nseedL * 0.0000000009313225746 - 1) * ngain;\nfnoiseR = (nseedR * 0.0000000009313225746 - 1) * ngain;\n\n// miks suchy/wet: 0% = O (identyfikacja sucha), 50% = O+U, 100% = U; + szum tla\nLf = Lmix * (1 - fmixs) + fshL * fmixs + fnoiseL;\nRf = Rmix * (1 - fmixs) + fshR * fmixs + fnoiseR;\n\n\n// --- 7. Wyjscie\nlvl = level / 100 * 1.2;\nout1 = clip(Lf * lvl, -0.98, 0.98);\nout2 = clip(Rf * lvl, -0.98, 0.98);\n"
 								}
 							},
 							{
@@ -1558,6 +1558,348 @@
 							},
 							{
 								"box": {
+									"id": "obj-param-wave1",
+									"maxclass": "newobj",
+									"text": "param wave1 @default 0 @min 0 @max 4",
+									"numinlets": 0,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"patching_rect": [
+										660.0,
+										298.0,
+										140.0,
+										22.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "obj-param-pw1",
+									"maxclass": "newobj",
+									"text": "param pw1 @default 50 @min 0 @max 100",
+									"numinlets": 0,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"patching_rect": [
+										810.0,
+										298.0,
+										140.0,
+										22.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "obj-param-pmd1",
+									"maxclass": "newobj",
+									"text": "param pmd1 @default 0 @min 0 @max 100",
+									"numinlets": 0,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"patching_rect": [
+										60.0,
+										322.0,
+										140.0,
+										22.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "obj-param-wave2",
+									"maxclass": "newobj",
+									"text": "param wave2 @default 0 @min 0 @max 4",
+									"numinlets": 0,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"patching_rect": [
+										210.0,
+										322.0,
+										140.0,
+										22.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "obj-param-pw2",
+									"maxclass": "newobj",
+									"text": "param pw2 @default 50 @min 0 @max 100",
+									"numinlets": 0,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"patching_rect": [
+										360.0,
+										322.0,
+										140.0,
+										22.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "obj-param-pmd2",
+									"maxclass": "newobj",
+									"text": "param pmd2 @default 0 @min 0 @max 100",
+									"numinlets": 0,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"patching_rect": [
+										510.0,
+										322.0,
+										140.0,
+										22.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "obj-param-wave3",
+									"maxclass": "newobj",
+									"text": "param wave3 @default 0 @min 0 @max 4",
+									"numinlets": 0,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"patching_rect": [
+										660.0,
+										322.0,
+										140.0,
+										22.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "obj-param-pw3",
+									"maxclass": "newobj",
+									"text": "param pw3 @default 50 @min 0 @max 100",
+									"numinlets": 0,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"patching_rect": [
+										810.0,
+										322.0,
+										140.0,
+										22.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "obj-param-pmd3",
+									"maxclass": "newobj",
+									"text": "param pmd3 @default 0 @min 0 @max 100",
+									"numinlets": 0,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"patching_rect": [
+										60.0,
+										346.0,
+										140.0,
+										22.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "obj-param-wave4",
+									"maxclass": "newobj",
+									"text": "param wave4 @default 0 @min 0 @max 4",
+									"numinlets": 0,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"patching_rect": [
+										210.0,
+										346.0,
+										140.0,
+										22.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "obj-param-pw4",
+									"maxclass": "newobj",
+									"text": "param pw4 @default 50 @min 0 @max 100",
+									"numinlets": 0,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"patching_rect": [
+										360.0,
+										346.0,
+										140.0,
+										22.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "obj-param-pmd4",
+									"maxclass": "newobj",
+									"text": "param pmd4 @default 0 @min 0 @max 100",
+									"numinlets": 0,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"patching_rect": [
+										510.0,
+										346.0,
+										140.0,
+										22.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "obj-param-wavex",
+									"maxclass": "newobj",
+									"text": "param wavex @default 0 @min 0 @max 4",
+									"numinlets": 0,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"patching_rect": [
+										660.0,
+										346.0,
+										140.0,
+										22.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "obj-param-pwx",
+									"maxclass": "newobj",
+									"text": "param pwx @default 50 @min 0 @max 100",
+									"numinlets": 0,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"patching_rect": [
+										810.0,
+										346.0,
+										140.0,
+										22.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "obj-param-pmdx",
+									"maxclass": "newobj",
+									"text": "param pmdx @default 0 @min 0 @max 100",
+									"numinlets": 0,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"patching_rect": [
+										60.0,
+										370.0,
+										140.0,
+										22.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "obj-param-pm",
+									"maxclass": "newobj",
+									"text": "param pm @default 2.0 @min 0.0 @max 8.0",
+									"numinlets": 0,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"patching_rect": [
+										210.0,
+										370.0,
+										140.0,
+										22.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "obj-param-wdrive",
+									"maxclass": "newobj",
+									"text": "param wdrive @default 20 @min 0 @max 100",
+									"numinlets": 0,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"patching_rect": [
+										360.0,
+										370.0,
+										140.0,
+										22.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "obj-param-analog",
+									"maxclass": "newobj",
+									"text": "param analog @default 30 @min 0 @max 100",
+									"numinlets": 0,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"patching_rect": [
+										510.0,
+										370.0,
+										140.0,
+										22.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "obj-param-noise",
+									"maxclass": "newobj",
+									"text": "param noise @default 20 @min 0 @max 100",
+									"numinlets": 0,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"patching_rect": [
+										660.0,
+										370.0,
+										140.0,
+										22.0
+									]
+								}
+							},
+							{
+								"box": {
 									"id": "obj-param-v1pitch",
 									"maxclass": "newobj",
 									"text": "param v1pitch @default 60 @min 0 @max 127",
@@ -1567,8 +1909,8 @@
 										""
 									],
 									"patching_rect": [
-										660.0,
-										298.0,
+										810.0,
+										370.0,
 										140.0,
 										22.0
 									]
@@ -1585,8 +1927,8 @@
 										""
 									],
 									"patching_rect": [
-										810.0,
-										298.0,
+										60.0,
+										394.0,
 										140.0,
 										22.0
 									]
@@ -1603,8 +1945,8 @@
 										""
 									],
 									"patching_rect": [
-										60.0,
-										322.0,
+										210.0,
+										394.0,
 										140.0,
 										22.0
 									]
@@ -1621,8 +1963,8 @@
 										""
 									],
 									"patching_rect": [
-										210.0,
-										322.0,
+										360.0,
+										394.0,
 										140.0,
 										22.0
 									]
@@ -1639,8 +1981,8 @@
 										""
 									],
 									"patching_rect": [
-										360.0,
-										322.0,
+										510.0,
+										394.0,
 										140.0,
 										22.0
 									]
@@ -1657,8 +1999,8 @@
 										""
 									],
 									"patching_rect": [
-										510.0,
-										322.0,
+										660.0,
+										394.0,
 										140.0,
 										22.0
 									]
@@ -1675,8 +2017,8 @@
 										""
 									],
 									"patching_rect": [
-										660.0,
-										322.0,
+										810.0,
+										394.0,
 										140.0,
 										22.0
 									]
@@ -1693,8 +2035,8 @@
 										""
 									],
 									"patching_rect": [
-										810.0,
-										322.0,
+										60.0,
+										418.0,
 										140.0,
 										22.0
 									]
@@ -1711,8 +2053,8 @@
 										""
 									],
 									"patching_rect": [
-										60.0,
-										346.0,
+										210.0,
+										418.0,
 										140.0,
 										22.0
 									]
@@ -1729,8 +2071,8 @@
 										""
 									],
 									"patching_rect": [
-										210.0,
-										346.0,
+										360.0,
+										418.0,
 										140.0,
 										22.0
 									]
@@ -1747,8 +2089,8 @@
 										""
 									],
 									"patching_rect": [
-										360.0,
-										346.0,
+										510.0,
+										418.0,
 										140.0,
 										22.0
 									]
@@ -1765,8 +2107,8 @@
 										""
 									],
 									"patching_rect": [
-										510.0,
-										346.0,
+										660.0,
+										418.0,
 										140.0,
 										22.0
 									]
@@ -1783,8 +2125,8 @@
 										""
 									],
 									"patching_rect": [
-										660.0,
-										346.0,
+										810.0,
+										418.0,
 										140.0,
 										22.0
 									]
@@ -1801,8 +2143,8 @@
 										""
 									],
 									"patching_rect": [
-										810.0,
-										346.0,
+										60.0,
+										442.0,
 										140.0,
 										22.0
 									]
@@ -1819,8 +2161,8 @@
 										""
 									],
 									"patching_rect": [
-										60.0,
-										370.0,
+										210.0,
+										442.0,
 										140.0,
 										22.0
 									]
@@ -1837,8 +2179,8 @@
 										""
 									],
 									"patching_rect": [
-										210.0,
-										370.0,
+										360.0,
+										442.0,
 										140.0,
 										22.0
 									]
@@ -1855,8 +2197,8 @@
 										""
 									],
 									"patching_rect": [
-										360.0,
-										370.0,
+										510.0,
+										442.0,
 										140.0,
 										22.0
 									]
@@ -1873,8 +2215,8 @@
 										""
 									],
 									"patching_rect": [
-										510.0,
-										370.0,
+										660.0,
+										442.0,
 										140.0,
 										22.0
 									]
@@ -1891,8 +2233,8 @@
 										""
 									],
 									"patching_rect": [
-										660.0,
-										370.0,
+										810.0,
+										442.0,
 										140.0,
 										22.0
 									]
@@ -1909,8 +2251,8 @@
 										""
 									],
 									"patching_rect": [
-										810.0,
-										370.0,
+										60.0,
+										466.0,
 										140.0,
 										22.0
 									]
@@ -1927,8 +2269,8 @@
 										""
 									],
 									"patching_rect": [
-										60.0,
-										394.0,
+										210.0,
+										466.0,
 										140.0,
 										22.0
 									]
@@ -14777,9 +15119,2384 @@
 			},
 			{
 				"box": {
-					"annotation_name": "Strona urządzenia",
-					"annotation": "Przełącza widok urządzenia między stroną Miks (kanały, miks, wibrato, efekty), Filtry (częstotliwość, dobroć, Follow/Formant), Gra (tryb gry), Strój (temperament) i S/R (modulacje Sustain i Release z Osmose, Touché lub CC).",
+					"appearance": 0,
+					"fontname": "Ableton Sans Small",
+					"fontsize": 10.0,
+					"annotation_name": "Przebieg oscylatora: Kanał 1",
+					"annotation": "Wybiera przebieg kanału 1: Saw (piła rosnąca, domyślna, zgodna z v1.1), Sine (sinus), Ramp (piła opadająca), Triangle (trójkąt) lub Pulse (impuls o szerokości PW). Saw, Ramp i Pulse używają polyBLEP, Triangle polyBLAMP.",
 					"id": "obj-468",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 3,
+					"outlettype": [
+						"",
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						190.0,
+						880.0,
+						60.0,
+						20.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						16.0,
+						43.0,
+						174.0,
+						20.0
+					],
+					"bgcolor": [
+						0.149,
+						0.149,
+						0.149,
+						1.0
+					],
+					"activebgcolor": [
+						0.149,
+						0.149,
+						0.149,
+						1.0
+					],
+					"bordercolor": [
+						0.247,
+						0.247,
+						0.247,
+						1.0
+					],
+					"focusbordercolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					],
+					"textcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"tricolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					],
+					"hltcolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					],
+					"hlttextcolor": [
+						0.059,
+						0.059,
+						0.059,
+						1.0
+					],
+					"saved_attribute_attributes": {
+						"tricolor": {
+							"expression": ""
+						},
+						"valueof": {
+							"parameter_initial": [
+								0
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "Kanał 1 Przebieg",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0,
+							"parameter_mmax": 4,
+							"parameter_order": 82,
+							"parameter_shortname": "K1 Wave",
+							"parameter_type": 2,
+							"parameter_unitstyle": 0,
+							"parameter_enum": [
+								"Saw",
+								"Sine",
+								"Ramp",
+								"Triangle",
+								"Pulse"
+							]
+						}
+					},
+					"varname": "wave1"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-470",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						436.0,
+						910.0,
+						100.0,
+						22.0
+					],
+					"text": "prepend wave1"
+				}
+			},
+			{
+				"box": {
+					"appearance": 0,
+					"showname": 0,
+					"shownumber": 0,
+					"annotation_name": "Pulse Width: Kanał 1",
+					"annotation": "Ustawia wypełnienie (Pulse Width) przebiegu Pulse dla kanału 1: 50% daje falę kwadratową, mniejsze wartości zwężają impuls. Działa tylko przy przebiegu Pulse; zmiana jest wygładzana (8 ms), więc nie powoduje klików.",
+					"id": "obj-472",
+					"maxclass": "live.dial",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						494.0,
+						610.0,
+						44.0,
+						44.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						38.0,
+						82.0,
+						44.0,
+						44.0
+					],
+					"saved_attribute_attributes": {
+						"tricolor": {
+							"expression": ""
+						},
+						"valueof": {
+							"parameter_initial": [
+								50
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "Kanał 1 Szerokość impulsu",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0,
+							"parameter_mmax": 100,
+							"parameter_order": 83,
+							"parameter_shortname": "K1 PW",
+							"parameter_type": 0,
+							"parameter_unitstyle": 0
+						}
+					},
+					"activedialcolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"activeneedlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"dialcolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"needlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"needlemode": 1,
+					"textcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"bordercolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"triangle": 1,
+					"tricolor": [
+						0.0,
+						0.0,
+						0.0,
+						0.0
+					],
+					"varname": "pw1"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-474",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						494.0,
+						850.0,
+						100.0,
+						22.0
+					],
+					"text": "prepend pw1"
+				}
+			},
+			{
+				"box": {
+					"appearance": 0,
+					"showname": 0,
+					"shownumber": 0,
+					"annotation_name": "PM Depth: Kanał 1",
+					"annotation": "Ustawia głębokość modulacji fazy dla kanału 1 w procentach: 0% wyłącza modulację, 100% daje maksymalne odchylenie ±0,5 cyklu. Stosunek modulatora do fali wybiera wspólna gałka Phase Mod; modulacja działa też przy zmianie przebiegu.",
+					"id": "obj-476",
+					"maxclass": "live.dial",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						552.0,
+						610.0,
+						44.0,
+						44.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						124.0,
+						82.0,
+						44.0,
+						44.0
+					],
+					"saved_attribute_attributes": {
+						"tricolor": {
+							"expression": ""
+						},
+						"valueof": {
+							"parameter_initial": [
+								0
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "Kanał 1 Głębokość PM",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0,
+							"parameter_mmax": 100,
+							"parameter_order": 84,
+							"parameter_shortname": "K1 PM Depth",
+							"parameter_type": 0,
+							"parameter_unitstyle": 0
+						}
+					},
+					"activedialcolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"activeneedlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"dialcolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"needlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"needlemode": 1,
+					"textcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"bordercolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"triangle": 1,
+					"tricolor": [
+						0.0,
+						0.0,
+						0.0,
+						0.0
+					],
+					"varname": "pmd1"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-478",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						552.0,
+						850.0,
+						100.0,
+						22.0
+					],
+					"text": "prepend pmd1"
+				}
+			},
+			{
+				"box": {
+					"appearance": 0,
+					"fontname": "Ableton Sans Small",
+					"fontsize": 10.0,
+					"annotation_name": "Przebieg oscylatora: Kanał 2",
+					"annotation": "Wybiera przebieg kanału 2: Saw (piła rosnąca, domyślna, zgodna z v1.1), Sine (sinus), Ramp (piła opadająca), Triangle (trójkąt) lub Pulse (impuls o szerokości PW). Saw, Ramp i Pulse używają polyBLEP, Triangle polyBLAMP.",
+					"id": "obj-480",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 3,
+					"outlettype": [
+						"",
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						430.0,
+						880.0,
+						60.0,
+						20.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						210.0,
+						43.0,
+						174.0,
+						20.0
+					],
+					"bgcolor": [
+						0.149,
+						0.149,
+						0.149,
+						1.0
+					],
+					"activebgcolor": [
+						0.149,
+						0.149,
+						0.149,
+						1.0
+					],
+					"bordercolor": [
+						0.247,
+						0.247,
+						0.247,
+						1.0
+					],
+					"focusbordercolor": [
+						0.011765,
+						0.764706,
+						0.835294,
+						1.0
+					],
+					"textcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"tricolor": [
+						0.011765,
+						0.764706,
+						0.835294,
+						1.0
+					],
+					"hltcolor": [
+						0.011765,
+						0.764706,
+						0.835294,
+						1.0
+					],
+					"hlttextcolor": [
+						0.059,
+						0.059,
+						0.059,
+						1.0
+					],
+					"saved_attribute_attributes": {
+						"tricolor": {
+							"expression": ""
+						},
+						"valueof": {
+							"parameter_initial": [
+								0
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "Kanał 2 Przebieg",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0,
+							"parameter_mmax": 4,
+							"parameter_order": 85,
+							"parameter_shortname": "K2 Wave",
+							"parameter_type": 2,
+							"parameter_unitstyle": 0,
+							"parameter_enum": [
+								"Saw",
+								"Sine",
+								"Ramp",
+								"Triangle",
+								"Pulse"
+							]
+						}
+					},
+					"varname": "wave2"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-482",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						610.0,
+						910.0,
+						100.0,
+						22.0
+					],
+					"text": "prepend wave2"
+				}
+			},
+			{
+				"box": {
+					"appearance": 0,
+					"showname": 0,
+					"shownumber": 0,
+					"annotation_name": "Pulse Width: Kanał 2",
+					"annotation": "Ustawia wypełnienie (Pulse Width) przebiegu Pulse dla kanału 2: 50% daje falę kwadratową, mniejsze wartości zwężają impuls. Działa tylko przy przebiegu Pulse; zmiana jest wygładzana (8 ms), więc nie powoduje klików.",
+					"id": "obj-484",
+					"maxclass": "live.dial",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						668.0,
+						610.0,
+						44.0,
+						44.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						232.0,
+						82.0,
+						44.0,
+						44.0
+					],
+					"saved_attribute_attributes": {
+						"tricolor": {
+							"expression": ""
+						},
+						"valueof": {
+							"parameter_initial": [
+								50
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "Kanał 2 Szerokość impulsu",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0,
+							"parameter_mmax": 100,
+							"parameter_order": 86,
+							"parameter_shortname": "K2 PW",
+							"parameter_type": 0,
+							"parameter_unitstyle": 0
+						}
+					},
+					"activedialcolor": [
+						0.011765,
+						0.764706,
+						0.835294,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"activeneedlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"dialcolor": [
+						0.011765,
+						0.764706,
+						0.835294,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"needlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"needlemode": 1,
+					"textcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"bordercolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"triangle": 1,
+					"tricolor": [
+						0.0,
+						0.0,
+						0.0,
+						0.0
+					],
+					"varname": "pw2"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-486",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						668.0,
+						850.0,
+						100.0,
+						22.0
+					],
+					"text": "prepend pw2"
+				}
+			},
+			{
+				"box": {
+					"appearance": 0,
+					"showname": 0,
+					"shownumber": 0,
+					"annotation_name": "PM Depth: Kanał 2",
+					"annotation": "Ustawia głębokość modulacji fazy dla kanału 2 w procentach: 0% wyłącza modulację, 100% daje maksymalne odchylenie ±0,5 cyklu. Stosunek modulatora do fali wybiera wspólna gałka Phase Mod; modulacja działa też przy zmianie przebiegu.",
+					"id": "obj-488",
+					"maxclass": "live.dial",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						726.0,
+						610.0,
+						44.0,
+						44.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						318.0,
+						82.0,
+						44.0,
+						44.0
+					],
+					"saved_attribute_attributes": {
+						"tricolor": {
+							"expression": ""
+						},
+						"valueof": {
+							"parameter_initial": [
+								0
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "Kanał 2 Głębokość PM",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0,
+							"parameter_mmax": 100,
+							"parameter_order": 87,
+							"parameter_shortname": "K2 PM Depth",
+							"parameter_type": 0,
+							"parameter_unitstyle": 0
+						}
+					},
+					"activedialcolor": [
+						0.011765,
+						0.764706,
+						0.835294,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"activeneedlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"dialcolor": [
+						0.011765,
+						0.764706,
+						0.835294,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"needlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"needlemode": 1,
+					"textcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"bordercolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"triangle": 1,
+					"tricolor": [
+						0.0,
+						0.0,
+						0.0,
+						0.0
+					],
+					"varname": "pmd2"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-490",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						726.0,
+						850.0,
+						100.0,
+						22.0
+					],
+					"text": "prepend pmd2"
+				}
+			},
+			{
+				"box": {
+					"appearance": 0,
+					"fontname": "Ableton Sans Small",
+					"fontsize": 10.0,
+					"annotation_name": "Przebieg oscylatora: Kanał 3",
+					"annotation": "Wybiera przebieg kanału 3: Saw (piła rosnąca, domyślna, zgodna z v1.1), Sine (sinus), Ramp (piła opadająca), Triangle (trójkąt) lub Pulse (impuls o szerokości PW). Saw, Ramp i Pulse używają polyBLEP, Triangle polyBLAMP.",
+					"id": "obj-492",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 3,
+					"outlettype": [
+						"",
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						670.0,
+						880.0,
+						60.0,
+						20.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						404.0,
+						43.0,
+						174.0,
+						20.0
+					],
+					"bgcolor": [
+						0.149,
+						0.149,
+						0.149,
+						1.0
+					],
+					"activebgcolor": [
+						0.149,
+						0.149,
+						0.149,
+						1.0
+					],
+					"bordercolor": [
+						0.247,
+						0.247,
+						0.247,
+						1.0
+					],
+					"focusbordercolor": [
+						0.666667,
+						0.666667,
+						0.666667,
+						1.0
+					],
+					"textcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"tricolor": [
+						0.666667,
+						0.666667,
+						0.666667,
+						1.0
+					],
+					"hltcolor": [
+						0.666667,
+						0.666667,
+						0.666667,
+						1.0
+					],
+					"hlttextcolor": [
+						0.059,
+						0.059,
+						0.059,
+						1.0
+					],
+					"saved_attribute_attributes": {
+						"tricolor": {
+							"expression": ""
+						},
+						"valueof": {
+							"parameter_initial": [
+								0
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "Kanał 3 Przebieg",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0,
+							"parameter_mmax": 4,
+							"parameter_order": 88,
+							"parameter_shortname": "K3 Wave",
+							"parameter_type": 2,
+							"parameter_unitstyle": 0,
+							"parameter_enum": [
+								"Saw",
+								"Sine",
+								"Ramp",
+								"Triangle",
+								"Pulse"
+							]
+						}
+					},
+					"varname": "wave3"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-494",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						784.0,
+						910.0,
+						100.0,
+						22.0
+					],
+					"text": "prepend wave3"
+				}
+			},
+			{
+				"box": {
+					"appearance": 0,
+					"showname": 0,
+					"shownumber": 0,
+					"annotation_name": "Pulse Width: Kanał 3",
+					"annotation": "Ustawia wypełnienie (Pulse Width) przebiegu Pulse dla kanału 3: 50% daje falę kwadratową, mniejsze wartości zwężają impuls. Działa tylko przy przebiegu Pulse; zmiana jest wygładzana (8 ms), więc nie powoduje klików.",
+					"id": "obj-496",
+					"maxclass": "live.dial",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						842.0,
+						610.0,
+						44.0,
+						44.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						426.0,
+						82.0,
+						44.0,
+						44.0
+					],
+					"saved_attribute_attributes": {
+						"tricolor": {
+							"expression": ""
+						},
+						"valueof": {
+							"parameter_initial": [
+								50
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "Kanał 3 Szerokość impulsu",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0,
+							"parameter_mmax": 100,
+							"parameter_order": 89,
+							"parameter_shortname": "K3 PW",
+							"parameter_type": 0,
+							"parameter_unitstyle": 0
+						}
+					},
+					"activedialcolor": [
+						0.666667,
+						0.666667,
+						0.666667,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"activeneedlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"dialcolor": [
+						0.666667,
+						0.666667,
+						0.666667,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"needlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"needlemode": 1,
+					"textcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"bordercolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"triangle": 1,
+					"tricolor": [
+						0.0,
+						0.0,
+						0.0,
+						0.0
+					],
+					"varname": "pw3"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-498",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						842.0,
+						850.0,
+						100.0,
+						22.0
+					],
+					"text": "prepend pw3"
+				}
+			},
+			{
+				"box": {
+					"appearance": 0,
+					"showname": 0,
+					"shownumber": 0,
+					"annotation_name": "PM Depth: Kanał 3",
+					"annotation": "Ustawia głębokość modulacji fazy dla kanału 3 w procentach: 0% wyłącza modulację, 100% daje maksymalne odchylenie ±0,5 cyklu. Stosunek modulatora do fali wybiera wspólna gałka Phase Mod; modulacja działa też przy zmianie przebiegu.",
+					"id": "obj-500",
+					"maxclass": "live.dial",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						30.0,
+						672.0,
+						44.0,
+						44.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						512.0,
+						82.0,
+						44.0,
+						44.0
+					],
+					"saved_attribute_attributes": {
+						"tricolor": {
+							"expression": ""
+						},
+						"valueof": {
+							"parameter_initial": [
+								0
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "Kanał 3 Głębokość PM",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0,
+							"parameter_mmax": 100,
+							"parameter_order": 90,
+							"parameter_shortname": "K3 PM Depth",
+							"parameter_type": 0,
+							"parameter_unitstyle": 0
+						}
+					},
+					"activedialcolor": [
+						0.666667,
+						0.666667,
+						0.666667,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"activeneedlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"dialcolor": [
+						0.666667,
+						0.666667,
+						0.666667,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"needlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"needlemode": 1,
+					"textcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"bordercolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"triangle": 1,
+					"tricolor": [
+						0.0,
+						0.0,
+						0.0,
+						0.0
+					],
+					"varname": "pmd3"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-502",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						30.0,
+						880.0,
+						100.0,
+						22.0
+					],
+					"text": "prepend pmd3"
+				}
+			},
+			{
+				"box": {
+					"appearance": 0,
+					"fontname": "Ableton Sans Small",
+					"fontsize": 10.0,
+					"annotation_name": "Przebieg oscylatora: Kanał 4",
+					"annotation": "Wybiera przebieg kanału 4: Saw (piła rosnąca, domyślna, zgodna z v1.1), Sine (sinus), Ramp (piła opadająca), Triangle (trójkąt) lub Pulse (impuls o szerokości PW). Saw, Ramp i Pulse używają polyBLEP, Triangle polyBLAMP.",
+					"id": "obj-504",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 3,
+					"outlettype": [
+						"",
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						110.0,
+						920.0,
+						60.0,
+						20.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						598.0,
+						43.0,
+						174.0,
+						20.0
+					],
+					"bgcolor": [
+						0.149,
+						0.149,
+						0.149,
+						1.0
+					],
+					"activebgcolor": [
+						0.149,
+						0.149,
+						0.149,
+						1.0
+					],
+					"bordercolor": [
+						0.247,
+						0.247,
+						0.247,
+						1.0
+					],
+					"focusbordercolor": [
+						0.666667,
+						0.666667,
+						0.666667,
+						1.0
+					],
+					"textcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"tricolor": [
+						0.666667,
+						0.666667,
+						0.666667,
+						1.0
+					],
+					"hltcolor": [
+						0.666667,
+						0.666667,
+						0.666667,
+						1.0
+					],
+					"hlttextcolor": [
+						0.059,
+						0.059,
+						0.059,
+						1.0
+					],
+					"saved_attribute_attributes": {
+						"tricolor": {
+							"expression": ""
+						},
+						"valueof": {
+							"parameter_initial": [
+								0
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "Kanał 4 Przebieg",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0,
+							"parameter_mmax": 4,
+							"parameter_order": 91,
+							"parameter_shortname": "K4 Wave",
+							"parameter_type": 2,
+							"parameter_unitstyle": 0,
+							"parameter_enum": [
+								"Saw",
+								"Sine",
+								"Ramp",
+								"Triangle",
+								"Pulse"
+							]
+						}
+					},
+					"varname": "wave4"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-506",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						88.0,
+						940.0,
+						100.0,
+						22.0
+					],
+					"text": "prepend wave4"
+				}
+			},
+			{
+				"box": {
+					"appearance": 0,
+					"showname": 0,
+					"shownumber": 0,
+					"annotation_name": "Pulse Width: Kanał 4",
+					"annotation": "Ustawia wypełnienie (Pulse Width) przebiegu Pulse dla kanału 4: 50% daje falę kwadratową, mniejsze wartości zwężają impuls. Działa tylko przy przebiegu Pulse; zmiana jest wygładzana (8 ms), więc nie powoduje klików.",
+					"id": "obj-508",
+					"maxclass": "live.dial",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						146.0,
+						672.0,
+						44.0,
+						44.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						620.0,
+						82.0,
+						44.0,
+						44.0
+					],
+					"saved_attribute_attributes": {
+						"tricolor": {
+							"expression": ""
+						},
+						"valueof": {
+							"parameter_initial": [
+								50
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "Kanał 4 Szerokość impulsu",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0,
+							"parameter_mmax": 100,
+							"parameter_order": 92,
+							"parameter_shortname": "K4 PW",
+							"parameter_type": 0,
+							"parameter_unitstyle": 0
+						}
+					},
+					"activedialcolor": [
+						0.666667,
+						0.666667,
+						0.666667,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"activeneedlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"dialcolor": [
+						0.666667,
+						0.666667,
+						0.666667,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"needlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"needlemode": 1,
+					"textcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"bordercolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"triangle": 1,
+					"tricolor": [
+						0.0,
+						0.0,
+						0.0,
+						0.0
+					],
+					"varname": "pw4"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-510",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						146.0,
+						880.0,
+						100.0,
+						22.0
+					],
+					"text": "prepend pw4"
+				}
+			},
+			{
+				"box": {
+					"appearance": 0,
+					"showname": 0,
+					"shownumber": 0,
+					"annotation_name": "PM Depth: Kanał 4",
+					"annotation": "Ustawia głębokość modulacji fazy dla kanału 4 w procentach: 0% wyłącza modulację, 100% daje maksymalne odchylenie ±0,5 cyklu. Stosunek modulatora do fali wybiera wspólna gałka Phase Mod; modulacja działa też przy zmianie przebiegu.",
+					"id": "obj-512",
+					"maxclass": "live.dial",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						204.0,
+						672.0,
+						44.0,
+						44.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						706.0,
+						82.0,
+						44.0,
+						44.0
+					],
+					"saved_attribute_attributes": {
+						"tricolor": {
+							"expression": ""
+						},
+						"valueof": {
+							"parameter_initial": [
+								0
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "Kanał 4 Głębokość PM",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0,
+							"parameter_mmax": 100,
+							"parameter_order": 93,
+							"parameter_shortname": "K4 PM Depth",
+							"parameter_type": 0,
+							"parameter_unitstyle": 0
+						}
+					},
+					"activedialcolor": [
+						0.666667,
+						0.666667,
+						0.666667,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"activeneedlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"dialcolor": [
+						0.666667,
+						0.666667,
+						0.666667,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"needlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"needlemode": 1,
+					"textcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"bordercolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"triangle": 1,
+					"tricolor": [
+						0.0,
+						0.0,
+						0.0,
+						0.0
+					],
+					"varname": "pmd4"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-514",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						204.0,
+						880.0,
+						100.0,
+						22.0
+					],
+					"text": "prepend pmd4"
+				}
+			},
+			{
+				"box": {
+					"appearance": 0,
+					"fontname": "Ableton Sans Small",
+					"fontsize": 10.0,
+					"annotation_name": "Przebieg oscylatora: Pomocniczy",
+					"annotation": "Wybiera przebieg oscylatora pomocniczego: Saw (piła rosnąca, domyślna, zgodna z v1.1), Sine (sinus), Ramp (piła opadająca), Triangle (trójkąt) lub Pulse (impuls o szerokości PW). Saw, Ramp i Pulse używają polyBLEP, Triangle polyBLAMP.",
+					"id": "obj-516",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 3,
+					"outlettype": [
+						"",
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						350.0,
+						920.0,
+						60.0,
+						20.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						792.0,
+						43.0,
+						174.0,
+						20.0
+					],
+					"bgcolor": [
+						0.149,
+						0.149,
+						0.149,
+						1.0
+					],
+					"activebgcolor": [
+						0.149,
+						0.149,
+						0.149,
+						1.0
+					],
+					"bordercolor": [
+						0.247,
+						0.247,
+						0.247,
+						1.0
+					],
+					"focusbordercolor": [
+						1.0,
+						0.411765,
+						0.498039,
+						1.0
+					],
+					"textcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"tricolor": [
+						1.0,
+						0.411765,
+						0.498039,
+						1.0
+					],
+					"hltcolor": [
+						1.0,
+						0.411765,
+						0.498039,
+						1.0
+					],
+					"hlttextcolor": [
+						0.059,
+						0.059,
+						0.059,
+						1.0
+					],
+					"saved_attribute_attributes": {
+						"tricolor": {
+							"expression": ""
+						},
+						"valueof": {
+							"parameter_initial": [
+								0
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "Oscylator pomocniczy Przebieg",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0,
+							"parameter_mmax": 4,
+							"parameter_order": 94,
+							"parameter_shortname": "Aux Wave",
+							"parameter_type": 2,
+							"parameter_unitstyle": 0,
+							"parameter_enum": [
+								"Saw",
+								"Sine",
+								"Ramp",
+								"Triangle",
+								"Pulse"
+							]
+						}
+					},
+					"varname": "wavex"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-518",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						262.0,
+						940.0,
+						100.0,
+						22.0
+					],
+					"text": "prepend wavex"
+				}
+			},
+			{
+				"box": {
+					"appearance": 0,
+					"showname": 0,
+					"shownumber": 0,
+					"annotation_name": "Pulse Width: Pomocniczy",
+					"annotation": "Ustawia wypełnienie (Pulse Width) przebiegu Pulse dla oscylatora pomocniczego: 50% daje falę kwadratową, mniejsze wartości zwężają impuls. Działa tylko przy przebiegu Pulse; zmiana jest wygładzana (8 ms), więc nie powoduje klików.",
+					"id": "obj-520",
+					"maxclass": "live.dial",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						320.0,
+						672.0,
+						44.0,
+						44.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						814.0,
+						82.0,
+						44.0,
+						44.0
+					],
+					"saved_attribute_attributes": {
+						"tricolor": {
+							"expression": ""
+						},
+						"valueof": {
+							"parameter_initial": [
+								50
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "Oscylator pomocniczy Szerokość impulsu",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0,
+							"parameter_mmax": 100,
+							"parameter_order": 95,
+							"parameter_shortname": "Aux PW",
+							"parameter_type": 0,
+							"parameter_unitstyle": 0
+						}
+					},
+					"activedialcolor": [
+						1.0,
+						0.411765,
+						0.498039,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"activeneedlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"dialcolor": [
+						1.0,
+						0.411765,
+						0.498039,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"needlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"needlemode": 1,
+					"textcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"bordercolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"triangle": 1,
+					"tricolor": [
+						0.0,
+						0.0,
+						0.0,
+						0.0
+					],
+					"varname": "pwx"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-522",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						320.0,
+						880.0,
+						100.0,
+						22.0
+					],
+					"text": "prepend pwx"
+				}
+			},
+			{
+				"box": {
+					"appearance": 0,
+					"showname": 0,
+					"shownumber": 0,
+					"annotation_name": "PM Depth: Pomocniczy",
+					"annotation": "Ustawia głębokość modulacji fazy dla oscylatora pomocniczego w procentach: 0% wyłącza modulację, 100% daje maksymalne odchylenie ±0,5 cyklu. Stosunek modulatora do fali wybiera wspólna gałka Phase Mod; modulacja działa też przy zmianie przebiegu.",
+					"id": "obj-524",
+					"maxclass": "live.dial",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						378.0,
+						672.0,
+						44.0,
+						44.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						900.0,
+						82.0,
+						44.0,
+						44.0
+					],
+					"saved_attribute_attributes": {
+						"tricolor": {
+							"expression": ""
+						},
+						"valueof": {
+							"parameter_initial": [
+								0
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "Oscylator pomocniczy Głębokość PM",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0,
+							"parameter_mmax": 100,
+							"parameter_order": 96,
+							"parameter_shortname": "Aux PM Depth",
+							"parameter_type": 0,
+							"parameter_unitstyle": 0
+						}
+					},
+					"activedialcolor": [
+						1.0,
+						0.411765,
+						0.498039,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"activeneedlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"dialcolor": [
+						1.0,
+						0.411765,
+						0.498039,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"needlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"needlemode": 1,
+					"textcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"bordercolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"triangle": 1,
+					"tricolor": [
+						0.0,
+						0.0,
+						0.0,
+						0.0
+					],
+					"varname": "pmdx"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-526",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						378.0,
+						880.0,
+						100.0,
+						22.0
+					],
+					"text": "prepend pmdx"
+				}
+			},
+			{
+				"box": {
+					"appearance": 0,
+					"showname": 0,
+					"shownumber": 0,
+					"annotation_name": "Phase Mod — stosunek modulatora",
+					"annotation": "Ustawia stosunek częstotliwości modulatora fazy do częstotliwości każdego oscylatora (0…8×, domyślnie 2,00×; PM w stylu Yamahy). Zero wyłącza modulację, wartości niecałkowite dają dźwięki nieharmoniczne, a PM Depth dobiera głębokość w kanale.",
+					"id": "obj-528",
+					"maxclass": "live.dial",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						436.0,
+						672.0,
+						44.0,
+						44.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						1003.0,
+						44.0,
+						44.0,
+						44.0
+					],
+					"saved_attribute_attributes": {
+						"tricolor": {
+							"expression": ""
+						},
+						"valueof": {
+							"parameter_initial": [
+								2.0
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "Phase Mod stosunek modulatora",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0.0,
+							"parameter_mmax": 8.0,
+							"parameter_order": 97,
+							"parameter_shortname": "Phase Mod",
+							"parameter_type": 0,
+							"parameter_unitstyle": 0
+						}
+					},
+					"activedialcolor": [
+						0.011765,
+						0.764706,
+						0.835294,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"activeneedlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"dialcolor": [
+						0.011765,
+						0.764706,
+						0.835294,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"needlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"needlemode": 1,
+					"textcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"bordercolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"triangle": 1,
+					"tricolor": [
+						0.0,
+						0.0,
+						0.0,
+						0.0
+					],
+					"varname": "pm"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-530",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						436.0,
+						880.0,
+						100.0,
+						22.0
+					],
+					"text": "prepend pm"
+				}
+			},
+			{
+				"box": {
+					"appearance": 0,
+					"showname": 0,
+					"shownumber": 0,
+					"annotation_name": "WaveShaper — Drive",
+					"annotation": "Miesza sygnał po RJ_Swarf z odzyskaną krzywą WaveShaper (znormalizowaną, zero przy zerze, bez DC): 0% to pełne pominięcie, 100% to pełne kształcenie krzywą. Domyślne 20% dodaje delikatną lampową asymetrię bez podbijania poziomu.",
+					"id": "obj-532",
+					"maxclass": "live.dial",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						494.0,
+						672.0,
+						44.0,
+						44.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						1087.0,
+						110.0,
+						44.0,
+						44.0
+					],
+					"saved_attribute_attributes": {
+						"tricolor": {
+							"expression": ""
+						},
+						"valueof": {
+							"parameter_initial": [
+								20
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "WaveShaper Drive",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0,
+							"parameter_mmax": 100,
+							"parameter_order": 98,
+							"parameter_shortname": "Drive",
+							"parameter_type": 0,
+							"parameter_unitstyle": 0
+						}
+					},
+					"activedialcolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"activeneedlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"dialcolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"needlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"needlemode": 1,
+					"textcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"bordercolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"triangle": 1,
+					"tricolor": [
+						0.0,
+						0.0,
+						0.0,
+						0.0
+					],
+					"varname": "wdrive"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-534",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						494.0,
+						880.0,
+						100.0,
+						22.0
+					],
+					"text": "prepend wdrive"
+				}
+			},
+			{
+				"box": {
+					"appearance": 0,
+					"showname": 0,
+					"shownumber": 0,
+					"annotation_name": "Charakter analogowy (dryf, saturacja)",
+					"annotation": "Ustawia powolny dryf strojenia każdego oscylatora (do ±3,5 centa przy 100%, nieskorelowane LFO 0,06–0,15 Hz) oraz delikatną nieparzystą saturację szczytów. Domyślne 30% daje żywszy ton przy zachowaniu strojenia i poziomu.",
+					"id": "obj-536",
+					"maxclass": "live.dial",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						552.0,
+						672.0,
+						44.0,
+						44.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						1142.0,
+						110.0,
+						44.0,
+						44.0
+					],
+					"saved_attribute_attributes": {
+						"tricolor": {
+							"expression": ""
+						},
+						"valueof": {
+							"parameter_initial": [
+								30
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "Charakter analogowy",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0,
+							"parameter_mmax": 100,
+							"parameter_order": 99,
+							"parameter_shortname": "Analog",
+							"parameter_type": 0,
+							"parameter_unitstyle": 0
+						}
+					},
+					"activedialcolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"activeneedlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"dialcolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"needlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"needlemode": 1,
+					"textcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"bordercolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"triangle": 1,
+					"tricolor": [
+						0.0,
+						0.0,
+						0.0,
+						0.0
+					],
+					"varname": "analog"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-538",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						552.0,
+						880.0,
+						100.0,
+						22.0
+					],
+					"text": "prepend analog"
+				}
+			},
+			{
+				"box": {
+					"appearance": 0,
+					"showname": 0,
+					"shownumber": 0,
+					"annotation_name": "Szum tła (analogowy)",
+					"annotation": "Dodaje bardzo niski, bezstronny szum tła (biały, zero-średni, niezależny L/P): 100% to amplituda 0,001 (ok. −65 dBFS RMS), domyślne 20% to ok. −93 dBFS. Zero całkowicie wyłącza szum, nie podnosząc poziomu ani DC.",
+					"id": "obj-540",
+					"maxclass": "live.dial",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						610.0,
+						672.0,
+						44.0,
+						44.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						1197.0,
+						110.0,
+						44.0,
+						44.0
+					],
+					"saved_attribute_attributes": {
+						"tricolor": {
+							"expression": ""
+						},
+						"valueof": {
+							"parameter_initial": [
+								20
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "Szum tła analogowy",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0,
+							"parameter_mmax": 100,
+							"parameter_order": 100,
+							"parameter_shortname": "Noise",
+							"parameter_type": 0,
+							"parameter_unitstyle": 0
+						}
+					},
+					"activedialcolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					],
+					"activefgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"activeneedlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"dialcolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					],
+					"fgdialcolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"needlecolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"needlemode": 1,
+					"textcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"bordercolor": [
+						0.298039,
+						0.298039,
+						0.298039,
+						1.0
+					],
+					"triangle": 1,
+					"tricolor": [
+						0.0,
+						0.0,
+						0.0,
+						0.0
+					],
+					"varname": "noise"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-542",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						610.0,
+						880.0,
+						100.0,
+						22.0
+					],
+					"text": "prepend noise"
+				}
+			},
+			{
+				"box": {
+					"annotation_name": "Strona urządzenia",
+					"annotation": "Przełącza widok urządzenia między stroną Miks (kanały, miks, wibrato, efekty), Filtry (częstotliwość, dobroć, Follow/Formant), Gra (tryb gry), Strój (temperament), S/R (modulacje Sustain i Release) i Oscyl (przebiegi, PW, PM, barwa).",
+					"id": "obj-544",
 					"maxclass": "live.tab",
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -14792,18 +17509,18 @@
 					"patching_rect": [
 						1180.0,
 						560.0,
-						144.0,
+						160.0,
 						24.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						1094.0,
+						1090.0,
 						38.0,
-						152.0,
+						156.0,
 						24.0
 					],
 					"fontname": "Ableton Sans Small",
-					"fontsize": 10.0,
+					"fontsize": 9.0,
 					"bgcolor": [
 						0.149,
 						0.149,
@@ -14868,8 +17585,8 @@
 							"parameter_longname": "Strona",
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
-							"parameter_mmax": 4,
-							"parameter_order": 82,
+							"parameter_mmax": 5,
+							"parameter_order": 101,
 							"parameter_shortname": "Strona",
 							"parameter_type": 2,
 							"parameter_unitstyle": 0,
@@ -14878,7 +17595,8 @@
 								"Filtry",
 								"Gra",
 								"Strój",
-								"S/R"
+								"S/R",
+								"Oscyl"
 							]
 						}
 					},
@@ -14908,8 +17626,9 @@
 					"id": "page_select",
 					"maxclass": "newobj",
 					"numinlets": 1,
-					"numoutlets": 5,
+					"numoutlets": 6,
 					"outlettype": [
+						"",
 						"",
 						"",
 						"",
@@ -14922,7 +17641,7 @@
 						80.0,
 						22.0
 					],
-					"text": "select 0 1 2 3 4"
+					"text": "select 0 1 2 3 4 5"
 				}
 			},
 			{
@@ -16396,6 +19115,348 @@
 					"patching_rect": [
 						820.0,
 						1022.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_0_wave1",
+					"maxclass": "message",
+					"text": "script hide wave1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						820.0,
+						1044.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_0_pw1",
+					"maxclass": "message",
+					"text": "script hide pw1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						820.0,
+						1066.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_0_pmd1",
+					"maxclass": "message",
+					"text": "script hide pmd1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						820.0,
+						1088.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_0_wave2",
+					"maxclass": "message",
+					"text": "script hide wave2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						820.0,
+						1110.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_0_pw2",
+					"maxclass": "message",
+					"text": "script hide pw2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						820.0,
+						1132.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_0_pmd2",
+					"maxclass": "message",
+					"text": "script hide pmd2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						820.0,
+						1154.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_0_wave3",
+					"maxclass": "message",
+					"text": "script hide wave3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						820.0,
+						1176.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_0_pw3",
+					"maxclass": "message",
+					"text": "script hide pw3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						820.0,
+						1198.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_0_pmd3",
+					"maxclass": "message",
+					"text": "script hide pmd3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						820.0,
+						560.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_0_wave4",
+					"maxclass": "message",
+					"text": "script hide wave4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						820.0,
+						582.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_0_pw4",
+					"maxclass": "message",
+					"text": "script hide pw4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						820.0,
+						604.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_0_pmd4",
+					"maxclass": "message",
+					"text": "script hide pmd4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						820.0,
+						626.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_0_wavex",
+					"maxclass": "message",
+					"text": "script hide wavex",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						820.0,
+						648.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_0_pwx",
+					"maxclass": "message",
+					"text": "script hide pwx",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						820.0,
+						670.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_0_pmdx",
+					"maxclass": "message",
+					"text": "script hide pmdx",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						820.0,
+						692.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_0_pm",
+					"maxclass": "message",
+					"text": "script hide pm",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						820.0,
+						714.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_0_wdrive",
+					"maxclass": "message",
+					"text": "script hide wdrive",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						820.0,
+						736.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_0_analog",
+					"maxclass": "message",
+					"text": "script hide analog",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						820.0,
+						758.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_0_noise",
+					"maxclass": "message",
+					"text": "script hide noise",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						820.0,
+						780.0,
 						130.0,
 						22.0
 					]
@@ -17879,6 +20940,348 @@
 			},
 			{
 				"box": {
+					"id": "page_msg_1_wave1",
+					"maxclass": "message",
+					"text": "script hide wave1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						960.0,
+						1044.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_1_pw1",
+					"maxclass": "message",
+					"text": "script hide pw1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						960.0,
+						1066.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_1_pmd1",
+					"maxclass": "message",
+					"text": "script hide pmd1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						960.0,
+						1088.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_1_wave2",
+					"maxclass": "message",
+					"text": "script hide wave2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						960.0,
+						1110.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_1_pw2",
+					"maxclass": "message",
+					"text": "script hide pw2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						960.0,
+						1132.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_1_pmd2",
+					"maxclass": "message",
+					"text": "script hide pmd2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						960.0,
+						1154.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_1_wave3",
+					"maxclass": "message",
+					"text": "script hide wave3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						960.0,
+						1176.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_1_pw3",
+					"maxclass": "message",
+					"text": "script hide pw3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						960.0,
+						1198.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_1_pmd3",
+					"maxclass": "message",
+					"text": "script hide pmd3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						960.0,
+						560.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_1_wave4",
+					"maxclass": "message",
+					"text": "script hide wave4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						960.0,
+						582.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_1_pw4",
+					"maxclass": "message",
+					"text": "script hide pw4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						960.0,
+						604.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_1_pmd4",
+					"maxclass": "message",
+					"text": "script hide pmd4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						960.0,
+						626.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_1_wavex",
+					"maxclass": "message",
+					"text": "script hide wavex",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						960.0,
+						648.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_1_pwx",
+					"maxclass": "message",
+					"text": "script hide pwx",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						960.0,
+						670.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_1_pmdx",
+					"maxclass": "message",
+					"text": "script hide pmdx",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						960.0,
+						692.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_1_pm",
+					"maxclass": "message",
+					"text": "script hide pm",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						960.0,
+						714.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_1_wdrive",
+					"maxclass": "message",
+					"text": "script hide wdrive",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						960.0,
+						736.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_1_analog",
+					"maxclass": "message",
+					"text": "script hide analog",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						960.0,
+						758.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_1_noise",
+					"maxclass": "message",
+					"text": "script hide noise",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						960.0,
+						780.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
 					"id": "page_msg_2_d1a",
 					"maxclass": "message",
 					"text": "script hide d1a",
@@ -19348,6 +22751,348 @@
 					"patching_rect": [
 						1100.0,
 						1022.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_2_wave1",
+					"maxclass": "message",
+					"text": "script hide wave1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1100.0,
+						1044.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_2_pw1",
+					"maxclass": "message",
+					"text": "script hide pw1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1100.0,
+						1066.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_2_pmd1",
+					"maxclass": "message",
+					"text": "script hide pmd1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1100.0,
+						1088.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_2_wave2",
+					"maxclass": "message",
+					"text": "script hide wave2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1100.0,
+						1110.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_2_pw2",
+					"maxclass": "message",
+					"text": "script hide pw2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1100.0,
+						1132.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_2_pmd2",
+					"maxclass": "message",
+					"text": "script hide pmd2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1100.0,
+						1154.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_2_wave3",
+					"maxclass": "message",
+					"text": "script hide wave3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1100.0,
+						1176.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_2_pw3",
+					"maxclass": "message",
+					"text": "script hide pw3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1100.0,
+						1198.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_2_pmd3",
+					"maxclass": "message",
+					"text": "script hide pmd3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1100.0,
+						560.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_2_wave4",
+					"maxclass": "message",
+					"text": "script hide wave4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1100.0,
+						582.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_2_pw4",
+					"maxclass": "message",
+					"text": "script hide pw4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1100.0,
+						604.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_2_pmd4",
+					"maxclass": "message",
+					"text": "script hide pmd4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1100.0,
+						626.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_2_wavex",
+					"maxclass": "message",
+					"text": "script hide wavex",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1100.0,
+						648.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_2_pwx",
+					"maxclass": "message",
+					"text": "script hide pwx",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1100.0,
+						670.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_2_pmdx",
+					"maxclass": "message",
+					"text": "script hide pmdx",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1100.0,
+						692.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_2_pm",
+					"maxclass": "message",
+					"text": "script hide pm",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1100.0,
+						714.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_2_wdrive",
+					"maxclass": "message",
+					"text": "script hide wdrive",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1100.0,
+						736.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_2_analog",
+					"maxclass": "message",
+					"text": "script hide analog",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1100.0,
+						758.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_2_noise",
+					"maxclass": "message",
+					"text": "script hide noise",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1100.0,
+						780.0,
 						130.0,
 						22.0
 					]
@@ -20831,6 +24576,348 @@
 			},
 			{
 				"box": {
+					"id": "page_msg_3_wave1",
+					"maxclass": "message",
+					"text": "script hide wave1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1240.0,
+						1044.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_3_pw1",
+					"maxclass": "message",
+					"text": "script hide pw1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1240.0,
+						1066.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_3_pmd1",
+					"maxclass": "message",
+					"text": "script hide pmd1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1240.0,
+						1088.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_3_wave2",
+					"maxclass": "message",
+					"text": "script hide wave2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1240.0,
+						1110.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_3_pw2",
+					"maxclass": "message",
+					"text": "script hide pw2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1240.0,
+						1132.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_3_pmd2",
+					"maxclass": "message",
+					"text": "script hide pmd2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1240.0,
+						1154.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_3_wave3",
+					"maxclass": "message",
+					"text": "script hide wave3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1240.0,
+						1176.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_3_pw3",
+					"maxclass": "message",
+					"text": "script hide pw3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1240.0,
+						1198.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_3_pmd3",
+					"maxclass": "message",
+					"text": "script hide pmd3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1240.0,
+						560.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_3_wave4",
+					"maxclass": "message",
+					"text": "script hide wave4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1240.0,
+						582.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_3_pw4",
+					"maxclass": "message",
+					"text": "script hide pw4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1240.0,
+						604.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_3_pmd4",
+					"maxclass": "message",
+					"text": "script hide pmd4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1240.0,
+						626.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_3_wavex",
+					"maxclass": "message",
+					"text": "script hide wavex",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1240.0,
+						648.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_3_pwx",
+					"maxclass": "message",
+					"text": "script hide pwx",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1240.0,
+						670.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_3_pmdx",
+					"maxclass": "message",
+					"text": "script hide pmdx",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1240.0,
+						692.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_3_pm",
+					"maxclass": "message",
+					"text": "script hide pm",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1240.0,
+						714.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_3_wdrive",
+					"maxclass": "message",
+					"text": "script hide wdrive",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1240.0,
+						736.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_3_analog",
+					"maxclass": "message",
+					"text": "script hide analog",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1240.0,
+						758.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_3_noise",
+					"maxclass": "message",
+					"text": "script hide noise",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1240.0,
+						780.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
 					"id": "page_msg_4_d1a",
 					"maxclass": "message",
 					"text": "script hide d1a",
@@ -22300,6 +26387,2166 @@
 					"patching_rect": [
 						1380.0,
 						1022.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_4_wave1",
+					"maxclass": "message",
+					"text": "script hide wave1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1380.0,
+						1044.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_4_pw1",
+					"maxclass": "message",
+					"text": "script hide pw1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1380.0,
+						1066.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_4_pmd1",
+					"maxclass": "message",
+					"text": "script hide pmd1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1380.0,
+						1088.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_4_wave2",
+					"maxclass": "message",
+					"text": "script hide wave2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1380.0,
+						1110.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_4_pw2",
+					"maxclass": "message",
+					"text": "script hide pw2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1380.0,
+						1132.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_4_pmd2",
+					"maxclass": "message",
+					"text": "script hide pmd2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1380.0,
+						1154.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_4_wave3",
+					"maxclass": "message",
+					"text": "script hide wave3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1380.0,
+						1176.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_4_pw3",
+					"maxclass": "message",
+					"text": "script hide pw3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1380.0,
+						1198.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_4_pmd3",
+					"maxclass": "message",
+					"text": "script hide pmd3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1380.0,
+						560.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_4_wave4",
+					"maxclass": "message",
+					"text": "script hide wave4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1380.0,
+						582.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_4_pw4",
+					"maxclass": "message",
+					"text": "script hide pw4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1380.0,
+						604.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_4_pmd4",
+					"maxclass": "message",
+					"text": "script hide pmd4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1380.0,
+						626.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_4_wavex",
+					"maxclass": "message",
+					"text": "script hide wavex",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1380.0,
+						648.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_4_pwx",
+					"maxclass": "message",
+					"text": "script hide pwx",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1380.0,
+						670.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_4_pmdx",
+					"maxclass": "message",
+					"text": "script hide pmdx",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1380.0,
+						692.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_4_pm",
+					"maxclass": "message",
+					"text": "script hide pm",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1380.0,
+						714.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_4_wdrive",
+					"maxclass": "message",
+					"text": "script hide wdrive",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1380.0,
+						736.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_4_analog",
+					"maxclass": "message",
+					"text": "script hide analog",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1380.0,
+						758.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_4_noise",
+					"maxclass": "message",
+					"text": "script hide noise",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1380.0,
+						780.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_d1a",
+					"maxclass": "message",
+					"text": "script hide d1a",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						560.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_d1b",
+					"maxclass": "message",
+					"text": "script hide d1b",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						582.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_d1c",
+					"maxclass": "message",
+					"text": "script hide d1c",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						604.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_mix1",
+					"maxclass": "message",
+					"text": "script hide mix1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						626.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_pan1",
+					"maxclass": "message",
+					"text": "script hide pan1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						648.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_fp1",
+					"maxclass": "message",
+					"text": "script hide fp1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						670.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_fr1",
+					"maxclass": "message",
+					"text": "script hide fr1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						692.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_fol1",
+					"maxclass": "message",
+					"text": "script hide fol1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						714.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_d2a",
+					"maxclass": "message",
+					"text": "script hide d2a",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						736.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_d2b",
+					"maxclass": "message",
+					"text": "script hide d2b",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						758.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_d2c",
+					"maxclass": "message",
+					"text": "script hide d2c",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						780.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_mix2",
+					"maxclass": "message",
+					"text": "script hide mix2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						802.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_pan2",
+					"maxclass": "message",
+					"text": "script hide pan2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						824.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_fp2",
+					"maxclass": "message",
+					"text": "script hide fp2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						846.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_fr2",
+					"maxclass": "message",
+					"text": "script hide fr2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						868.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_fol2",
+					"maxclass": "message",
+					"text": "script hide fol2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						890.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_d3a",
+					"maxclass": "message",
+					"text": "script hide d3a",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						912.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_d3b",
+					"maxclass": "message",
+					"text": "script hide d3b",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						934.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_d3c",
+					"maxclass": "message",
+					"text": "script hide d3c",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						956.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_mix3",
+					"maxclass": "message",
+					"text": "script hide mix3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						978.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_pan3",
+					"maxclass": "message",
+					"text": "script hide pan3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1000.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_fp3",
+					"maxclass": "message",
+					"text": "script hide fp3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1022.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_fr3",
+					"maxclass": "message",
+					"text": "script hide fr3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1044.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_fol3",
+					"maxclass": "message",
+					"text": "script hide fol3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1066.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_d4a",
+					"maxclass": "message",
+					"text": "script hide d4a",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1088.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_d4b",
+					"maxclass": "message",
+					"text": "script hide d4b",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1110.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_d4c",
+					"maxclass": "message",
+					"text": "script hide d4c",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1132.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_mix4",
+					"maxclass": "message",
+					"text": "script hide mix4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1154.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_pan4",
+					"maxclass": "message",
+					"text": "script hide pan4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1176.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_fp4",
+					"maxclass": "message",
+					"text": "script hide fp4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1198.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_fr4",
+					"maxclass": "message",
+					"text": "script hide fr4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						560.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_fol4",
+					"maxclass": "message",
+					"text": "script hide fol4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						582.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_nba",
+					"maxclass": "message",
+					"text": "script hide nba",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						604.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_nbb",
+					"maxclass": "message",
+					"text": "script hide nbb",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						626.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_nbc",
+					"maxclass": "message",
+					"text": "script hide nbc",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						648.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_auxdet",
+					"maxclass": "message",
+					"text": "script hide auxdet",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						670.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_auxmix",
+					"maxclass": "message",
+					"text": "script hide auxmix",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						692.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_transpose",
+					"maxclass": "message",
+					"text": "script hide transpose",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						714.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_tune",
+					"maxclass": "message",
+					"text": "script hide tune",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						736.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_portamento",
+					"maxclass": "message",
+					"text": "script hide portamento",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						758.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_vibrato",
+					"maxclass": "message",
+					"text": "script hide vibrato",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						780.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_vbrate",
+					"maxclass": "message",
+					"text": "script hide vbrate",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						802.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_vbatk",
+					"maxclass": "message",
+					"text": "script hide vbatk",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						824.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_vbrel",
+					"maxclass": "message",
+					"text": "script hide vbrel",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						846.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_attack",
+					"maxclass": "message",
+					"text": "script hide attack",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						868.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_decay",
+					"maxclass": "message",
+					"text": "script hide decay",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						890.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_sustain",
+					"maxclass": "message",
+					"text": "script hide sustain",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						912.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_release",
+					"maxclass": "message",
+					"text": "script hide release",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						934.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_velsens",
+					"maxclass": "message",
+					"text": "script hide velsens",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						956.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_fshift",
+					"maxclass": "message",
+					"text": "script hide fshift",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						978.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_ffine",
+					"maxclass": "message",
+					"text": "script hide ffine",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1000.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_fmix",
+					"maxclass": "message",
+					"text": "script hide fmix",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1022.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_fmod",
+					"maxclass": "message",
+					"text": "script hide fmod",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1044.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_frate",
+					"maxclass": "message",
+					"text": "script hide frate",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1066.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_level",
+					"maxclass": "message",
+					"text": "script hide level",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1088.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_bank",
+					"maxclass": "message",
+					"text": "script hide bank",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1110.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_vibsel",
+					"maxclass": "message",
+					"text": "script hide vibsel",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1132.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_playmode",
+					"maxclass": "message",
+					"text": "script hide playmode",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1154.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_octave",
+					"maxclass": "message",
+					"text": "script hide octave",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1176.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_monoprio",
+					"maxclass": "message",
+					"text": "script hide monoprio",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1198.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_retrig",
+					"maxclass": "message",
+					"text": "script hide retrig",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						560.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_tp1",
+					"maxclass": "message",
+					"text": "script hide tp1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						582.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_tp2",
+					"maxclass": "message",
+					"text": "script hide tp2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						604.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_tp3",
+					"maxclass": "message",
+					"text": "script hide tp3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						626.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_tp4",
+					"maxclass": "message",
+					"text": "script hide tp4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						648.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_tp5",
+					"maxclass": "message",
+					"text": "script hide tp5",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						670.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_tp6",
+					"maxclass": "message",
+					"text": "script hide tp6",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						692.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_tp7",
+					"maxclass": "message",
+					"text": "script hide tp7",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						714.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_tp8",
+					"maxclass": "message",
+					"text": "script hide tp8",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						736.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_tp9",
+					"maxclass": "message",
+					"text": "script hide tp9",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						758.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_tp10",
+					"maxclass": "message",
+					"text": "script hide tp10",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						780.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_tp11",
+					"maxclass": "message",
+					"text": "script hide tp11",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						802.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_tproot",
+					"maxclass": "message",
+					"text": "script hide tproot",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						824.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_tpreset",
+					"maxclass": "message",
+					"text": "script hide tpreset",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						846.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_preset",
+					"maxclass": "message",
+					"text": "script hide preset",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						868.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_smod",
+					"maxclass": "message",
+					"text": "script hide smod",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						890.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_rmod",
+					"maxclass": "message",
+					"text": "script hide rmod",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						912.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_smodsrc",
+					"maxclass": "message",
+					"text": "script hide smodsrc",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						934.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_rmodsrc",
+					"maxclass": "message",
+					"text": "script hide rmodsrc",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						956.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_aftertouch",
+					"maxclass": "message",
+					"text": "script hide aftertouch",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						978.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_modsens",
+					"maxclass": "message",
+					"text": "script hide modsens",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1000.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_gateadsr",
+					"maxclass": "message",
+					"text": "script hide gateadsr",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1022.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_wave1",
+					"maxclass": "message",
+					"text": "script show wave1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1044.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_pw1",
+					"maxclass": "message",
+					"text": "script show pw1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1066.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_pmd1",
+					"maxclass": "message",
+					"text": "script show pmd1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1088.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_wave2",
+					"maxclass": "message",
+					"text": "script show wave2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1110.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_pw2",
+					"maxclass": "message",
+					"text": "script show pw2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1132.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_pmd2",
+					"maxclass": "message",
+					"text": "script show pmd2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1154.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_wave3",
+					"maxclass": "message",
+					"text": "script show wave3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1176.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_pw3",
+					"maxclass": "message",
+					"text": "script show pw3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						1198.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_pmd3",
+					"maxclass": "message",
+					"text": "script show pmd3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						560.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_wave4",
+					"maxclass": "message",
+					"text": "script show wave4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						582.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_pw4",
+					"maxclass": "message",
+					"text": "script show pw4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						604.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_pmd4",
+					"maxclass": "message",
+					"text": "script show pmd4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						626.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_wavex",
+					"maxclass": "message",
+					"text": "script show wavex",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						648.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_pwx",
+					"maxclass": "message",
+					"text": "script show pwx",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						670.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_pmdx",
+					"maxclass": "message",
+					"text": "script show pmdx",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						692.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_pm",
+					"maxclass": "message",
+					"text": "script show pm",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						714.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_wdrive",
+					"maxclass": "message",
+					"text": "script show wdrive",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						736.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_analog",
+					"maxclass": "message",
+					"text": "script show analog",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						758.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_5_noise",
+					"maxclass": "message",
+					"text": "script show noise",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1520.0,
+						780.0,
 						130.0,
 						22.0
 					]
@@ -45078,11 +51325,923 @@
 			{
 				"patchline": {
 					"destination": [
-						"prepend_page",
+						"obj-470",
 						0
 					],
 					"source": [
 						"obj-468",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-470",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-470",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-468",
+						0
+					],
+					"source": [
+						"thisdev_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-474",
+						0
+					],
+					"source": [
+						"obj-472",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-474",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-474",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-472",
+						0
+					],
+					"source": [
+						"thisdev_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-478",
+						0
+					],
+					"source": [
+						"obj-476",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-478",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-478",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-476",
+						0
+					],
+					"source": [
+						"thisdev_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-482",
+						0
+					],
+					"source": [
+						"obj-480",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-482",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-482",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-480",
+						0
+					],
+					"source": [
+						"thisdev_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-486",
+						0
+					],
+					"source": [
+						"obj-484",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-486",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-486",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-484",
+						0
+					],
+					"source": [
+						"thisdev_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-490",
+						0
+					],
+					"source": [
+						"obj-488",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-490",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-490",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-488",
+						0
+					],
+					"source": [
+						"thisdev_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-494",
+						0
+					],
+					"source": [
+						"obj-492",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-494",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-494",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-492",
+						0
+					],
+					"source": [
+						"thisdev_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-498",
+						0
+					],
+					"source": [
+						"obj-496",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-498",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-498",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-496",
+						0
+					],
+					"source": [
+						"thisdev_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-502",
+						0
+					],
+					"source": [
+						"obj-500",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-502",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-502",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-500",
+						0
+					],
+					"source": [
+						"thisdev_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-506",
+						0
+					],
+					"source": [
+						"obj-504",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-506",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-506",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-504",
+						0
+					],
+					"source": [
+						"thisdev_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-510",
+						0
+					],
+					"source": [
+						"obj-508",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-510",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-510",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-508",
+						0
+					],
+					"source": [
+						"thisdev_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-514",
+						0
+					],
+					"source": [
+						"obj-512",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-514",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-514",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-512",
+						0
+					],
+					"source": [
+						"thisdev_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-518",
+						0
+					],
+					"source": [
+						"obj-516",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-518",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-518",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-516",
+						0
+					],
+					"source": [
+						"thisdev_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-522",
+						0
+					],
+					"source": [
+						"obj-520",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-522",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-522",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-520",
+						0
+					],
+					"source": [
+						"thisdev_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-526",
+						0
+					],
+					"source": [
+						"obj-524",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-526",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-526",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-524",
+						0
+					],
+					"source": [
+						"thisdev_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-530",
+						0
+					],
+					"source": [
+						"obj-528",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-530",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-530",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-528",
+						0
+					],
+					"source": [
+						"thisdev_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-534",
+						0
+					],
+					"source": [
+						"obj-532",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-534",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-534",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-532",
+						0
+					],
+					"source": [
+						"thisdev_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-538",
+						0
+					],
+					"source": [
+						"obj-536",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-538",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-538",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-536",
+						0
+					],
+					"source": [
+						"thisdev_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-542",
+						0
+					],
+					"source": [
+						"obj-540",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-542",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-542",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-540",
+						0
+					],
+					"source": [
+						"thisdev_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"prepend_page",
+						0
+					],
+					"source": [
+						"obj-544",
 						0
 					]
 				}
@@ -45106,7 +52265,7 @@
 						0
 					],
 					"source": [
-						"obj-468",
+						"obj-544",
 						0
 					]
 				}
@@ -47082,6 +54241,462 @@
 			{
 				"patchline": {
 					"destination": [
+						"page_msg_0_wave1",
+						0
+					],
+					"source": [
+						"page_select",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_0_wave1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_0_pw1",
+						0
+					],
+					"source": [
+						"page_select",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_0_pw1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_0_pmd1",
+						0
+					],
+					"source": [
+						"page_select",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_0_pmd1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_0_wave2",
+						0
+					],
+					"source": [
+						"page_select",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_0_wave2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_0_pw2",
+						0
+					],
+					"source": [
+						"page_select",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_0_pw2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_0_pmd2",
+						0
+					],
+					"source": [
+						"page_select",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_0_pmd2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_0_wave3",
+						0
+					],
+					"source": [
+						"page_select",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_0_wave3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_0_pw3",
+						0
+					],
+					"source": [
+						"page_select",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_0_pw3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_0_pmd3",
+						0
+					],
+					"source": [
+						"page_select",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_0_pmd3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_0_wave4",
+						0
+					],
+					"source": [
+						"page_select",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_0_wave4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_0_pw4",
+						0
+					],
+					"source": [
+						"page_select",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_0_pw4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_0_pmd4",
+						0
+					],
+					"source": [
+						"page_select",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_0_pmd4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_0_wavex",
+						0
+					],
+					"source": [
+						"page_select",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_0_wavex",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_0_pwx",
+						0
+					],
+					"source": [
+						"page_select",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_0_pwx",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_0_pmdx",
+						0
+					],
+					"source": [
+						"page_select",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_0_pmdx",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_0_pm",
+						0
+					],
+					"source": [
+						"page_select",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_0_pm",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_0_wdrive",
+						0
+					],
+					"source": [
+						"page_select",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_0_wdrive",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_0_analog",
+						0
+					],
+					"source": [
+						"page_select",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_0_analog",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_0_noise",
+						0
+					],
+					"source": [
+						"page_select",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_0_noise",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
 						"page_msg_1_d1a",
 						0
 					],
@@ -49043,6 +56658,462 @@
 					],
 					"source": [
 						"page_msg_1_gateadsr",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_1_wave1",
+						0
+					],
+					"source": [
+						"page_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_1_wave1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_1_pw1",
+						0
+					],
+					"source": [
+						"page_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_1_pw1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_1_pmd1",
+						0
+					],
+					"source": [
+						"page_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_1_pmd1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_1_wave2",
+						0
+					],
+					"source": [
+						"page_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_1_wave2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_1_pw2",
+						0
+					],
+					"source": [
+						"page_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_1_pw2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_1_pmd2",
+						0
+					],
+					"source": [
+						"page_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_1_pmd2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_1_wave3",
+						0
+					],
+					"source": [
+						"page_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_1_wave3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_1_pw3",
+						0
+					],
+					"source": [
+						"page_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_1_pw3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_1_pmd3",
+						0
+					],
+					"source": [
+						"page_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_1_pmd3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_1_wave4",
+						0
+					],
+					"source": [
+						"page_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_1_wave4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_1_pw4",
+						0
+					],
+					"source": [
+						"page_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_1_pw4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_1_pmd4",
+						0
+					],
+					"source": [
+						"page_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_1_pmd4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_1_wavex",
+						0
+					],
+					"source": [
+						"page_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_1_wavex",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_1_pwx",
+						0
+					],
+					"source": [
+						"page_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_1_pwx",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_1_pmdx",
+						0
+					],
+					"source": [
+						"page_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_1_pmdx",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_1_pm",
+						0
+					],
+					"source": [
+						"page_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_1_pm",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_1_wdrive",
+						0
+					],
+					"source": [
+						"page_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_1_wdrive",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_1_analog",
+						0
+					],
+					"source": [
+						"page_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_1_analog",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_1_noise",
+						0
+					],
+					"source": [
+						"page_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_1_noise",
 						0
 					]
 				}
@@ -51018,6 +59089,462 @@
 			{
 				"patchline": {
 					"destination": [
+						"page_msg_2_wave1",
+						0
+					],
+					"source": [
+						"page_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_2_wave1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_2_pw1",
+						0
+					],
+					"source": [
+						"page_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_2_pw1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_2_pmd1",
+						0
+					],
+					"source": [
+						"page_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_2_pmd1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_2_wave2",
+						0
+					],
+					"source": [
+						"page_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_2_wave2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_2_pw2",
+						0
+					],
+					"source": [
+						"page_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_2_pw2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_2_pmd2",
+						0
+					],
+					"source": [
+						"page_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_2_pmd2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_2_wave3",
+						0
+					],
+					"source": [
+						"page_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_2_wave3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_2_pw3",
+						0
+					],
+					"source": [
+						"page_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_2_pw3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_2_pmd3",
+						0
+					],
+					"source": [
+						"page_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_2_pmd3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_2_wave4",
+						0
+					],
+					"source": [
+						"page_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_2_wave4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_2_pw4",
+						0
+					],
+					"source": [
+						"page_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_2_pw4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_2_pmd4",
+						0
+					],
+					"source": [
+						"page_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_2_pmd4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_2_wavex",
+						0
+					],
+					"source": [
+						"page_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_2_wavex",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_2_pwx",
+						0
+					],
+					"source": [
+						"page_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_2_pwx",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_2_pmdx",
+						0
+					],
+					"source": [
+						"page_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_2_pmdx",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_2_pm",
+						0
+					],
+					"source": [
+						"page_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_2_pm",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_2_wdrive",
+						0
+					],
+					"source": [
+						"page_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_2_wdrive",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_2_analog",
+						0
+					],
+					"source": [
+						"page_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_2_analog",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_2_noise",
+						0
+					],
+					"source": [
+						"page_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_2_noise",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
 						"page_msg_3_d1a",
 						0
 					],
@@ -52979,6 +61506,462 @@
 					],
 					"source": [
 						"page_msg_3_gateadsr",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_3_wave1",
+						0
+					],
+					"source": [
+						"page_select",
+						3
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_3_wave1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_3_pw1",
+						0
+					],
+					"source": [
+						"page_select",
+						3
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_3_pw1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_3_pmd1",
+						0
+					],
+					"source": [
+						"page_select",
+						3
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_3_pmd1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_3_wave2",
+						0
+					],
+					"source": [
+						"page_select",
+						3
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_3_wave2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_3_pw2",
+						0
+					],
+					"source": [
+						"page_select",
+						3
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_3_pw2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_3_pmd2",
+						0
+					],
+					"source": [
+						"page_select",
+						3
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_3_pmd2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_3_wave3",
+						0
+					],
+					"source": [
+						"page_select",
+						3
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_3_wave3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_3_pw3",
+						0
+					],
+					"source": [
+						"page_select",
+						3
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_3_pw3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_3_pmd3",
+						0
+					],
+					"source": [
+						"page_select",
+						3
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_3_pmd3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_3_wave4",
+						0
+					],
+					"source": [
+						"page_select",
+						3
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_3_wave4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_3_pw4",
+						0
+					],
+					"source": [
+						"page_select",
+						3
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_3_pw4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_3_pmd4",
+						0
+					],
+					"source": [
+						"page_select",
+						3
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_3_pmd4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_3_wavex",
+						0
+					],
+					"source": [
+						"page_select",
+						3
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_3_wavex",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_3_pwx",
+						0
+					],
+					"source": [
+						"page_select",
+						3
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_3_pwx",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_3_pmdx",
+						0
+					],
+					"source": [
+						"page_select",
+						3
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_3_pmdx",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_3_pm",
+						0
+					],
+					"source": [
+						"page_select",
+						3
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_3_pm",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_3_wdrive",
+						0
+					],
+					"source": [
+						"page_select",
+						3
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_3_wdrive",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_3_analog",
+						0
+					],
+					"source": [
+						"page_select",
+						3
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_3_analog",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_3_noise",
+						0
+					],
+					"source": [
+						"page_select",
+						3
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_3_noise",
 						0
 					]
 				}
@@ -54954,7 +63937,2887 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-468",
+						"page_msg_4_wave1",
+						0
+					],
+					"source": [
+						"page_select",
+						4
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_4_wave1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_4_pw1",
+						0
+					],
+					"source": [
+						"page_select",
+						4
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_4_pw1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_4_pmd1",
+						0
+					],
+					"source": [
+						"page_select",
+						4
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_4_pmd1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_4_wave2",
+						0
+					],
+					"source": [
+						"page_select",
+						4
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_4_wave2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_4_pw2",
+						0
+					],
+					"source": [
+						"page_select",
+						4
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_4_pw2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_4_pmd2",
+						0
+					],
+					"source": [
+						"page_select",
+						4
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_4_pmd2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_4_wave3",
+						0
+					],
+					"source": [
+						"page_select",
+						4
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_4_wave3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_4_pw3",
+						0
+					],
+					"source": [
+						"page_select",
+						4
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_4_pw3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_4_pmd3",
+						0
+					],
+					"source": [
+						"page_select",
+						4
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_4_pmd3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_4_wave4",
+						0
+					],
+					"source": [
+						"page_select",
+						4
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_4_wave4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_4_pw4",
+						0
+					],
+					"source": [
+						"page_select",
+						4
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_4_pw4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_4_pmd4",
+						0
+					],
+					"source": [
+						"page_select",
+						4
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_4_pmd4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_4_wavex",
+						0
+					],
+					"source": [
+						"page_select",
+						4
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_4_wavex",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_4_pwx",
+						0
+					],
+					"source": [
+						"page_select",
+						4
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_4_pwx",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_4_pmdx",
+						0
+					],
+					"source": [
+						"page_select",
+						4
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_4_pmdx",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_4_pm",
+						0
+					],
+					"source": [
+						"page_select",
+						4
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_4_pm",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_4_wdrive",
+						0
+					],
+					"source": [
+						"page_select",
+						4
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_4_wdrive",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_4_analog",
+						0
+					],
+					"source": [
+						"page_select",
+						4
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_4_analog",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_4_noise",
+						0
+					],
+					"source": [
+						"page_select",
+						4
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_4_noise",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_d1a",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_d1a",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_d1b",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_d1b",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_d1c",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_d1c",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_mix1",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_mix1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_pan1",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_pan1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_fp1",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_fp1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_fr1",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_fr1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_fol1",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_fol1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_d2a",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_d2a",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_d2b",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_d2b",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_d2c",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_d2c",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_mix2",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_mix2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_pan2",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_pan2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_fp2",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_fp2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_fr2",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_fr2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_fol2",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_fol2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_d3a",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_d3a",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_d3b",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_d3b",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_d3c",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_d3c",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_mix3",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_mix3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_pan3",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_pan3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_fp3",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_fp3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_fr3",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_fr3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_fol3",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_fol3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_d4a",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_d4a",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_d4b",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_d4b",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_d4c",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_d4c",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_mix4",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_mix4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_pan4",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_pan4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_fp4",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_fp4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_fr4",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_fr4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_fol4",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_fol4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_nba",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_nba",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_nbb",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_nbb",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_nbc",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_nbc",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_auxdet",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_auxdet",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_auxmix",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_auxmix",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_transpose",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_transpose",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_tune",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_tune",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_portamento",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_portamento",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_vibrato",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_vibrato",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_vbrate",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_vbrate",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_vbatk",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_vbatk",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_vbrel",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_vbrel",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_attack",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_attack",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_decay",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_decay",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_sustain",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_sustain",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_release",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_release",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_velsens",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_velsens",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_fshift",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_fshift",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_ffine",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_ffine",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_fmix",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_fmix",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_fmod",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_fmod",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_frate",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_frate",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_level",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_level",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_bank",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_bank",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_vibsel",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_vibsel",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_playmode",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_playmode",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_octave",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_octave",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_monoprio",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_monoprio",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_retrig",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_retrig",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_tp1",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_tp1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_tp2",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_tp2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_tp3",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_tp3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_tp4",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_tp4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_tp5",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_tp5",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_tp6",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_tp6",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_tp7",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_tp7",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_tp8",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_tp8",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_tp9",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_tp9",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_tp10",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_tp10",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_tp11",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_tp11",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_tproot",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_tproot",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_tpreset",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_tpreset",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_preset",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_preset",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_smod",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_smod",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_rmod",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_rmod",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_smodsrc",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_smodsrc",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_rmodsrc",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_rmodsrc",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_aftertouch",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_aftertouch",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_modsens",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_modsens",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_gateadsr",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_gateadsr",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_wave1",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_wave1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_pw1",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_pw1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_pmd1",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_pmd1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_wave2",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_wave2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_pw2",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_pw2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_pmd2",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_pmd2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_wave3",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_wave3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_pw3",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_pw3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_pmd3",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_pmd3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_wave4",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_wave4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_pw4",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_pw4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_pmd4",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_pmd4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_wavex",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_wavex",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_pwx",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_pwx",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_pmdx",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_pmdx",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_pm",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_pm",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_wdrive",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_wdrive",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_analog",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_analog",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_5_noise",
+						0
+					],
+					"source": [
+						"page_select",
+						5
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_5_noise",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-544",
 						0
 					],
 					"source": [

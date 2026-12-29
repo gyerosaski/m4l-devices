@@ -1,4 +1,4 @@
-# ReMixturTrautonium (v1.1)
+# ReMixturTrautonium (v1.2 — Etap 1: oscylatory i barwa)
 
 **ReMixturTrautonium to nowy instrument Max for Live** (`.amxd`, chunk `iiii`) zbudowany na
 ideach i rozwiązaniach zaczerpniętych z trzech grup źródeł:
@@ -24,6 +24,47 @@ urządzenie nie zawiera kodu ani zasobów binarnych wtyczki.
 > Określenia „oryginalny”/„oryginału” przy parametrach i presetach odnoszą się do
 > wzorca VST 2005, chyba że wyraźnie wskazano inaczej; nie oznaczają celu
 > odwzorowania 1:1.
+
+## Co zawiera v1.2 (Etap 1: oscylatory i barwa, zmiany addytywne)
+
+- **Bogatszy oscylator per kanał (1–4) i aux** (strona **Oscyl**): menu przebiegu
+  **Saw** (piła rosnąca, domyślna — brzmienie i algorytm zgodne z v1.1) / **Sine** /
+  **Ramp** (piła opadająca) / **Triangle** / **Pulse**. **Saw/Ramp/Pulse**: polyBLEP
+  (Pulse: oba zbocza, przebieg zero-średniowy), **Triangle**: polyBLAMP na grzbiecie
+  i dolinie. **Pulse Width** 0–100% (domyślnie 50%, clamp 2–98%) i **PM Depth**
+  0–100% (domyślnie 0%) działają osobno dla każdego z 5 oscylatorów; wspólna gałka
+  **Phase Mod** ustawia stosunek modulatora 0–8× (domyślnie 2,00×, PM w stylu Yamahy;
+  własny akumulator fazy modulatora daje prawdziwe wstęgi nieharmoniczne przy
+  stosunkach niecałkowitych). Zmiana przebiegu przechodzi przez slew (96 próbek,
+  τ = 4 próbki), a PW/PM/Drive są wygładzane (8 ms) — brak klików i zipper noise.
+- **Charakter analogowy / tyratronowy**: **Analog** 0–100% (domyślnie 30%) steruje
+  powolnym dryfem strojenia każdego oscylatora (5 nieskorelowanych LFO 0,061–0,151 Hz,
+  maks. ±3,5 ct przy 100%, ok. ±1,05 ct przy domyślnych 30%) oraz delikatną nieparzystą
+  saturacją szczytów (Padé tanh, maks. 45% przy 100%). **Noise** 0–100% (domyślnie 20%)
+  dodaje bardzo niski, zero-średni szum tła L/R (LCG Park-Millera; 100% ≈ −64,8 dBFS RMS,
+  20% ≈ −92,7 dBFS RMS, 0% = dokładne zero). Domyślne wartości nie zmieniają strojenia
+  statycznego ani nie podnoszą DC.
+- **WaveShaper** w torze audio po RJ_Swarf, przed wspólną szyną (dla każdego z 5
+  oscylatorów): odzyskana krzywa z VST (punkty −5…5 → −3,7…5) znormalizowana do
+  `[-0,2…1,25]` (zero przy x = 0, 11 punktów dokładnie, monotoniczna), mieszana z sygnałem
+  przez **Drive** 0–100% (domyślnie 20%; 0% = pełne pominięcie, 100% = pełna krzywa),
+  następnie saturacja analogowa i DC blocker 5 Hz (brak DC, headroom: peak ≤ 1,0 przy
+  domyślnych ustawieniach; przy Drive 100% poziom nie rośnie).
+- **Wydajność**: per-sample `pow()` w f0 i cutoffach zastąpione wielomianem Czebyszewa
+  5. stopnia dla 2^f + cache 2^n na zmianę części całkowitej (błąd względny < 2,3e-7,
+  ≤ 0,0004 ct); `pow(100, r)`/`sqrt(Q)` filtrów liczone tylko przy zmianie Rezonansu,
+  `2^(Aux/1200)` i `2^(Nachbar/1200)` tylko przy zmianie parametru; czasy ADSR/wibrata
+  bez `pow()`. W stanie ustalonym: 0 `pow()` i 0 `sqrt()` na próbkę (wcześniej 32 `pow()`
+  + 8 `sqrt()`), poza `pow()` w fazie Release (2).
+- **Nowa strona „Oscyl”** (6. tab): 5 paneli (Kanały 1–4 + Pomocniczy) z menu przebiegu,
+  PW i PM Depth, panel Phase Mod (stosunek) oraz panel Barwa (Drive, Analog, Noise).
+  Wszystkie nowe kontrolki mają polskie Info View, natywne kolory i brak `hint`.
+- **Kompatybilność**: 16 presetów fabrycznych bez zmian (nie zawierają nowych pól — po
+  wczytaniu presetu nowe parametry pozostają w bieżącym stanie, domyślnie 20/30/20%);
+  frequency shifter SSB, S/R, MPE, 2 głosy, banki, Nachbar, temperamenty działają bez zmian.
+  Domyślny Saw + domyślny Drive 20% / Analog 30% daje lekko ocieplony ton (H2 ≈ −25 dB
+  przy sinusie, spadek poziomu ok. 0,7 dB) — ustawienie Drive 0% i Analog 0% daje tor
+  praktycznie identyczny z v1.1 (poza DC blockerem 5 Hz).
 
 ## Co zawiera v1.1 (etap C + frequency shifter SSB)
 
@@ -70,15 +111,17 @@ urządzenie nie zawiera kodu ani zasobów binarnych wtyczki.
   modulacje S/R (S Mod/R Mod, źródła Osmose/Touché/CC/velocity), Osmose bend/press/slide,
   banki I/II/III (menu + CC1), 2 głosy, polskie Info View na każdej kontrolce.
 
-### Taby (5 stron)
+### Taby (6 stron)
 
 `Strona` (`live.tab`): **Miks** (kanały, Nachbar, Pomocniczy, Strojenie, Wibrato,
 Obwiednia, Frequency shifter, Wyjście, Stan, Bank), **Filtry** (4 panele: Pitch, Rezonans,
 Tryb Follow/Formant), **Gra** (Tryb gry, Oktawa, Priorytet mono, Retrigger + opis),
 **Strój** (11 gałek temperamentu, Root, Preset stroju, Preset fabryczny 16),
-**S/R** (S Mod/R Mod + źródła, Aftertouch, Modulacja, Gate/ADSR Mix + opis).
+**S/R** (S Mod/R Mod + źródła, Aftertouch, Modulacja, Gate/ADSR Mix + opis),
+**Oscyl** (5 paneli oscylatorów: Przebieg, PW, PM Depth; panel Phase Mod; panel Barwa:
+Drive, Analog, Noise). Pasek tabów: 6 pozycji w 156 px, font 9 pt.
 
-### Parametry Live (83 kontrolki: 55 diali + 26 menu + 1 toggle + 1 tab; 84 z `Device On`)
+### Parametry Live (102 kontrolki: 69 diali + 31 menu + 1 toggle + 1 tab; 103 z `Device On`)
 
 | Grupa | Parametry |
 |---|---|
@@ -88,6 +131,8 @@ Tryb Follow/Formant), **Gra** (Tryb gry, Oktawa, Priorytet mono, Retrigger + opi
 | Nachbar | `Nachbar I`, `Nachbar II`, `Nachbar III` (−240…0 ct) |
 | Oscylator pomocniczy | `Aux Frequenz` (0–12 ct, 4,8), `Aux Mix` (0–8 V, 7,26) |
 | Strojenie | `Transp.` (±24 st), `Fine` (±100 ct), `Portam.` (0–10 V) |
+| Oscylatory (4 kanały + aux) | `K1..K4 Wave`, `Aux Wave` (menu Saw/Sine/Ramp/Triangle/Pulse, dom. Saw), `K1..K4 PW`, `Aux PW` (0–100%, dom. 50%), `K1..K4 PM Depth`, `Aux PM Depth` (0–100%, dom. 0%) |
+| Phase Mod / Barwa | `Phase Mod` (0–8×, dom. 2,0), `Drive` (0–100%, dom. 20%), `Analog` (0–100%, dom. 30%), `Noise` (0–100%, dom. 20%) |
 | Wibrato | `Wibrato` (0–100 ct), `Wibr. tempo` (2–8 Hz), `Wibr. atak`, `Wibr. rel.` (0–100%), `Wibr. preset` (I/II/III) |
 | Obwiednia | `Atak`, `Decay`, `Sustain`, `Release`, `Velocity` (0–100%) |
 | Frequency shifter | `Frequency Shifter Shift` (`Shift`, −5000…+3000 Hz), `Frequency Shifter Fine` (`Fine`, −100…+100 Hz), `Frequency Shifter Mix` (`Mix`, 0–100%), `Frequency Shifter LFO Depth` (`Mod.`, 0–500 Hz), `Frequency Shifter LFO Rate` (`Rate`, 0,05–10 Hz) |
@@ -95,7 +140,7 @@ Tryb Follow/Formant), **Gra** (Tryb gry, Oktawa, Priorytet mono, Retrigger + opi
 | Gra | `Tryb gry` (Polifonia 2/Legato/Mono), `Oktawa` (−1/0/+1), `Priorytet` (Off/Low/High/Last), `Retrigger` (toggle) |
 | Temperament / Presety | `T I`…`T XI` (±50 ct), `Root` (C…B), `Preset stroju` (7), `Preset` (16 fabrycznych) |
 | S/R i ekspresja | `S Mod`, `R Mod` (0–100%), `Źr. S Mod`, `Źr. R Mod` (12 źródeł), `Aftertouch` (0–10 V), `Modulacja` (0–10 V), `Gate/ADSR` (−2…+5 V) |
-| Strona | `Strona` (tab: Miks/Filtry/Gra/Stroj/S/R) |
+| Strona | `Strona` (tab: Miks/Filtry/Gra/Stroj/S/R/Oscyl) |
 
 Wszystkie kontrolki mają polskie `annotation_name` + `annotation` (Info View), brak `hint`;
 `live.dial` mają jawne `needlemode` 1/2 i `dialcolor=akcent`, `fgdialcolor=#4c4c4c`.
@@ -105,8 +150,8 @@ Wszystkie kontrolki mają polskie `annotation_name` + `annotation` (Info View), 
 | Plik | Opis |
 |---|---|
 | `build_device.py` | generator `.amxd`/`.maxpat` (Python 3, bez zależności) |
-| `gen_core.genexpr` | kod DSP: 2 głosy, 4 kanały + aux, RJ_Swarf, 2× SVF/kanał, ADSR + gate mix, frequency shifter SSB (I/Q all-pass) |
-| `remixturtrautonium_ui.js` | panel `jsui` (mgraphics): tło, panele, podpisy, wartości, 5 stron |
+| `gen_core.genexpr` | kod DSP: 2 głosy, 4 kanały + aux, oscylatory Saw/Sine/Ramp/Triangle/Pulse (polyBLEP/polyBLAMP, PW, Phase Mod/PM Depth, slew), WaveShaper + saturacja + DC blocker, dryf i szum, RJ_Swarf, 2× SVF/kanał, ADSR + gate mix, frequency shifter SSB (I/Q all-pass) |
+| `remixturtrautonium_ui.js` | panel `jsui` (mgraphics): tło, panele, podpisy, wartości, 6 stron (w tym Oscyl) |
 | `osmose_mpe.js` | parser MIDI: bend/pressure/CC74 aktywnej nuty + CC1/2/4/11/16–19 |
 | `poly_voices.js` | alokacja 2 głosów, Legato/Mono, priorytet mono, Retrigger |
 | `factory_presets.json` | 16 fabrycznych presetów (mapowanie na parametry device) |
@@ -116,7 +161,7 @@ Wszystkie kontrolki mają polskie `annotation_name` + `annotation` (Info View), 
 | `docs/analiza_mixturtrautonium.md` | analiza porównawcza: historyczne Mixturtrautonium Sali a ReMixturTrautonium (opis v0.9 z zaznaczonymi zmianami v1.1; pełny stan v1.1 — README) |
 | `docs/plan_frequency_shifter_ssb.md` | plan wdrożenia i kryteria frequency shiftera SSB |
 | `screenshots/01_live_device.png` … `05_sr.png` | zrzuty wszystkich 5 stron z v1.1 (Live 12.4.17, 100%, 1285×222; 2026-12-29) |
-| `analysis/` | etap A: netlista SE1, piny modułów, dane presetowe; etap B: raport deasemblacji SEM, `sem_findings.json`; `fs_reference.py` + `fs_design.md`: model referencyjny i wyniki frequency shiftera SSB |
+| `analysis/` | etap A: netlista SE1, piny modułów, dane presetowe; etap B: raport deasemblacji SEM, `sem_findings.json`; `fs_reference.py` + `fs_design.md`: model referencyjny i wyniki frequency shiftera SSB; `osc_reference.py` + `osc_design.md`: model referencyjny i testy oscylatorów/barwy (Etap 1) |
 
 Przebudowa:
 
@@ -162,6 +207,43 @@ Otwórz [`docs/przeplyw_sygnalu.html`](docs/przeplyw_sygnalu.html) w przeglądar
    po starcie urządzenia (`thisdevice → delay 100 → message 1 → gate`), więc wczytanie projektu
    nie nadpisuje wykręconych parametrów presetem (np. „Morton”). Ponowny wybór tego samego
    presetu wymaga zmiany pozycji menu (jak w każdym `live.menu`).
+
+## Weryfikacja v1.2 — Etap 1 (offline, 2026-12-29)
+
+- `python build_device.py`: **walidacja OK — 69 diali + 31 menu + 1 toggle + 1 tab = 102
+  kontrolki** (102 parametry Live + `Device On` = 103), 6 stron z nową stroną **Oscyl**;
+  sprawdzane m.in. domyślne Saw/PW 50%/PM Depth 0/Drive 20/Analog 30/Noise 20, obecność
+  wszystkich nowych parametrów w `genexpr`, stałe krzywej i 2^x, brak bezwarunkowego
+  `pow()`/`msfac`, brak `abs/&&/!=` w genexpr.
+- `audit_amxd.py`: **25/25 PASS** — 102 parametry, 102 kontrolki, 102/102 polskie
+  adnotacje (Info View), brak `hint`, wszystkie obiekty w `devicewidth`.
+- `python analysis/fs_reference.py`: **ALL PASS — 52 testy** (frequency shifter SSB bez
+  regresji; tabele all-pass i nazwy parametrów nadal zgodne z genexpr).
+- `python analysis/osc_reference.py`: **ALL PASS — 64 testy** (model referencyjny,
+  niezależny od kodu w Live; m.in.):
+  - strojenie: fast exp2 vs `pow()` — maks. błąd **0,0004 ct** (f0 i cutoffy w pełnym
+    zakresie), A4 = 439,99990 Hz, Q/k/1/sqrt(Q) identyczne;
+  - widmo 1 kHz: Saw H1 = 0,636 (H2 −6,1 dB, H3 −9,7 dB), Sine harmoniczne < −80 dB,
+    Ramp = lustrzana polaryzacja Saw, Triangle parzyste < −80 dB (H3 −19,1 dB, H5 −28 dB),
+    Pulse 50% H2 < −100 dB, Pulse 10–90% zero-średniowy (|DC| < 1e-3), brak NaN;
+  - aliasing (FFT, biny harmonicznych): poprawa vs naive — Saw/Ramp/Pulse **13,7–17,2 dB**
+    przy 1 kHz i 5 kHz (BL −23…−34 dB), Triangle (polyBLAMP) **11,6–12,3 dB** (BL −38…−60,5 dB);
+  - Phase Mod: PM Depth 0 = brak zmian; ratio 0,5 + 60% daje wstęgi 500/1500 Hz
+    (nieharmoniczne, zero-średnie); skrajne ustawienia (ratio 2–3, 80–100%) bez NaN;
+  - WaveShaper/barwa: 11 punktów odzyskanej krzywej odwzorowane dokładnie (s(0)=0,
+    zakres [−0,2…1,25], monotoniczna), Drive 0%/Analog 0% przezroczysty (< 1% błędu od
+    DC blockera 5 Hz), domyślne 20%/30% → H2 ≈ −25 dB, poziom −0,7 dB, peak 0,958;
+    Drive 100% → H2 −8,7 dB, RMS nie rośnie, peak ≤ 1,0; wejście losowe [−1,5;1,5] i stałe
+    DC → wyjście ograniczone, DC < 1e-3; tor Saw→Swarf→shaper→SVF bez NaN, DC ≈ 0;
+  - dryf: Analog 0% = 1,0; 100% → ±3,5 ct (5 LFO 0,061–0,151 Hz, nieskorelowane),
+    domyślne 30% → ±1,05 ct; błąd linearyzacji 2^(ct/1200) ≈ 2e-6;
+  - szum: Noise 0% = dokładne zero; 20% → −92,7 dBFS RMS, 100% → −64,7 dBFS RMS,
+    zero-średni, L/R nieskorelowane, rozrzut 4 okien 1 s = 0,04 dB;
+  - przełączanie przebiegu Saw→Sine: slew ogranicza skok do 0,25× (0,39 vs 1,56),
+    po 200 próbkach wierny nowy przebieg; domyślny Saw identyczny z v1.1 (0,0 różnicy).
+- **Live**: zgodnie z zakresem Etapu 1 nie uruchamiano Live/LivePilot — do sprawdzenia
+  w Live pozostają: kompilacja `gen~` z nowym kodem (składnia genexpr, 224 zmienne
+  History), wygląd strony Oscyl i 6 tabów (100%/125%), realny CPU oraz odsłuch.
 
 ## Weryfikacja v1.1 (2026-12-29)
 
@@ -231,13 +313,36 @@ Otwórz [`docs/przeplyw_sygnalu.html`](docs/przeplyw_sygnalu.html) w przeglądar
 
 ## Znane ograniczenia v1.1 / co pozostało
 
-- **Oscillator**: nadal tylko piła polyBLEP (bez menu waveform/PW/Sync/Phase Mod/PM Depth/
-  Gibbs/Anti-Alias i szumów ze wzorca VST). Flagi z etapu B opisane, nie wszystkie wdrożone.
+- **Oscillator (v1.2)**: wdrożone Saw (domyślny, zgodny z v1.1) / Sine / Ramp / Triangle /
+  Pulse, Pulse Width, Phase Mod (stosunek 0–8×) + PM Depth per kanał/aux, polyBLEP
+  (Saw/Ramp/Pulse) i polyBLAMP (Triangle), slew przy zmianie przebiegu. Nadal brak: Sync,
+  Freq Scale 1 V/kHz, Smooth Peaks/Gibbs, przebiegów White/Pink Noise i tabel lookup
+  z oryginału; Phase Mod jest autorską interpretacją (własny akumulator modulatora
+  o częstotliwości ratio × f, głębokość ±0,5 cyklu przy 100%), a nie kopią kerneli DLL.
+  Anti-alias jest 1. rzędu (bez oversamplingu); przy wysokich f0 (5 kHz) alias Saw
+  pozostaje na poziomie ok. −24 dB (o ~15 dB lepiej niż naive).
+- **WaveShaper (v1.2)**: wdrożony po RJ_Swarf (5 instancji: 4 kanały + aux) jako krzywa
+  odzyskana z VST znormalizowana do [−0,2…1,25] z Drive 0–100% (dom. 20%), saturacją
+  analogową (Padé tanh) i DC blockerem 5 Hz. Krzywa jest odcinkowo liniowa (11 punktów),
+  nie jest to kopia kernela VST; przy Drive 100% poziom szczytowy nie rośnie, ale barwa
+  jest wyraźnie asymetryczna (H2 ≈ −9 dB dla sinusu).
+- **Charakter analogowy (v1.2)**: dryf to 5 deterministycznych LFO (0,061–0,151 Hz,
+  ±3,5 ct przy 100%), bez losowego dryfu per głos; szum tła to biały LCG Park-Millera
+  dodawany przed poziomem wyjściowym (nie jest filtrowany przez rezonatory ani bramkowany
+  obwiednią); saturacja analogowa jest nieparzysta i delikatna (Padé tanh).
+- **Nowe parametry a presety**: 16 presetów fabrycznych nie zawiera pól `wave*`, `pw*`,
+  `pmd*`, `pm`, `wdrive`, `analog`, `noise` — po wczytaniu presetu pozostają w bieżącym
+  stanie (domyślnie Saw, PW 50%, PM Depth 0%, Phase Mod 2×, Drive 20%, Analog 30%,
+  Noise 20%). Domyślne Drive/Analog dają lekko ocieplony ton względem v1.1 (H2 ≈ −25 dB
+  przy sinusie, poziom −0,7 dB); dla brzmienia 1:1 z v1.1 należy ustawić Drive 0% i
+  Analog 0% (DC blocker 5 Hz pozostaje w torze).
 - **SV Filter**: 2× SVF/kanał i wejścia Pitch/Resonance/Follow ze wzorca VST są wdrożone, ale
   zamiast tabel 512-wpisów i tabeli limitu rezonansu stosuję wzór `440·2^(cv−5)` oraz
   `Q = 0,5·100^r` — bez wiernego kopiowania kerneli DLL.
-- **WaveShaper (Ctl_WaveShape)** z grafu nie jest zastosowany w torze audio (pominięty;
-  krzywa presetowa z `CPatchManager` nie jest nakładana).
+- **Screenshots** w `screenshots/` są z v1.1 (2026-12-29, Live 12.4.17, 100%) — 5 stron;
+  strona **Oscyl** (6. tab) nie ma jeszcze zrzutu z Live; bezpośredni zrzut przy 125% nie
+  był wykonywany. Układ Oscyl jest sprawdzony statycznie (brak nakładek, wszystko w
+  1260×162), ale wymaga wizualnej weryfikacji w Live (szczególnie 6 tabów w 156 px).
 - **Frequency shifter SSB**: para all-pass 6+6 sekcji zamiast podwójnej heterodynacji z
   filtrem kwarcowym; dokładność fazy 90° i tłumienie wstęgi spełniają kryteria w
   30 Hz–16 kHz, a poniżej 30 Hz błąd rośnie. Opóźnienie grupowe rośnie na niskich
@@ -265,6 +370,9 @@ Otwórz [`docs/przeplyw_sygnalu.html`](docs/przeplyw_sygnalu.html) w przeglądar
   dosłownych napięć 0…10 V z firmware wzorca VST; Portamento ma skalę 0…10 V → 0–2 s.
 - **Screenshots** w `screenshots/` są z v1.1 (2026-12-29, Live 12.4.17, 100%) — odświeżone
   wszystkie 5 stron; bezpośredni zrzut przy 125% nie był wykonywany.
+- **Wydajność (v1.2)**: zastąpienie `pow()`/`sqrt()` w torze per-próbka jest uzasadnione
+  liczbą operacji i testami dokładności (błąd ≤ 0,0004 ct); brak pomiaru CPU w samym
+  gen~ / Live (wymaga uruchomienia Live).
 - **Pogłos**: usunięty z urządzenia (decyzja); nie ma `UD-Reverb` ani Delay2 w torze pogłosu.
 
 ## Reverse engineering wzorca VST (etapy A/B)
