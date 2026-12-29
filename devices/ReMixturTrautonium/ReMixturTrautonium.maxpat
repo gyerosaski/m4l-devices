@@ -44,7 +44,7 @@
 		"enablehscroll": 1,
 		"enablevscroll": 1,
 		"devicewidth": 1260.0,
-		"description": "ReMixturTrautonium - reimplementacja Neumixturtrautonium (subharmonic synthesis, 3 banks of dividers via CC1, Nachbar tuning of channel 4, Osmose manual bend, SVF resonators, ADSR, S/R modulations from Osmose/Touché/CC, SSB frequency shifter) w Max for Live",
+		"description": "ReMixturTrautonium - reimplementacja Neumixturtrautonium (subharmonic synthesis, 3 banks of dividers via CC1, Nachbar tuning of channel 4, Osmose manual bend, 2x oversampled nonlinear SVF resonators HP->BP/LP/BR/Bypass, ADSR, S/R modulations from Osmose/Touché/CC, SSB frequency shifter) w Max for Live",
 		"digest": "",
 		"tags": "",
 		"style": "",
@@ -135,7 +135,7 @@
 									"fontface": 0,
 									"fontname": "<Monospaced>",
 									"fontsize": 12.0,
-									"code": "// ReMixturTrautonium - rdzen DSP (genexpr, gen~) v1.1\n// Clean-room reimplementacja Neumixturtrautonium (SynthEdit 1.x, 2005, Rick Jelliffe).\n// Tor glosu wg etapow A/B: 4 kanaly subharmoniczne + aux -> wspolna szyna -> 2x SV Filter\n// na kanal (HP -> BP) -> Pan; RJ_Swarf (polprobkowy averager); Pitch/Resonance/Follow\n// wg oryginalu; Nachbar 0..-240 ct; Aux Mix 0..8 V; ADSR + drugi ADSR (gate) i GateOrADSRMix;\n// frequency shifter SSB (para kwadraturowa I/Q all-pass, modulator, LFO, miks O/U/O+U).\n// Poglos usuniety (decyzja projektowa).\n//\n// Wszystkie parametry to param objects w patcherze gen~ (build_device.py).\n\n// --- 0. Stan (History = pamiec miedzy probkami)\nHistory p1(60), p2(60);\nHistory gprev1(0), stage1(0), env1(0), tprev1(0);\nHistory gprev2(0), stage2(0), env2(0), tprev2(0);\nHistory vph1(0), vvenv1(0), vvstage1(0);\nHistory vph2(0), vvenv2(0), vvstage2(0);\nHistory mb(0);\nHistory saft(0), scc74(0), scc1(0), scc2(0), scc4(0), scc11(0), scc16(0), scc17(0), scc18(0), scc19(0);\nHistory v1ph1(0), v1ph2(0), v1ph3(0), v1ph4(0), v1phx(0);\nHistory v2ph1(0), v2ph2(0), v2ph3(0), v2ph4(0), v2phx(0);\nHistory v1sw1(0), v1sw2(0), v1sw3(0), v1sw4(0), v1swx(0);\nHistory v2sw1(0), v2sw2(0), v2sw3(0), v2sw4(0), v2swx(0);\nHistory v1a1i1(0), v1a1i2(0), v1b1i1(0), v1b1i2(0);\nHistory v1a2i1(0), v1a2i2(0), v1b2i1(0), v1b2i2(0);\nHistory v1a3i1(0), v1a3i2(0), v1b3i1(0), v1b3i2(0);\nHistory v1a4i1(0), v1a4i2(0), v1b4i1(0), v1b4i2(0);\nHistory v2a1i1(0), v2a1i2(0), v2b1i1(0), v2b1i2(0);\nHistory v2a2i1(0), v2a2i2(0), v2b2i1(0), v2b2i2(0);\nHistory v2a3i1(0), v2a3i2(0), v2b3i1(0), v2b3i2(0);\nHistory v2a4i1(0), v2a4i2(0), v2b4i1(0), v2b4i2(0);\nHistory fsaL1(0), fsaL2(0), fsaL3(0), fsaL4(0), fsaL5(0), fsaL6(0);\nHistory fsbL1(0), fsbL2(0), fsbL3(0), fsbL4(0), fsbL5(0), fsbL6(0);\nHistory fsaR1(0), fsaR2(0), fsaR3(0), fsaR4(0), fsaR5(0), fsaR6(0);\nHistory fsbR1(0), fsbR2(0), fsbR3(0), fsbR4(0), fsbR5(0), fsbR6(0);\nHistory flpL1(0), flpL2(0), flpR1(0), flpR2(0);\nHistory fhlL(0), fhlR(0);\nHistory fsph(0), fslfo(0), feffs(0), fmixs(0);\n\n// --- 1. Wspolne: czasy, bend, ekspresja, banki, pan\nsr = samplerate;\ncg = 1;\nif (portamento > 0.005) {\n\tpm_ms = 2000 * pow(portamento / 10, 2);\n\tcg = 1 - exp(-1 / ((pm_ms / 1000) * sr));\n}\nsus = sustain / 100;\natk_ms = 2000 * pow(attack / 100, 3);\ndec_ms = 2000 * pow(decay / 100, 2);\nrel_ms = 5000 * pow(release / 100, 2.5);\nvatk_ms = 12000 * pow(vbatk / 100, 2);\nvrel_ms = 12000 * pow(vbrel / 100, 2);\noctshift = (octave - 1) * 12;\nmba = 1 - exp(-1 / (0.003 * sr));\nmb = mb + mba * (mbend - mb);\nbendct = mb * 4800;\nmsfac = pow(2, mslide - 0.5);\npgain = 0.65 + 0.35 * mpress;\nmka = 1 - exp(-1 / (0.015 * sr));\nsaft = saft + mka * (mafter - saft);\nscc74 = scc74 + mka * (mcc74 - scc74);\nscc1 = scc1 + mka * (mcc1 - scc1);\nscc2 = scc2 + mka * (mcc2 - scc2);\nscc4 = scc4 + mka * (mcc4 - scc4);\nscc11 = scc11 + mka * (mcc11 - scc11);\nscc16 = scc16 + mka * (mcc16 - scc16);\nscc17 = scc17 + mka * (mcc17 - scc17);\nscc18 = scc18 + mka * (mcc18 - scc18);\nscc19 = scc19 + mka * (mcc19 - scc19);\nssrc = saft * (smodsrc == 1) + scc74 * (smodsrc == 2) + scc1 * (smodsrc == 4) + scc2 * (smodsrc == 5);\nssrc = ssrc + scc4 * (smodsrc == 6) + scc11 * (smodsrc == 7);\nssrc = ssrc + scc16 * (smodsrc == 8) + scc17 * (smodsrc == 9) + scc18 * (smodsrc == 10) + scc19 * (smodsrc == 11);\nrsrc = saft * (rmodsrc == 1) + scc74 * (rmodsrc == 2) + scc1 * (rmodsrc == 4) + scc2 * (rmodsrc == 5);\nrsrc = rsrc + scc4 * (rmodsrc == 6) + scc11 * (rmodsrc == 7);\nrsrc = rsrc + scc16 * (rmodsrc == 8) + scc17 * (rmodsrc == 9) + scc18 * (rmodsrc == 10) + scc19 * (rmodsrc == 11);\nsmodamt = smod / 100;\nrmodamt = rmod / 100;\n\nbk0 = (bank < 0.5);\nbk1 = (bank >= 0.5) * (bank < 1.5);\nbk2 = (bank >= 1.5);\nd1 = d1a * bk0 + d1b * bk1 + d1c * bk2;\nd2 = d2a * bk0 + d2b * bk1 + d2c * bk2;\nd3 = d3a * bk0 + d3b * bk1 + d3c * bk2;\nd4 = d4a * bk0 + d4b * bk1 + d4c * bk2;\nnb = nba * bk0 + nbb * bk1 + nbc * bk2;\n\nang1 = (pan1 / 100 + 1) * pi / 4;\ngL1 = (mix1 / 100) * cos(ang1);\ngR1 = (mix1 / 100) * sin(ang1);\nang2 = (pan2 / 100 + 1) * pi / 4;\ngL2 = (mix2 / 100) * cos(ang2);\ngR2 = (mix2 / 100) * sin(ang2);\nang3 = (pan3 / 100 + 1) * pi / 4;\ngL3 = (mix3 / 100) * cos(ang3);\ngR3 = (mix3 / 100) * sin(ang3);\nang4 = (pan4 / 100 + 1) * pi / 4;\ngL4 = (mix4 / 100) * cos(ang4);\ngR4 = (mix4 / 100) * sin(ang4);\nauxgain = auxmix / 8;\ngatmix = clamp((gateadsr + 5) / 10, 0, 1);\n\n// --- GLOS 1\nif ((v1trig - tprev1) * (v1trig - tprev1) > 0.25) { stage1 = 1; vvstage1 = 1; vvenv1 = 0; vph1 = 0; }\ntprev1 = v1trig;\nif (v1gate > 0.5) {\n\tif (gprev1 <= 0.5) { stage1 = 1; vvstage1 = 1; vvenv1 = 0; vph1 = 0; }\n} else {\n\tif (gprev1 > 0.5) { stage1 = 4; vvstage1 = 3; }\n}\ngprev1 = v1gate;\nmvel1 = v1vel / 127;\nsv1 = (smodsrc == 3) * mvel1 + (1 - (smodsrc == 3)) * ssrc;\nrv1 = (rmodsrc == 3) * mvel1 + (1 - (rmodsrc == 3)) * rsrc;\nsusb1 = sus + (aftertouch / 10) * saft + (modsens / 10) * scc1;\nif (susb1 > 1) { susb1 = 1; }\nsus1 = susb1 + smodamt * sv1 * (1 - susb1);\nif (sus1 > 1) { sus1 = 1; }\nrel1_ms = rel_ms * pow(2, rmodamt * rv1 * 3);\nif (stage1 == 1) {\n\tenv1 = env1 + 1 / (atk_ms / 1000 * sr + 1);\n\tif (env1 >= 1) { env1 = 1; stage1 = 2; }\n} else if (stage1 == 2) {\n\tenv1 = env1 - (1 - sus1) / (dec_ms / 1000 * sr + 1);\n\tif (env1 <= sus1) { env1 = sus1; stage1 = 3; }\n} else if (stage1 == 3) {\n\tenv1 = sus1;\n} else if (stage1 == 4) {\n\tenv1 = env1 * exp(-4.6 / (rel1_ms / 1000 * sr + 1));\n\tif (env1 < 0.00005) { env1 = 0; stage1 = 0; }\n}\nif (vvstage1 == 1) {\n\tvvenv1 = vvenv1 + 1 / (vatk_ms / 1000 * sr + 1);\n\tif (vvenv1 >= 1) { vvenv1 = 1; vvstage1 = 2; }\n} else if (vvstage1 == 2) {\n\tvvenv1 = 1;\n} else if (vvstage1 == 3) {\n\tvvenv1 = vvenv1 * exp(-4.6 / (vrel_ms / 1000 * sr + 1));\n\tif (vvenv1 < 0.00005) { vvenv1 = 0; vvstage1 = 0; }\n}\nenvis1 = gatmix * env1 + (1 - gatmix) * v1gate;\nif (portamento > 0.005) { p1 = p1 + (v1pitch - p1) * cg; } else { p1 = v1pitch; }\nvph1 = vph1 + vbrate / sr;\nif (vph1 >= 1) { vph1 = vph1 - 1; }\nvib1 = sin(twopi * vph1) * vibrato * vvenv1;\nn1 = floor(p1); frc1 = p1 - n1;\nd1ta = (n1 - tproot + 24) % 12;\nd1tb = (d1ta + 1) % 12;\no1a = (d1ta == 1) * tp1 + (d1ta == 2) * tp2 + (d1ta == 3) * tp3;\no1a = o1a + (d1ta == 4) * tp4 + (d1ta == 5) * tp5 + (d1ta == 6) * tp6;\no1a = o1a + (d1ta == 7) * tp7 + (d1ta == 8) * tp8 + (d1ta == 9) * tp9;\no1a = o1a + (d1ta == 10) * tp10 + (d1ta == 11) * tp11;\no1b = (d1tb == 1) * tp1 + (d1tb == 2) * tp2 + (d1tb == 3) * tp3;\no1b = o1b + (d1tb == 4) * tp4 + (d1tb == 5) * tp5 + (d1tb == 6) * tp6;\no1b = o1b + (d1tb == 7) * tp7 + (d1tb == 8) * tp8 + (d1tb == 9) * tp9;\no1b = o1b + (d1tb == 10) * tp10 + (d1tb == 11) * tp11;\ntpo1 = o1a + (o1b - o1a) * frc1;\nv1f0 = 440 * pow(2, (p1 - 69 + tpo1 / 100) / 12) * pow(2, (transpose + octshift + tune / 100 + vib1 / 100 + bendct / 100) / 12);\nv1vn = 5 + (p1 - 69) / 12 + (transpose + octshift + (tune + vib1 + bendct + tpo1) / 100) / 12;\nv1f1 = v1f0 / (2 * d1);\nv1ph1 = v1ph1 + v1f1 / sr;\nif (v1ph1 >= 1) { v1ph1 = v1ph1 - 1; }\nv1dt1 = v1f1 / sr;\nv1o1 = 2 * v1ph1 - 1;\nif (v1ph1 < v1dt1) { v1bu1 = v1ph1 / v1dt1; v1o1 = v1o1 - (2 * v1bu1 - v1bu1 * v1bu1 - 1); }\nelse if (v1ph1 > 1 - v1dt1) { v1bu1 = (v1ph1 - 1) / v1dt1; v1o1 = v1o1 - (v1bu1 * v1bu1 + 2 * v1bu1 + 1); }\nv1c1 = v1o1; v1st1 = 0;\nif (v1vn < 0.5) { v1c1 = v1o1; } else if (v1vn <= 0.6) { v1st1 = (0.6 - v1vn) * 5; v1c1 = (1 - v1st1) * v1o1 + v1st1 * v1sw1; } else { v1c1 = (v1o1 + v1sw1) * 0.5; }\nv1sw1 = v1o1;\nv1f2 = v1f0 / (2 * d2);\nv1ph2 = v1ph2 + v1f2 / sr;\nif (v1ph2 >= 1) { v1ph2 = v1ph2 - 1; }\nv1dt2 = v1f2 / sr;\nv1o2 = 2 * v1ph2 - 1;\nif (v1ph2 < v1dt2) { v1bu2 = v1ph2 / v1dt2; v1o2 = v1o2 - (2 * v1bu2 - v1bu2 * v1bu2 - 1); }\nelse if (v1ph2 > 1 - v1dt2) { v1bu2 = (v1ph2 - 1) / v1dt2; v1o2 = v1o2 - (v1bu2 * v1bu2 + 2 * v1bu2 + 1); }\nv1c2 = v1o2; v1st2 = 0;\nif (v1vn < 0.5) { v1c2 = v1o2; } else if (v1vn <= 0.6) { v1st2 = (0.6 - v1vn) * 5; v1c2 = (1 - v1st2) * v1o2 + v1st2 * v1sw2; } else { v1c2 = (v1o2 + v1sw2) * 0.5; }\nv1sw2 = v1o2;\nv1f3 = v1f0 / (2 * d3);\nv1ph3 = v1ph3 + v1f3 / sr;\nif (v1ph3 >= 1) { v1ph3 = v1ph3 - 1; }\nv1dt3 = v1f3 / sr;\nv1o3 = 2 * v1ph3 - 1;\nif (v1ph3 < v1dt3) { v1bu3 = v1ph3 / v1dt3; v1o3 = v1o3 - (2 * v1bu3 - v1bu3 * v1bu3 - 1); }\nelse if (v1ph3 > 1 - v1dt3) { v1bu3 = (v1ph3 - 1) / v1dt3; v1o3 = v1o3 - (v1bu3 * v1bu3 + 2 * v1bu3 + 1); }\nv1c3 = v1o3; v1st3 = 0;\nif (v1vn < 0.5) { v1c3 = v1o3; } else if (v1vn <= 0.6) { v1st3 = (0.6 - v1vn) * 5; v1c3 = (1 - v1st3) * v1o3 + v1st3 * v1sw3; } else { v1c3 = (v1o3 + v1sw3) * 0.5; }\nv1sw3 = v1o3;\nv1f4 = v1f0 / (2 * d4) * pow(2, nb / 1200);\nv1ph4 = v1ph4 + v1f4 / sr;\nif (v1ph4 >= 1) { v1ph4 = v1ph4 - 1; }\nv1dt4 = v1f4 / sr;\nv1o4 = 2 * v1ph4 - 1;\nif (v1ph4 < v1dt4) { v1bu4 = v1ph4 / v1dt4; v1o4 = v1o4 - (2 * v1bu4 - v1bu4 * v1bu4 - 1); }\nelse if (v1ph4 > 1 - v1dt4) { v1bu4 = (v1ph4 - 1) / v1dt4; v1o4 = v1o4 - (v1bu4 * v1bu4 + 2 * v1bu4 + 1); }\nv1c4 = v1o4; v1st4 = 0;\nif (v1vn < 0.5) { v1c4 = v1o4; } else if (v1vn <= 0.6) { v1st4 = (0.6 - v1vn) * 5; v1c4 = (1 - v1st4) * v1o4 + v1st4 * v1sw4; } else { v1c4 = (v1o4 + v1sw4) * 0.5; }\nv1sw4 = v1o4;\nv1fx = v1f0 * pow(2, auxdet / 1200);\nif (v1fx > 0.49 * sr) { v1fx = 0.49 * sr; }\nv1phx = v1phx + v1fx / sr;\nif (v1phx >= 1) { v1phx = v1phx - 1; }\nv1dtx = v1fx / sr;\nv1ox = 2 * v1phx - 1;\nif (v1phx < v1dtx) { v1bux = v1phx / v1dtx; v1ox = v1ox - (2 * v1bux - v1bux * v1bux - 1); }\nelse if (v1phx > 1 - v1dtx) { v1bux = (v1phx - 1) / v1dtx; v1ox = v1ox - (v1bux * v1bux + 2 * v1bux + 1); }\nv1cx = v1ox; v1stx = 0;\nif (v1vn < 0.5) { v1cx = v1ox; } else if (v1vn <= 0.6) { v1stx = (0.6 - v1vn) * 5; v1cx = (1 - v1stx) * v1ox + v1stx * v1swx; } else { v1cx = (v1ox + v1swx) * 0.5; }\nv1swx = v1ox;\nv1bus = v1c1 + v1c2 + v1c3 + v1c4 + v1cx * auxgain;\nv1cv1 = clamp(fp1 + fol1 * v1vn, 1, 8.5) - 0.5;\nv1fc1 = 440 * pow(2, v1cv1 - 5) * msfac;\nif (v1fc1 > 0.45 * sr) { v1fc1 = 0.45 * sr; }\nif (v1fc1 < 20) { v1fc1 = 20; }\nv1g1 = tan(pi * v1fc1 / sr);\nv1r1 = clamp(fr1 / 9.7, 0, 1);\nv1Q1 = 0.5 * pow(100, v1r1);\nv1k1 = 1 / v1Q1;\nv1aa1 = 1 / (1 + v1g1 * (v1g1 + v1k1));\nv1ab1 = v1g1 * v1aa1;\nv1ac1 = v1g1 * v1ab1;\nv1wa1 = v1bus - v1a1i2;\nv1ya1 = v1aa1 * v1a1i1 + v1ab1 * v1wa1;\nv1za1 = v1a1i2 + v1ab1 * v1a1i1 + v1ac1 * v1wa1;\nv1hp1 = v1bus - v1k1 * v1ya1 - v1za1;\nv1a1i1 = 2 * v1ya1 - v1a1i1;\nv1a1i2 = 2 * v1za1 - v1a1i2;\nv1wb1 = v1hp1 - v1b1i2;\nv1yb1 = v1aa1 * v1b1i1 + v1ab1 * v1wb1;\nv1zb1 = v1b1i2 + v1ab1 * v1b1i1 + v1ac1 * v1wb1;\nv1bp1 = v1yb1 / sqrt(v1Q1);\nv1b1i1 = 2 * v1yb1 - v1b1i1;\nv1b1i2 = 2 * v1zb1 - v1b1i2;\nv1cv2 = clamp(fp2 + fol2 * v1vn, 1, 8.5) - 0.5;\nv1fc2 = 440 * pow(2, v1cv2 - 5) * msfac;\nif (v1fc2 > 0.45 * sr) { v1fc2 = 0.45 * sr; }\nif (v1fc2 < 20) { v1fc2 = 20; }\nv1g2 = tan(pi * v1fc2 / sr);\nv1r2 = clamp(fr2 / 9.7, 0, 1);\nv1Q2 = 0.5 * pow(100, v1r2);\nv1k2 = 1 / v1Q2;\nv1aa2 = 1 / (1 + v1g2 * (v1g2 + v1k2));\nv1ab2 = v1g2 * v1aa2;\nv1ac2 = v1g2 * v1ab2;\nv1wa2 = v1bus - v1a2i2;\nv1ya2 = v1aa2 * v1a2i1 + v1ab2 * v1wa2;\nv1za2 = v1a2i2 + v1ab2 * v1a2i1 + v1ac2 * v1wa2;\nv1hp2 = v1bus - v1k2 * v1ya2 - v1za2;\nv1a2i1 = 2 * v1ya2 - v1a2i1;\nv1a2i2 = 2 * v1za2 - v1a2i2;\nv1wb2 = v1hp2 - v1b2i2;\nv1yb2 = v1aa2 * v1b2i1 + v1ab2 * v1wb2;\nv1zb2 = v1b2i2 + v1ab2 * v1b2i1 + v1ac2 * v1wb2;\nv1bp2 = v1yb2 / sqrt(v1Q2);\nv1b2i1 = 2 * v1yb2 - v1b2i1;\nv1b2i2 = 2 * v1zb2 - v1b2i2;\nv1cv3 = clamp(fp3 + fol3 * v1vn, 1, 8.5) - 0.5;\nv1fc3 = 440 * pow(2, v1cv3 - 5) * msfac;\nif (v1fc3 > 0.45 * sr) { v1fc3 = 0.45 * sr; }\nif (v1fc3 < 20) { v1fc3 = 20; }\nv1g3 = tan(pi * v1fc3 / sr);\nv1r3 = clamp(fr3 / 9.7, 0, 1);\nv1Q3 = 0.5 * pow(100, v1r3);\nv1k3 = 1 / v1Q3;\nv1aa3 = 1 / (1 + v1g3 * (v1g3 + v1k3));\nv1ab3 = v1g3 * v1aa3;\nv1ac3 = v1g3 * v1ab3;\nv1wa3 = v1bus - v1a3i2;\nv1ya3 = v1aa3 * v1a3i1 + v1ab3 * v1wa3;\nv1za3 = v1a3i2 + v1ab3 * v1a3i1 + v1ac3 * v1wa3;\nv1hp3 = v1bus - v1k3 * v1ya3 - v1za3;\nv1a3i1 = 2 * v1ya3 - v1a3i1;\nv1a3i2 = 2 * v1za3 - v1a3i2;\nv1wb3 = v1hp3 - v1b3i2;\nv1yb3 = v1aa3 * v1b3i1 + v1ab3 * v1wb3;\nv1zb3 = v1b3i2 + v1ab3 * v1b3i1 + v1ac3 * v1wb3;\nv1bp3 = v1yb3 / sqrt(v1Q3);\nv1b3i1 = 2 * v1yb3 - v1b3i1;\nv1b3i2 = 2 * v1zb3 - v1b3i2;\nv1cv4 = clamp(fp4 + fol4 * v1vn, 1, 8.5) - 0.5;\nv1fc4 = 440 * pow(2, v1cv4 - 5) * msfac;\nif (v1fc4 > 0.45 * sr) { v1fc4 = 0.45 * sr; }\nif (v1fc4 < 20) { v1fc4 = 20; }\nv1g4 = tan(pi * v1fc4 / sr);\nv1r4 = clamp(fr4 / 9.7, 0, 1);\nv1Q4 = 0.5 * pow(100, v1r4);\nv1k4 = 1 / v1Q4;\nv1aa4 = 1 / (1 + v1g4 * (v1g4 + v1k4));\nv1ab4 = v1g4 * v1aa4;\nv1ac4 = v1g4 * v1ab4;\nv1wa4 = v1bus - v1a4i2;\nv1ya4 = v1aa4 * v1a4i1 + v1ab4 * v1wa4;\nv1za4 = v1a4i2 + v1ab4 * v1a4i1 + v1ac4 * v1wa4;\nv1hp4 = v1bus - v1k4 * v1ya4 - v1za4;\nv1a4i1 = 2 * v1ya4 - v1a4i1;\nv1a4i2 = 2 * v1za4 - v1a4i2;\nv1wb4 = v1hp4 - v1b4i2;\nv1yb4 = v1aa4 * v1b4i1 + v1ab4 * v1wb4;\nv1zb4 = v1b4i2 + v1ab4 * v1b4i1 + v1ac4 * v1wb4;\nv1bp4 = v1yb4 / sqrt(v1Q4);\nv1b4i1 = 2 * v1yb4 - v1b4i1;\nv1b4i2 = 2 * v1zb4 - v1b4i2;\nv1vg = (1 - velsens / 100) + (velsens / 100) * (v1vel / 127);\nv1amp = envis1 * v1vg * 0.10;\nL1 = (v1bp1 * gL1 + v1bp2 * gL2 + v1bp3 * gL3 + v1bp4 * gL4) * v1amp;\nR1 = (v1bp1 * gR1 + v1bp2 * gR2 + v1bp3 * gR3 + v1bp4 * gR4) * v1amp;\n\n// --- GLOS 2\nif ((v2trig - tprev2) * (v2trig - tprev2) > 0.25) { stage2 = 1; vvstage2 = 1; vvenv2 = 0; vph2 = 0; }\ntprev2 = v2trig;\nif (v2gate > 0.5) {\n\tif (gprev2 <= 0.5) { stage2 = 1; vvstage2 = 1; vvenv2 = 0; vph2 = 0; }\n} else {\n\tif (gprev2 > 0.5) { stage2 = 4; vvstage2 = 3; }\n}\ngprev2 = v2gate;\nmvel2 = v2vel / 127;\nsv2 = (smodsrc == 3) * mvel2 + (1 - (smodsrc == 3)) * ssrc;\nrv2 = (rmodsrc == 3) * mvel2 + (1 - (rmodsrc == 3)) * rsrc;\nsusb2 = sus + (aftertouch / 10) * saft + (modsens / 10) * scc1;\nif (susb2 > 1) { susb2 = 1; }\nsus2 = susb2 + smodamt * sv2 * (1 - susb2);\nif (sus2 > 1) { sus2 = 1; }\nrel2_ms = rel_ms * pow(2, rmodamt * rv2 * 3);\nif (stage2 == 1) {\n\tenv2 = env2 + 1 / (atk_ms / 1000 * sr + 1);\n\tif (env2 >= 1) { env2 = 1; stage2 = 2; }\n} else if (stage2 == 2) {\n\tenv2 = env2 - (1 - sus2) / (dec_ms / 1000 * sr + 1);\n\tif (env2 <= sus2) { env2 = sus2; stage2 = 3; }\n} else if (stage2 == 3) {\n\tenv2 = sus2;\n} else if (stage2 == 4) {\n\tenv2 = env2 * exp(-4.6 / (rel2_ms / 1000 * sr + 1));\n\tif (env2 < 0.00005) { env2 = 0; stage2 = 0; }\n}\nif (vvstage2 == 1) {\n\tvvenv2 = vvenv2 + 1 / (vatk_ms / 1000 * sr + 1);\n\tif (vvenv2 >= 1) { vvenv2 = 1; vvstage2 = 2; }\n} else if (vvstage2 == 2) {\n\tvvenv2 = 1;\n} else if (vvstage2 == 3) {\n\tvvenv2 = vvenv2 * exp(-4.6 / (vrel_ms / 1000 * sr + 1));\n\tif (vvenv2 < 0.00005) { vvenv2 = 0; vvstage2 = 0; }\n}\nenvis2 = gatmix * env2 + (1 - gatmix) * v2gate;\nif (portamento > 0.005) { p2 = p2 + (v2pitch - p2) * cg; } else { p2 = v2pitch; }\nvph2 = vph2 + vbrate / sr;\nif (vph2 >= 1) { vph2 = vph2 - 1; }\nvib2 = sin(twopi * vph2) * vibrato * vvenv2;\nn2 = floor(p2); frc2 = p2 - n2;\nd2ta = (n2 - tproot + 24) % 12;\nd2tb = (d2ta + 1) % 12;\no2a = (d2ta == 1) * tp1 + (d2ta == 2) * tp2 + (d2ta == 3) * tp3;\no2a = o2a + (d2ta == 4) * tp4 + (d2ta == 5) * tp5 + (d2ta == 6) * tp6;\no2a = o2a + (d2ta == 7) * tp7 + (d2ta == 8) * tp8 + (d2ta == 9) * tp9;\no2a = o2a + (d2ta == 10) * tp10 + (d2ta == 11) * tp11;\no2b = (d2tb == 1) * tp1 + (d2tb == 2) * tp2 + (d2tb == 3) * tp3;\no2b = o2b + (d2tb == 4) * tp4 + (d2tb == 5) * tp5 + (d2tb == 6) * tp6;\no2b = o2b + (d2tb == 7) * tp7 + (d2tb == 8) * tp8 + (d2tb == 9) * tp9;\no2b = o2b + (d2tb == 10) * tp10 + (d2tb == 11) * tp11;\ntpo2 = o2a + (o2b - o2a) * frc2;\nv2f0 = 440 * pow(2, (p2 - 69 + tpo2 / 100) / 12) * pow(2, (transpose + octshift + tune / 100 + vib2 / 100 + bendct / 100) / 12);\nv2vn = 5 + (p2 - 69) / 12 + (transpose + octshift + (tune + vib2 + bendct + tpo2) / 100) / 12;\nv2f1 = v2f0 / (2 * d1);\nv2ph1 = v2ph1 + v2f1 / sr;\nif (v2ph1 >= 1) { v2ph1 = v2ph1 - 1; }\nv2dt1 = v2f1 / sr;\nv2o1 = 2 * v2ph1 - 1;\nif (v2ph1 < v2dt1) { v2bu1 = v2ph1 / v2dt1; v2o1 = v2o1 - (2 * v2bu1 - v2bu1 * v2bu1 - 1); }\nelse if (v2ph1 > 1 - v2dt1) { v2bu1 = (v2ph1 - 1) / v2dt1; v2o1 = v2o1 - (v2bu1 * v2bu1 + 2 * v2bu1 + 1); }\nv2c1 = v2o1; v2st1 = 0;\nif (v2vn < 0.5) { v2c1 = v2o1; } else if (v2vn <= 0.6) { v2st1 = (0.6 - v2vn) * 5; v2c1 = (1 - v2st1) * v2o1 + v2st1 * v2sw1; } else { v2c1 = (v2o1 + v2sw1) * 0.5; }\nv2sw1 = v2o1;\nv2f2 = v2f0 / (2 * d2);\nv2ph2 = v2ph2 + v2f2 / sr;\nif (v2ph2 >= 1) { v2ph2 = v2ph2 - 1; }\nv2dt2 = v2f2 / sr;\nv2o2 = 2 * v2ph2 - 1;\nif (v2ph2 < v2dt2) { v2bu2 = v2ph2 / v2dt2; v2o2 = v2o2 - (2 * v2bu2 - v2bu2 * v2bu2 - 1); }\nelse if (v2ph2 > 1 - v2dt2) { v2bu2 = (v2ph2 - 1) / v2dt2; v2o2 = v2o2 - (v2bu2 * v2bu2 + 2 * v2bu2 + 1); }\nv2c2 = v2o2; v2st2 = 0;\nif (v2vn < 0.5) { v2c2 = v2o2; } else if (v2vn <= 0.6) { v2st2 = (0.6 - v2vn) * 5; v2c2 = (1 - v2st2) * v2o2 + v2st2 * v2sw2; } else { v2c2 = (v2o2 + v2sw2) * 0.5; }\nv2sw2 = v2o2;\nv2f3 = v2f0 / (2 * d3);\nv2ph3 = v2ph3 + v2f3 / sr;\nif (v2ph3 >= 1) { v2ph3 = v2ph3 - 1; }\nv2dt3 = v2f3 / sr;\nv2o3 = 2 * v2ph3 - 1;\nif (v2ph3 < v2dt3) { v2bu3 = v2ph3 / v2dt3; v2o3 = v2o3 - (2 * v2bu3 - v2bu3 * v2bu3 - 1); }\nelse if (v2ph3 > 1 - v2dt3) { v2bu3 = (v2ph3 - 1) / v2dt3; v2o3 = v2o3 - (v2bu3 * v2bu3 + 2 * v2bu3 + 1); }\nv2c3 = v2o3; v2st3 = 0;\nif (v2vn < 0.5) { v2c3 = v2o3; } else if (v2vn <= 0.6) { v2st3 = (0.6 - v2vn) * 5; v2c3 = (1 - v2st3) * v2o3 + v2st3 * v2sw3; } else { v2c3 = (v2o3 + v2sw3) * 0.5; }\nv2sw3 = v2o3;\nv2f4 = v2f0 / (2 * d4) * pow(2, nb / 1200);\nv2ph4 = v2ph4 + v2f4 / sr;\nif (v2ph4 >= 1) { v2ph4 = v2ph4 - 1; }\nv2dt4 = v2f4 / sr;\nv2o4 = 2 * v2ph4 - 1;\nif (v2ph4 < v2dt4) { v2bu4 = v2ph4 / v2dt4; v2o4 = v2o4 - (2 * v2bu4 - v2bu4 * v2bu4 - 1); }\nelse if (v2ph4 > 1 - v2dt4) { v2bu4 = (v2ph4 - 1) / v2dt4; v2o4 = v2o4 - (v2bu4 * v2bu4 + 2 * v2bu4 + 1); }\nv2c4 = v2o4; v2st4 = 0;\nif (v2vn < 0.5) { v2c4 = v2o4; } else if (v2vn <= 0.6) { v2st4 = (0.6 - v2vn) * 5; v2c4 = (1 - v2st4) * v2o4 + v2st4 * v2sw4; } else { v2c4 = (v2o4 + v2sw4) * 0.5; }\nv2sw4 = v2o4;\nv2fx = v2f0 * pow(2, auxdet / 1200);\nif (v2fx > 0.49 * sr) { v2fx = 0.49 * sr; }\nv2phx = v2phx + v2fx / sr;\nif (v2phx >= 1) { v2phx = v2phx - 1; }\nv2dtx = v2fx / sr;\nv2ox = 2 * v2phx - 1;\nif (v2phx < v2dtx) { v2bux = v2phx / v2dtx; v2ox = v2ox - (2 * v2bux - v2bux * v2bux - 1); }\nelse if (v2phx > 1 - v2dtx) { v2bux = (v2phx - 1) / v2dtx; v2ox = v2ox - (v2bux * v2bux + 2 * v2bux + 1); }\nv2cx = v2ox; v2stx = 0;\nif (v2vn < 0.5) { v2cx = v2ox; } else if (v2vn <= 0.6) { v2stx = (0.6 - v2vn) * 5; v2cx = (1 - v2stx) * v2ox + v2stx * v2swx; } else { v2cx = (v2ox + v2swx) * 0.5; }\nv2swx = v2ox;\nv2bus = v2c1 + v2c2 + v2c3 + v2c4 + v2cx * auxgain;\nv2cv1 = clamp(fp1 + fol1 * v2vn, 1, 8.5) - 0.5;\nv2fc1 = 440 * pow(2, v2cv1 - 5) * msfac;\nif (v2fc1 > 0.45 * sr) { v2fc1 = 0.45 * sr; }\nif (v2fc1 < 20) { v2fc1 = 20; }\nv2g1 = tan(pi * v2fc1 / sr);\nv2r1 = clamp(fr1 / 9.7, 0, 1);\nv2Q1 = 0.5 * pow(100, v2r1);\nv2k1 = 1 / v2Q1;\nv2aa1 = 1 / (1 + v2g1 * (v2g1 + v2k1));\nv2ab1 = v2g1 * v2aa1;\nv2ac1 = v2g1 * v2ab1;\nv2wa1 = v2bus - v2a1i2;\nv2ya1 = v2aa1 * v2a1i1 + v2ab1 * v2wa1;\nv2za1 = v2a1i2 + v2ab1 * v2a1i1 + v2ac1 * v2wa1;\nv2hp1 = v2bus - v2k1 * v2ya1 - v2za1;\nv2a1i1 = 2 * v2ya1 - v2a1i1;\nv2a1i2 = 2 * v2za1 - v2a1i2;\nv2wb1 = v2hp1 - v2b1i2;\nv2yb1 = v2aa1 * v2b1i1 + v2ab1 * v2wb1;\nv2zb1 = v2b1i2 + v2ab1 * v2b1i1 + v2ac1 * v2wb1;\nv2bp1 = v2yb1 / sqrt(v2Q1);\nv2b1i1 = 2 * v2yb1 - v2b1i1;\nv2b1i2 = 2 * v2zb1 - v2b1i2;\nv2cv2 = clamp(fp2 + fol2 * v2vn, 1, 8.5) - 0.5;\nv2fc2 = 440 * pow(2, v2cv2 - 5) * msfac;\nif (v2fc2 > 0.45 * sr) { v2fc2 = 0.45 * sr; }\nif (v2fc2 < 20) { v2fc2 = 20; }\nv2g2 = tan(pi * v2fc2 / sr);\nv2r2 = clamp(fr2 / 9.7, 0, 1);\nv2Q2 = 0.5 * pow(100, v2r2);\nv2k2 = 1 / v2Q2;\nv2aa2 = 1 / (1 + v2g2 * (v2g2 + v2k2));\nv2ab2 = v2g2 * v2aa2;\nv2ac2 = v2g2 * v2ab2;\nv2wa2 = v2bus - v2a2i2;\nv2ya2 = v2aa2 * v2a2i1 + v2ab2 * v2wa2;\nv2za2 = v2a2i2 + v2ab2 * v2a2i1 + v2ac2 * v2wa2;\nv2hp2 = v2bus - v2k2 * v2ya2 - v2za2;\nv2a2i1 = 2 * v2ya2 - v2a2i1;\nv2a2i2 = 2 * v2za2 - v2a2i2;\nv2wb2 = v2hp2 - v2b2i2;\nv2yb2 = v2aa2 * v2b2i1 + v2ab2 * v2wb2;\nv2zb2 = v2b2i2 + v2ab2 * v2b2i1 + v2ac2 * v2wb2;\nv2bp2 = v2yb2 / sqrt(v2Q2);\nv2b2i1 = 2 * v2yb2 - v2b2i1;\nv2b2i2 = 2 * v2zb2 - v2b2i2;\nv2cv3 = clamp(fp3 + fol3 * v2vn, 1, 8.5) - 0.5;\nv2fc3 = 440 * pow(2, v2cv3 - 5) * msfac;\nif (v2fc3 > 0.45 * sr) { v2fc3 = 0.45 * sr; }\nif (v2fc3 < 20) { v2fc3 = 20; }\nv2g3 = tan(pi * v2fc3 / sr);\nv2r3 = clamp(fr3 / 9.7, 0, 1);\nv2Q3 = 0.5 * pow(100, v2r3);\nv2k3 = 1 / v2Q3;\nv2aa3 = 1 / (1 + v2g3 * (v2g3 + v2k3));\nv2ab3 = v2g3 * v2aa3;\nv2ac3 = v2g3 * v2ab3;\nv2wa3 = v2bus - v2a3i2;\nv2ya3 = v2aa3 * v2a3i1 + v2ab3 * v2wa3;\nv2za3 = v2a3i2 + v2ab3 * v2a3i1 + v2ac3 * v2wa3;\nv2hp3 = v2bus - v2k3 * v2ya3 - v2za3;\nv2a3i1 = 2 * v2ya3 - v2a3i1;\nv2a3i2 = 2 * v2za3 - v2a3i2;\nv2wb3 = v2hp3 - v2b3i2;\nv2yb3 = v2aa3 * v2b3i1 + v2ab3 * v2wb3;\nv2zb3 = v2b3i2 + v2ab3 * v2b3i1 + v2ac3 * v2wb3;\nv2bp3 = v2yb3 / sqrt(v2Q3);\nv2b3i1 = 2 * v2yb3 - v2b3i1;\nv2b3i2 = 2 * v2zb3 - v2b3i2;\nv2cv4 = clamp(fp4 + fol4 * v2vn, 1, 8.5) - 0.5;\nv2fc4 = 440 * pow(2, v2cv4 - 5) * msfac;\nif (v2fc4 > 0.45 * sr) { v2fc4 = 0.45 * sr; }\nif (v2fc4 < 20) { v2fc4 = 20; }\nv2g4 = tan(pi * v2fc4 / sr);\nv2r4 = clamp(fr4 / 9.7, 0, 1);\nv2Q4 = 0.5 * pow(100, v2r4);\nv2k4 = 1 / v2Q4;\nv2aa4 = 1 / (1 + v2g4 * (v2g4 + v2k4));\nv2ab4 = v2g4 * v2aa4;\nv2ac4 = v2g4 * v2ab4;\nv2wa4 = v2bus - v2a4i2;\nv2ya4 = v2aa4 * v2a4i1 + v2ab4 * v2wa4;\nv2za4 = v2a4i2 + v2ab4 * v2a4i1 + v2ac4 * v2wa4;\nv2hp4 = v2bus - v2k4 * v2ya4 - v2za4;\nv2a4i1 = 2 * v2ya4 - v2a4i1;\nv2a4i2 = 2 * v2za4 - v2a4i2;\nv2wb4 = v2hp4 - v2b4i2;\nv2yb4 = v2aa4 * v2b4i1 + v2ab4 * v2wb4;\nv2zb4 = v2b4i2 + v2ab4 * v2b4i1 + v2ac4 * v2wb4;\nv2bp4 = v2yb4 / sqrt(v2Q4);\nv2b4i1 = 2 * v2yb4 - v2b4i1;\nv2b4i2 = 2 * v2zb4 - v2b4i2;\nv2vg = (1 - velsens / 100) + (velsens / 100) * (v2vel / 127);\nv2amp = envis2 * v2vg * 0.10;\nL2 = (v2bp1 * gL1 + v2bp2 * gL2 + v2bp3 * gL3 + v2bp4 * gL4) * v2amp;\nR2 = (v2bp1 * gR1 + v2bp2 * gR2 + v2bp3 * gR3 + v2bp4 * gR4) * v2amp;\n\n// --- 5. Suma glosow\nLmix = (L1 + L2) * pgain;\nRmix = (R1 + R2) * pgain;\n\n// --- 6. Frequency shifter SSB: para kwadraturowa I/Q (6+6 all-pass), modulator, LFO, miks O/U/O+U\n// Tabele wspolczynnikow all-pass (wybor najblizszego samplerate: 44.1/48/88.2/96/192 kHz).\n// H(z) = (z^-1 - a)/(1 - a z^-1); galaz A = I, galaz B = Q, faza(A)-faza(B) ~ +90 deg.\n// Inicjalizacja na najwyzszym poziomie przed if - genexpr wymaga definicji przed galeziami.\nfa1 = -0.62310370; fa2 = 0.29880970; fa3 = 0.77195120;\nfa4 = 0.93825710; fa5 = 0.98423060; fa6 = 0.99638530;\nfb1 = -0.09664570; fb2 = 0.58641420; fb3 = 0.87978070;\nfb4 = 0.99215420; fb5 = 0.96870670; fb6 = 0.99895510;\nif (sr < 46050) {\n\tfa1 = -0.68002300; fa2 = 0.21465450; fa3 = 0.73764760;\n\tfa4 = 0.92928020; fa5 = 0.98222270; fa6 = 0.99598510;\n\tfb1 = -0.19001820; fb2 = 0.52796260; fb3 = 0.86167340;\n\tfb4 = 0.96441490; fb5 = 0.99123080; fb6 = 0.99884290;\n} else if (sr < 68100) {\n\tfa1 = -0.62310370; fa2 = 0.29880970; fa3 = 0.77195120;\n\tfa4 = 0.93825710; fa5 = 0.98423060; fa6 = 0.99638530;\n\tfb1 = -0.09664570; fb2 = 0.58641420; fb3 = 0.87978070;\n\tfb4 = 0.99215420; fb5 = 0.96870670; fb6 = 0.99895510;\n} else if (sr < 92100) {\n\tfa1 = -0.26635410; fa2 = 0.63122130; fa3 = 0.89232030;\n\tfa4 = 0.97074390; fa5 = 0.99221890; fa6 = 0.99814390;\n\tfb1 = 0.33754440; fb2 = 0.79822100; fb3 = 0.94357270;\n\tfb4 = 0.98490280; fb5 = 0.99603980; fb6 = 0.99945880;\n} else if (sr < 144000) {\n\tfa1 = -0.21919960; fa2 = 0.65983950; fa3 = 0.90164110;\n\tfa4 = 0.97330080; fa5 = 0.99288650; fa6 = 0.99829990;\n\tfb1 = 0.38082780; fb2 = 0.81511900; fb3 = 0.94850980;\n\tfb4 = 0.98621240; fb5 = 0.99637570; fb6 = 0.99950410;\n} else {\n\tfa1 = 0.15205470; fa2 = 0.82256820; fa3 = 0.95155100;\n\tfa4 = 0.98696230; fa5 = 0.99650820; fa6 = 0.99915970;\n\tfb1 = 0.65014540; fb2 = 0.90724080; fb3 = 0.97482230;\n\tfb4 = 0.99325510; fb5 = 0.99821410; fb6 = 0.99975450;\n}\n// wspolczynniki LPF wejsciowego 2-pole (15 kHz, max 0.45*sr), HP mokrego 15 Hz i wygladzania\nflpfc = 15000;\nif (flpfc > 0.45 * sr) { flpfc = 0.45 * sr; }\nflpa = 1 - exp(-twopi * flpfc / sr);\nfhpa = 1 - exp(-twopi * 15 / sr);\nfeffa = 1 - exp(-1 / (0.006 * sr));\nfmixa = 1 - exp(-1 / (0.005 * sr));\n\n// LFO (swobodnie biegnacy), skladanie i wygladzanie f_eff oraz mix (0..1)\nfslfo = fslfo + clamp(frate, 0.05, 10) / sr;\nif (fslfo >= 1) { fslfo = fslfo - 1; }\nfefft = clamp(fshift, -5000, 3000) + clamp(ffine, -100, 100) + clamp(fmod, 0, 500) * sin(twopi * fslfo);\nfefft = clamp(fefft, -5000, 3000);\nfeffs = feffs + feffa * (fefft - feffs);\nfmixs = fmixs + fmixa * (clamp(fmix / 100, 0, 1) - fmixs);\n\n// akumulator fazy oscylatora zespolonego (ciagly f_eff, zawijanie takze dla f_eff < 0)\nfsph = fsph + feffs / sr;\nfsph = fsph - floor(fsph);\nfco = cos(twopi * fsph);\nfso = sin(twopi * fsph);\n\n// LPF wejsciowy 2-pole (dwa 1-pole) na L/R\nflpL1 = flpL1 + flpa * (Lmix - flpL1);\nflpL2 = flpL2 + flpa * (flpL1 - flpL2);\nflpR1 = flpR1 + flpa * (Rmix - flpR1);\nflpR2 = flpR2 + flpa * (flpR1 - flpR2);\n\n// para kwadraturowa L: galaz A (I) i galaz B (Q), transposed DF2, 6 sekcji\nfsx = flpL2;\nfsy = -fa1 * fsx + fsaL1; fsaL1 = fsx + fa1 * fsy; fsx = fsy;\nfsy = -fa2 * fsx + fsaL2; fsaL2 = fsx + fa2 * fsy; fsx = fsy;\nfsy = -fa3 * fsx + fsaL3; fsaL3 = fsx + fa3 * fsy; fsx = fsy;\nfsy = -fa4 * fsx + fsaL4; fsaL4 = fsx + fa4 * fsy; fsx = fsy;\nfsy = -fa5 * fsx + fsaL5; fsaL5 = fsx + fa5 * fsy; fsx = fsy;\nfsy = -fa6 * fsx + fsaL6; fsaL6 = fsx + fa6 * fsy; fsx = fsy;\nfsIL = fsx;\nfsx = flpL2;\nfsy = -fb1 * fsx + fsbL1; fsbL1 = fsx + fb1 * fsy; fsx = fsy;\nfsy = -fb2 * fsx + fsbL2; fsbL2 = fsx + fb2 * fsy; fsx = fsy;\nfsy = -fb3 * fsx + fsbL3; fsbL3 = fsx + fb3 * fsy; fsx = fsy;\nfsy = -fb4 * fsx + fsbL4; fsbL4 = fsx + fb4 * fsy; fsx = fsy;\nfsy = -fb5 * fsx + fsbL5; fsbL5 = fsx + fb5 * fsy; fsx = fsy;\nfsy = -fb6 * fsx + fsbL6; fsbL6 = fsx + fb6 * fsy; fsx = fsy;\nfsQL = fsx;\n\n// para kwadraturowa R\nfsx = flpR2;\nfsy = -fa1 * fsx + fsaR1; fsaR1 = fsx + fa1 * fsy; fsx = fsy;\nfsy = -fa2 * fsx + fsaR2; fsaR2 = fsx + fa2 * fsy; fsx = fsy;\nfsy = -fa3 * fsx + fsaR3; fsaR3 = fsx + fa3 * fsy; fsx = fsy;\nfsy = -fa4 * fsx + fsaR4; fsaR4 = fsx + fa4 * fsy; fsx = fsy;\nfsy = -fa5 * fsx + fsaR5; fsaR5 = fsx + fa5 * fsy; fsx = fsy;\nfsy = -fa6 * fsx + fsaR6; fsaR6 = fsx + fa6 * fsy; fsx = fsy;\nfsIR = fsx;\nfsx = flpR2;\nfsy = -fb1 * fsx + fsbR1; fsbR1 = fsx + fb1 * fsy; fsx = fsy;\nfsy = -fb2 * fsx + fsbR2; fsbR2 = fsx + fb2 * fsy; fsx = fsy;\nfsy = -fb3 * fsx + fsbR3; fsbR3 = fsx + fb3 * fsy; fsx = fsy;\nfsy = -fb4 * fsx + fsbR4; fsbR4 = fsx + fb4 * fsy; fsx = fsy;\nfsy = -fb5 * fsx + fsbR5; fsbR5 = fsx + fb5 * fsy; fsx = fsy;\nfsy = -fb6 * fsx + fsbR6; fsbR6 = fsx + fb6 * fsy; fsx = fsy;\nfsQR = fsx;\n\n// modulator SSB (gorna wstega dla f_eff > 0), HP 15 Hz na sciezce mokrej (brak DC)\nfsWL = fsIL * fco - fsQL * fso;\nfsWR = fsIR * fco - fsQR * fso;\nfshL = fsWL - fhlL;\nfhlL = fhlL + fhpa * fshL;\nfshR = fsWR - fhlR;\nfhlR = fhlR + fhpa * fshR;\n\n// miks suchy/wet: 0% = O (identyfikacja sucha), 50% = O+U, 100% = U\nLf = Lmix * (1 - fmixs) + fshL * fmixs;\nRf = Rmix * (1 - fmixs) + fshR * fmixs;\n\n// --- 7. Wyjscie\nlvl = level / 100 * 1.2;\nout1 = clip(Lf * lvl, -0.98, 0.98);\nout2 = clip(Rf * lvl, -0.98, 0.98);\n"
+									"code": "// ReMixturTrautonium - rdzen DSP (genexpr, gen~) v1.2-dev (Etap 2: filtry SVF)\n// Clean-room reimplementacja Neumixturtrautonium (SynthEdit 1.x, 2005, Rick Jelliffe).\n// Tor glosu wg etapow A/B: 4 kanaly subharmoniczne + aux -> wspolna szyna -> 2x SV Filter\n// na kanal (domyslnie HP -> BP, opcjonalnie LP/BR/Bypass) -> Pan; RJ_Swarf (polprobkowy\n// averager); Pitch/Resonance/Follow wg oryginalu; Nachbar 0..-240 ct; Aux Mix 0..8 V;\n// ADSR + drugi ADSR (gate) i GateOrADSRMix; frequency shifter SSB (para kwadratowa I/Q\n// all-pass, modulator, LFO, miks O/U/O+U). Poglos usuniety (decyzja projektowa).\n// Etap 2: kalibrowane mapowanie rezonansu Q(r) z ogranicznikiem stanow (miekkie pole\n// 4. rzedu) i bezpiecznym ogonem samooscylacji, 2x oversampling sekcji SVF (halfband\n// 17-tap), wygladzanie cutoffu/rezonansu/trybu (10 ms), tryby HP->BP/LP/BR/Bypass.\n//\n// Wszystkie parametry to param objects w patcherze gen~ (build_device.py).\n\n// --- 0. Stan (History = pamiec miedzy probkami)\nHistory p1(60), p2(60);\nHistory gprev1(0), stage1(0), env1(0), tprev1(0);\nHistory gprev2(0), stage2(0), env2(0), tprev2(0);\nHistory vph1(0), vvenv1(0), vvstage1(0);\nHistory vph2(0), vvenv2(0), vvstage2(0);\nHistory mb(0);\nHistory saft(0), scc74(0), scc1(0), scc2(0), scc4(0), scc11(0), scc16(0), scc17(0), scc18(0), scc19(0);\nHistory v1ph1(0), v1ph2(0), v1ph3(0), v1ph4(0), v1phx(0);\nHistory v2ph1(0), v2ph2(0), v2ph3(0), v2ph4(0), v2phx(0);\nHistory v1sw1(0), v1sw2(0), v1sw3(0), v1sw4(0), v1swx(0);\nHistory v2sw1(0), v2sw2(0), v2sw3(0), v2sw4(0), v2swx(0);\n// --- Etap 2: stany filtrow (mapowanie rezonansu, wagi trybow, 2x OS, 2x SVF na kanal/glos)\nHistory fltr1(0), fltr2(0), fltr3(0), fltr4(0);\nHistory ft1w0(1), ft1w1(0), ft1w2(0), ft2w0(1), ft2w1(0), ft2w2(0);\nHistory ft3w0(1), ft3w1(0), ft3w2(0), ft4w0(1), ft4w1(0), ft4w2(0);\nHistory v1cvs1(0), v1cvs2(0), v1cvs3(0), v1cvs4(0);\nHistory v1xh1(0), v1xh2(0), v1xh3(0), v1xh4(0), v1xh5(0), v1xh6(0), v1xh7(0);\nHistory v1c1f1i1(0), v1c1f1i2(0), v1c1f1a(0), v1c1f2i1(0), v1c1f2i2(0), v1c1f2a(0);\nHistory v1c2f1i1(0), v1c2f1i2(0), v1c2f1a(0), v1c2f2i1(0), v1c2f2i2(0), v1c2f2a(0);\nHistory v1c3f1i1(0), v1c3f1i2(0), v1c3f1a(0), v1c3f2i1(0), v1c3f2i2(0), v1c3f2a(0);\nHistory v1c4f1i1(0), v1c4f1i2(0), v1c4f1a(0), v1c4f2i1(0), v1c4f2i2(0), v1c4f2a(0);\nHistory v2cvs1(0), v2cvs2(0), v2cvs3(0), v2cvs4(0);\nHistory v2xh1(0), v2xh2(0), v2xh3(0), v2xh4(0), v2xh5(0), v2xh6(0), v2xh7(0);\nHistory v2c1f1i1(0), v2c1f1i2(0), v2c1f1a(0), v2c1f2i1(0), v2c1f2i2(0), v2c1f2a(0);\nHistory v2c2f1i1(0), v2c2f1i2(0), v2c2f1a(0), v2c2f2i1(0), v2c2f2i2(0), v2c2f2a(0);\nHistory v2c3f1i1(0), v2c3f1i2(0), v2c3f1a(0), v2c3f2i1(0), v2c3f2i2(0), v2c3f2a(0);\nHistory v2c4f1i1(0), v2c4f1i2(0), v2c4f1a(0), v2c4f2i1(0), v2c4f2i2(0), v2c4f2a(0);\nHistory fldeL1(0), fldeL2(0), fldeL3(0), fldeL4(0), fldoL1(0), fldoL2(0), fldoL3(0), fldoL4(0);\nHistory fldoL5(0), fldoL6(0), fldoL7(0), fldoL8(0);\nHistory fldeR1(0), fldeR2(0), fldeR3(0), fldeR4(0), fldoR1(0), fldoR2(0), fldoR3(0), fldoR4(0);\nHistory fldoR5(0), fldoR6(0), fldoR7(0), fldoR8(0);\nHistory dclL(0), dclR(0);\nHistory fsaL1(0), fsaL2(0), fsaL3(0), fsaL4(0), fsaL5(0), fsaL6(0);\nHistory fsbL1(0), fsbL2(0), fsbL3(0), fsbL4(0), fsbL5(0), fsbL6(0);\nHistory fsaR1(0), fsaR2(0), fsaR3(0), fsaR4(0), fsaR5(0), fsaR6(0);\nHistory fsbR1(0), fsbR2(0), fsbR3(0), fsbR4(0), fsbR5(0), fsbR6(0);\nHistory flpL1(0), flpL2(0), flpR1(0), flpR2(0);\nHistory fhlL(0), fhlR(0);\nHistory fsph(0), fslfo(0), feffs(0), fmixs(0);\n\n// --- 1. Wspolne: czasy, bend, ekspresja, banki, pan\nsr = samplerate;\ncg = 1;\nif (portamento > 0.005) {\n\tpm_ms = 2000 * pow(portamento / 10, 2);\n\tcg = 1 - exp(-1 / ((pm_ms / 1000) * sr));\n}\nsus = sustain / 100;\natk_ms = 2000 * pow(attack / 100, 3);\ndec_ms = 2000 * pow(decay / 100, 2);\nrel_ms = 5000 * pow(release / 100, 2.5);\nvatk_ms = 12000 * pow(vbatk / 100, 2);\nvrel_ms = 12000 * pow(vbrel / 100, 2);\noctshift = (octave - 1) * 12;\nmba = 1 - exp(-1 / (0.003 * sr));\nmb = mb + mba * (mbend - mb);\nbendct = mb * 4800;\nmsfac = pow(2, mslide - 0.5);\npgain = 0.65 + 0.35 * mpress;\nmka = 1 - exp(-1 / (0.015 * sr));\nsaft = saft + mka * (mafter - saft);\nscc74 = scc74 + mka * (mcc74 - scc74);\nscc1 = scc1 + mka * (mcc1 - scc1);\nscc2 = scc2 + mka * (mcc2 - scc2);\nscc4 = scc4 + mka * (mcc4 - scc4);\nscc11 = scc11 + mka * (mcc11 - scc11);\nscc16 = scc16 + mka * (mcc16 - scc16);\nscc17 = scc17 + mka * (mcc17 - scc17);\nscc18 = scc18 + mka * (mcc18 - scc18);\nscc19 = scc19 + mka * (mcc19 - scc19);\nssrc = saft * (smodsrc == 1) + scc74 * (smodsrc == 2) + scc1 * (smodsrc == 4) + scc2 * (smodsrc == 5);\nssrc = ssrc + scc4 * (smodsrc == 6) + scc11 * (smodsrc == 7);\nssrc = ssrc + scc16 * (smodsrc == 8) + scc17 * (smodsrc == 9) + scc18 * (smodsrc == 10) + scc19 * (smodsrc == 11);\nrsrc = saft * (rmodsrc == 1) + scc74 * (rmodsrc == 2) + scc1 * (rmodsrc == 4) + scc2 * (rmodsrc == 5);\nrsrc = rsrc + scc4 * (rmodsrc == 6) + scc11 * (rmodsrc == 7);\nrsrc = rsrc + scc16 * (rmodsrc == 8) + scc17 * (rmodsrc == 9) + scc18 * (rmodsrc == 10) + scc19 * (rmodsrc == 11);\nsmodamt = smod / 100;\nrmodamt = rmod / 100;\n\nbk0 = (bank < 0.5);\nbk1 = (bank >= 0.5) * (bank < 1.5);\nbk2 = (bank >= 1.5);\nd1 = d1a * bk0 + d1b * bk1 + d1c * bk2;\nd2 = d2a * bk0 + d2b * bk1 + d2c * bk2;\nd3 = d3a * bk0 + d3b * bk1 + d3c * bk2;\nd4 = d4a * bk0 + d4b * bk1 + d4c * bk2;\nnb = nba * bk0 + nbb * bk1 + nbc * bk2;\n\nang1 = (pan1 / 100 + 1) * pi / 4;\ngL1 = (mix1 / 100) * cos(ang1);\ngR1 = (mix1 / 100) * sin(ang1);\nang2 = (pan2 / 100 + 1) * pi / 4;\ngL2 = (mix2 / 100) * cos(ang2);\ngR2 = (mix2 / 100) * sin(ang2);\nang3 = (pan3 / 100 + 1) * pi / 4;\ngL3 = (mix3 / 100) * cos(ang3);\ngR3 = (mix3 / 100) * sin(ang3);\nang4 = (pan4 / 100 + 1) * pi / 4;\ngL4 = (mix4 / 100) * cos(ang4);\ngR4 = (mix4 / 100) * sin(ang4);\nauxgain = auxmix / 8;\ngatmix = clamp((gateadsr + 5) / 10, 0, 1);\n\n// --- 1b. Filtry SVF (Etap 2): mapowanie, wygladzanie, halfband 2x\nflsa = 1 - exp(-1 / (0.010 * sr));\nfl2sr = 2 * sr;\nfdca = 1 - exp(-twopi * 5 / sr);\n// polprokowy halfband 17-tap (Kaiser beta=7, center 0.5): wspolczynniki i wersje x2\nflhc1 = 0.3024108753; flhc3 = -0.0662028147; flhc5 = 0.0156041760; flhc7 = -0.0018122366;\nflh1d = 0.6048217506; flh3d = -0.1324056294; flh5d = 0.0312083520; flh7d = -0.0036244732;\n// mapowanie rezonansu: r = clamp(fr/9.7, 0, 1); Q = 0.7071 * 2^(5.567 r + 0.577 r^6)\nfltr1t = clamp(fr1 / 9.7, 0, 1); fltr1 = fltr1 + flsa * (fltr1t - fltr1);\nfltr2t = clamp(fr2 / 9.7, 0, 1); fltr2 = fltr2 + flsa * (fltr2t - fltr2);\nfltr3t = clamp(fr3 / 9.7, 0, 1); fltr3 = fltr3 + flsa * (fltr3t - fltr3);\nfltr4t = clamp(fr4 / 9.7, 0, 1); fltr4 = fltr4 + flsa * (fltr4t - fltr4);\nflr1s = fltr1 * fltr1; flr1x = flr1s * flr1s * flr1s;\nflQ1 = 0.70710678 * pow(2, 5.567 * fltr1 + 0.577 * flr1x);\nflK1 = 1 / flQ1; flIq1 = 1 / sqrt(flQ1);\nflS11 = flIq1 / 6.0; flS21 = flIq1 / 8.0;\nflP11 = flS11 * flS11; flP11 = flP11 * flP11;\nflP21 = flS21 * flS21; flP21 = flP21 * flP21;\nflU1 = clamp((fltr1 - 0.994) / 0.006, 0, 1);\nflB1 = 0.05 * flU1 * flU1 * (3 - 2 * flU1);\nft1w0 = ft1w0 + flsa * ((ft1 == 0) - ft1w0);\nft1w1 = ft1w1 + flsa * ((ft1 == 1) - ft1w1);\nft1w2 = ft1w2 + flsa * ((ft1 == 2) - ft1w2);\nflr2s = fltr2 * fltr2; flr2x = flr2s * flr2s * flr2s;\nflQ2 = 0.70710678 * pow(2, 5.567 * fltr2 + 0.577 * flr2x);\nflK2 = 1 / flQ2; flIq2 = 1 / sqrt(flQ2);\nflS12 = flIq2 / 6.0; flS22 = flIq2 / 8.0;\nflP12 = flS12 * flS12; flP12 = flP12 * flP12;\nflP22 = flS22 * flS22; flP22 = flP22 * flP22;\nflU2 = clamp((fltr2 - 0.994) / 0.006, 0, 1);\nflB2 = 0.05 * flU2 * flU2 * (3 - 2 * flU2);\nft2w0 = ft2w0 + flsa * ((ft2 == 0) - ft2w0);\nft2w1 = ft2w1 + flsa * ((ft2 == 1) - ft2w1);\nft2w2 = ft2w2 + flsa * ((ft2 == 2) - ft2w2);\nflr3s = fltr3 * fltr3; flr3x = flr3s * flr3s * flr3s;\nflQ3 = 0.70710678 * pow(2, 5.567 * fltr3 + 0.577 * flr3x);\nflK3 = 1 / flQ3; flIq3 = 1 / sqrt(flQ3);\nflS13 = flIq3 / 6.0; flS23 = flIq3 / 8.0;\nflP13 = flS13 * flS13; flP13 = flP13 * flP13;\nflP23 = flS23 * flS23; flP23 = flP23 * flP23;\nflU3 = clamp((fltr3 - 0.994) / 0.006, 0, 1);\nflB3 = 0.05 * flU3 * flU3 * (3 - 2 * flU3);\nft3w0 = ft3w0 + flsa * ((ft3 == 0) - ft3w0);\nft3w1 = ft3w1 + flsa * ((ft3 == 1) - ft3w1);\nft3w2 = ft3w2 + flsa * ((ft3 == 2) - ft3w2);\nflr4s = fltr4 * fltr4; flr4x = flr4s * flr4s * flr4s;\nflQ4 = 0.70710678 * pow(2, 5.567 * fltr4 + 0.577 * flr4x);\nflK4 = 1 / flQ4; flIq4 = 1 / sqrt(flQ4);\nflS14 = flIq4 / 6.0; flS24 = flIq4 / 8.0;\nflP14 = flS14 * flS14; flP14 = flP14 * flP14;\nflP24 = flS24 * flS24; flP24 = flP24 * flP24;\nflU4 = clamp((fltr4 - 0.994) / 0.006, 0, 1);\nflB4 = 0.05 * flU4 * flU4 * (3 - 2 * flU4);\nft4w0 = ft4w0 + flsa * ((ft4 == 0) - ft4w0);\nft4w1 = ft4w1 + flsa * ((ft4 == 1) - ft4w1);\nft4w2 = ft4w2 + flsa * ((ft4 == 2) - ft4w2);\n\n// --- GLOS 1\nif ((v1trig - tprev1) * (v1trig - tprev1) > 0.25) { stage1 = 1; vvstage1 = 1; vvenv1 = 0; vph1 = 0; }\ntprev1 = v1trig;\nif (v1gate > 0.5) {\n\tif (gprev1 <= 0.5) { stage1 = 1; vvstage1 = 1; vvenv1 = 0; vph1 = 0; }\n} else {\n\tif (gprev1 > 0.5) { stage1 = 4; vvstage1 = 3; }\n}\ngprev1 = v1gate;\nmvel1 = v1vel / 127;\nsv1 = (smodsrc == 3) * mvel1 + (1 - (smodsrc == 3)) * ssrc;\nrv1 = (rmodsrc == 3) * mvel1 + (1 - (rmodsrc == 3)) * rsrc;\nsusb1 = sus + (aftertouch / 10) * saft + (modsens / 10) * scc1;\nif (susb1 > 1) { susb1 = 1; }\nsus1 = susb1 + smodamt * sv1 * (1 - susb1);\nif (sus1 > 1) { sus1 = 1; }\nrel1_ms = rel_ms * pow(2, rmodamt * rv1 * 3);\nif (stage1 == 1) {\n\tenv1 = env1 + 1 / (atk_ms / 1000 * sr + 1);\n\tif (env1 >= 1) { env1 = 1; stage1 = 2; }\n} else if (stage1 == 2) {\n\tenv1 = env1 - (1 - sus1) / (dec_ms / 1000 * sr + 1);\n\tif (env1 <= sus1) { env1 = sus1; stage1 = 3; }\n} else if (stage1 == 3) {\n\tenv1 = sus1;\n} else if (stage1 == 4) {\n\tenv1 = env1 * exp(-4.6 / (rel1_ms / 1000 * sr + 1));\n\tif (env1 < 0.00005) { env1 = 0; stage1 = 0; }\n}\nif (vvstage1 == 1) {\n\tvvenv1 = vvenv1 + 1 / (vatk_ms / 1000 * sr + 1);\n\tif (vvenv1 >= 1) { vvenv1 = 1; vvstage1 = 2; }\n} else if (vvstage1 == 2) {\n\tvvenv1 = 1;\n} else if (vvstage1 == 3) {\n\tvvenv1 = vvenv1 * exp(-4.6 / (vrel_ms / 1000 * sr + 1));\n\tif (vvenv1 < 0.00005) { vvenv1 = 0; vvstage1 = 0; }\n}\nenvis1 = gatmix * env1 + (1 - gatmix) * v1gate;\nif (portamento > 0.005) { p1 = p1 + (v1pitch - p1) * cg; } else { p1 = v1pitch; }\nvph1 = vph1 + vbrate / sr;\nif (vph1 >= 1) { vph1 = vph1 - 1; }\nvib1 = sin(twopi * vph1) * vibrato * vvenv1;\nn1 = floor(p1); frc1 = p1 - n1;\nd1ta = (n1 - tproot + 24) % 12;\nd1tb = (d1ta + 1) % 12;\no1a = (d1ta == 1) * tp1 + (d1ta == 2) * tp2 + (d1ta == 3) * tp3;\no1a = o1a + (d1ta == 4) * tp4 + (d1ta == 5) * tp5 + (d1ta == 6) * tp6;\no1a = o1a + (d1ta == 7) * tp7 + (d1ta == 8) * tp8 + (d1ta == 9) * tp9;\no1a = o1a + (d1ta == 10) * tp10 + (d1ta == 11) * tp11;\no1b = (d1tb == 1) * tp1 + (d1tb == 2) * tp2 + (d1tb == 3) * tp3;\no1b = o1b + (d1tb == 4) * tp4 + (d1tb == 5) * tp5 + (d1tb == 6) * tp6;\no1b = o1b + (d1tb == 7) * tp7 + (d1tb == 8) * tp8 + (d1tb == 9) * tp9;\no1b = o1b + (d1tb == 10) * tp10 + (d1tb == 11) * tp11;\ntpo1 = o1a + (o1b - o1a) * frc1;\nv1f0 = 440 * pow(2, (p1 - 69 + tpo1 / 100) / 12) * pow(2, (transpose + octshift + tune / 100 + vib1 / 100 + bendct / 100) / 12);\nv1vn = 5 + (p1 - 69) / 12 + (transpose + octshift + (tune + vib1 + bendct + tpo1) / 100) / 12;\nv1f1 = v1f0 / (2 * d1);\nv1ph1 = v1ph1 + v1f1 / sr;\nif (v1ph1 >= 1) { v1ph1 = v1ph1 - 1; }\nv1dt1 = v1f1 / sr;\nv1o1 = 2 * v1ph1 - 1;\nif (v1ph1 < v1dt1) { v1bu1 = v1ph1 / v1dt1; v1o1 = v1o1 - (2 * v1bu1 - v1bu1 * v1bu1 - 1); }\nelse if (v1ph1 > 1 - v1dt1) { v1bu1 = (v1ph1 - 1) / v1dt1; v1o1 = v1o1 - (v1bu1 * v1bu1 + 2 * v1bu1 + 1); }\nv1c1 = v1o1; v1st1 = 0;\nif (v1vn < 0.5) { v1c1 = v1o1; } else if (v1vn <= 0.6) { v1st1 = (0.6 - v1vn) * 5; v1c1 = (1 - v1st1) * v1o1 + v1st1 * v1sw1; } else { v1c1 = (v1o1 + v1sw1) * 0.5; }\nv1sw1 = v1o1;\nv1f2 = v1f0 / (2 * d2);\nv1ph2 = v1ph2 + v1f2 / sr;\nif (v1ph2 >= 1) { v1ph2 = v1ph2 - 1; }\nv1dt2 = v1f2 / sr;\nv1o2 = 2 * v1ph2 - 1;\nif (v1ph2 < v1dt2) { v1bu2 = v1ph2 / v1dt2; v1o2 = v1o2 - (2 * v1bu2 - v1bu2 * v1bu2 - 1); }\nelse if (v1ph2 > 1 - v1dt2) { v1bu2 = (v1ph2 - 1) / v1dt2; v1o2 = v1o2 - (v1bu2 * v1bu2 + 2 * v1bu2 + 1); }\nv1c2 = v1o2; v1st2 = 0;\nif (v1vn < 0.5) { v1c2 = v1o2; } else if (v1vn <= 0.6) { v1st2 = (0.6 - v1vn) * 5; v1c2 = (1 - v1st2) * v1o2 + v1st2 * v1sw2; } else { v1c2 = (v1o2 + v1sw2) * 0.5; }\nv1sw2 = v1o2;\nv1f3 = v1f0 / (2 * d3);\nv1ph3 = v1ph3 + v1f3 / sr;\nif (v1ph3 >= 1) { v1ph3 = v1ph3 - 1; }\nv1dt3 = v1f3 / sr;\nv1o3 = 2 * v1ph3 - 1;\nif (v1ph3 < v1dt3) { v1bu3 = v1ph3 / v1dt3; v1o3 = v1o3 - (2 * v1bu3 - v1bu3 * v1bu3 - 1); }\nelse if (v1ph3 > 1 - v1dt3) { v1bu3 = (v1ph3 - 1) / v1dt3; v1o3 = v1o3 - (v1bu3 * v1bu3 + 2 * v1bu3 + 1); }\nv1c3 = v1o3; v1st3 = 0;\nif (v1vn < 0.5) { v1c3 = v1o3; } else if (v1vn <= 0.6) { v1st3 = (0.6 - v1vn) * 5; v1c3 = (1 - v1st3) * v1o3 + v1st3 * v1sw3; } else { v1c3 = (v1o3 + v1sw3) * 0.5; }\nv1sw3 = v1o3;\nv1f4 = v1f0 / (2 * d4) * pow(2, nb / 1200);\nv1ph4 = v1ph4 + v1f4 / sr;\nif (v1ph4 >= 1) { v1ph4 = v1ph4 - 1; }\nv1dt4 = v1f4 / sr;\nv1o4 = 2 * v1ph4 - 1;\nif (v1ph4 < v1dt4) { v1bu4 = v1ph4 / v1dt4; v1o4 = v1o4 - (2 * v1bu4 - v1bu4 * v1bu4 - 1); }\nelse if (v1ph4 > 1 - v1dt4) { v1bu4 = (v1ph4 - 1) / v1dt4; v1o4 = v1o4 - (v1bu4 * v1bu4 + 2 * v1bu4 + 1); }\nv1c4 = v1o4; v1st4 = 0;\nif (v1vn < 0.5) { v1c4 = v1o4; } else if (v1vn <= 0.6) { v1st4 = (0.6 - v1vn) * 5; v1c4 = (1 - v1st4) * v1o4 + v1st4 * v1sw4; } else { v1c4 = (v1o4 + v1sw4) * 0.5; }\nv1sw4 = v1o4;\nv1fx = v1f0 * pow(2, auxdet / 1200);\nif (v1fx > 0.49 * sr) { v1fx = 0.49 * sr; }\nv1phx = v1phx + v1fx / sr;\nif (v1phx >= 1) { v1phx = v1phx - 1; }\nv1dtx = v1fx / sr;\nv1ox = 2 * v1phx - 1;\nif (v1phx < v1dtx) { v1bux = v1phx / v1dtx; v1ox = v1ox - (2 * v1bux - v1bux * v1bux - 1); }\nelse if (v1phx > 1 - v1dtx) { v1bux = (v1phx - 1) / v1dtx; v1ox = v1ox - (v1bux * v1bux + 2 * v1bux + 1); }\nv1cx = v1ox; v1stx = 0;\nif (v1vn < 0.5) { v1cx = v1ox; } else if (v1vn <= 0.6) { v1stx = (0.6 - v1vn) * 5; v1cx = (1 - v1stx) * v1ox + v1stx * v1swx; } else { v1cx = (v1ox + v1swx) * 0.5; }\nv1swx = v1ox;\nv1bus = v1c1 + v1c2 + v1c3 + v1c4 + v1cx * auxgain;\n// --- OVERSAMPLING 2x (v1): halfband up (17-tap) -> 4 x lancuch SVF -> pan (2x)\nv1ue = v1xh4;\nv1uo = flh7d * (v1bus + v1xh7) + flh5d * (v1xh1 + v1xh6) + flh3d * (v1xh2 + v1xh5) + flh1d * (v1xh3 + v1xh4);\nv1xh7 = v1xh6; v1xh6 = v1xh5; v1xh5 = v1xh4; v1xh4 = v1xh3;\nv1xh3 = v1xh2; v1xh2 = v1xh1; v1xh1 = v1bus;\n\n// kanal 1, glos 1: cutoff (10 ms smoothing, 1 V/okt, clamp) + 2x SVF\nv1cvt1 = clamp(fp1 + fol1 * v1vn, 1, 8.5) - 0.5;\nv1cvs1 = v1cvs1 + flsa * (v1cvt1 - v1cvs1);\nv1fc1 = 440 * pow(2, v1cvs1 - 5) * msfac;\nif (v1fc1 > 0.45 * sr) { v1fc1 = 0.45 * sr; }\nif (v1fc1 < 20) { v1fc1 = 20; }\nv1g1 = tan(pi * v1fc1 / fl2sr);\nca1 = flK1 - flB1 * clamp(1 - v1c1f1a * v1c1f1a, 0, 1);\nca2 = flK1 - flB1 * clamp(1 - v1c1f2a * v1c1f2a, 0, 1);\nca2 = ca2 + (1.41421356 - ca2) * ft1w1;\nca11 = 1 / (1 + v1g1 * (v1g1 + ca1)); ca12 = v1g1 * ca11; ca13 = v1g1 * ca12;\nca21 = 1 / (1 + v1g1 * (v1g1 + ca2)); ca22 = v1g1 * ca21; ca23 = v1g1 * ca22;\n// v1-1.0: SVF1 (v1ue) -> SVF2 (wagi ft1)\nzx3 = v1ue - v1c1f1i2; zx1 = ca11 * v1c1f1i1 + ca12 * zx3; zx2 = v1c1f1i2 + ca12 * v1c1f1i1 + ca13 * zx3;\nzx1p = zx1 * zx1; zx1n = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP11));\nzx2p = zx2 * zx2; zx2n = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP21));\nzhp = v1ue - ca1 * zx1n - zx2n;\nv1c1f1i1 = 2 * zx1n - v1c1f1i1; v1c1f1i2 = 2 * zx2n - v1c1f1i2; v1c1f1a = clamp(zx1n * flS11, -1, 1);\nzx2in = ft1w0 * zhp + ft1w1 * zx2n + (1 - ft1w0 - ft1w1) * v1ue;\nzx3 = zx2in - v1c1f2i2; zx1 = ca21 * v1c1f2i1 + ca22 * zx3; zx2 = v1c1f2i2 + ca22 * v1c1f2i1 + ca23 * zx3;\nzx1p = zx1 * zx1; zx1b = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP11));\nzx2p = zx2 * zx2; zx2b = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP21));\nzbr = zx2in - ca2 * zx1b;\nv1c1f2i1 = 2 * zx1b - v1c1f2i1; v1c1f2i2 = 2 * zx2b - v1c1f2i2; v1c1f2a = clamp(zx1b * flS11, -1, 1);\nv1ye1 = ft1w0 * (zx1b * flIq1) + ft1w1 * (zx2b * flIq1) + ft1w2 * zbr + (1 - ft1w0 - ft1w1 - ft1w2) * v1ue;\n// v1-1.1: SVF1 (v1uo) -> SVF2 (wagi ft1)\nzx3 = v1uo - v1c1f1i2; zx1 = ca11 * v1c1f1i1 + ca12 * zx3; zx2 = v1c1f1i2 + ca12 * v1c1f1i1 + ca13 * zx3;\nzx1p = zx1 * zx1; zx1n = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP11));\nzx2p = zx2 * zx2; zx2n = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP21));\nzhp = v1uo - ca1 * zx1n - zx2n;\nv1c1f1i1 = 2 * zx1n - v1c1f1i1; v1c1f1i2 = 2 * zx2n - v1c1f1i2; v1c1f1a = clamp(zx1n * flS11, -1, 1);\nzx2in = ft1w0 * zhp + ft1w1 * zx2n + (1 - ft1w0 - ft1w1) * v1uo;\nzx3 = zx2in - v1c1f2i2; zx1 = ca21 * v1c1f2i1 + ca22 * zx3; zx2 = v1c1f2i2 + ca22 * v1c1f2i1 + ca23 * zx3;\nzx1p = zx1 * zx1; zx1b = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP11));\nzx2p = zx2 * zx2; zx2b = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP21));\nzbr = zx2in - ca2 * zx1b;\nv1c1f2i1 = 2 * zx1b - v1c1f2i1; v1c1f2i2 = 2 * zx2b - v1c1f2i2; v1c1f2a = clamp(zx1b * flS11, -1, 1);\nv1yo1 = ft1w0 * (zx1b * flIq1) + ft1w1 * (zx2b * flIq1) + ft1w2 * zbr + (1 - ft1w0 - ft1w1 - ft1w2) * v1uo;\n\n// kanal 2, glos 1: cutoff (10 ms smoothing, 1 V/okt, clamp) + 2x SVF\nv1cvt2 = clamp(fp2 + fol2 * v1vn, 1, 8.5) - 0.5;\nv1cvs2 = v1cvs2 + flsa * (v1cvt2 - v1cvs2);\nv1fc2 = 440 * pow(2, v1cvs2 - 5) * msfac;\nif (v1fc2 > 0.45 * sr) { v1fc2 = 0.45 * sr; }\nif (v1fc2 < 20) { v1fc2 = 20; }\nv1g2 = tan(pi * v1fc2 / fl2sr);\nca1 = flK2 - flB2 * clamp(1 - v1c2f1a * v1c2f1a, 0, 1);\nca2 = flK2 - flB2 * clamp(1 - v1c2f2a * v1c2f2a, 0, 1);\nca2 = ca2 + (1.41421356 - ca2) * ft2w1;\nca11 = 1 / (1 + v1g2 * (v1g2 + ca1)); ca12 = v1g2 * ca11; ca13 = v1g2 * ca12;\nca21 = 1 / (1 + v1g2 * (v1g2 + ca2)); ca22 = v1g2 * ca21; ca23 = v1g2 * ca22;\n// v1-2.0: SVF1 (v1ue) -> SVF2 (wagi ft2)\nzx3 = v1ue - v1c2f1i2; zx1 = ca11 * v1c2f1i1 + ca12 * zx3; zx2 = v1c2f1i2 + ca12 * v1c2f1i1 + ca13 * zx3;\nzx1p = zx1 * zx1; zx1n = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP12));\nzx2p = zx2 * zx2; zx2n = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP22));\nzhp = v1ue - ca1 * zx1n - zx2n;\nv1c2f1i1 = 2 * zx1n - v1c2f1i1; v1c2f1i2 = 2 * zx2n - v1c2f1i2; v1c2f1a = clamp(zx1n * flS12, -1, 1);\nzx2in = ft2w0 * zhp + ft2w1 * zx2n + (1 - ft2w0 - ft2w1) * v1ue;\nzx3 = zx2in - v1c2f2i2; zx1 = ca21 * v1c2f2i1 + ca22 * zx3; zx2 = v1c2f2i2 + ca22 * v1c2f2i1 + ca23 * zx3;\nzx1p = zx1 * zx1; zx1b = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP12));\nzx2p = zx2 * zx2; zx2b = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP22));\nzbr = zx2in - ca2 * zx1b;\nv1c2f2i1 = 2 * zx1b - v1c2f2i1; v1c2f2i2 = 2 * zx2b - v1c2f2i2; v1c2f2a = clamp(zx1b * flS12, -1, 1);\nv1ye2 = ft2w0 * (zx1b * flIq2) + ft2w1 * (zx2b * flIq2) + ft2w2 * zbr + (1 - ft2w0 - ft2w1 - ft2w2) * v1ue;\n// v1-2.1: SVF1 (v1uo) -> SVF2 (wagi ft2)\nzx3 = v1uo - v1c2f1i2; zx1 = ca11 * v1c2f1i1 + ca12 * zx3; zx2 = v1c2f1i2 + ca12 * v1c2f1i1 + ca13 * zx3;\nzx1p = zx1 * zx1; zx1n = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP12));\nzx2p = zx2 * zx2; zx2n = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP22));\nzhp = v1uo - ca1 * zx1n - zx2n;\nv1c2f1i1 = 2 * zx1n - v1c2f1i1; v1c2f1i2 = 2 * zx2n - v1c2f1i2; v1c2f1a = clamp(zx1n * flS12, -1, 1);\nzx2in = ft2w0 * zhp + ft2w1 * zx2n + (1 - ft2w0 - ft2w1) * v1uo;\nzx3 = zx2in - v1c2f2i2; zx1 = ca21 * v1c2f2i1 + ca22 * zx3; zx2 = v1c2f2i2 + ca22 * v1c2f2i1 + ca23 * zx3;\nzx1p = zx1 * zx1; zx1b = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP12));\nzx2p = zx2 * zx2; zx2b = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP22));\nzbr = zx2in - ca2 * zx1b;\nv1c2f2i1 = 2 * zx1b - v1c2f2i1; v1c2f2i2 = 2 * zx2b - v1c2f2i2; v1c2f2a = clamp(zx1b * flS12, -1, 1);\nv1yo2 = ft2w0 * (zx1b * flIq2) + ft2w1 * (zx2b * flIq2) + ft2w2 * zbr + (1 - ft2w0 - ft2w1 - ft2w2) * v1uo;\n\n// kanal 3, glos 1: cutoff (10 ms smoothing, 1 V/okt, clamp) + 2x SVF\nv1cvt3 = clamp(fp3 + fol3 * v1vn, 1, 8.5) - 0.5;\nv1cvs3 = v1cvs3 + flsa * (v1cvt3 - v1cvs3);\nv1fc3 = 440 * pow(2, v1cvs3 - 5) * msfac;\nif (v1fc3 > 0.45 * sr) { v1fc3 = 0.45 * sr; }\nif (v1fc3 < 20) { v1fc3 = 20; }\nv1g3 = tan(pi * v1fc3 / fl2sr);\nca1 = flK3 - flB3 * clamp(1 - v1c3f1a * v1c3f1a, 0, 1);\nca2 = flK3 - flB3 * clamp(1 - v1c3f2a * v1c3f2a, 0, 1);\nca2 = ca2 + (1.41421356 - ca2) * ft3w1;\nca11 = 1 / (1 + v1g3 * (v1g3 + ca1)); ca12 = v1g3 * ca11; ca13 = v1g3 * ca12;\nca21 = 1 / (1 + v1g3 * (v1g3 + ca2)); ca22 = v1g3 * ca21; ca23 = v1g3 * ca22;\n// v1-3.0: SVF1 (v1ue) -> SVF2 (wagi ft3)\nzx3 = v1ue - v1c3f1i2; zx1 = ca11 * v1c3f1i1 + ca12 * zx3; zx2 = v1c3f1i2 + ca12 * v1c3f1i1 + ca13 * zx3;\nzx1p = zx1 * zx1; zx1n = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP13));\nzx2p = zx2 * zx2; zx2n = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP23));\nzhp = v1ue - ca1 * zx1n - zx2n;\nv1c3f1i1 = 2 * zx1n - v1c3f1i1; v1c3f1i2 = 2 * zx2n - v1c3f1i2; v1c3f1a = clamp(zx1n * flS13, -1, 1);\nzx2in = ft3w0 * zhp + ft3w1 * zx2n + (1 - ft3w0 - ft3w1) * v1ue;\nzx3 = zx2in - v1c3f2i2; zx1 = ca21 * v1c3f2i1 + ca22 * zx3; zx2 = v1c3f2i2 + ca22 * v1c3f2i1 + ca23 * zx3;\nzx1p = zx1 * zx1; zx1b = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP13));\nzx2p = zx2 * zx2; zx2b = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP23));\nzbr = zx2in - ca2 * zx1b;\nv1c3f2i1 = 2 * zx1b - v1c3f2i1; v1c3f2i2 = 2 * zx2b - v1c3f2i2; v1c3f2a = clamp(zx1b * flS13, -1, 1);\nv1ye3 = ft3w0 * (zx1b * flIq3) + ft3w1 * (zx2b * flIq3) + ft3w2 * zbr + (1 - ft3w0 - ft3w1 - ft3w2) * v1ue;\n// v1-3.1: SVF1 (v1uo) -> SVF2 (wagi ft3)\nzx3 = v1uo - v1c3f1i2; zx1 = ca11 * v1c3f1i1 + ca12 * zx3; zx2 = v1c3f1i2 + ca12 * v1c3f1i1 + ca13 * zx3;\nzx1p = zx1 * zx1; zx1n = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP13));\nzx2p = zx2 * zx2; zx2n = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP23));\nzhp = v1uo - ca1 * zx1n - zx2n;\nv1c3f1i1 = 2 * zx1n - v1c3f1i1; v1c3f1i2 = 2 * zx2n - v1c3f1i2; v1c3f1a = clamp(zx1n * flS13, -1, 1);\nzx2in = ft3w0 * zhp + ft3w1 * zx2n + (1 - ft3w0 - ft3w1) * v1uo;\nzx3 = zx2in - v1c3f2i2; zx1 = ca21 * v1c3f2i1 + ca22 * zx3; zx2 = v1c3f2i2 + ca22 * v1c3f2i1 + ca23 * zx3;\nzx1p = zx1 * zx1; zx1b = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP13));\nzx2p = zx2 * zx2; zx2b = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP23));\nzbr = zx2in - ca2 * zx1b;\nv1c3f2i1 = 2 * zx1b - v1c3f2i1; v1c3f2i2 = 2 * zx2b - v1c3f2i2; v1c3f2a = clamp(zx1b * flS13, -1, 1);\nv1yo3 = ft3w0 * (zx1b * flIq3) + ft3w1 * (zx2b * flIq3) + ft3w2 * zbr + (1 - ft3w0 - ft3w1 - ft3w2) * v1uo;\n\n// kanal 4, glos 1: cutoff (10 ms smoothing, 1 V/okt, clamp) + 2x SVF\nv1cvt4 = clamp(fp4 + fol4 * v1vn, 1, 8.5) - 0.5;\nv1cvs4 = v1cvs4 + flsa * (v1cvt4 - v1cvs4);\nv1fc4 = 440 * pow(2, v1cvs4 - 5) * msfac;\nif (v1fc4 > 0.45 * sr) { v1fc4 = 0.45 * sr; }\nif (v1fc4 < 20) { v1fc4 = 20; }\nv1g4 = tan(pi * v1fc4 / fl2sr);\nca1 = flK4 - flB4 * clamp(1 - v1c4f1a * v1c4f1a, 0, 1);\nca2 = flK4 - flB4 * clamp(1 - v1c4f2a * v1c4f2a, 0, 1);\nca2 = ca2 + (1.41421356 - ca2) * ft4w1;\nca11 = 1 / (1 + v1g4 * (v1g4 + ca1)); ca12 = v1g4 * ca11; ca13 = v1g4 * ca12;\nca21 = 1 / (1 + v1g4 * (v1g4 + ca2)); ca22 = v1g4 * ca21; ca23 = v1g4 * ca22;\n// v1-4.0: SVF1 (v1ue) -> SVF2 (wagi ft4)\nzx3 = v1ue - v1c4f1i2; zx1 = ca11 * v1c4f1i1 + ca12 * zx3; zx2 = v1c4f1i2 + ca12 * v1c4f1i1 + ca13 * zx3;\nzx1p = zx1 * zx1; zx1n = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP14));\nzx2p = zx2 * zx2; zx2n = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP24));\nzhp = v1ue - ca1 * zx1n - zx2n;\nv1c4f1i1 = 2 * zx1n - v1c4f1i1; v1c4f1i2 = 2 * zx2n - v1c4f1i2; v1c4f1a = clamp(zx1n * flS14, -1, 1);\nzx2in = ft4w0 * zhp + ft4w1 * zx2n + (1 - ft4w0 - ft4w1) * v1ue;\nzx3 = zx2in - v1c4f2i2; zx1 = ca21 * v1c4f2i1 + ca22 * zx3; zx2 = v1c4f2i2 + ca22 * v1c4f2i1 + ca23 * zx3;\nzx1p = zx1 * zx1; zx1b = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP14));\nzx2p = zx2 * zx2; zx2b = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP24));\nzbr = zx2in - ca2 * zx1b;\nv1c4f2i1 = 2 * zx1b - v1c4f2i1; v1c4f2i2 = 2 * zx2b - v1c4f2i2; v1c4f2a = clamp(zx1b * flS14, -1, 1);\nv1ye4 = ft4w0 * (zx1b * flIq4) + ft4w1 * (zx2b * flIq4) + ft4w2 * zbr + (1 - ft4w0 - ft4w1 - ft4w2) * v1ue;\n// v1-4.1: SVF1 (v1uo) -> SVF2 (wagi ft4)\nzx3 = v1uo - v1c4f1i2; zx1 = ca11 * v1c4f1i1 + ca12 * zx3; zx2 = v1c4f1i2 + ca12 * v1c4f1i1 + ca13 * zx3;\nzx1p = zx1 * zx1; zx1n = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP14));\nzx2p = zx2 * zx2; zx2n = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP24));\nzhp = v1uo - ca1 * zx1n - zx2n;\nv1c4f1i1 = 2 * zx1n - v1c4f1i1; v1c4f1i2 = 2 * zx2n - v1c4f1i2; v1c4f1a = clamp(zx1n * flS14, -1, 1);\nzx2in = ft4w0 * zhp + ft4w1 * zx2n + (1 - ft4w0 - ft4w1) * v1uo;\nzx3 = zx2in - v1c4f2i2; zx1 = ca21 * v1c4f2i1 + ca22 * zx3; zx2 = v1c4f2i2 + ca22 * v1c4f2i1 + ca23 * zx3;\nzx1p = zx1 * zx1; zx1b = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP14));\nzx2p = zx2 * zx2; zx2b = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP24));\nzbr = zx2in - ca2 * zx1b;\nv1c4f2i1 = 2 * zx1b - v1c4f2i1; v1c4f2i2 = 2 * zx2b - v1c4f2i2; v1c4f2a = clamp(zx1b * flS14, -1, 1);\nv1yo4 = ft4w0 * (zx1b * flIq4) + ft4w1 * (zx2b * flIq4) + ft4w2 * zbr + (1 - ft4w0 - ft4w1 - ft4w2) * v1uo;\n\nv1Le = v1ye1 * gL1 + v1ye2 * gL2 + v1ye3 * gL3 + v1ye4 * gL4;\nv1Lo = v1yo1 * gL1 + v1yo2 * gL2 + v1yo3 * gL3 + v1yo4 * gL4;\nv1Re = v1ye1 * gR1 + v1ye2 * gR2 + v1ye3 * gR3 + v1ye4 * gR4;\nv1Ro = v1yo1 * gR1 + v1yo2 * gR2 + v1yo3 * gR3 + v1yo4 * gR4;\nv1vg = (1 - velsens / 100) + (velsens / 100) * (v1vel / 127);\nv1amp = envis1 * v1vg * 0.10;\n\n// --- GLOS 2\nif ((v2trig - tprev2) * (v2trig - tprev2) > 0.25) { stage2 = 1; vvstage2 = 1; vvenv2 = 0; vph2 = 0; }\ntprev2 = v2trig;\nif (v2gate > 0.5) {\n\tif (gprev2 <= 0.5) { stage2 = 1; vvstage2 = 1; vvenv2 = 0; vph2 = 0; }\n} else {\n\tif (gprev2 > 0.5) { stage2 = 4; vvstage2 = 3; }\n}\ngprev2 = v2gate;\nmvel2 = v2vel / 127;\nsv2 = (smodsrc == 3) * mvel2 + (1 - (smodsrc == 3)) * ssrc;\nrv2 = (rmodsrc == 3) * mvel2 + (1 - (rmodsrc == 3)) * rsrc;\nsusb2 = sus + (aftertouch / 10) * saft + (modsens / 10) * scc1;\nif (susb2 > 1) { susb2 = 1; }\nsus2 = susb2 + smodamt * sv2 * (1 - susb2);\nif (sus2 > 1) { sus2 = 1; }\nrel2_ms = rel_ms * pow(2, rmodamt * rv2 * 3);\nif (stage2 == 1) {\n\tenv2 = env2 + 1 / (atk_ms / 1000 * sr + 1);\n\tif (env2 >= 1) { env2 = 1; stage2 = 2; }\n} else if (stage2 == 2) {\n\tenv2 = env2 - (1 - sus2) / (dec_ms / 1000 * sr + 1);\n\tif (env2 <= sus2) { env2 = sus2; stage2 = 3; }\n} else if (stage2 == 3) {\n\tenv2 = sus2;\n} else if (stage2 == 4) {\n\tenv2 = env2 * exp(-4.6 / (rel2_ms / 1000 * sr + 1));\n\tif (env2 < 0.00005) { env2 = 0; stage2 = 0; }\n}\nif (vvstage2 == 1) {\n\tvvenv2 = vvenv2 + 1 / (vatk_ms / 1000 * sr + 1);\n\tif (vvenv2 >= 1) { vvenv2 = 1; vvstage2 = 2; }\n} else if (vvstage2 == 2) {\n\tvvenv2 = 1;\n} else if (vvstage2 == 3) {\n\tvvenv2 = vvenv2 * exp(-4.6 / (vrel_ms / 1000 * sr + 1));\n\tif (vvenv2 < 0.00005) { vvenv2 = 0; vvstage2 = 0; }\n}\nenvis2 = gatmix * env2 + (1 - gatmix) * v2gate;\nif (portamento > 0.005) { p2 = p2 + (v2pitch - p2) * cg; } else { p2 = v2pitch; }\nvph2 = vph2 + vbrate / sr;\nif (vph2 >= 1) { vph2 = vph2 - 1; }\nvib2 = sin(twopi * vph2) * vibrato * vvenv2;\nn2 = floor(p2); frc2 = p2 - n2;\nd2ta = (n2 - tproot + 24) % 12;\nd2tb = (d2ta + 1) % 12;\no2a = (d2ta == 1) * tp1 + (d2ta == 2) * tp2 + (d2ta == 3) * tp3;\no2a = o2a + (d2ta == 4) * tp4 + (d2ta == 5) * tp5 + (d2ta == 6) * tp6;\no2a = o2a + (d2ta == 7) * tp7 + (d2ta == 8) * tp8 + (d2ta == 9) * tp9;\no2a = o2a + (d2ta == 10) * tp10 + (d2ta == 11) * tp11;\no2b = (d2tb == 1) * tp1 + (d2tb == 2) * tp2 + (d2tb == 3) * tp3;\no2b = o2b + (d2tb == 4) * tp4 + (d2tb == 5) * tp5 + (d2tb == 6) * tp6;\no2b = o2b + (d2tb == 7) * tp7 + (d2tb == 8) * tp8 + (d2tb == 9) * tp9;\no2b = o2b + (d2tb == 10) * tp10 + (d2tb == 11) * tp11;\ntpo2 = o2a + (o2b - o2a) * frc2;\nv2f0 = 440 * pow(2, (p2 - 69 + tpo2 / 100) / 12) * pow(2, (transpose + octshift + tune / 100 + vib2 / 100 + bendct / 100) / 12);\nv2vn = 5 + (p2 - 69) / 12 + (transpose + octshift + (tune + vib2 + bendct + tpo2) / 100) / 12;\nv2f1 = v2f0 / (2 * d1);\nv2ph1 = v2ph1 + v2f1 / sr;\nif (v2ph1 >= 1) { v2ph1 = v2ph1 - 1; }\nv2dt1 = v2f1 / sr;\nv2o1 = 2 * v2ph1 - 1;\nif (v2ph1 < v2dt1) { v2bu1 = v2ph1 / v2dt1; v2o1 = v2o1 - (2 * v2bu1 - v2bu1 * v2bu1 - 1); }\nelse if (v2ph1 > 1 - v2dt1) { v2bu1 = (v2ph1 - 1) / v2dt1; v2o1 = v2o1 - (v2bu1 * v2bu1 + 2 * v2bu1 + 1); }\nv2c1 = v2o1; v2st1 = 0;\nif (v2vn < 0.5) { v2c1 = v2o1; } else if (v2vn <= 0.6) { v2st1 = (0.6 - v2vn) * 5; v2c1 = (1 - v2st1) * v2o1 + v2st1 * v2sw1; } else { v2c1 = (v2o1 + v2sw1) * 0.5; }\nv2sw1 = v2o1;\nv2f2 = v2f0 / (2 * d2);\nv2ph2 = v2ph2 + v2f2 / sr;\nif (v2ph2 >= 1) { v2ph2 = v2ph2 - 1; }\nv2dt2 = v2f2 / sr;\nv2o2 = 2 * v2ph2 - 1;\nif (v2ph2 < v2dt2) { v2bu2 = v2ph2 / v2dt2; v2o2 = v2o2 - (2 * v2bu2 - v2bu2 * v2bu2 - 1); }\nelse if (v2ph2 > 1 - v2dt2) { v2bu2 = (v2ph2 - 1) / v2dt2; v2o2 = v2o2 - (v2bu2 * v2bu2 + 2 * v2bu2 + 1); }\nv2c2 = v2o2; v2st2 = 0;\nif (v2vn < 0.5) { v2c2 = v2o2; } else if (v2vn <= 0.6) { v2st2 = (0.6 - v2vn) * 5; v2c2 = (1 - v2st2) * v2o2 + v2st2 * v2sw2; } else { v2c2 = (v2o2 + v2sw2) * 0.5; }\nv2sw2 = v2o2;\nv2f3 = v2f0 / (2 * d3);\nv2ph3 = v2ph3 + v2f3 / sr;\nif (v2ph3 >= 1) { v2ph3 = v2ph3 - 1; }\nv2dt3 = v2f3 / sr;\nv2o3 = 2 * v2ph3 - 1;\nif (v2ph3 < v2dt3) { v2bu3 = v2ph3 / v2dt3; v2o3 = v2o3 - (2 * v2bu3 - v2bu3 * v2bu3 - 1); }\nelse if (v2ph3 > 1 - v2dt3) { v2bu3 = (v2ph3 - 1) / v2dt3; v2o3 = v2o3 - (v2bu3 * v2bu3 + 2 * v2bu3 + 1); }\nv2c3 = v2o3; v2st3 = 0;\nif (v2vn < 0.5) { v2c3 = v2o3; } else if (v2vn <= 0.6) { v2st3 = (0.6 - v2vn) * 5; v2c3 = (1 - v2st3) * v2o3 + v2st3 * v2sw3; } else { v2c3 = (v2o3 + v2sw3) * 0.5; }\nv2sw3 = v2o3;\nv2f4 = v2f0 / (2 * d4) * pow(2, nb / 1200);\nv2ph4 = v2ph4 + v2f4 / sr;\nif (v2ph4 >= 1) { v2ph4 = v2ph4 - 1; }\nv2dt4 = v2f4 / sr;\nv2o4 = 2 * v2ph4 - 1;\nif (v2ph4 < v2dt4) { v2bu4 = v2ph4 / v2dt4; v2o4 = v2o4 - (2 * v2bu4 - v2bu4 * v2bu4 - 1); }\nelse if (v2ph4 > 1 - v2dt4) { v2bu4 = (v2ph4 - 1) / v2dt4; v2o4 = v2o4 - (v2bu4 * v2bu4 + 2 * v2bu4 + 1); }\nv2c4 = v2o4; v2st4 = 0;\nif (v2vn < 0.5) { v2c4 = v2o4; } else if (v2vn <= 0.6) { v2st4 = (0.6 - v2vn) * 5; v2c4 = (1 - v2st4) * v2o4 + v2st4 * v2sw4; } else { v2c4 = (v2o4 + v2sw4) * 0.5; }\nv2sw4 = v2o4;\nv2fx = v2f0 * pow(2, auxdet / 1200);\nif (v2fx > 0.49 * sr) { v2fx = 0.49 * sr; }\nv2phx = v2phx + v2fx / sr;\nif (v2phx >= 1) { v2phx = v2phx - 1; }\nv2dtx = v2fx / sr;\nv2ox = 2 * v2phx - 1;\nif (v2phx < v2dtx) { v2bux = v2phx / v2dtx; v2ox = v2ox - (2 * v2bux - v2bux * v2bux - 1); }\nelse if (v2phx > 1 - v2dtx) { v2bux = (v2phx - 1) / v2dtx; v2ox = v2ox - (v2bux * v2bux + 2 * v2bux + 1); }\nv2cx = v2ox; v2stx = 0;\nif (v2vn < 0.5) { v2cx = v2ox; } else if (v2vn <= 0.6) { v2stx = (0.6 - v2vn) * 5; v2cx = (1 - v2stx) * v2ox + v2stx * v2swx; } else { v2cx = (v2ox + v2swx) * 0.5; }\nv2swx = v2ox;\nv2bus = v2c1 + v2c2 + v2c3 + v2c4 + v2cx * auxgain;\n// --- OVERSAMPLING 2x (v2): halfband up (17-tap) -> 4 x lancuch SVF -> pan (2x)\nv2ue = v2xh4;\nv2uo = flh7d * (v2bus + v2xh7) + flh5d * (v2xh1 + v2xh6) + flh3d * (v2xh2 + v2xh5) + flh1d * (v2xh3 + v2xh4);\nv2xh7 = v2xh6; v2xh6 = v2xh5; v2xh5 = v2xh4; v2xh4 = v2xh3;\nv2xh3 = v2xh2; v2xh2 = v2xh1; v2xh1 = v2bus;\n\n// kanal 1, glos 2: cutoff (10 ms smoothing, 1 V/okt, clamp) + 2x SVF\nv2cvt1 = clamp(fp1 + fol1 * v2vn, 1, 8.5) - 0.5;\nv2cvs1 = v2cvs1 + flsa * (v2cvt1 - v2cvs1);\nv2fc1 = 440 * pow(2, v2cvs1 - 5) * msfac;\nif (v2fc1 > 0.45 * sr) { v2fc1 = 0.45 * sr; }\nif (v2fc1 < 20) { v2fc1 = 20; }\nv2g1 = tan(pi * v2fc1 / fl2sr);\nca1 = flK1 - flB1 * clamp(1 - v2c1f1a * v2c1f1a, 0, 1);\nca2 = flK1 - flB1 * clamp(1 - v2c1f2a * v2c1f2a, 0, 1);\nca2 = ca2 + (1.41421356 - ca2) * ft1w1;\nca11 = 1 / (1 + v2g1 * (v2g1 + ca1)); ca12 = v2g1 * ca11; ca13 = v2g1 * ca12;\nca21 = 1 / (1 + v2g1 * (v2g1 + ca2)); ca22 = v2g1 * ca21; ca23 = v2g1 * ca22;\n// v2-1.0: SVF1 (v2ue) -> SVF2 (wagi ft1)\nzx3 = v2ue - v2c1f1i2; zx1 = ca11 * v2c1f1i1 + ca12 * zx3; zx2 = v2c1f1i2 + ca12 * v2c1f1i1 + ca13 * zx3;\nzx1p = zx1 * zx1; zx1n = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP11));\nzx2p = zx2 * zx2; zx2n = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP21));\nzhp = v2ue - ca1 * zx1n - zx2n;\nv2c1f1i1 = 2 * zx1n - v2c1f1i1; v2c1f1i2 = 2 * zx2n - v2c1f1i2; v2c1f1a = clamp(zx1n * flS11, -1, 1);\nzx2in = ft1w0 * zhp + ft1w1 * zx2n + (1 - ft1w0 - ft1w1) * v2ue;\nzx3 = zx2in - v2c1f2i2; zx1 = ca21 * v2c1f2i1 + ca22 * zx3; zx2 = v2c1f2i2 + ca22 * v2c1f2i1 + ca23 * zx3;\nzx1p = zx1 * zx1; zx1b = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP11));\nzx2p = zx2 * zx2; zx2b = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP21));\nzbr = zx2in - ca2 * zx1b;\nv2c1f2i1 = 2 * zx1b - v2c1f2i1; v2c1f2i2 = 2 * zx2b - v2c1f2i2; v2c1f2a = clamp(zx1b * flS11, -1, 1);\nv2ye1 = ft1w0 * (zx1b * flIq1) + ft1w1 * (zx2b * flIq1) + ft1w2 * zbr + (1 - ft1w0 - ft1w1 - ft1w2) * v2ue;\n// v2-1.1: SVF1 (v2uo) -> SVF2 (wagi ft1)\nzx3 = v2uo - v2c1f1i2; zx1 = ca11 * v2c1f1i1 + ca12 * zx3; zx2 = v2c1f1i2 + ca12 * v2c1f1i1 + ca13 * zx3;\nzx1p = zx1 * zx1; zx1n = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP11));\nzx2p = zx2 * zx2; zx2n = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP21));\nzhp = v2uo - ca1 * zx1n - zx2n;\nv2c1f1i1 = 2 * zx1n - v2c1f1i1; v2c1f1i2 = 2 * zx2n - v2c1f1i2; v2c1f1a = clamp(zx1n * flS11, -1, 1);\nzx2in = ft1w0 * zhp + ft1w1 * zx2n + (1 - ft1w0 - ft1w1) * v2uo;\nzx3 = zx2in - v2c1f2i2; zx1 = ca21 * v2c1f2i1 + ca22 * zx3; zx2 = v2c1f2i2 + ca22 * v2c1f2i1 + ca23 * zx3;\nzx1p = zx1 * zx1; zx1b = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP11));\nzx2p = zx2 * zx2; zx2b = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP21));\nzbr = zx2in - ca2 * zx1b;\nv2c1f2i1 = 2 * zx1b - v2c1f2i1; v2c1f2i2 = 2 * zx2b - v2c1f2i2; v2c1f2a = clamp(zx1b * flS11, -1, 1);\nv2yo1 = ft1w0 * (zx1b * flIq1) + ft1w1 * (zx2b * flIq1) + ft1w2 * zbr + (1 - ft1w0 - ft1w1 - ft1w2) * v2uo;\n\n// kanal 2, glos 2: cutoff (10 ms smoothing, 1 V/okt, clamp) + 2x SVF\nv2cvt2 = clamp(fp2 + fol2 * v2vn, 1, 8.5) - 0.5;\nv2cvs2 = v2cvs2 + flsa * (v2cvt2 - v2cvs2);\nv2fc2 = 440 * pow(2, v2cvs2 - 5) * msfac;\nif (v2fc2 > 0.45 * sr) { v2fc2 = 0.45 * sr; }\nif (v2fc2 < 20) { v2fc2 = 20; }\nv2g2 = tan(pi * v2fc2 / fl2sr);\nca1 = flK2 - flB2 * clamp(1 - v2c2f1a * v2c2f1a, 0, 1);\nca2 = flK2 - flB2 * clamp(1 - v2c2f2a * v2c2f2a, 0, 1);\nca2 = ca2 + (1.41421356 - ca2) * ft2w1;\nca11 = 1 / (1 + v2g2 * (v2g2 + ca1)); ca12 = v2g2 * ca11; ca13 = v2g2 * ca12;\nca21 = 1 / (1 + v2g2 * (v2g2 + ca2)); ca22 = v2g2 * ca21; ca23 = v2g2 * ca22;\n// v2-2.0: SVF1 (v2ue) -> SVF2 (wagi ft2)\nzx3 = v2ue - v2c2f1i2; zx1 = ca11 * v2c2f1i1 + ca12 * zx3; zx2 = v2c2f1i2 + ca12 * v2c2f1i1 + ca13 * zx3;\nzx1p = zx1 * zx1; zx1n = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP12));\nzx2p = zx2 * zx2; zx2n = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP22));\nzhp = v2ue - ca1 * zx1n - zx2n;\nv2c2f1i1 = 2 * zx1n - v2c2f1i1; v2c2f1i2 = 2 * zx2n - v2c2f1i2; v2c2f1a = clamp(zx1n * flS12, -1, 1);\nzx2in = ft2w0 * zhp + ft2w1 * zx2n + (1 - ft2w0 - ft2w1) * v2ue;\nzx3 = zx2in - v2c2f2i2; zx1 = ca21 * v2c2f2i1 + ca22 * zx3; zx2 = v2c2f2i2 + ca22 * v2c2f2i1 + ca23 * zx3;\nzx1p = zx1 * zx1; zx1b = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP12));\nzx2p = zx2 * zx2; zx2b = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP22));\nzbr = zx2in - ca2 * zx1b;\nv2c2f2i1 = 2 * zx1b - v2c2f2i1; v2c2f2i2 = 2 * zx2b - v2c2f2i2; v2c2f2a = clamp(zx1b * flS12, -1, 1);\nv2ye2 = ft2w0 * (zx1b * flIq2) + ft2w1 * (zx2b * flIq2) + ft2w2 * zbr + (1 - ft2w0 - ft2w1 - ft2w2) * v2ue;\n// v2-2.1: SVF1 (v2uo) -> SVF2 (wagi ft2)\nzx3 = v2uo - v2c2f1i2; zx1 = ca11 * v2c2f1i1 + ca12 * zx3; zx2 = v2c2f1i2 + ca12 * v2c2f1i1 + ca13 * zx3;\nzx1p = zx1 * zx1; zx1n = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP12));\nzx2p = zx2 * zx2; zx2n = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP22));\nzhp = v2uo - ca1 * zx1n - zx2n;\nv2c2f1i1 = 2 * zx1n - v2c2f1i1; v2c2f1i2 = 2 * zx2n - v2c2f1i2; v2c2f1a = clamp(zx1n * flS12, -1, 1);\nzx2in = ft2w0 * zhp + ft2w1 * zx2n + (1 - ft2w0 - ft2w1) * v2uo;\nzx3 = zx2in - v2c2f2i2; zx1 = ca21 * v2c2f2i1 + ca22 * zx3; zx2 = v2c2f2i2 + ca22 * v2c2f2i1 + ca23 * zx3;\nzx1p = zx1 * zx1; zx1b = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP12));\nzx2p = zx2 * zx2; zx2b = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP22));\nzbr = zx2in - ca2 * zx1b;\nv2c2f2i1 = 2 * zx1b - v2c2f2i1; v2c2f2i2 = 2 * zx2b - v2c2f2i2; v2c2f2a = clamp(zx1b * flS12, -1, 1);\nv2yo2 = ft2w0 * (zx1b * flIq2) + ft2w1 * (zx2b * flIq2) + ft2w2 * zbr + (1 - ft2w0 - ft2w1 - ft2w2) * v2uo;\n\n// kanal 3, glos 2: cutoff (10 ms smoothing, 1 V/okt, clamp) + 2x SVF\nv2cvt3 = clamp(fp3 + fol3 * v2vn, 1, 8.5) - 0.5;\nv2cvs3 = v2cvs3 + flsa * (v2cvt3 - v2cvs3);\nv2fc3 = 440 * pow(2, v2cvs3 - 5) * msfac;\nif (v2fc3 > 0.45 * sr) { v2fc3 = 0.45 * sr; }\nif (v2fc3 < 20) { v2fc3 = 20; }\nv2g3 = tan(pi * v2fc3 / fl2sr);\nca1 = flK3 - flB3 * clamp(1 - v2c3f1a * v2c3f1a, 0, 1);\nca2 = flK3 - flB3 * clamp(1 - v2c3f2a * v2c3f2a, 0, 1);\nca2 = ca2 + (1.41421356 - ca2) * ft3w1;\nca11 = 1 / (1 + v2g3 * (v2g3 + ca1)); ca12 = v2g3 * ca11; ca13 = v2g3 * ca12;\nca21 = 1 / (1 + v2g3 * (v2g3 + ca2)); ca22 = v2g3 * ca21; ca23 = v2g3 * ca22;\n// v2-3.0: SVF1 (v2ue) -> SVF2 (wagi ft3)\nzx3 = v2ue - v2c3f1i2; zx1 = ca11 * v2c3f1i1 + ca12 * zx3; zx2 = v2c3f1i2 + ca12 * v2c3f1i1 + ca13 * zx3;\nzx1p = zx1 * zx1; zx1n = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP13));\nzx2p = zx2 * zx2; zx2n = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP23));\nzhp = v2ue - ca1 * zx1n - zx2n;\nv2c3f1i1 = 2 * zx1n - v2c3f1i1; v2c3f1i2 = 2 * zx2n - v2c3f1i2; v2c3f1a = clamp(zx1n * flS13, -1, 1);\nzx2in = ft3w0 * zhp + ft3w1 * zx2n + (1 - ft3w0 - ft3w1) * v2ue;\nzx3 = zx2in - v2c3f2i2; zx1 = ca21 * v2c3f2i1 + ca22 * zx3; zx2 = v2c3f2i2 + ca22 * v2c3f2i1 + ca23 * zx3;\nzx1p = zx1 * zx1; zx1b = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP13));\nzx2p = zx2 * zx2; zx2b = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP23));\nzbr = zx2in - ca2 * zx1b;\nv2c3f2i1 = 2 * zx1b - v2c3f2i1; v2c3f2i2 = 2 * zx2b - v2c3f2i2; v2c3f2a = clamp(zx1b * flS13, -1, 1);\nv2ye3 = ft3w0 * (zx1b * flIq3) + ft3w1 * (zx2b * flIq3) + ft3w2 * zbr + (1 - ft3w0 - ft3w1 - ft3w2) * v2ue;\n// v2-3.1: SVF1 (v2uo) -> SVF2 (wagi ft3)\nzx3 = v2uo - v2c3f1i2; zx1 = ca11 * v2c3f1i1 + ca12 * zx3; zx2 = v2c3f1i2 + ca12 * v2c3f1i1 + ca13 * zx3;\nzx1p = zx1 * zx1; zx1n = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP13));\nzx2p = zx2 * zx2; zx2n = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP23));\nzhp = v2uo - ca1 * zx1n - zx2n;\nv2c3f1i1 = 2 * zx1n - v2c3f1i1; v2c3f1i2 = 2 * zx2n - v2c3f1i2; v2c3f1a = clamp(zx1n * flS13, -1, 1);\nzx2in = ft3w0 * zhp + ft3w1 * zx2n + (1 - ft3w0 - ft3w1) * v2uo;\nzx3 = zx2in - v2c3f2i2; zx1 = ca21 * v2c3f2i1 + ca22 * zx3; zx2 = v2c3f2i2 + ca22 * v2c3f2i1 + ca23 * zx3;\nzx1p = zx1 * zx1; zx1b = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP13));\nzx2p = zx2 * zx2; zx2b = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP23));\nzbr = zx2in - ca2 * zx1b;\nv2c3f2i1 = 2 * zx1b - v2c3f2i1; v2c3f2i2 = 2 * zx2b - v2c3f2i2; v2c3f2a = clamp(zx1b * flS13, -1, 1);\nv2yo3 = ft3w0 * (zx1b * flIq3) + ft3w1 * (zx2b * flIq3) + ft3w2 * zbr + (1 - ft3w0 - ft3w1 - ft3w2) * v2uo;\n\n// kanal 4, glos 2: cutoff (10 ms smoothing, 1 V/okt, clamp) + 2x SVF\nv2cvt4 = clamp(fp4 + fol4 * v2vn, 1, 8.5) - 0.5;\nv2cvs4 = v2cvs4 + flsa * (v2cvt4 - v2cvs4);\nv2fc4 = 440 * pow(2, v2cvs4 - 5) * msfac;\nif (v2fc4 > 0.45 * sr) { v2fc4 = 0.45 * sr; }\nif (v2fc4 < 20) { v2fc4 = 20; }\nv2g4 = tan(pi * v2fc4 / fl2sr);\nca1 = flK4 - flB4 * clamp(1 - v2c4f1a * v2c4f1a, 0, 1);\nca2 = flK4 - flB4 * clamp(1 - v2c4f2a * v2c4f2a, 0, 1);\nca2 = ca2 + (1.41421356 - ca2) * ft4w1;\nca11 = 1 / (1 + v2g4 * (v2g4 + ca1)); ca12 = v2g4 * ca11; ca13 = v2g4 * ca12;\nca21 = 1 / (1 + v2g4 * (v2g4 + ca2)); ca22 = v2g4 * ca21; ca23 = v2g4 * ca22;\n// v2-4.0: SVF1 (v2ue) -> SVF2 (wagi ft4)\nzx3 = v2ue - v2c4f1i2; zx1 = ca11 * v2c4f1i1 + ca12 * zx3; zx2 = v2c4f1i2 + ca12 * v2c4f1i1 + ca13 * zx3;\nzx1p = zx1 * zx1; zx1n = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP14));\nzx2p = zx2 * zx2; zx2n = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP24));\nzhp = v2ue - ca1 * zx1n - zx2n;\nv2c4f1i1 = 2 * zx1n - v2c4f1i1; v2c4f1i2 = 2 * zx2n - v2c4f1i2; v2c4f1a = clamp(zx1n * flS14, -1, 1);\nzx2in = ft4w0 * zhp + ft4w1 * zx2n + (1 - ft4w0 - ft4w1) * v2ue;\nzx3 = zx2in - v2c4f2i2; zx1 = ca21 * v2c4f2i1 + ca22 * zx3; zx2 = v2c4f2i2 + ca22 * v2c4f2i1 + ca23 * zx3;\nzx1p = zx1 * zx1; zx1b = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP14));\nzx2p = zx2 * zx2; zx2b = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP24));\nzbr = zx2in - ca2 * zx1b;\nv2c4f2i1 = 2 * zx1b - v2c4f2i1; v2c4f2i2 = 2 * zx2b - v2c4f2i2; v2c4f2a = clamp(zx1b * flS14, -1, 1);\nv2ye4 = ft4w0 * (zx1b * flIq4) + ft4w1 * (zx2b * flIq4) + ft4w2 * zbr + (1 - ft4w0 - ft4w1 - ft4w2) * v2ue;\n// v2-4.1: SVF1 (v2uo) -> SVF2 (wagi ft4)\nzx3 = v2uo - v2c4f1i2; zx1 = ca11 * v2c4f1i1 + ca12 * zx3; zx2 = v2c4f1i2 + ca12 * v2c4f1i1 + ca13 * zx3;\nzx1p = zx1 * zx1; zx1n = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP14));\nzx2p = zx2 * zx2; zx2n = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP24));\nzhp = v2uo - ca1 * zx1n - zx2n;\nv2c4f1i1 = 2 * zx1n - v2c4f1i1; v2c4f1i2 = 2 * zx2n - v2c4f1i2; v2c4f1a = clamp(zx1n * flS14, -1, 1);\nzx2in = ft4w0 * zhp + ft4w1 * zx2n + (1 - ft4w0 - ft4w1) * v2uo;\nzx3 = zx2in - v2c4f2i2; zx1 = ca21 * v2c4f2i1 + ca22 * zx3; zx2 = v2c4f2i2 + ca22 * v2c4f2i1 + ca23 * zx3;\nzx1p = zx1 * zx1; zx1b = zx1 / sqrt(sqrt(1 + zx1p * zx1p * flP14));\nzx2p = zx2 * zx2; zx2b = zx2 / sqrt(sqrt(1 + zx2p * zx2p * flP24));\nzbr = zx2in - ca2 * zx1b;\nv2c4f2i1 = 2 * zx1b - v2c4f2i1; v2c4f2i2 = 2 * zx2b - v2c4f2i2; v2c4f2a = clamp(zx1b * flS14, -1, 1);\nv2yo4 = ft4w0 * (zx1b * flIq4) + ft4w1 * (zx2b * flIq4) + ft4w2 * zbr + (1 - ft4w0 - ft4w1 - ft4w2) * v2uo;\n\nv2Le = v2ye1 * gL1 + v2ye2 * gL2 + v2ye3 * gL3 + v2ye4 * gL4;\nv2Lo = v2yo1 * gL1 + v2yo2 * gL2 + v2yo3 * gL3 + v2yo4 * gL4;\nv2Re = v2ye1 * gR1 + v2ye2 * gR2 + v2ye3 * gR3 + v2ye4 * gR4;\nv2Ro = v2yo1 * gR1 + v2yo2 * gR2 + v2yo3 * gR3 + v2yo4 * gR4;\nv2vg = (1 - velsens / 100) + (velsens / 100) * (v2vel / 127);\nv2amp = envis2 * v2vg * 0.10;\n\n// --- 5. Suma glosow i decymacja 2x -> 1x (halfband 17-tap, wspolny decymerator L/R)\nfltLe = v1amp * v1Le + v2amp * v2Le;\nfltLo = v1amp * v1Lo + v2amp * v2Lo;\nfltRe = v1amp * v1Re + v2amp * v2Re;\nfltRo = v1amp * v1Ro + v2amp * v2Ro;\nfltzL = 0.5 * fldeL4 + flhc7 * (fldoL1 + fldoL8) + flhc5 * (fldoL2 + fldoL7) + flhc3 * (fldoL3 + fldoL6) + flhc1 * (fldoL4 + fldoL5);\nfldeL4 = fldeL3; fldeL3 = fldeL2; fldeL2 = fldeL1; fldeL1 = fltLe;\nfldoL8 = fldoL7; fldoL7 = fldoL6; fldoL6 = fldoL5; fldoL5 = fldoL4; fldoL4 = fldoL3; fldoL3 = fldoL2; fldoL2 = fldoL1; fldoL1 = fltLo;\nfltzR = 0.5 * fldeR4 + flhc7 * (fldoR1 + fldoR8) + flhc5 * (fldoR2 + fldoR7) + flhc3 * (fldoR3 + fldoR6) + flhc1 * (fldoR4 + fldoR5);\nfldeR4 = fldeR3; fldeR3 = fldeR2; fldeR2 = fldeR1; fldeR1 = fltRe;\nfldoR8 = fldoR7; fldoR7 = fldoR6; fldoR6 = fldoR5; fldoR5 = fldoR4; fldoR4 = fldoR3; fldoR3 = fldoR2; fldoR2 = fldoR1; fldoR1 = fltRo;\nLmix = fltzL * pgain;\nRmix = fltzR * pgain;\n// DC blocker 5 Hz (usunie ewentualny offset z nasycenia/trybu LP/Bypass)\nfltdcL = Lmix - dclL;\ndclL = dclL + fdca * fltdcL;\nLmix = fltdcL;\nfltdcR = Rmix - dclR;\ndclR = dclR + fdca * fltdcR;\nRmix = fltdcR;\n\n// --- 6. Frequency shifter SSB: para kwadraturowa I/Q (6+6 all-pass), modulator, LFO, miks O/U/O+U\n// Tabele wspolczynnikow all-pass (wybor najblizszego samplerate: 44.1/48/88.2/96/192 kHz).\n// H(z) = (z^-1 - a)/(1 - a z^-1); galaz A = I, galaz B = Q, faza(A)-faza(B) ~ +90 deg.\n// Inicjalizacja na najwyzszym poziomie przed if - genexpr wymaga definicji przed galeziami.\nfa1 = -0.62310370; fa2 = 0.29880970; fa3 = 0.77195120;\nfa4 = 0.93825710; fa5 = 0.98423060; fa6 = 0.99638530;\nfb1 = -0.09664570; fb2 = 0.58641420; fb3 = 0.87978070;\nfb4 = 0.99215420; fb5 = 0.96870670; fb6 = 0.99895510;\nif (sr < 46050) {\n\tfa1 = -0.68002300; fa2 = 0.21465450; fa3 = 0.73764760;\n\tfa4 = 0.92928020; fa5 = 0.98222270; fa6 = 0.99598510;\n\tfb1 = -0.19001820; fb2 = 0.52796260; fb3 = 0.86167340;\n\tfb4 = 0.96441490; fb5 = 0.99123080; fb6 = 0.99884290;\n} else if (sr < 68100) {\n\tfa1 = -0.62310370; fa2 = 0.29880970; fa3 = 0.77195120;\n\tfa4 = 0.93825710; fa5 = 0.98423060; fa6 = 0.99638530;\n\tfb1 = -0.09664570; fb2 = 0.58641420; fb3 = 0.87978070;\n\tfb4 = 0.99215420; fb5 = 0.96870670; fb6 = 0.99895510;\n} else if (sr < 92100) {\n\tfa1 = -0.26635410; fa2 = 0.63122130; fa3 = 0.89232030;\n\tfa4 = 0.97074390; fa5 = 0.99221890; fa6 = 0.99814390;\n\tfb1 = 0.33754440; fb2 = 0.79822100; fb3 = 0.94357270;\n\tfb4 = 0.98490280; fb5 = 0.99603980; fb6 = 0.99945880;\n} else if (sr < 144000) {\n\tfa1 = -0.21919960; fa2 = 0.65983950; fa3 = 0.90164110;\n\tfa4 = 0.97330080; fa5 = 0.99288650; fa6 = 0.99829990;\n\tfb1 = 0.38082780; fb2 = 0.81511900; fb3 = 0.94850980;\n\tfb4 = 0.98621240; fb5 = 0.99637570; fb6 = 0.99950410;\n} else {\n\tfa1 = 0.15205470; fa2 = 0.82256820; fa3 = 0.95155100;\n\tfa4 = 0.98696230; fa5 = 0.99650820; fa6 = 0.99915970;\n\tfb1 = 0.65014540; fb2 = 0.90724080; fb3 = 0.97482230;\n\tfb4 = 0.99325510; fb5 = 0.99821410; fb6 = 0.99975450;\n}\n// wspolczynniki LPF wejsciowego 2-pole (15 kHz, max 0.45*sr), HP mokrego 15 Hz i wygladzania\nflpfc = 15000;\nif (flpfc > 0.45 * sr) { flpfc = 0.45 * sr; }\nflpa = 1 - exp(-twopi * flpfc / sr);\nfhpa = 1 - exp(-twopi * 15 / sr);\nfeffa = 1 - exp(-1 / (0.006 * sr));\nfmixa = 1 - exp(-1 / (0.005 * sr));\n\n// LFO (swobodnie biegnacy), skladanie i wygladzanie f_eff oraz mix (0..1)\nfslfo = fslfo + clamp(frate, 0.05, 10) / sr;\nif (fslfo >= 1) { fslfo = fslfo - 1; }\nfefft = clamp(fshift, -5000, 3000) + clamp(ffine, -100, 100) + clamp(fmod, 0, 500) * sin(twopi * fslfo);\nfefft = clamp(fefft, -5000, 3000);\nfeffs = feffs + feffa * (fefft - feffs);\nfmixs = fmixs + fmixa * (clamp(fmix / 100, 0, 1) - fmixs);\n\n// akumulator fazy oscylatora zespolonego (ciagly f_eff, zawijanie takze dla f_eff < 0)\nfsph = fsph + feffs / sr;\nfsph = fsph - floor(fsph);\nfco = cos(twopi * fsph);\nfso = sin(twopi * fsph);\n\n// LPF wejsciowy 2-pole (dwa 1-pole) na L/R\nflpL1 = flpL1 + flpa * (Lmix - flpL1);\nflpL2 = flpL2 + flpa * (flpL1 - flpL2);\nflpR1 = flpR1 + flpa * (Rmix - flpR1);\nflpR2 = flpR2 + flpa * (flpR1 - flpR2);\n\n// para kwadraturowa L: galaz A (I) i galaz B (Q), transposed DF2, 6 sekcji\nfsx = flpL2;\nfsy = -fa1 * fsx + fsaL1; fsaL1 = fsx + fa1 * fsy; fsx = fsy;\nfsy = -fa2 * fsx + fsaL2; fsaL2 = fsx + fa2 * fsy; fsx = fsy;\nfsy = -fa3 * fsx + fsaL3; fsaL3 = fsx + fa3 * fsy; fsx = fsy;\nfsy = -fa4 * fsx + fsaL4; fsaL4 = fsx + fa4 * fsy; fsx = fsy;\nfsy = -fa5 * fsx + fsaL5; fsaL5 = fsx + fa5 * fsy; fsx = fsy;\nfsy = -fa6 * fsx + fsaL6; fsaL6 = fsx + fa6 * fsy; fsx = fsy;\nfsIL = fsx;\nfsx = flpL2;\nfsy = -fb1 * fsx + fsbL1; fsbL1 = fsx + fb1 * fsy; fsx = fsy;\nfsy = -fb2 * fsx + fsbL2; fsbL2 = fsx + fb2 * fsy; fsx = fsy;\nfsy = -fb3 * fsx + fsbL3; fsbL3 = fsx + fb3 * fsy; fsx = fsy;\nfsy = -fb4 * fsx + fsbL4; fsbL4 = fsx + fb4 * fsy; fsx = fsy;\nfsy = -fb5 * fsx + fsbL5; fsbL5 = fsx + fb5 * fsy; fsx = fsy;\nfsy = -fb6 * fsx + fsbL6; fsbL6 = fsx + fb6 * fsy; fsx = fsy;\nfsQL = fsx;\n\n// para kwadraturowa R\nfsx = flpR2;\nfsy = -fa1 * fsx + fsaR1; fsaR1 = fsx + fa1 * fsy; fsx = fsy;\nfsy = -fa2 * fsx + fsaR2; fsaR2 = fsx + fa2 * fsy; fsx = fsy;\nfsy = -fa3 * fsx + fsaR3; fsaR3 = fsx + fa3 * fsy; fsx = fsy;\nfsy = -fa4 * fsx + fsaR4; fsaR4 = fsx + fa4 * fsy; fsx = fsy;\nfsy = -fa5 * fsx + fsaR5; fsaR5 = fsx + fa5 * fsy; fsx = fsy;\nfsy = -fa6 * fsx + fsaR6; fsaR6 = fsx + fa6 * fsy; fsx = fsy;\nfsIR = fsx;\nfsx = flpR2;\nfsy = -fb1 * fsx + fsbR1; fsbR1 = fsx + fb1 * fsy; fsx = fsy;\nfsy = -fb2 * fsx + fsbR2; fsbR2 = fsx + fb2 * fsy; fsx = fsy;\nfsy = -fb3 * fsx + fsbR3; fsbR3 = fsx + fb3 * fsy; fsx = fsy;\nfsy = -fb4 * fsx + fsbR4; fsbR4 = fsx + fb4 * fsy; fsx = fsy;\nfsy = -fb5 * fsx + fsbR5; fsbR5 = fsx + fb5 * fsy; fsx = fsy;\nfsy = -fb6 * fsx + fsbR6; fsbR6 = fsx + fb6 * fsy; fsx = fsy;\nfsQR = fsx;\n\n// modulator SSB (gorna wstega dla f_eff > 0), HP 15 Hz na sciezce mokrej (brak DC)\nfsWL = fsIL * fco - fsQL * fso;\nfsWR = fsIR * fco - fsQR * fso;\nfshL = fsWL - fhlL;\nfhlL = fhlL + fhpa * fshL;\nfshR = fsWR - fhlR;\nfhlR = fhlR + fhpa * fshR;\n\n// miks suchy/wet: 0% = O (identyfikacja sucha), 50% = O+U, 100% = U\nLf = Lmix * (1 - fmixs) + fshL * fmixs;\nRf = Rmix * (1 - fmixs) + fshR * fmixs;\n\n// --- 7. Wyjscie\nlvl = level / 100 * 1.2;\nout1 = clip(Lf * lvl, -0.98, 0.98);\nout2 = clip(Rf * lvl, -0.98, 0.98);\n"
 								}
 							},
 							{
@@ -1558,6 +1558,78 @@
 							},
 							{
 								"box": {
+									"id": "obj-param-ft1",
+									"maxclass": "newobj",
+									"text": "param ft1 @default 0 @min 0 @max 3",
+									"numinlets": 0,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"patching_rect": [
+										660.0,
+										298.0,
+										140.0,
+										22.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "obj-param-ft2",
+									"maxclass": "newobj",
+									"text": "param ft2 @default 0 @min 0 @max 3",
+									"numinlets": 0,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"patching_rect": [
+										810.0,
+										298.0,
+										140.0,
+										22.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "obj-param-ft3",
+									"maxclass": "newobj",
+									"text": "param ft3 @default 0 @min 0 @max 3",
+									"numinlets": 0,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"patching_rect": [
+										60.0,
+										322.0,
+										140.0,
+										22.0
+									]
+								}
+							},
+							{
+								"box": {
+									"id": "obj-param-ft4",
+									"maxclass": "newobj",
+									"text": "param ft4 @default 0 @min 0 @max 3",
+									"numinlets": 0,
+									"numoutlets": 1,
+									"outlettype": [
+										""
+									],
+									"patching_rect": [
+										210.0,
+										322.0,
+										140.0,
+										22.0
+									]
+								}
+							},
+							{
+								"box": {
 									"id": "obj-param-v1pitch",
 									"maxclass": "newobj",
 									"text": "param v1pitch @default 60 @min 0 @max 127",
@@ -1567,8 +1639,8 @@
 										""
 									],
 									"patching_rect": [
-										660.0,
-										298.0,
+										360.0,
+										322.0,
 										140.0,
 										22.0
 									]
@@ -1585,8 +1657,8 @@
 										""
 									],
 									"patching_rect": [
-										810.0,
-										298.0,
+										510.0,
+										322.0,
 										140.0,
 										22.0
 									]
@@ -1603,7 +1675,7 @@
 										""
 									],
 									"patching_rect": [
-										60.0,
+										660.0,
 										322.0,
 										140.0,
 										22.0
@@ -1621,7 +1693,7 @@
 										""
 									],
 									"patching_rect": [
-										210.0,
+										810.0,
 										322.0,
 										140.0,
 										22.0
@@ -1639,8 +1711,8 @@
 										""
 									],
 									"patching_rect": [
-										360.0,
-										322.0,
+										60.0,
+										346.0,
 										140.0,
 										22.0
 									]
@@ -1657,8 +1729,8 @@
 										""
 									],
 									"patching_rect": [
-										510.0,
-										322.0,
+										210.0,
+										346.0,
 										140.0,
 										22.0
 									]
@@ -1675,8 +1747,8 @@
 										""
 									],
 									"patching_rect": [
-										660.0,
-										322.0,
+										360.0,
+										346.0,
 										140.0,
 										22.0
 									]
@@ -1693,8 +1765,8 @@
 										""
 									],
 									"patching_rect": [
-										810.0,
-										322.0,
+										510.0,
+										346.0,
 										140.0,
 										22.0
 									]
@@ -1711,7 +1783,7 @@
 										""
 									],
 									"patching_rect": [
-										60.0,
+										660.0,
 										346.0,
 										140.0,
 										22.0
@@ -1729,7 +1801,7 @@
 										""
 									],
 									"patching_rect": [
-										210.0,
+										810.0,
 										346.0,
 										140.0,
 										22.0
@@ -1747,8 +1819,8 @@
 										""
 									],
 									"patching_rect": [
-										360.0,
-										346.0,
+										60.0,
+										370.0,
 										140.0,
 										22.0
 									]
@@ -1765,8 +1837,8 @@
 										""
 									],
 									"patching_rect": [
-										510.0,
-										346.0,
+										210.0,
+										370.0,
 										140.0,
 										22.0
 									]
@@ -1783,8 +1855,8 @@
 										""
 									],
 									"patching_rect": [
-										660.0,
-										346.0,
+										360.0,
+										370.0,
 										140.0,
 										22.0
 									]
@@ -1801,8 +1873,8 @@
 										""
 									],
 									"patching_rect": [
-										810.0,
-										346.0,
+										510.0,
+										370.0,
 										140.0,
 										22.0
 									]
@@ -1819,7 +1891,7 @@
 										""
 									],
 									"patching_rect": [
-										60.0,
+										660.0,
 										370.0,
 										140.0,
 										22.0
@@ -1837,7 +1909,7 @@
 										""
 									],
 									"patching_rect": [
-										210.0,
+										810.0,
 										370.0,
 										140.0,
 										22.0
@@ -1855,8 +1927,8 @@
 										""
 									],
 									"patching_rect": [
-										360.0,
-										370.0,
+										60.0,
+										394.0,
 										140.0,
 										22.0
 									]
@@ -1873,8 +1945,8 @@
 										""
 									],
 									"patching_rect": [
-										510.0,
-										370.0,
+										210.0,
+										394.0,
 										140.0,
 										22.0
 									]
@@ -1891,8 +1963,8 @@
 										""
 									],
 									"patching_rect": [
-										660.0,
-										370.0,
+										360.0,
+										394.0,
 										140.0,
 										22.0
 									]
@@ -1909,8 +1981,8 @@
 										""
 									],
 									"patching_rect": [
-										810.0,
-										370.0,
+										510.0,
+										394.0,
 										140.0,
 										22.0
 									]
@@ -1927,7 +1999,7 @@
 										""
 									],
 									"patching_rect": [
-										60.0,
+										660.0,
 										394.0,
 										140.0,
 										22.0
@@ -14777,9 +14849,505 @@
 			},
 			{
 				"box": {
+					"appearance": 0,
+					"fontname": "Ableton Sans Small",
+					"fontsize": 10.0,
+					"annotation_name": "Typ filtra kanału 1",
+					"annotation": "Wybiera charakterystykę filtra kanału 1: oryginalne HP → BP (górnoprzepustowy, potem pasmowoprzepustowy), LP (dolnoprzepustowy 24 dB/okt), BR (wycięcie pasma) albo Bypass (bez filtracji). Zmiana jest wygładzana, a presety fabryczne pozostawiają wybrany typ bez zmian.",
+					"id": "obj-468",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 3,
+					"outlettype": [
+						"",
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						270.0,
+						880.0,
+						60.0,
+						20.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						1103.0,
+						112.0,
+						62.0,
+						20.0
+					],
+					"bgcolor": [
+						0.149,
+						0.149,
+						0.149,
+						1.0
+					],
+					"activebgcolor": [
+						0.149,
+						0.149,
+						0.149,
+						1.0
+					],
+					"bordercolor": [
+						0.247,
+						0.247,
+						0.247,
+						1.0
+					],
+					"focusbordercolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					],
+					"textcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"tricolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					],
+					"hltcolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					],
+					"hlttextcolor": [
+						0.059,
+						0.059,
+						0.059,
+						1.0
+					],
+					"saved_attribute_attributes": {
+						"tricolor": {
+							"expression": ""
+						},
+						"valueof": {
+							"parameter_initial": [
+								0
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "Kanał 1 Typ filtra",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0,
+							"parameter_mmax": 3,
+							"parameter_order": 83,
+							"parameter_shortname": "K1 Typ",
+							"parameter_type": 2,
+							"parameter_unitstyle": 0,
+							"parameter_enum": [
+								"HP→BP",
+								"LP",
+								"BR",
+								"Bypass"
+							]
+						}
+					},
+					"varname": "ft1"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-470",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						494.0,
+						910.0,
+						100.0,
+						22.0
+					],
+					"text": "prepend ft1"
+				}
+			},
+			{
+				"box": {
+					"appearance": 0,
+					"fontname": "Ableton Sans Small",
+					"fontsize": 10.0,
+					"annotation_name": "Typ filtra kanału 2",
+					"annotation": "Wybiera charakterystykę filtra kanału 2: oryginalne HP → BP (górnoprzepustowy, potem pasmowoprzepustowy), LP (dolnoprzepustowy 24 dB/okt), BR (wycięcie pasma) albo Bypass (bez filtracji). Zmiana jest wygładzana, a presety fabryczne pozostawiają wybrany typ bez zmian.",
+					"id": "obj-472",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 3,
+					"outlettype": [
+						"",
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						350.0,
+						880.0,
+						60.0,
+						20.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						1184.0,
+						112.0,
+						62.0,
+						20.0
+					],
+					"bgcolor": [
+						0.149,
+						0.149,
+						0.149,
+						1.0
+					],
+					"activebgcolor": [
+						0.149,
+						0.149,
+						0.149,
+						1.0
+					],
+					"bordercolor": [
+						0.247,
+						0.247,
+						0.247,
+						1.0
+					],
+					"focusbordercolor": [
+						0.011765,
+						0.764706,
+						0.835294,
+						1.0
+					],
+					"textcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"tricolor": [
+						0.011765,
+						0.764706,
+						0.835294,
+						1.0
+					],
+					"hltcolor": [
+						0.011765,
+						0.764706,
+						0.835294,
+						1.0
+					],
+					"hlttextcolor": [
+						0.059,
+						0.059,
+						0.059,
+						1.0
+					],
+					"saved_attribute_attributes": {
+						"tricolor": {
+							"expression": ""
+						},
+						"valueof": {
+							"parameter_initial": [
+								0
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "Kanał 2 Typ filtra",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0,
+							"parameter_mmax": 3,
+							"parameter_order": 84,
+							"parameter_shortname": "K2 Typ",
+							"parameter_type": 2,
+							"parameter_unitstyle": 0,
+							"parameter_enum": [
+								"HP→BP",
+								"LP",
+								"BR",
+								"Bypass"
+							]
+						}
+					},
+					"varname": "ft2"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-474",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						552.0,
+						910.0,
+						100.0,
+						22.0
+					],
+					"text": "prepend ft2"
+				}
+			},
+			{
+				"box": {
+					"appearance": 0,
+					"fontname": "Ableton Sans Small",
+					"fontsize": 10.0,
+					"annotation_name": "Typ filtra kanału 3",
+					"annotation": "Wybiera charakterystykę filtra kanału 3: oryginalne HP → BP (górnoprzepustowy, potem pasmowoprzepustowy), LP (dolnoprzepustowy 24 dB/okt), BR (wycięcie pasma) albo Bypass (bez filtracji). Zmiana jest wygładzana, a presety fabryczne pozostawiają wybrany typ bez zmian.",
+					"id": "obj-476",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 3,
+					"outlettype": [
+						"",
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						430.0,
+						880.0,
+						60.0,
+						20.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						1103.0,
+						136.0,
+						62.0,
+						20.0
+					],
+					"bgcolor": [
+						0.149,
+						0.149,
+						0.149,
+						1.0
+					],
+					"activebgcolor": [
+						0.149,
+						0.149,
+						0.149,
+						1.0
+					],
+					"bordercolor": [
+						0.247,
+						0.247,
+						0.247,
+						1.0
+					],
+					"focusbordercolor": [
+						0.666667,
+						0.666667,
+						0.666667,
+						1.0
+					],
+					"textcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"tricolor": [
+						0.666667,
+						0.666667,
+						0.666667,
+						1.0
+					],
+					"hltcolor": [
+						0.666667,
+						0.666667,
+						0.666667,
+						1.0
+					],
+					"hlttextcolor": [
+						0.059,
+						0.059,
+						0.059,
+						1.0
+					],
+					"saved_attribute_attributes": {
+						"tricolor": {
+							"expression": ""
+						},
+						"valueof": {
+							"parameter_initial": [
+								0
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "Kanał 3 Typ filtra",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0,
+							"parameter_mmax": 3,
+							"parameter_order": 85,
+							"parameter_shortname": "K3 Typ",
+							"parameter_type": 2,
+							"parameter_unitstyle": 0,
+							"parameter_enum": [
+								"HP→BP",
+								"LP",
+								"BR",
+								"Bypass"
+							]
+						}
+					},
+					"varname": "ft3"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-478",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						610.0,
+						910.0,
+						100.0,
+						22.0
+					],
+					"text": "prepend ft3"
+				}
+			},
+			{
+				"box": {
+					"appearance": 0,
+					"fontname": "Ableton Sans Small",
+					"fontsize": 10.0,
+					"annotation_name": "Typ filtra kanału 4",
+					"annotation": "Wybiera charakterystykę filtra kanału 4: oryginalne HP → BP (górnoprzepustowy, potem pasmowoprzepustowy), LP (dolnoprzepustowy 24 dB/okt), BR (wycięcie pasma) albo Bypass (bez filtracji). Zmiana jest wygładzana, a presety fabryczne pozostawiają wybrany typ bez zmian.",
+					"id": "obj-480",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 3,
+					"outlettype": [
+						"",
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						510.0,
+						880.0,
+						60.0,
+						20.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						1184.0,
+						136.0,
+						62.0,
+						20.0
+					],
+					"bgcolor": [
+						0.149,
+						0.149,
+						0.149,
+						1.0
+					],
+					"activebgcolor": [
+						0.149,
+						0.149,
+						0.149,
+						1.0
+					],
+					"bordercolor": [
+						0.247,
+						0.247,
+						0.247,
+						1.0
+					],
+					"focusbordercolor": [
+						0.666667,
+						0.666667,
+						0.666667,
+						1.0
+					],
+					"textcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"tricolor": [
+						0.666667,
+						0.666667,
+						0.666667,
+						1.0
+					],
+					"hltcolor": [
+						0.666667,
+						0.666667,
+						0.666667,
+						1.0
+					],
+					"hlttextcolor": [
+						0.059,
+						0.059,
+						0.059,
+						1.0
+					],
+					"saved_attribute_attributes": {
+						"tricolor": {
+							"expression": ""
+						},
+						"valueof": {
+							"parameter_initial": [
+								0
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "Kanał 4 Typ filtra",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0,
+							"parameter_mmax": 3,
+							"parameter_order": 86,
+							"parameter_shortname": "K4 Typ",
+							"parameter_type": 2,
+							"parameter_unitstyle": 0,
+							"parameter_enum": [
+								"HP→BP",
+								"LP",
+								"BR",
+								"Bypass"
+							]
+						}
+					},
+					"varname": "ft4"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-482",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						668.0,
+						910.0,
+						100.0,
+						22.0
+					],
+					"text": "prepend ft4"
+				}
+			},
+			{
+				"box": {
 					"annotation_name": "Strona urządzenia",
 					"annotation": "Przełącza widok urządzenia między stroną Miks (kanały, miks, wibrato, efekty), Filtry (częstotliwość, dobroć, Follow/Formant), Gra (tryb gry), Strój (temperament) i S/R (modulacje Sustain i Release z Osmose, Touché lub CC).",
-					"id": "obj-468",
+					"id": "obj-484",
 					"maxclass": "live.tab",
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -16403,6 +16971,78 @@
 			},
 			{
 				"box": {
+					"id": "page_msg_0_ft1",
+					"maxclass": "message",
+					"text": "script hide ft1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						820.0,
+						1044.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_0_ft2",
+					"maxclass": "message",
+					"text": "script hide ft2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						820.0,
+						1066.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_0_ft3",
+					"maxclass": "message",
+					"text": "script hide ft3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						820.0,
+						1088.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_0_ft4",
+					"maxclass": "message",
+					"text": "script hide ft4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						820.0,
+						1110.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
 					"id": "page_msg_1_d1a",
 					"maxclass": "message",
 					"text": "script hide d1a",
@@ -17872,6 +18512,78 @@
 					"patching_rect": [
 						960.0,
 						1022.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_1_ft1",
+					"maxclass": "message",
+					"text": "script show ft1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						960.0,
+						1044.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_1_ft2",
+					"maxclass": "message",
+					"text": "script show ft2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						960.0,
+						1066.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_1_ft3",
+					"maxclass": "message",
+					"text": "script show ft3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						960.0,
+						1088.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_1_ft4",
+					"maxclass": "message",
+					"text": "script show ft4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						960.0,
+						1110.0,
 						130.0,
 						22.0
 					]
@@ -19355,6 +20067,78 @@
 			},
 			{
 				"box": {
+					"id": "page_msg_2_ft1",
+					"maxclass": "message",
+					"text": "script hide ft1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1100.0,
+						1044.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_2_ft2",
+					"maxclass": "message",
+					"text": "script hide ft2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1100.0,
+						1066.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_2_ft3",
+					"maxclass": "message",
+					"text": "script hide ft3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1100.0,
+						1088.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_2_ft4",
+					"maxclass": "message",
+					"text": "script hide ft4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1100.0,
+						1110.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
 					"id": "page_msg_3_d1a",
 					"maxclass": "message",
 					"text": "script hide d1a",
@@ -20831,6 +21615,78 @@
 			},
 			{
 				"box": {
+					"id": "page_msg_3_ft1",
+					"maxclass": "message",
+					"text": "script hide ft1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1240.0,
+						1044.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_3_ft2",
+					"maxclass": "message",
+					"text": "script hide ft2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1240.0,
+						1066.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_3_ft3",
+					"maxclass": "message",
+					"text": "script hide ft3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1240.0,
+						1088.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_3_ft4",
+					"maxclass": "message",
+					"text": "script hide ft4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1240.0,
+						1110.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
 					"id": "page_msg_4_d1a",
 					"maxclass": "message",
 					"text": "script hide d1a",
@@ -22300,6 +23156,78 @@
 					"patching_rect": [
 						1380.0,
 						1022.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_4_ft1",
+					"maxclass": "message",
+					"text": "script hide ft1",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1380.0,
+						1044.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_4_ft2",
+					"maxclass": "message",
+					"text": "script hide ft2",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1380.0,
+						1066.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_4_ft3",
+					"maxclass": "message",
+					"text": "script hide ft3",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1380.0,
+						1088.0,
+						130.0,
+						22.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "page_msg_4_ft4",
+					"maxclass": "message",
+					"text": "script hide ft4",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						1380.0,
+						1110.0,
 						130.0,
 						22.0
 					]
@@ -45078,11 +46006,203 @@
 			{
 				"patchline": {
 					"destination": [
-						"prepend_page",
+						"obj-470",
 						0
 					],
 					"source": [
 						"obj-468",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-470",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-470",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-468",
+						0
+					],
+					"source": [
+						"thisdev_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-474",
+						0
+					],
+					"source": [
+						"obj-472",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-474",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-474",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-472",
+						0
+					],
+					"source": [
+						"thisdev_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-478",
+						0
+					],
+					"source": [
+						"obj-476",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-478",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-478",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-476",
+						0
+					],
+					"source": [
+						"thisdev_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-482",
+						0
+					],
+					"source": [
+						"obj-480",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"gen_obj",
+						0
+					],
+					"source": [
+						"obj-482",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-482",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-480",
+						0
+					],
+					"source": [
+						"thisdev_obj",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"prepend_page",
+						0
+					],
+					"source": [
+						"obj-484",
 						0
 					]
 				}
@@ -45106,7 +46226,7 @@
 						0
 					],
 					"source": [
-						"obj-468",
+						"obj-484",
 						0
 					]
 				}
@@ -47082,6 +48202,102 @@
 			{
 				"patchline": {
 					"destination": [
+						"page_msg_0_ft1",
+						0
+					],
+					"source": [
+						"page_select",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_0_ft1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_0_ft2",
+						0
+					],
+					"source": [
+						"page_select",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_0_ft2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_0_ft3",
+						0
+					],
+					"source": [
+						"page_select",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_0_ft3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_0_ft4",
+						0
+					],
+					"source": [
+						"page_select",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_0_ft4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
 						"page_msg_1_d1a",
 						0
 					],
@@ -49043,6 +50259,102 @@
 					],
 					"source": [
 						"page_msg_1_gateadsr",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_1_ft1",
+						0
+					],
+					"source": [
+						"page_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_1_ft1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_1_ft2",
+						0
+					],
+					"source": [
+						"page_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_1_ft2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_1_ft3",
+						0
+					],
+					"source": [
+						"page_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_1_ft3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_1_ft4",
+						0
+					],
+					"source": [
+						"page_select",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_1_ft4",
 						0
 					]
 				}
@@ -51018,6 +52330,102 @@
 			{
 				"patchline": {
 					"destination": [
+						"page_msg_2_ft1",
+						0
+					],
+					"source": [
+						"page_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_2_ft1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_2_ft2",
+						0
+					],
+					"source": [
+						"page_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_2_ft2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_2_ft3",
+						0
+					],
+					"source": [
+						"page_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_2_ft3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_2_ft4",
+						0
+					],
+					"source": [
+						"page_select",
+						2
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_2_ft4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
 						"page_msg_3_d1a",
 						0
 					],
@@ -52979,6 +54387,102 @@
 					],
 					"source": [
 						"page_msg_3_gateadsr",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_3_ft1",
+						0
+					],
+					"source": [
+						"page_select",
+						3
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_3_ft1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_3_ft2",
+						0
+					],
+					"source": [
+						"page_select",
+						3
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_3_ft2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_3_ft3",
+						0
+					],
+					"source": [
+						"page_select",
+						3
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_3_ft3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_3_ft4",
+						0
+					],
+					"source": [
+						"page_select",
+						3
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_3_ft4",
 						0
 					]
 				}
@@ -54954,7 +56458,103 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-468",
+						"page_msg_4_ft1",
+						0
+					],
+					"source": [
+						"page_select",
+						4
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_4_ft1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_4_ft2",
+						0
+					],
+					"source": [
+						"page_select",
+						4
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_4_ft2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_4_ft3",
+						0
+					],
+					"source": [
+						"page_select",
+						4
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_4_ft3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"page_msg_4_ft4",
+						0
+					],
+					"source": [
+						"page_select",
+						4
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"thispatcher_obj",
+						0
+					],
+					"source": [
+						"page_msg_4_ft4",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-484",
 						0
 					],
 					"source": [

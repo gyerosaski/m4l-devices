@@ -1,14 +1,16 @@
 """Build ReMixturTrautonium.amxd (Max for Live Instrument, legacy ampf/ptch container).
 
-ReMixturTrautonium v1.1 to clean-room reimplementacja Max for Live instrumentu
-Neumixturtrautonium (SynthEdit 1.x, 2005, Rick Jelliffe), oparta na wynikach
+ReMixturTrautonium v1.1 + Etap 2 (filtry) to clean-room reimplementacja Max for Live
+instrumentu Neumixturtrautonium (SynthEdit 1.x, 2005, Rick Jelliffe), oparta na wynikach
 reverse engineeringu oryginalnego DLL (etapy A i B):
 - synteza subharmoniczna: 4 kanaly (podzial 1..20) + oscylator pomocniczy,
 - TRZY BANKI (I/II/III) podzialow; aktywny bank wybiera menu "Bank" albo CC1,
 - Nachbar kanalu 4: 0..-240 ct na bank (oryginalne suwaki Output 0..-0,2 V),
 - tor glosu: Oscillator -> RJ_Swarf (polprobkowy averager) -> wspolna szyna ->
-  2x SV Filter na kanal (Hi Pass -> Band Pass) -> Pan,
+  2x SV Filter na kanal (HP -> BP, opcjonalnie LP/BR/Bypass) -> Pan,
 - filtry wg oryginalu: Pitch (-1..9 V, 1 V/okt), Resonance (0..9,7 V), Follow/Formant,
+  Etap 2: kalibrowane Q(r), miekki limiter 4. rzedu i bezpieczna samooscylacja,
+  2x oversampling sekcji SVF (halfband 17-tap), wygladzanie 10 ms, DC blocker 5 Hz,
 - ADSR z drugim ADSR bramkowym i Gate/ADSR Mix (X-Mix), Aftertouch/Modulation -> Sustain,
 - wibrato automatyczne z obwiednia, Octave -1/0/+1, Fine +/-100 ct, Portamento 0..10 V,
 - 2 glosy (Polifonia 2 / Legato / Mono), priorytet mono, Retrigger w Legato,
@@ -79,6 +81,14 @@ FILTER_CY = 92.0
 FILTER_DX_CF = 78
 FILTER_DX_Q = 142
 FILTER_DX_TOG = 212
+# strona "Filtry": panel "Typ filtra" (K1..K4) w wolnym miejscu pod panelem Strona (1084..1252, 92..160)
+FILTER_TYPE_PANEL = [1084, 92, 168, 68]
+FILTER_TYPE_LABEL_X = [1088, 1169]
+FILTER_TYPE_MENU_X = [1103, 1184]
+FILTER_TYPE_ROW_Y = [112, 136]
+FILTER_TYPE_W = 62.0
+FILTER_TYPE_H = 20.0
+FILTER_TYPE_ENUM = ["HP→BP", "LP", "BR", "Bypass"]
 TOGGLE = 22.0
 BANK_PANEL = [1076, 90, 176, 70]
 BANK_MENU_RECT = [1084, 112, 160, 20]
@@ -141,7 +151,7 @@ FP_DEFAULTS = [4.47, 6.64, 6.61, 7.30]
 FR_DEFAULTS = [4.07, 4.53, 3.33, 4.25]
 FILTER_KEYS = set()
 for _i in range(1, 5):
-    FILTER_KEYS.update(("fp%d" % _i, "fr%d" % _i, "fol%d" % _i))
+    FILTER_KEYS.update(("fp%d" % _i, "fr%d" % _i, "fol%d" % _i, "ft%d" % _i))
 PAGE2_KEYS = {"playmode", "octave", "monoprio", "retrig"}   # strona "Gra"
 PAGE3_KEYS = {"tproot", "tpreset", "preset"} | set("tp%d" % i for i in range(1, 12))   # strona "Strój"
 PAGE4_KEYS = {"smod", "rmod", "smodsrc", "rmodsrc", "aftertouch", "modsens", "gateadsr"}  # strona "S/R"
@@ -486,6 +496,25 @@ PARAMS.append({"key": "page", "kind": "tab", "enum": ["Miks", "Filtry", "Gra", "
                        "Filtry (częstotliwość, dobroć, Follow/Formant), Gra (tryb gry), Strój (temperament) "
                        "i S/R (modulacje Sustain i Release z Osmose, Touché lub CC).",
                "fmt": "enum"})
+
+# Etap 2 (addytywnie na koncu listy parametrow, po tabie Strona): typ filtra per kanal
+# (menu HP->BP / LP / BR / Bypass) w panelu "Typ filtra" na stronie Filtry. Dzieki dopisaniu
+# na koncu wszystkie dotychczasowe parametry v1.1 zachowuja kolejnosc/indeksy Live (0..82).
+for i in range(4):
+    n = str(i + 1)
+    acc = [C_ORANGE, C_CYAN, C_NEUTRAL, C_NEUTRAL][i]
+    ft_col, ft_row = i % 2, i // 2
+    ft_rect = [float(FILTER_TYPE_MENU_X[ft_col]), float(FILTER_TYPE_ROW_Y[ft_row]),
+               float(FILTER_TYPE_W), float(FILTER_TYPE_H)]
+    PARAMS.append({"key": "ft" + n, "kind": "menu", "enum": list(FILTER_TYPE_ENUM), "offset": 0,
+                   "long": "Kanał " + n + " Typ filtra", "short": "K" + n + " Typ",
+                   "min": 0, "max": len(FILTER_TYPE_ENUM) - 1, "init": 0, "accent": acc,
+                   "rect": ft_rect,
+                   "title": "Typ filtra kanału " + n,
+                   "body": "Wybiera charakterystykę filtra kanału " + n + ": oryginalne HP → BP "
+                           "(górnoprzepustowy, potem pasmowoprzepustowy), LP (dolnoprzepustowy 24 dB/okt), "
+                           "BR (wycięcie pasma) albo Bypass (bez filtracji). Zmiana jest wygładzana, a presety "
+                           "fabryczne pozostawiają wybrany typ bez zmian.", "fmt": "enum"})
 
 # parametry MIDI / glosow (nie sa kontrolkami Live; trafiaja do gen~ jako param objects)
 MIDI_PARAMS = [
@@ -864,7 +893,7 @@ def build() -> dict:
     # 5) live.thisdevice -> bang wszystkich kontroli (wysyla aktualne wartosci po wczytaniu)
     thisdev = p.newobj("live.thisdevice", [640.0, 20.0, 110.0, 22.0], 0, 3, ["bang", "int", "int"], "thisdev_obj")
 
-    # 6) kontrolki: 55 live.dial + 26 live.menu + 1 live.toggle + 1 live.tab (kolejnosc = kolejnosc parametrow Live)
+    # 6) kontrolki: 55 live.dial + 30 live.menu + 1 live.toggle + 1 live.tab (kolejnosc = kolejnosc parametrow Live)
     bank_id = None
     preset_id = None
     dial_ids = {}
@@ -885,6 +914,7 @@ def build() -> dict:
         p.connect(gate, 0, sel_id, 0)
         preset_gates.append(gate)
 
+    pending_tab = None
     for order, spec in enumerate(PARAMS):
         if spec["kind"] == "dial":
             cid = p.live_dial(spec, order)
@@ -915,26 +945,9 @@ def build() -> dict:
             p.connect(ov, 0, cid, 0)
             continue
         elif spec["kind"] == "tab":
-            cid = p.live_tab(spec, order)
-            ctrl_ids[spec["key"]] = cid
-            # taby -> jsui ("page N") i -> thispatcher (script show/hide kontrolek strony)
-            pre_page = p.newobj("prepend page", [1180.0, 620.0, 80.0, 22.0], 1, 1, [""], "prepend_page")
-            p.connect(cid, 0, pre_page, 0)
-            p.connect(pre_page, 0, disp, 0)
-            sel = p.newobj("select 0 1 2 3 4", [1180.0, 650.0, 80.0, 22.0], 1, 5, [""] * 5, "page_select")
-            p.connect(cid, 0, sel, 0)
-            for pidx in range(5):
-                for k in ctrl_ids:
-                    if k == "page":
-                        continue
-                    want = page_visible(pidx, k)
-                    fid = "page_msg_%d_%s" % (pidx, k)
-                    p.message(("script show " if want else "script hide ") + k,
-                              [820.0 + pidx * 140.0, 560.0 + (list(ctrl_ids).index(k) % 30) * 22.0, 130.0, 22.0], fid=fid)
-                    p.connect(sel, pidx, fid, 0)
-                    p.connect(fid, 0, "thispatcher_obj", 0)
-            # bang przy wczytaniu ustawia widocznosc aktywnej strony
-            p.connect(thisdev, 0, cid, 0)
+            # Tab "Strona" ma parametr_order 82 (jak w v1.1); nowe menu ft1..ft4 (83..86) sa
+            # tworzone pozniej, wiec wiadomosci show/hide budujemy po petli (wszystkie kontrolki).
+            pending_tab = (order, spec)
             continue
         else:
             cid = p.live_menu(spec, order)
@@ -1002,6 +1015,31 @@ def build() -> dict:
                 p.connect(pre, 0, gen_id, 0)
                 p.connect(pre, 0, disp, 0)
         p.connect(thisdev, 0, cid, 0)
+
+    # 6a) Tab "Strona" (live.tab): tworzony po wszystkich kontrolkach, zeby script show/hide
+    # obejmowal takze menu ft1..ft4 dopisane na koncu PARAMS.
+    assert pending_tab is not None
+    tab_order, tab_spec = pending_tab
+    cid = p.live_tab(tab_spec, tab_order)
+    ctrl_ids[tab_spec["key"]] = cid
+    # taby -> jsui ("page N") i -> thispatcher (script show/hide kontrolek strony)
+    pre_page = p.newobj("prepend page", [1180.0, 620.0, 80.0, 22.0], 1, 1, [""], "prepend_page")
+    p.connect(cid, 0, pre_page, 0)
+    p.connect(pre_page, 0, disp, 0)
+    sel = p.newobj("select 0 1 2 3 4", [1180.0, 650.0, 80.0, 22.0], 1, 5, [""] * 5, "page_select")
+    p.connect(cid, 0, sel, 0)
+    for pidx in range(5):
+        for k in ctrl_ids:
+            if k == "page":
+                continue
+            want = page_visible(pidx, k)
+            fid = "page_msg_%d_%s" % (pidx, k)
+            p.message(("script show " if want else "script hide ") + k,
+                      [820.0 + pidx * 140.0, 560.0 + (list(ctrl_ids).index(k) % 30) * 22.0, 130.0, 22.0], fid=fid)
+            p.connect(sel, pidx, fid, 0)
+            p.connect(fid, 0, "thispatcher_obj", 0)
+    # bang przy wczytaniu ustawia widocznosc aktywnej strony
+    p.connect(thisdev, 0, cid, 0)
 
     # 6b) Preset fabryczny (16 pierwszych presetow oryginalu): select 1..16 -> komunikaty -> kontrolki
     assert preset_id is not None
@@ -1071,7 +1109,7 @@ def build() -> dict:
         "enablehscroll": 1,
         "enablevscroll": 1,
         "devicewidth": float(WIDTH),
-        "description": "ReMixturTrautonium - reimplementacja Neumixturtrautonium (subharmonic synthesis, 3 banks of dividers via CC1, Nachbar tuning of channel 4, Osmose manual bend, SVF resonators, ADSR, S/R modulations from Osmose/Touché/CC, SSB frequency shifter) w Max for Live",
+        "description": "ReMixturTrautonium - reimplementacja Neumixturtrautonium (subharmonic synthesis, 3 banks of dividers via CC1, Nachbar tuning of channel 4, Osmose manual bend, 2x oversampled nonlinear SVF resonators HP->BP/LP/BR/Bypass, ADSR, S/R modulations from Osmose/Touché/CC, SSB frequency shifter) w Max for Live",
         "digest": "",
         "tags": "",
         "style": "",
@@ -1128,9 +1166,9 @@ def validate(patcher: dict) -> None:
     menus = [b for b in controls if b.get("maxclass") == "live.menu"]
     toggles = [b for b in controls if b.get("maxclass") == "live.toggle"]
     tabs = [b for b in controls if b.get("maxclass") == "live.tab"]
-    assert len(dials) == 55 and len(menus) == 26 and len(toggles) == 1 and len(tabs) == 1, \
-        "expected 55 dials + 26 menus + 1 toggle + 1 tab, got %d + %d + %d + %d" % (len(dials), len(menus), len(toggles), len(tabs))
-    assert len(controls) == len(PARAMS) == 83
+    assert len(dials) == 55 and len(menus) == 30 and len(toggles) == 1 and len(tabs) == 1, \
+        "expected 55 dials + 30 menus + 1 toggle + 1 tab, got %d + %d + %d + %d" % (len(dials), len(menus), len(toggles), len(tabs))
+    assert len(controls) == len(PARAMS) == 87
 
     longs, shorts = set(), set()
     for b in controls:
@@ -1319,9 +1357,39 @@ def validate(patcher: dict) -> None:
             assert any(pl["patchline"]["source"] == ["page_select", pidx] and pl["patchline"]["destination"] == [fid, 0]
                        for pl in patcher["lines"]), "page select outlet %d not wired to %s" % (pidx, fid)
     # filtr per kanal wg oryginalu: Pitch (fp), Resonance (fr), Follow/Formant (fol, menu)
+    # + Etap 2: typ filtra per kanal (ft: menu HP->BP / LP / BR / Bypass)
     assert "resf" not in [s["key"] for s in PARAMS]
     for ch in range(1, 5):
         assert ("obj-param-fp%d" % ch) in pobj and ("obj-param-fol%d" % ch) in pobj and ("obj-param-fr%d" % ch) in pobj
+        assert ("obj-param-ft%d" % ch) in pobj, "missing filter type param ft%d in gen~" % ch
+        ft_menu = [b for b in menus if b.get("varname") == "ft%d" % ch]
+        assert len(ft_menu) == 1, "missing filter type menu ft%d" % ch
+        assert ft_menu[0]["saved_attribute_attributes"]["valueof"]["parameter_enum"] == FILTER_TYPE_ENUM
+        assert page_visible(1, "ft%d" % ch) and not page_visible(0, "ft%d" % ch), \
+            "filter type ft%d must be visible only on Filtry page" % ch
+        for pd in FACTORY_PRESETS:
+            assert ("ft%d" % ch) not in pd, "factory presets must not overwrite filter type ft%d" % ch
+    # kazde menu ft* podpiete do gen~ i jsui (prepend przez zwykla sciezke menu)
+    for ch in range(1, 5):
+        ft_id = [b["id"] for b in menus if b.get("varname") == "ft%d" % ch][0]
+        pre_ft = [b["id"] for b in boxes if b.get("maxclass") == "newobj" and b.get("text") == "prepend ft%d" % ch]
+        assert len(pre_ft) == 1, "missing prepend ft%d" % ch
+        assert any(pl["patchline"]["source"] == [ft_id, 0] and pl["patchline"]["destination"] == [pre_ft[0], 0]
+                   for pl in patcher["lines"]), "ft%d menu must feed prepend ft%d" % (ch, ch)
+        assert any(pl["patchline"]["source"] == [pre_ft[0], 0] and pl["patchline"]["destination"] == ["gen_obj", 0]
+                   for pl in patcher["lines"]), "prepend ft%d must feed gen~" % ch
+        assert any(pl["patchline"]["source"] == [pre_ft[0], 0] and pl["patchline"]["destination"] == [first["id"], 0]
+                   for pl in patcher["lines"]), "prepend ft%d must feed jsui" % ch
+    # kolejnosc parametrow kompatybilna z v1.1: 0..81 bez zmian, Strona=82, ft1..ft4=83..86
+    keys_order = [s["key"] for s in PARAMS]
+    assert keys_order[82] == "page", "Strona must keep parameter_order 82 (v1.1 compatibility)"
+    assert keys_order[83:87] == ["ft1", "ft2", "ft3", "ft4"], "ft1..ft4 must be appended after Strona"
+    # UI js: settery, domyslne wartosci i rysowanie panelu Typ filtra
+    ui_js = (HERE / "remixturtrautonium_ui.js").read_text(encoding="utf-8")
+    for ch in range(1, 5):
+        assert ("function ft%d(v)" % ch) in ui_js, "missing jsui setter ft%d" % ch
+        assert ("ft%d: 0" % ch) in ui_js, "missing jsui default ft%d" % ch
+    assert "Typ filtra" in ui_js and "FILTER_TYPE_PANEL" in ui_js, "missing filter type panel drawing in jsui"
     # nowe elementy etapu C
     assert "obj-param-octave" in pobj and "obj-param-gateadsr" in pobj and "obj-param-aftertouch" in pobj and "obj-param-modsens" in pobj
     for k in ("fshift", "ffine", "fmix", "fmod", "frate"):
@@ -1362,7 +1430,7 @@ def validate(patcher: dict) -> None:
     # divider menus go through [+ 1] before prepend
     offs = [b for b in boxes if b.get("maxclass") == "newobj" and b.get("text") == "+ 1"]
     assert len(offs) == 12, "expected 12 divider offsets, got %d" % len(offs)
-    print("sanity OK: 55 dials + 26 menus + 1 toggle + 1 tab (83 kontrolki), taby Miks/Filtry/Gra/Stroj/S-R, oryginalne filtry Pitch/Resonance/Follow, frequency shifter SSB (I/Q all-pass), 16 presetow fabrycznych, 2 glosy + legato, Polish Info View")
+    print("sanity OK: 55 dials + 30 menus + 1 toggle + 1 tab (87 kontrolki), taby Miks/Filtry/Gra/Stroj/S-R, filtry Pitch/Resonance/Follow + Typ (HP->BP/LP/BR/Bypass), frequency shifter SSB (I/Q all-pass), 16 presetow fabrycznych, 2 glosy + legato, Polish Info View")
 
 
 if __name__ == "__main__":

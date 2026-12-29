@@ -1,4 +1,4 @@
-# ReMixturTrautonium (v1.1)
+# ReMixturTrautonium (v1.1 + Etap 2 — filtry, v1.2-dev)
 
 **ReMixturTrautonium to nowy instrument Max for Live** (`.amxd`, chunk `iiii`) zbudowany na
 ideach i rozwiązaniach zaczerpniętych z trzech grup źródeł:
@@ -25,6 +25,68 @@ urządzenie nie zawiera kodu ani zasobów binarnych wtyczki.
 > wzorca VST 2005, chyba że wyraźnie wskazano inaczej; nie oznaczają celu
 > odwzorowania 1:1.
 
+## Etap 2 — jakość filtrów (v1.2-dev, 2026-12-29)
+
+Zmiany wyłącznie w sekcji filtrów (clean-room, bez kopiowania tabel/kerneli DLL) i w
+panelach sterowania; architektura (wspólna szyna N0003, 2× SV Filter na kanał, 2 głosy,
+4 kanały + aux, frequency shifter SSB, 16 presetów) pozostała bez zmian.
+
+- **Rezonans — kalibrowane mapowanie i limit:** `r = clamp(fr/9.7, 0, 1)`,
+  `Q(r) = 0,7071 · 2^(5,567·r + 0,577·r⁶)` (Q 0,707…50; w typowym zakresie 0,8–1,25×
+  dawnego `Q = 0,5·100^r`, przy zerze Butterworth zamiast Q=0,5). Tłumienie `k = 1/Q`
+  jest modyfikowane przez **miękki ogranicznik stanów 4. rzędu** (`v / (1+(v/L)^4)^(1/4)`)
+  w pętli obu SVF: limity `L = 6·√Q` dla stanu BP i `8·√Q` dla stanu LP. Ogranicznik
+  pełni rolę dynamicznego „resonance limitu”: przy dużym sygnale i wysokim Q szczyt
+  rezonansu jest kompresowany (cieplejszy, nasycony charakter), a nie eksploduje jak
+  dawna kaskada liniowa (Q^1,5; przy Q=50 ok. 350×). Przy maksimum Rezonansu
+  (`fr > ~9,67 V`, ostatnie ~0,03 V skali) włącza się **bezpieczny ogon
+  samooscylacji** `β(r) = 0,05·smoothstep((r−0,994)/0,006)`: oscylacja ma częstotliwość
+  ≈ cutoff, amplitudę ograniczoną do `B1=6` i nie rośnie w nieskończoność. Wszystkie
+  16 presetów fabrycznych mają `fr ≤ 9,63 V`, więc pozostaje tłumione (β=0).
+- **Cutoff:** świadomie **pozostawiono** kalibrowane mapowanie 1 V/okt w postaci
+  domkniętej `cv = clamp(Pitch + Tryb·ton, 1…8,5) − 0,5 V`,
+  `fc = 440·2^(cv−5)·2^(mslide−0,5)` (dokładny odpowiednik tabeli 512 wpisów 1 V/okt
+  z 5 V = 440 Hz, zakres 19,4 Hz…3520 Hz × 0,707…1,414, clamp 20 Hz…0,45·sr). Zmiana
+  prawa cutoffu złamałaby udokumentowane mapowanie Pitch/Follow i brzmienie presetów;
+  poprawa dotyczy dokładności: prewarp `tan(π·fc/(2·sr))` w domenie 2× (identyczna
+  efektywna charakterystyka i poziom), wygładzanie 10 ms oraz limit 0,45·sr.
+- **2× oversampling sekcji SVF:** oba filtry każdego kanału i oba głosy pracują przy
+  2·sr; wejście wspólnej szyny jest interpolowane, a wynik głosów sumowany i
+  decymowany wspólnym półpróbkowym filtrem **halfband 17-tap** (Kaiser β=7, środek
+  0,5; stałe w `gen_core.genexpr`). Charakterystyka małosygnałowa i poziom są zgodne z
+  analitycznym TPT 1× (błąd ≤ ~3% w 250 Hz–2 kHz; szczyt przy fc również dla 3520 Hz),
+  opóźnienie 8 próbek (0,181 ms @44,1 kHz). Aliasing w rezonansie maleje o **17,8 dB**
+  (fc=3 kHz, r=0,85) i **11,3 dB** (fc=5 kHz, r=0,5) względem równoważnego modelu 1×.
+- **Wygładzanie:** jednobiegunowe filtry 10 ms (τ w zakresie 5–15 ms) dla cutoffu
+  (osobno per głos/kanał), rezonansu (per kanał, wspólny dla obu głosów) i wag typu
+  filtra; skok cutoffu daje ~6,4× mniejsze maksymalne przyrosty próbek, a przełączenie
+  trybu ~3× mniejsze (brak zipper noise/trzasków).
+- **Typ filtra per kanał (`ft1…ft4`):** menu `Typ` (K1–K4) w nowym panelu **Typ filtra**
+  na stronie Filtry (2×2 pod panelem Strona, w wolnym miejscu 168×68 px): `HP→BP`
+  (oryginalne HP → BP), `LP` (4-pole: SVF1 LP rezonansowy → SVF2 LP Butterworth,
+  24 dB/okt), `BR` (wycięcie pasma) i `Bypass`. Przełączanie jest crossfadowane wagami
+  10 ms; presety fabryczne nie nadpisują typu filtra (zostaje bieżący).
+- **DC blocker 5 Hz** na sumie głosów przed frequency shifterem (2 stany): usuwa offset
+  powstający przy prostowaniu asymetrycznej szyny w nieliniowym LP/Bypass, nie zmienia
+  toru FS ani opóźnienia dry/wet.
+- **Parametry Live:** teraz **87 kontrolek** (55 diali + 30 menu + 1 toggle + 1 tab;
+  88 z `Device On`); nowe menu `K1..K4 Typ` dopisano na końcu listy (indeksy 83–86),
+  więc dotychczasowa kolejność parametrów v1.1 (0–82, w tym `Strona` = 82) pozostaje
+  bez zmian. Mają polskie `annotation_name` + `annotation`, bez `hint`, natywne kolory;
+  walidacja `build_device.py` i audyt `audit_amxd.py` zaktualizowane.
+- **Testy offline:** `python analysis/test_filters.py` — **38/38 PASS** (ok. 8 s):
+  synchronizacja stałych/wzorów z `gen_core.genexpr`, mapowania Q/cutoff/beta,
+  odpowiedź częstotliwościowa 4 trybów vs analiza TPT (błąd ≤ 3%, także 96 kHz), stabilność przy
+  skrajnych fc (20 Hz–19 kHz) × r (0–1) × 4 tryby z głośnym sygnałem (brak NaN/inf,
+  szczyt ≤ 8), brak DC (sinus w pełnych okresach, staloprąd, prostowanie LP + DC
+  blocker), headroom (BP ≤ 6, LP ≤ 8 przy r=1), samooscylacja ograniczona (f≈fc) i
+  wyłączona przy fr=9,63 V, poziom domyślnego głosu (peak 0,475 / RMS 0,099; dawna
+  linia ~0,73/0,13 przed nasyceniem), wygładzanie i brak trzasków, aliasing 1× vs 2×.
+  `python build_device.py`: sanity OK; `audit_amxd.py`: **25/25 PASS** (87 parametry,
+  87 kontrolek, 87/87 adnotacji); `analysis/fs_reference.py`: 52/52 PASS (bez zmian).
+  **Nie wykonywano** testów w Live ani pomiaru CPU w Live (praca wyłącznie offline w
+  worktree); oszacowanie operacji: sekcja SVF ~2× więcej evalacji + FIR halfband.
+
 ## Co zawiera v1.1 (etap C + frequency shifter SSB)
 
 - **Bez pogłosu** — pogłos usunięty z DSP, UI i listy parametrów (decyzja projektowa);
@@ -34,7 +96,9 @@ urządzenie nie zawiera kodu ani zasobów binarnych wtyczki.
   subharmonicznych + aux). Sterowanie za wzorcem VST: **Pitch** −1…9 V (1 V/okt), **Rezonans**
   0…9,7 V, **Tryb** Formant/Follow. Wzór cutoffu (autorski, nie kopia tabel DLL):
   `clamp(Pitch + Follow·ton, 1…8,5) − 0,5 V`, `f = 440·2^(cv−5)·2^(mslide−0,5)`;
-  Formant = stały cutoff, Follow = cutoff podąża za tonem.
+  Formant = stały cutoff, Follow = cutoff podąża za tonem. *(Etap 2 — patrz wyżej:
+  kalibrowane Q, limiter i samooscylacja, 2× OS, wygładzanie, tryby LP/BR/Bypass,
+  DC blocker; cutoff pozostał 1 V/okt).*
 - **RJ_Swarf** — po każdym oscylatorze (4 kanały + aux) półpróbkowy averager
   `(in[n]+in[n−1])/2` dla Pitch>0,6 V (0,5–0,6 V blend, <0,5 V przelot), zgodnie z analizą wzorca.
 - **Wysokość kanałów za wzorcem VST**: `f_kanał = f0 / (2·dzielnik)` (stała −1 V z grafu),
@@ -74,17 +138,18 @@ urządzenie nie zawiera kodu ani zasobów binarnych wtyczki.
 
 `Strona` (`live.tab`): **Miks** (kanały, Nachbar, Pomocniczy, Strojenie, Wibrato,
 Obwiednia, Frequency shifter, Wyjście, Stan, Bank), **Filtry** (4 panele: Pitch, Rezonans,
-Tryb Follow/Formant), **Gra** (Tryb gry, Oktawa, Priorytet mono, Retrigger + opis),
-**Strój** (11 gałek temperamentu, Root, Preset stroju, Preset fabryczny 16),
-**S/R** (S Mod/R Mod + źródła, Aftertouch, Modulacja, Gate/ADSR Mix + opis).
+Tryb Follow/Formant + panel **Typ filtra** K1–K4: HP→BP/LP/BR/Bypass), **Gra** (Tryb gry,
+Oktawa, Priorytet mono, Retrigger + opis), **Strój** (11 gałek temperamentu, Root, Preset
+stroju, Preset fabryczny 16), **S/R** (S Mod/R Mod + źródła, Aftertouch, Modulacja,
+Gate/ADSR Mix + opis).
 
-### Parametry Live (83 kontrolki: 55 diali + 26 menu + 1 toggle + 1 tab; 84 z `Device On`)
+### Parametry Live (87 kontrolek: 55 diali + 30 menu + 1 toggle + 1 tab; 88 z `Device On`)
 
 | Grupa | Parametry |
 |---|---|
 | Kanał 1–4 (banki) | `K1..K4 Podz I`, `K1..K4 Podz II`, `K1..K4 Podz III` (menu `1:1`…`1:20`) |
 | Kanał 1–4 (miks) | `K1..K4 Mix` (0–100%), `K1..K4 Pan` (−100…100) |
-| Filtry 1–4 | `K1..K4 Pitch` (−1…9 V), `K1..K4 Rezon.` (0…9,7 V), `K1..K4 Tryb` (`Formant`/`Follow`) |
+| Filtry 1–4 | `K1..K4 Pitch` (−1…9 V), `K1..K4 Rezon.` (0…9,7 V), `K1..K4 Tryb` (`Formant`/`Follow`), `K1..K4 Typ` (`HP→BP`/`LP`/`BR`/`Bypass`) |
 | Nachbar | `Nachbar I`, `Nachbar II`, `Nachbar III` (−240…0 ct) |
 | Oscylator pomocniczy | `Aux Frequenz` (0–12 ct, 4,8), `Aux Mix` (0–8 V, 7,26) |
 | Strojenie | `Transp.` (±24 st), `Fine` (±100 ct), `Portam.` (0–10 V) |
@@ -105,8 +170,8 @@ Wszystkie kontrolki mają polskie `annotation_name` + `annotation` (Info View), 
 | Plik | Opis |
 |---|---|
 | `build_device.py` | generator `.amxd`/`.maxpat` (Python 3, bez zależności) |
-| `gen_core.genexpr` | kod DSP: 2 głosy, 4 kanały + aux, RJ_Swarf, 2× SVF/kanał, ADSR + gate mix, frequency shifter SSB (I/Q all-pass) |
-| `remixturtrautonium_ui.js` | panel `jsui` (mgraphics): tło, panele, podpisy, wartości, 5 stron |
+| `gen_core.genexpr` | kod DSP: 2 głosy, 4 kanały + aux, RJ_Swarf, 2× SVF/kanał 2× oversampling z limiterem i trybami HP→BP/LP/BR/Bypass, DC blocker, ADSR + gate mix, frequency shifter SSB (I/Q all-pass) |
+| `remixturtrautonium_ui.js` | panel `jsui` (mgraphics): tło, panele, podpisy, wartości, 5 stron + panel Typ filtra (K1–K4) |
 | `osmose_mpe.js` | parser MIDI: bend/pressure/CC74 aktywnej nuty + CC1/2/4/11/16–19 |
 | `poly_voices.js` | alokacja 2 głosów, Legato/Mono, priorytet mono, Retrigger |
 | `factory_presets.json` | 16 fabrycznych presetów (mapowanie na parametry device) |
@@ -116,7 +181,7 @@ Wszystkie kontrolki mają polskie `annotation_name` + `annotation` (Info View), 
 | `docs/analiza_mixturtrautonium.md` | analiza porównawcza: historyczne Mixturtrautonium Sali a ReMixturTrautonium (opis v0.9 z zaznaczonymi zmianami v1.1; pełny stan v1.1 — README) |
 | `docs/plan_frequency_shifter_ssb.md` | plan wdrożenia i kryteria frequency shiftera SSB |
 | `screenshots/01_live_device.png` … `05_sr.png` | zrzuty wszystkich 5 stron z v1.1 (Live 12.4.17, 100%, 1285×222; 2026-12-29) |
-| `analysis/` | etap A: netlista SE1, piny modułów, dane presetowe; etap B: raport deasemblacji SEM, `sem_findings.json`; `fs_reference.py` + `fs_design.md`: model referencyjny i wyniki frequency shiftera SSB |
+| `analysis/` | etap A: netlista SE1, piny modułów, dane presetowe; etap B: raport deasemblacji SEM, `sem_findings.json`; `fs_reference.py` + `fs_design.md`: model referencyjny i wyniki frequency shiftera SSB; `test_filters.py`: model i testy filtrów Etapu 2 (odpowiedź, stabilność, DC, headroom, samooscylacja, smooth, aliasing) |
 
 Przebudowa:
 
@@ -163,7 +228,12 @@ Otwórz [`docs/przeplyw_sygnalu.html`](docs/przeplyw_sygnalu.html) w przeglądar
    nie nadpisuje wykręconych parametrów presetem (np. „Morton”). Ponowny wybór tego samego
    presetu wymaga zmiany pozycji menu (jak w każdym `live.menu`).
 
-## Weryfikacja v1.1 (2026-12-29)
+## Weryfikacja v1.1 (2026-12-29) — stan przed Etapem 2
+
+> Bieżący build v1.2-dev ma 87 kontrolek i przeszedł testy offline opisane w sekcji
+> „Etap 2 — jakość filtrów” powyżej (`build_device.py`, `audit_amxd.py` 25/25,
+> `analysis/test_filters.py` 38/38, `analysis/fs_reference.py` 52/52); testy Live
+> z poniższej listy dotyczyły wersji v1.1 i nie były powtarzane po Etapie 2.
 
 - `python build_device.py`: walidacja OK — **55 diali + 26 menu + 1 toggle + 1 tab = 83
   kontrolki** (83 parametry Live + `Device On` = 84), polskie adnotacje, `needlemode`/kolory,
@@ -229,13 +299,19 @@ Otwórz [`docs/przeplyw_sygnalu.html`](docs/przeplyw_sygnalu.html) w przeglądar
    Mix 50% obie wstęgi; Mix 0% sucho; automatyzacja Shift/Mix bez trzasków; brak DC.
 5. [x] Latencja toru mokrego w Live: 0,406 ms (250–2000 Hz); Mix 0% bez dodatkowej latencji.
 
-## Znane ograniczenia v1.1 / co pozostało
+## Znane ograniczenia v1.1 / co pozostało (stan po Etapie 2: v1.2-dev)
 
 - **Oscillator**: nadal tylko piła polyBLEP (bez menu waveform/PW/Sync/Phase Mod/PM Depth/
   Gibbs/Anti-Alias i szumów ze wzorca VST). Flagi z etapu B opisane, nie wszystkie wdrożone.
-- **SV Filter**: 2× SVF/kanał i wejścia Pitch/Resonance/Follow ze wzorca VST są wdrożone, ale
-  zamiast tabel 512-wpisów i tabeli limitu rezonansu stosuję wzór `440·2^(cv−5)` oraz
-  `Q = 0,5·100^r` — bez wiernego kopiowania kerneli DLL.
+- **SV Filter**: 2× SVF/kanał i wejścia Pitch/Resonance/Follow ze wzorca VST są wdrożone.
+  Etap 2 (v1.2-dev) zastąpił dawne `Q = 0,5·100^r` kalibrowaną krzywą
+  `Q = 0,7071·2^(5,567r+0,577r⁶)`, dodał miękki limiter 4. rzędu, bezpieczny ogon
+  samooscylacji (tylko przy `fr > ~9,67 V`), 2× oversampling halfband, wygładzanie 10 ms,
+  tryby LP/BR/Bypass i DC blocker 5 Hz — nadal bez kopiowania tabel 512 wpisów, tabeli
+  limitu rezonansu i kerneli DLL. Mapowanie cutoffu pozostało 1 V/okt (`440·2^(cv−5)`),
+  bo jest domkniętą postacią tabeli 1 V/okt z 5 V = 440 Hz i wiąże Pitch/Follow z
+  presetami; ewentualne poszerzenie zakresu wymaga testów odsłuchowych w Live.
+  **CPU i brzmienie po Etapie 2 nie były mierzone w Live** (tylko testy offline).
 - **WaveShaper (Ctl_WaveShape)** z grafu nie jest zastosowany w torze audio (pominięty;
   krzywa presetowa z `CPatchManager` nie jest nakładana).
 - **Frequency shifter SSB**: para all-pass 6+6 sekcji zamiast podwójnej heterodynacji z

@@ -450,10 +450,15 @@ CC2/4/11/16–19 → źródła S/R.
   - Pętla: `s2 = s2 + g·s1`; `out1 = s2`; `x = input − A·s1 − s2`; `s1' = s1 + g·x`;
     `out2 = s1'`; `out3 = x`; `out4 = x + s2`; dodawane `1e-18` (denormal); zejście `fldcw`
     (precyzja x87).
-- **W urządzeniu:** 2× SVF na kanał (HP → BP) na wspólnej szynie N0003, z wejściami
-  Pitch/Rezonans/Follow, ale zamiast tabel 512-wpisów i tabeli limitu rezonansu stosuje wzór
-  `f = 440·2^(cv−5)` i `Q = 0,5·100^r` (bez wiernego kopiowania kerneli DLL).
-  Kanał 1 ma w oryginale anomalię rezonansu (patrz 2.2); urządzenie jej nie kopiuje.
+- **W urządzeniu (v1.2-dev, Etap 2):** 2× SVF TPT na kanał na wspólnej szynie N0003, domyślnie
+  HP → BP, opcjonalnie LP (4-pole), BR lub Bypass (`ft1…ft4`). Clean-room, bez tabel 512
+  wpisów i kerneli DLL: cutoff `f = 440·2^(cv−5)·2^(mslide−0,5)` z clampem 1…8,5−0,5 V
+  (analityczny odpowiednik tabeli 1 V/okt), rezonans kalibrowany
+  `Q = 0,7071·2^(5,567r+0,577r⁶)` z miękkim ogranicznikiem stanów 4. rzędu
+  (`L = 6·√Q` BP, `8·√Q` LP), bezpiecznym ogonem samooscylacji tylko przy
+  `fr > ~9,67 V`; 2× oversampling (halfband 17-tap), wygładzanie 10 ms cutoffu/rezonansu/
+  trybu i DC blocker 5 Hz na wyjściu. Kanał 1 ma w oryginale anomalię rezonansu (patrz 2.2);
+  urządzenie jej nie kopiuje.
 
 #### ADSR (rejestracja pinów, vtable `0x153274`, dyspozytor `0xcbbb0`)
 
@@ -518,7 +523,7 @@ CC2/4/11/16–19 → źródła S/R.
 | Aux Mix | slider 0…8 V (preset 0: 7,26 V) | 0…8 V, domyślnie 7,26 V |
 | Tor kanału | `Oscillator → RJ_Swarf → Ctl_WaveShape → wspólna szyna N0003` | `Oscylator → RJ_Swarf → wspólna szyna`; **WaveShaper pominięty** |
 | RJ_Swarf | `(in+prev)/2` dla Pitch > 0,6 V; bypass < 0,5 V; blend 0,5–0,6 V; Wake nieużywany | wdrożony po każdym z 5 oscylatorów |
-| Filtry | 2× SV Filter na kanał: HP → BP → Pan, wspólna szyna, Pitch/Rezonans/Follow, cutoff `clamp(Pitch+Follow, 1…8,5)−0,5 V` | 2× SVF/kanał na wspólnej szynie, Pitch/Rezonans/Follow; wzór `440·2^(cv−5)` i `Q=0,5·100^r` zamiast tabel DLL |
+| Filtry | 2× SV Filter na kanał: HP → BP → Pan, wspólna szyna, Pitch/Rezonans/Follow, cutoff `clamp(Pitch+Follow, 1…8,5)−0,5 V` | 2× SVF/kanał na wspólnej szynie, Pitch/Rezonans/Follow; v1.2-dev (Etap 2): cutoff `440·2^(cv−5)` (1 V/okt), kalibrowane `Q(r)`, limiter i bezpieczna samooscylacja, 2× OS halfband, wygładzanie 10 ms, tryby HP→BP/LP/BR/Bypass, DC blocker; bez tabel/kerneli DLL |
 | Oscylator | 7 przebiegów + szumy, PW, Sync, PM/PM Depth, Freq Scale, Gibbs, Anti-Alias, ~16 kerneli | tylko piła polyBLEP; reszta nieimplementowana |
 | ADSR | #1251 + #1814 + X-Mix `GateOrADSRMix` −2…+5 V; Aftertouch/Modulacja → Sustain | ADSR + drugi ADSR bramkowy + miks liniowy Gate/ADSR; Aftertouch/Modulacja → Sustain; skala %→ms |
 | Wibrato | lfOscillator 2…8 Hz (Freq Scale 1 V/kHz), depth 0…0,05 V, obwiednia ADSR #2142 | 2…8 Hz, 0–100 ct, atak/release 0–12 s (%), 3 presety |
@@ -554,8 +559,11 @@ CC2/4/11/16–19 → źródła S/R.
 1. **Brak WaveShapera w torze audio** — krzywe presetowe nie są nakładane.
 2. **Oscillator uproszczony do piły polyBLEP** — brak waveformów, PW, Sync, PM, Gibbs,
    anti-alias, szumów i tabel lookup.
-3. **SV Filter na wzorach** — 2× SVF/kanał (HP → BP) i wejścia Pitch/Rezonans/Follow są zgodne
-   topologicznie, ale bez 512-wpisowej tabeli cutoffu, tabeli limitu rezonansu i 4 kerneli DLL.
+3. **SV Filter na wzorach** — 2× SVF/kanał (domyślnie HP → BP, opcjonalnie LP/BR/Bypass) i
+   wejścia Pitch/Rezonans/Follow są zgodne topologicznie, ale bez 512-wpisowej tabeli cutoffu,
+   tabeli limitu rezonansu i 4 kerneli DLL. Etap 2 (v1.2-dev) dodaje kalibrowane Q(r), miękki
+   limiter 4. rzędu z bezpieczną samooscylacją, 2× oversampling halfband, wygładzanie 10 ms
+   i DC blocker 5 Hz; cutoff pozostaje 1 V/okt (`440·2^(cv−5)`).
 4. **Temperament autorski** — zamiast wadliwego, kwantyzowanego `RJ_Temper`.
 5. **Aux Frequenz** — tylko oscylator pomocniczy, nie cała szyna pitch.
 6. **Kanał 1** — bez anomalii rezonansu z oryginalnego grafu.
