@@ -13,6 +13,11 @@ w [`../analysis/stageA_report.md`](../analysis/stageA_report.md),
 > ani zasobów binarnych wtyczki. Świadome różnice i decyzje projektowe opisuje
 > [`../README.md`](../README.md). `UD-REVERB.SEM` został pominięty decyzją o usunięciu pogłosu
 > z urządzenia.
+>
+> **Stan wdrożenia:** notki „W urządzeniu” poniżej opisują stan **v1.2** (po Etapach 1–3:
+> oscylatory i barwa, filtry SVF 2× oversampling z limiterem i trybami, MPE per głos, zegar
+> ADSR z Live, zewnętrzna modulacja FS); ustalenia o samym wzorcu VST (2005) są historyczne
+> i niezmienione. Changelog: [`changelog_v1.2.md`](changelog_v1.2.md).
 
 ---
 
@@ -220,8 +225,10 @@ w urządzeniu `Aux Frequenz` zmienia tylko `f_aux = f0·2^(Frequenz/1200)`.
   kolejne bloki po 16 są stałe — stąd decyzja o wczytaniu tylko presetów 0–15.
 - **5 banków WaveShapera** po 128 wpisów: w każdym banku pierwsze **8 wpisów** zawiera tę samą
   krzywą `(-5.0,-3.7)(-3.8,-3.5)(-2.5,-3.2)(-1.1,-2.8)(0.0,-2.5)(1.1,-1.7)(1.9,-0.6)(2.8,0.7)(3.4,2.0)(4.0,4.0)(5.0,5.0)`,
-  pozostałe są puste. Krzywe nie są nakładane w torze audio urządzenia (patrz README,
-  ograniczenia).
+  pozostałe są puste. **W v1.2** ta krzywa (11 punktów) jest używana w torze audio po
+  RJ_Swarf, po odjęciu wartości w zerze i normalizacji do `[−0,2…1,25]`, mieszana z sygnałem
+  przez `Drive`; wybór jednego z 5 banków presetowych nie jest implementowany (banki mają
+  identyczną krzywą w pierwszych 8 wpisach).
 - **`Patch Mem - List B`**: 128×u16; pierwsze 16 wpisów niezerowych:
   `3,3,3,3,2,3,3,3,3,3,1,3,2,3,2,3`; reszta zerowa.
 - **Konwersja do urządzenia:** [`../factory_presets.json`](../factory_presets.json) zawiera
@@ -356,9 +363,15 @@ sample rate `[obj+0x3c]`. W grafie: `Pulse Out` → wejście `AND Gate #1833` (r
 → Gate `ADSR #1251` i `ADSR #1814`; `Pulse Divide` (P4) ← combo `Pulse Divide #1824`
 (w grafie wartość 4).
 
-**W urządzeniu:** host-tempo clock, `Pulse Divide`, `Bar Start`, `Tempo Out`, `Transport Run`
-i bramkowanie ADSR przez AND Gate **nie są wdrożone** (decyzja: odłożone). ADSR startuje od
-bramki nuty (plus Retrigger w Legato).
+**W urządzeniu (v1.2):** zamiast pełnego `BPM Clock V2` + `AND Gate` jest uproszczony
+**Zegar ADSR z Live** (`clkdiv` na stronie Gra: `Wył.`, `1/4`, `1/8`, `1/16`, `1/32`, `1/64`,
+domyślnie `Wył.`): `plugphasor~` podaje fazę beatu (0…1) do `gen~` (`in 2`), z której
+powstaje puls 50% (1, 2, 4, 8 lub 16 pulsów na beat), a efektywny gate głównego ADSR to
+gate nuty AND puls. Drugi ADSR bramkowy, wibrato i `Gate/ADSR Mix` nadal używają gate nuty.
+`Bar Start`, `Tempo Out`, `Transport Run` i dowolny `Pulse Divide 64…1` nie są używane;
+przy zatrzymanym transporcie lub `Wył.` ADSR działa jak w v1.1. MIDI learn
+(`MIDI ControlMeister A/B` + `SE MIDI Automator`) nadal nie jest wdrożony — zastępują go
+Live MIDI Map oraz źródła S/R i `FS Mod`.
 
 ### 3.4. `MIDI ControlMeister A / B`
 
@@ -427,9 +440,14 @@ CC2/4/11/16–19 → źródła S/R.
 - **Stałe/charakter:** Pitch 1 V/okt z tabelą lookup, klampy zakresów, `Smooth Peaks` (Gibbs)
   i `Sync X-Fade` (anti-alias) jako przełączniki kerneli, `Phase Mod` + `PM Depth`
   (FM w stylu Yamahy), `Freq Scale` 1 V/kHz.
-- **W urządzeniu:** tylko piła polyBLEP (`f = f0/(2·n)`). Brak wyboru waveformu, Pulse Width,
-  Sync, Phase Mod/PM Depth, Freq Scale 1 V/kHz, Gibbs, anti-alias, szumów i tabel lookup.
-  Świadome ograniczenie opisane w README.
+- **W urządzeniu (v1.2, Etap 1):** przebiegi Saw (domyślny, piła rosnąca) / Sine / Ramp /
+  Triangle / Pulse per kanał i aux, `Pulse Width` 0–100% (dom. 50%, clamp 2–98%) i `PM Depth`
+  0–100% (dom. 0%) per oscylator, wspólny `Phase Mod` 0–8× (dom. 2×, PM w stylu Yamahy)
+  z własnym akumulatorem modulatora; Saw/Ramp/Pulse mają polyBLEP, Triangle polyBLAMP,
+  zmiana przebiegu przechodzi przez slew, a PW/PM/Drive są wygładzane 8 ms. `Freq Scale`
+  pozostaje 1 V/okt. **Nadal nieimplementowane:** Sync, Freq Scale 1 V/kHz, Smooth
+  Peaks/Gibbs, przebiegi White/Pink Noise, tabele lookup i oryginalne kernele DLL; anti-alias
+  jest 1. rzędu (bez oversamplingu oscylatorów). Świadome ograniczenie opisane w README.
 
 #### SV Filter (rejestracja pinów RVA `0x89400`…, vtable `0x14dcb4`)
 
@@ -450,15 +468,21 @@ CC2/4/11/16–19 → źródła S/R.
   - Pętla: `s2 = s2 + g·s1`; `out1 = s2`; `x = input − A·s1 − s2`; `s1' = s1 + g·x`;
     `out2 = s1'`; `out3 = x`; `out4 = x + s2`; dodawane `1e-18` (denormal); zejście `fldcw`
     (precyzja x87).
-- **W urządzeniu (v1.2-dev, Etap 2):** 2× SVF TPT na kanał na wspólnej szynie N0003, domyślnie
-  HP → BP, opcjonalnie LP (4-pole), BR lub Bypass (`ft1…ft4`). Clean-room, bez tabel 512
-  wpisów i kerneli DLL: cutoff `f = 440·2^(cv−5)·2^(mslide−0,5)` z clampem 1…8,5−0,5 V
-  (analityczny odpowiednik tabeli 1 V/okt), rezonans kalibrowany
-  `Q = 0,7071·2^(5,567r+0,577r⁶)` z miękkim ogranicznikiem stanów 4. rzędu
-  (`L = 6·√Q` BP, `8·√Q` LP), bezpiecznym ogonem samooscylacji tylko przy
-  `fr > ~9,67 V`; 2× oversampling (halfband 17-tap), wygładzanie 10 ms cutoffu/rezonansu/
-  trybu i DC blocker 5 Hz na wyjściu. Kanał 1 ma w oryginale anomalię rezonansu (patrz 2.2);
-  urządzenie jej nie kopiuje.
+- **W urządzeniu (v1.2, Etap 2):** 2× SVF TPT na kanał na wspólnej szynie N0003, domyślnie
+  HP → BP, opcjonalnie LP (4-pole: SVF1 LP rezonansowy → SVF2 LP Butterworth, 24 dB/okt),
+  BR lub Bypass (`ft1…ft4`, menu `Typ` w panelu „Typ filtra” na stronie Filtry; wagi trybów
+  crossfadowane 10 ms). Clean-room, **bez tabeli cutoffu 512 wpisów, tabeli limitu rezonansu
+  i kerneli DLL**: cutoff pozostał kalibrowanym 1 V/okt w postaci domkniętej
+  `f = 440·2^(cv−5)·2^(mslide−0,5)` z clampem `clamp(Pitch+Tryb·ton, 1…8,5)−0,5 V`
+  (analityczny odpowiednik tabeli 1 V/okt; clamp 20 Hz…0,45·sr, prewarp `tan(π·fc/(2·sr))`),
+  rezonans kalibrowany `Q = 0,7071·2^(5,567r+0,577r⁶)` z miękkim ogranicznikiem stanów
+  4. rzędu (`v/(1+(v/L)^4)^(1/4)`, limity `L = 6·√Q` dla BP i `8·√Q` dla LP), bezpiecznym
+  ogonem samooscylacji tylko przy `fr > ~9,67 V` (`β = 0,05·smoothstep((r−0,994)/0,006)`;
+  presety mają `fr ≤ 9,63 V`, więc β=0). Sekcje SVF obu głosów pracują przy `2·sr`
+  z interpolacją i wspólną decymą **halfband 17-tap** (Kaiser β=7; opóźnienie 8 próbek,
+  0,181 ms @44,1 kHz), wygładzaniem 10 ms cutoffu/rezonansu/trybu i DC blockerem 5 Hz na
+  sumie głosów przed frequency shifterem. Kanał 1 ma w oryginale anomalię rezonansu
+  (patrz 2.2); urządzenie jej nie kopiuje.
 
 #### ADSR (rejestracja pinów, vtable `0x153274`, dyspozytor `0xcbbb0`)
 
@@ -474,8 +498,11 @@ CC2/4/11/16–19 → źródła S/R.
   wibrata A/R 0…12, D5 S10), `#721` (top-level A0 D0,05 S0 R0,05).
 - **W urządzeniu:** jeden ADSR na głos w float + drugi ADSR bramkowy (A0 D5 S10 R0) i miks
   `Gate/ADSR` (liniowy, bez trzech praw fade X-Mix); parametry UI w %→ms (nieliniowe), brak
-  `Overall Level` jako wejścia ADSR, brak zegarowego AND-a i schedulera zdarzeń. Zakresy
-  napięciowe 0…10 V z oryginału nie są 1:1 przeniesione.
+  `Overall Level` jako wejścia ADSR i schedulera zdarzeń. W v1.2 główny ADSR jest bramkowany
+  gate'em nuty AND opcjonalnym pulsem zegara z Live (`Zegar ADSR`: `plugphasor~` → `in 2`,
+  podziały 1/4…1/64, puls 50%; drugi ADSR bramkowy, wibrato i `Gate/ADSR` pozostają na gate
+  nuty); przy `Wył.` lub zatrzymanym transporcie działa jak w v1.1. Zakresy napięciowe 0…10 V
+  z oryginału nie są 1:1 przeniesione.
 
 #### X-Mix (vtable `0x14cb04`, dyspozytor `0x762d0`)
 
@@ -512,28 +539,28 @@ CC2/4/11/16–19 → źródła S/R.
 
 ---
 
-## 4. Zbiorcze zestawienie: ustalenie → stan w ReMixturTrautonium v1.1
+## 4. Zbiorcze zestawienie: ustalenie → stan w ReMixturTrautonium v1.2
 
-| Obszar | Wzorzec VST (ustalenie z etapów A/B) | ReMixturTrautonium v1.1 |
+| Obszar | Wzorzec VST (ustalenie z etapów A/B) | ReMixturTrautonium v1.2 (z uwzględnieniem v1.1) |
 |---|---|---|
 | Kanały / banki | 4 kanały × 3 banki, dzielniki 1…20 przez `log2(n)`, wybór banku N0004 | 4 kanały × 3 banki, menu I/II/III + `Bank`/CC1 |
 | Wysokość kanału | `Pitch_bus − log2(n) − 1 V` (przy 1 V/okt `f0/(2n)`) | `f_kanał = f0/(2·dzielnik)` — wiernie |
 | Nachbar (kanał 4) | 3 suwaki 0…−0,2 V = 0…−240 ct, wybór banku | 3 gałki 0…−240 ct na kanał 4, per bank |
 | Aux Frequenz | 0…0,01 V (0…12 ct) wpięte w całą szynę pitch | tylko oscylator aux — świadoma różnica |
 | Aux Mix | slider 0…8 V (preset 0: 7,26 V) | 0…8 V, domyślnie 7,26 V |
-| Tor kanału | `Oscillator → RJ_Swarf → Ctl_WaveShape → wspólna szyna N0003` | `Oscylator → RJ_Swarf → wspólna szyna`; **WaveShaper pominięty** |
+| Tor kanału | `Oscillator → RJ_Swarf → Ctl_WaveShape → wspólna szyna N0003` | `Oscylator → RJ_Swarf → WaveShaper (Drive) → saturacja Analog → DC blocker 5 Hz → wspólna szyna` (v1.2) |
 | RJ_Swarf | `(in+prev)/2` dla Pitch > 0,6 V; bypass < 0,5 V; blend 0,5–0,6 V; Wake nieużywany | wdrożony po każdym z 5 oscylatorów |
-| Filtry | 2× SV Filter na kanał: HP → BP → Pan, wspólna szyna, Pitch/Rezonans/Follow, cutoff `clamp(Pitch+Follow, 1…8,5)−0,5 V` | 2× SVF/kanał na wspólnej szynie, Pitch/Rezonans/Follow; v1.2-dev (Etap 2): cutoff `440·2^(cv−5)` (1 V/okt), kalibrowane `Q(r)`, limiter i bezpieczna samooscylacja, 2× OS halfband, wygładzanie 10 ms, tryby HP→BP/LP/BR/Bypass, DC blocker; bez tabel/kerneli DLL |
-| Oscylator | 7 przebiegów + szumy, PW, Sync, PM/PM Depth, Freq Scale, Gibbs, Anti-Alias, ~16 kerneli | tylko piła polyBLEP; reszta nieimplementowana |
-| ADSR | #1251 + #1814 + X-Mix `GateOrADSRMix` −2…+5 V; Aftertouch/Modulacja → Sustain | ADSR + drugi ADSR bramkowy + miks liniowy Gate/ADSR; Aftertouch/Modulacja → Sustain; skala %→ms |
+| Filtry | 2× SV Filter na kanał: HP → BP → Pan, wspólna szyna, Pitch/Rezonans/Follow, cutoff `clamp(Pitch+Follow, 1…8,5)−0,5 V` | 2× SVF TPT/kanał na wspólnej szynie, Pitch/Rezonans/Follow; v1.2 (Etap 2): cutoff `440·2^(cv−5)` (1 V/okt), kalibrowane `Q(r)`, limiter 4. rzędu i bezpieczna samooscylacja, 2× oversampling halfband 17-tap, wygładzanie 10 ms, tryby HP→BP/LP/BR/Bypass (`ft1…ft4`), DC blocker 5 Hz; bez tabel/kerneli DLL |
+| Oscylator | 7 przebiegów + szumy, PW, Sync, PM/PM Depth, Freq Scale, Gibbs, Anti-Alias, ~16 kerneli | v1.2: Saw/Sine/Ramp/Triangle/Pulse per kanał/aux, PW, Phase Mod 0–8× + PM Depth per oscylator, polyBLEP/polyBLAMP, slew; brak Sync, Freq Scale 1 V/kHz, Gibbs, szumów White/Pink, tabel lookup i oversamplingu oscylatorów |
+| ADSR | #1251 + #1814 + X-Mix `GateOrADSRMix` −2…+5 V; Aftertouch/Modulacja → Sustain | ADSR + drugi ADSR bramkowy + miks liniowy Gate/ADSR; Aftertouch/Modulacja → Sustain; skala %→ms; główny ADSR bramkowany opcjonalnie zegarem Live (v1.2) |
 | Wibrato | lfOscillator 2…8 Hz (Freq Scale 1 V/kHz), depth 0…0,05 V, obwiednia ADSR #2142 | 2…8 Hz, 0–100 ct, atak/release 0–12 s (%), 3 presety |
 | Temperament | `RJ_Temper`: kwantyzowany, wadliwy (≈ ±2 ct, bug parzystości pól) | autorski, ciągły, ±50 ct na stopień + 7 presetów; nie portowano błędu |
-| Zegar / retrigger | `BPM Clock V2` + `AND Gate` → ADSR | odłożone; tylko bramka nuty + Retrigger w Legato |
+| Zegar / retrigger | `BPM Clock V2` + `AND Gate` → ADSR | v1.2: uproszczony `Zegar ADSR` z Live (`plugphasor~` → `in 2`, podziały 1/4…1/64, puls 50% AND gate nuty, tylko główny ADSR); brak Bar Start/Tempo Out/Transport Run i `Pulse Divide 64…1`; Retrigger w Legato bez zmian |
 | MIDI learn | `MIDI ControlMeister A/B` + `MIDI Automator`, `MIDIControllers.txt` | brak; Live MIDI Map + źródła S/R i CC1→Bank |
-| Presety | 128 nazw, 16 zróżnicowanych; 5 krzywych WaveShapera; ListB | 16 presetów fabrycznych w menu; 16–127 pominięte; krzywe nieużywane |
-| Pitch Shifter | 4× Delay2 + 2× Ideal Ramp + X-Mix (delayowy, nie SSB) | zastąpiony frequency shifterem SSB (I/Q all-pass) w v1.1 |
+| Presety | 128 nazw, 16 zróżnicowanych; 5 krzywych WaveShapera; ListB | 16 presetów fabrycznych w menu; 16–127 pominięte; w v1.2 pierwsza krzywa WaveShapera używana w torze (bez wyboru banków); nowe parametry v1.2 poza presetami |
+| Pitch Shifter | 4× Delay2 + 2× Ideal Ramp + X-Mix (delayowy, nie SSB) | zastąpiony frequency shifterem SSB (I/Q all-pass) w v1.1; w v1.2 dodana zewnętrzna modulacja `FS Mod`/`Źr. FS Mod` (globalna, dodawana do Δf) |
 | Pogłos | UD-Reverb (Size/Width/Damp/Reverb Mix) + sieć Delay2/HP/X-Mix | usunięty całkowicie (decyzja); `UD-REVERB.SEM` pominięty |
-| Głosy / MPE | MidiToCV: Mono Mode, Retrigger, Portamento, priority Off/Low/High/Last, Bend Range 12 | 2 głosy, tryby Polifonia 2/Legato/Mono, priorytet, Retrigger; dostępny mono; per-głosowy bend MPE brak |
+| Głosy / MPE | MidiToCV: Mono Mode, Retrigger, Portamento, priority Off/Low/High/Last, Bend Range 12 | 2 głosy, tryby Polifonia 2/Legato/Mono, priorytet, Retrigger; v1.2: MPE per głos (kanały 2–16: bend/press/slide per głos; kanał 1 MIDI legacy/globalny) |
 
 ---
 
@@ -556,25 +583,41 @@ CC2/4/11/16–19 → źródła S/R.
 
 ## 6. Świadome różnice względem wzorca VST (podsumowanie)
 
-1. **Brak WaveShapera w torze audio** — krzywe presetowe nie są nakładane.
-2. **Oscillator uproszczony do piły polyBLEP** — brak waveformów, PW, Sync, PM, Gibbs,
-   anti-alias, szumów i tabel lookup.
-3. **SV Filter na wzorach** — 2× SVF/kanał (domyślnie HP → BP, opcjonalnie LP/BR/Bypass) i
-   wejścia Pitch/Rezonans/Follow są zgodne topologicznie, ale bez 512-wpisowej tabeli cutoffu,
-   tabeli limitu rezonansu i 4 kerneli DLL. Etap 2 (v1.2-dev) dodaje kalibrowane Q(r), miękki
-   limiter 4. rzędu z bezpieczną samooscylacją, 2× oversampling halfband, wygładzanie 10 ms
-   i DC blocker 5 Hz; cutoff pozostaje 1 V/okt (`440·2^(cv−5)`).
+1. **WaveShaper uproszczony** — używana jest pierwsza krzywa z VST (11 punktów,
+   znormalizowana do `[−0,2…1,25]`, zero przy 0) mieszana przez `Drive`; brak wyboru 5 banków
+   presetowych i oryginalnego kernela.
+2. **Oscillator rozszerzony, ale nie 1:1** — Saw/Sine/Ramp/Triangle/Pulse, PW, Phase Mod
+   (autorski stosunek 0–8×) + PM Depth per kanał/aux, polyBLEP/polyBLAMP, slew; brak Sync,
+   Freq Scale 1 V/kHz, Gibbs/Smooth Peaks, szumów White/Pink, tabel lookup i oversamplingu
+   (anti-alias 1. rzędu).
+3. **SV Filter na wzorach** — 2× SVF TPT/kanał (domyślnie HP → BP, opcjonalnie LP 4-pole /
+   BR / Bypass przez `ft1…ft4`) i wejścia Pitch/Rezonans/Follow są zgodne topologicznie,
+   ale bez 512-wpisowej tabeli cutoffu, tabeli limitu rezonansu i 4 kerneli DLL. v1.2 dodaje
+   kalibrowane `Q(r) = 0,7071·2^(5,567r+0,577r⁶)`, miękki limiter stanów 4. rzędu z bezpieczną
+   samooscylacją (`fr > ~9,67 V`), 2× oversampling halfband 17-tap, wygładzanie 10 ms, DC
+   blocker 5 Hz na sumie głosów i tryby per kanał; cutoff pozostaje 1 V/okt (`440·2^(cv−5)`).
 4. **Temperament autorski** — zamiast wadliwego, kwantyzowanego `RJ_Temper`.
 5. **Aux Frequenz** — tylko oscylator pomocniczy, nie cała szyna pitch.
 6. **Kanał 1** — bez anomalii rezonansu z oryginalnego grafu.
-7. **Brak zegarowego retriggera ADSR** (`BPM Clock V2` + `AND Gate`) — odłożony.
-8. **Brak MIDI learn / matrycy kontrolerów** — używane są Live MIDI Map i źródła S/R.
-9. **Frequency shifter SSB zamiast pitch shiftera** — inny efekt niż oryginalny blok Delay2/X-Mix.
+7. **Zegar ADSR uproszczony** — v1.2 ma `Zegar ADSR` z Live (`plugphasor~`, podziały 1/4…1/64,
+   puls 50% AND gate nuty, tylko główny ADSR) zamiast pełnego `BPM Clock V2` + `AND Gate`
+   (brak `Bar Start`, `Tempo Out`, `Transport Run`, `Pulse Divide 64…1`).
+8. **Brak MIDI learn / matrycy kontrolerów** — używane są Live MIDI Map, źródła S/R i `FS Mod`.
+9. **Frequency shifter SSB zamiast pitch shiftera** — inny efekt niż oryginalny blok Delay2/X-Mix;
+   w v1.2 z opcjonalną globalną modulacją zewnętrzną `FS Mod` (0–1000 Hz, źródła MPE/S/R/CC).
 10. **Pogłos usunięty** — `UD-Reverb` pominięty.
-11. **Tylko 2 głosy i brak per-głosowego MPE bendu** — ze wspólnymi parametrami barwy.
-12. **Tylko 16 presetów fabrycznych** — 16–127 pominięte; temperatury, typy kontrolerów
-    i frequency shifter nie są częścią danych presetowych.
+11. **Tylko 2 głosy; MPE per głos w kanałach 2–16** — w v1.2 bend/press/slide per głos,
+    kanał 1 MIDI pozostaje legacy/globalny; parametry barwy (banki, filtry, oscylatory, FS)
+    wspólne dla obu głosów.
+12. **Tylko 16 presetów fabrycznych** — 16–127 pominięte; temperament, typy kontrolerów,
+    frequency shifter, typ filtra, zegar ADSR i FS Mod oraz nowe parametry v1.2
+    (`wave*`, `pw*`, `pmd*`, `pm`, `wdrive`, `analog`, `noise`, `ft1…ft4`, `clkdiv`, `fsmod`,
+    `fsmodsrc`) nie są częścią danych presetowych.
 13. **Czasy w %→ms** — ADSR i wibrato nie używają dosłownej skali napięciowej 0…10 V wzorca.
+14. **Nowe parametry v1.2** — oscylatory (menu, PW, PM Depth, Phase Mod), barwa (Drive,
+    Analog, Noise), typ filtra (`ft1…ft4`), zegar ADSR (`clkdiv`) i modulacja FS
+    (`fsmod`, `fsmodsrc`) są dodatkowymi kontrolkami Live; urządzenie ma 109 kontrolek
+    (70 diali + 37 menu + 1 toggle + 1 tab).
 
 ---
 

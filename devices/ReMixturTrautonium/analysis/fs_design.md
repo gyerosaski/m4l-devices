@@ -5,6 +5,13 @@ Dokument towarzyszy wdrożeniu planu
 (ReMixturTrautonium v1.1). Model referencyjny i testy: [`fs_reference.py`](fs_reference.py);
 test regresyjny DSP: [`test_regression.py`](test_regression.py).
 
+**Notka o scaleniu (v1.2):** pomiary i tabele poniżej pochodzą z wdrożenia v1.1 i pozostają
+niezmienione po scaleniu Etapów 1–3 w v1.2 (commit `55c68b5`). W v1.2 urządzenie ma
+109 kontrolek (6 stron), a tor FS zyskał opcjonalną zewnętrzną modulację `FS Mod`/`Źr. FS Mod`
+(Etap 3; domyślnie 0/Wyłączony = brak zmian toru i bypassu; test w `analysis/test_stage3.py`).
+Sekcja 6 (weryfikacja Live, 84 parametry, 5 stron) dotyczy v1.1 — testy Live po scaleniu
+v1.2 nie były wykonywane.
+
 ## 1. Architektura
 
 - Wejście: suma głosów `Lmix`/`Rmix` (sekcja 5 `gen_core.genexpr`), przed `Poziom`.
