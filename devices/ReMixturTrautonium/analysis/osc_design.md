@@ -4,6 +4,7 @@
 **Data:** 2026-12-29
 **Dotyczy:** `gen_core.genexpr`, `build_device.py`, `remixturtrautonium_ui.js`, `analysis/osc_reference.py`
 **Status:** wdrożone offline (build + audyt + testy referencyjne PASS); weryfikacja w Live — do zrobienia (patrz §8).
+**Scalenie (v1.2):** Etap 1 scalono z Etapami 2–3 w v1.2 (commit `55c68b5`); pomiary i wyniki testów poniżej (64/64) pozostają niezmienione. Liczby kontrolek w §6 (102) dotyczą stanu po samym Etapie 1 — finalny v1.2 ma 109 kontrolek (70 diali + 37 menu + 1 toggle + 1 tab; 110 z `Device On`) i 6 stron. Opis filtrów w §1 (2× SVF HP → BP) pochodzi sprzed Etapu 2 — w v1.2 filtry są 2× oversamplingowane, z Q(r), limiterem i trybami HP→BP/LP/BR/Bypass (patrz `analysis/test_filters.py`).
 
 ---
 

@@ -2,8 +2,8 @@
 
 **Dokument:** `devices/ReMixturTrautonium/docs/plan_frequency_shifter_ssb.md`  
 **Data:** 2026-12-28 (plan), weryfikacja i wydanie: 2026-12-29  
-**Status:** wdrożone w v1.1; checklisty w §6 wypełnione (testy audio w Live wykonane 2026-12-29); otwarty tylko bezpośredni zrzut UI przy 125%  
-**Dotyczy:** ReMixturTrautonium v1.0 → v1.1 (`gen_core.genexpr`, `build_device.py`, `remixturtrautonium_ui.js`, `factory_presets.json`)
+**Status:** wdrożone w v1.1; checklisty w §6 wypełnione (testy audio w Live wykonane 2026-12-29); otwarty tylko bezpośredni zrzut UI przy 125%. **Notka v1.2 (Etap 3):** dodano opcjonalną zewnętrzną modulację frequency shiftera — `FS Mod` (0–1000 Hz) + `Źr. FS Mod` na stronie S/R (Osmose Press/Slide, Mod Wheel, Breath, Foot pedal, Expression, CC16–CC19; bez Velocity); wartość źródła × FS Mod jest dodawana do `Shift`/Δf (globalnie, przed clampem −5000…+3000 Hz). Plan bazowego toru SSB i wyniki pomiarów w `analysis/fs_design.md` pozostają bez zmian; 125% nadal otwarte.  
+**Dotyczy:** ReMixturTrautonium v1.0 → v1.1 (`gen_core.genexpr`, `build_device.py`, `remixturtrautonium_ui.js`, `factory_presets.json`); notka v1.2 dotyczy `fsmod`/`fsmodsrc` (`build_device.py`, `remixturtrautonium_ui.js`, `gen_core.genexpr`, presety bez zmian)
 
 ---
 
@@ -24,7 +24,7 @@ Zastąpić obecny wbudowany **Pitch shifter** (tor Delay + rampy + X-Mix, parame
 - odtwarzanie „Pitch Shiftera” z VST Neumixturtrautonium;
 - zmiany w rdzeniu syntezy (głosy, subharmoniczne, filtry SVF, obwiednie, S/R, MPE);
 - menu trybu O/U/O+U — odpowiadają mu wartości `Mix`: 0% / 50% / 100% (patrz sekcja 4);
-- dodatkowe źródła modulacji poza LFO (MPE/CC na Shift można dodać w przyszłości).
+- dodatkowe źródła modulacji poza LFO (MPE/CC na Shift można dodać w przyszłości). *(v1.2: dodano opcjonalną modulację zewnętrzną `FS Mod`/`Źr. FS Mod` — patrz notka w nagłówku; nadal tylko do Δf/Shift, globalnie, bez Velocity.)*
 
 ---
 
@@ -282,4 +282,4 @@ Zachowujemy 5 diali w istniejącym panelu (pozycje `DIAL_R2`: 708, 752, 796, 840
 - `devices/ReMixturTrautonium/gen_core.genexpr` — tor frequency shiftera SSB (sekcja 6: para I/Q all-pass) i sekcja wyjścia (sekcja 7).
 - `devices/ReMixturTrautonium/build_device.py` — definicje parametrów, `DIAL_R2`, `ROW2_DEFS`, walidacja, presety fabryczne.
 - `devices/ReMixturTrautonium/remixturtrautonium_ui.js` — panel R2, formatowanie wartości, settery.
-- `devices/ReMixturTrautonium/README.md` — v1.1, parametry, weryfikacja i ograniczenia.
+- `devices/ReMixturTrautonium/README.md` — v1.2 (wcześniej v1.1), parametry, weryfikacja i ograniczenia.
