@@ -88,6 +88,7 @@ History wv2a1(0), wv2a2(0), wv2a3(0), wv2a4(0), wv2ax(0);
 History wv2g1(0), wv2g2(0), wv2g3(0), wv2g4(0), wv2gx(0);
 History wv2s1(0), wv2s2(0), wv2s3(0), wv2s4(0), wv2sx(0);
 History nseedL(1234567), nseedR(89101112);
+History f1en(-999), f1ep(1), f2en(-999), f2ep(1);
 
 // --- 1. Wspolne: czasy, bend, ekspresja, banki, pan
 sr = samplerate;
@@ -300,6 +301,13 @@ ft4w2 = ft4w2 + flsa * ((ft4 == 2) - ft4w2);
 
 
 // --- GLOS 1
+// zmienne robocze (init przed galeziami if/else - wymog kompilatora genexpr)
+opma = 0; opmw = 0; opm = 0; odt = 0; xo = 0; xd = 0; xw = 0; xpe = 0; ou = 0; xs = 0; gs = 0;
+ca1 = 0; ca2 = 0; ca11 = 0; ca12 = 0; ca13 = 0; ca21 = 0; ca22 = 0; ca23 = 0;
+zx3 = 0; zx1 = 0; zx2 = 0; zx1p = 0; zx1n = 0; zx2p = 0; zx2n = 0; zx1b = 0; zx2b = 0; zhp = 0; zx2in = 0; zbr = 0;
+v1ue = 0; v1uo = 0; v1Le = 0; v1Lo = 0; v1Re = 0; v1Ro = 0;
+v2ue = 0; v2uo = 0; v2Le = 0; v2Lo = 0; v2Re = 0; v2Ro = 0;
+fltLe = 0; fltLo = 0; fltRe = 0; fltRo = 0; fltzL = 0; fltzR = 0; fltdcL = 0; fltdcR = 0;
 // Efektywny gate ADSR: nuta AND pulse zegara (gdy zegar aktywny i transport gra);
 // bez zegara = sam gate nuty (jak v1.1). Drugi ADSR (bramkowy) i wibrato zostaja
 // sterowane wylacznie gate nuty (zachowanie gate nuty).
