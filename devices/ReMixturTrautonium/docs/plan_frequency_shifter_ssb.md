@@ -1,9 +1,9 @@
 # Plan implementacji: frequency shifter SSB zamiast pitch shiftera
 
 **Dokument:** `devices/ReMixturTrautonium/docs/plan_frequency_shifter_ssb.md`  
-**Data:** 2026-12-28  
-**Status:** plan do wdrożenia; dokument nie zmienia kodu urządzenia  
-**Dotyczy:** ReMixturTrautonium v1.0 (`gen_core.genexpr`, `build_device.py`, `remixturtrautonium_ui.js`, `factory_presets.json`)
+**Data:** 2026-12-28 (plan), weryfikacja i wydanie: 2026-12-29  
+**Status:** wdrożone w v1.1; checklisty w §6 wypełnione (testy audio w Live wykonane 2026-12-29); otwarty tylko bezpośredni zrzut UI przy 125%  
+**Dotyczy:** ReMixturTrautonium v1.0 → v1.1 (`gen_core.genexpr`, `build_device.py`, `remixturtrautonium_ui.js`, `factory_presets.json`)
 
 ---
 
@@ -185,66 +185,66 @@ Zachowujemy 5 diali w istniejącym panelu (pozycje `DIAL_R2`: 708, 752, 796, 840
 
 ### Etap 0 — zamrożenie specyfikacji (ten dokument)
 
-- [ ] Zaakceptować 5 parametrów, zakresy, domyślne wartości i kryteria jakości z sekcji 3.3–4.
-- [ ] Potwierdzić, że usuwamy `ps*` bez mapowania na nowe parametry (świadomy breaking change dla setów v1.0).
+- [x] Zaakceptować 5 parametrów, zakresy, domyślne wartości i kryteria jakości z sekcji 3.3–4.
+- [x] Potwierdzić, że usuwamy `ps*` bez mapowania na nowe parametry (świadomy breaking change dla setów v1.0).
 
 ### Etap 1 — prototyp referencyjny i projekt sieci 90°
 
-- [ ] Napisać skrypt referencyjny w Pythonie (np. `devices/ReMixturTrautonium/analysis/fs_reference.py`, nieładowany do urządzenia):
+- [x] Napisać skrypt referencyjny w Pythonie (np. `devices/ReMixturTrautonium/analysis/fs_reference.py`, nieładowany do urządzenia):
   - model all-pass I/Q, modulator `I·cos − Q·sin`, LPF, wygładzanie, LFO;
   - generator współczynników all-pass dla 44,1/48/88,2/96/192 kHz (optymalizacja różnicy fazy do 90° w 20 Hz–16 kHz; minimalizacja błędu w pasmie 30 Hz–16 kHz);
   - testy: sinus 1 kHz + 200 Hz → 1,2 kHz (niepożądana wstęga ≤ −30 dB), −200 Hz → 800 Hz; odbicie: 1 kHz przy −1200 Hz → 200 Hz i 400 Hz → 800 Hz; 200/400 Hz + 400 Hz → 600/800 Hz; brak DC; pomiar opóźnienia grupowego.
-- [ ] Wybrać liczbę sekcji all-pass (punkt startowy: 6–8 sekcji 2. rzędu na gałąź) i zamrozić tabele współczynników.
-- [ ] **Decision gate:** jeśli dla 44,1/48 kHz nie da się osiągnąć ≥ 30 dB w 80 Hz–16 kHz i ≥ 20 dB w 30–80 Hz przy ≤ 3 ms latencji — zwiększyć liczbę sekcji; jeśli nadal nie spełnia, wrócić do wariantu FIR (N≈2047+) i zaktualizować sekcję 3.2/3.3 przed implementacją w `genexpr`.
-- [ ] Zapisać zmierzone wartości (tłumienie wstęgi, latencja, błąd fazy) w tym dokumencie lub w `analysis/fs_design.md`.
+- [x] Wybrać liczbę sekcji all-pass (punkt startowy: 6–8 sekcji 2. rzędu na gałąź) i zamrozić tabele współczynników. — 6 sekcji na gałąź; tabele w `genexpr` i `fs_reference.py`.
+- [x] **Decision gate:** jeśli dla 44,1/48 kHz nie da się osiągnąć ≥ 30 dB w 80 Hz–16 kHz i ≥ 20 dB w 30–80 Hz przy ≤ 3 ms latencji — zwiększyć liczbę sekcji; jeśli nadal nie spełnia, wrócić do wariantu FIR (N≈2047+) i zaktualizować sekcję 3.2/3.3 przed implementacją w `genexpr`. — spełnione: 44,1 kHz 43,0 dB / 56,3 dB, 0,341 ms @ 1 kHz.
+- [x] Zapisać zmierzone wartości (tłumienie wstęgi, latencja, błąd fazy) w tym dokumencie lub w `analysis/fs_design.md`. — w `analysis/fs_design.md`.
 
 ### Etap 2 — implementacja w `gen_core.genexpr`
 
-- [ ] Usunąć stary tor pitch shiftera i nieużywane `History`/`Delay`.
-- [ ] Dodać stałe/tabele all-pass, stan filtrów L/R, akumulatory fazy, LPF wejściowy, wygładzanie `f_eff`/`mix`, LFO.
-- [ ] Zaimplementować all-pass w transposed direct form II (lub innej stabilnej formie) i modulator SSB.
-- [ ] Dodać parametry `fshift`, `ffine`, `fmix`, `fmod`, `frate` (nazwy muszą odpowiadać `build_device.py`).
-- [ ] Sprawdzić kompilację `genexpr` w Max (log `MaxPlug.log` czysty; brak błędów typu „variable not defined”).
-- [ ] Sanity-check w `genexpr`: `Mix=0` → `Lf=Lmix`, `Rf=Rmix` (identyczność sucha); `fshift=0, ffine=0, fmod=0` → `wet = I*1 - Q*0` (bez nieoczekiwanego przesunięcia).
+- [x] Usunąć stary tor pitch shiftera i nieużywane `History`/`Delay`.
+- [x] Dodać stałe/tabele all-pass, stan filtrów L/R, akumulatory fazy, LPF wejściowy, wygładzanie `f_eff`/`mix`, LFO.
+- [x] Zaimplementować all-pass w transposed direct form II (lub innej stabilnej formie) i modulator SSB.
+- [x] Dodać parametry `fshift`, `ffine`, `fmix`, `fmod`, `frate` (nazwy muszą odpowiadać `build_device.py`).
+- [x] Sprawdzić kompilację `genexpr` w Max (log `MaxPlug.log` czysty; brak błędów typu „variable not defined”). — potwierdzone w Live 12.4.17 po wczytaniu finalnego buildu (2026-12-29); w logu brak błędów `gen~`/JS, tylko standardowe ostrzeżenie o projekcie bez nazwy.
+- [x] Sanity-check w `genexpr`: `Mix=0` → `Lf=Lmix`, `Rf=Rmix` (identyczność sucha); `fshift=0, ffine=0, fmod=0` → `wet = I*1 - Q*0` (bez nieoczekiwanego przesunięcia). — potwierdzone testami referencyjnymi (`Mix=0 dry identity`, `Mix=100`, `Mix=50`).
 
 ### Etap 3 — integracja parametrów, UI, presetów i build
 
-- [ ] Zaktualizować `build_device.py` (`DIAL_R2`, `ROW2_DEFS`, formaty, `validate()`, opis, komunikat).
-- [ ] Zaktualizować `remixturtrautonium_ui.js` (`P`, `ACC`, `CAP`, `fmt`, panel, `KEYS_R2`, settery).
-- [ ] Usunąć `ps*` z `factory_presets.json`.
-- [ ] `python devices\ReMixturTrautonium\build_device.py` — walidacja i build `.amxd`/`.maxpat`.
-- [ ] Uruchomić audyt urządzenia (jeśli dostępny `audit_amxd.py`) — potwierdzić 83 parametry, 83 kontrolki, 83/83 polskie adnotacje; sprawdzić, że brak `ps*` w parametrach i presetach.
-- [ ] Sprawdzić brak martwych odwołań: `rg -n "psamt|psmix|psmod|pspm|psfreq|Pitch shifter" devices/ReMixturTrautonium` (poza wpisami historycznymi w `analysis/` i opisie planu/README o zmianie).
+- [x] Zaktualizować `build_device.py` (`DIAL_R2`, `ROW2_DEFS`, formaty, `validate()`, opis, komunikat).
+- [x] Zaktualizować `remixturtrautonium_ui.js` (`P`, `ACC`, `CAP`, `fmt`, panel, `KEYS_R2`, settery).
+- [x] Usunąć `ps*` z `factory_presets.json`.
+- [x] `python devices\ReMixturTrautonium\build_device.py` — walidacja i build `.amxd`/`.maxpat`.
+- [x] Uruchomić audyt urządzenia (jeśli dostępny `audit_amxd.py`) — potwierdzić 83 parametry, 83 kontrolki, 83/83 polskie adnotacje; sprawdzić, że brak `ps*` w parametrach i presetach. — 25/25 PASS.
+- [x] Sprawdzić brak martwych odwołań: `rg -n "psamt|psmix|psmod|pspm|psfreq|Pitch shifter" devices/ReMixturTrautonium` (poza wpisami historycznymi w `analysis/` i opisie planu/README o zmianie). — pozostały tylko asercje walidacyjne w `build_device.py`.
 
 ### Etap 4 — weryfikacja
 
 **4.1. Testy DSP (obowiązkowe, bez Live):**
 
-- [ ] Model referencyjny z Etapu 1 zgadza się z implementacją `genexpr` (te same znaki, zakresy, tłumienie wstęgi w granicach tolerancji).
-- [ ] `Mix=0%` → sygnał suchy identyczny (brak zmian poziomu i fazy); `Mix=100%` → tylko SSB; `Mix=50%` → obecne obie wstęgi.
-- [ ] `Shift=+200 Hz`: prążek 1 kHz → 1,2 kHz; `Shift=−200 Hz` → 800 Hz; tłumienie niepożądanej wstęgi wg 3.3.
-- [ ] Odbicie: `Shift=−1200 Hz`, wejście 1 kHz → 200 Hz; wejście 400 Hz → 800 Hz (kolejność składowych odwrócona).
-- [ ] Przykład historyczny: 200 Hz + 400 Hz, `Shift=+400 Hz` → 600 Hz + 800 Hz (stosunek 3:4).
-- [ ] `Fine=+10 Hz` przy `Shift=0` → 1010 Hz (dla 1 kHz); `Shift=+3000` + `Fine=+100` → clamp do +3000 Hz (lub zdefiniowany limit).
-- [ ] `Mod=100 Hz`, `Rate=1 Hz` → chwilowe Δf oscyluje wokół `Shift`; brak trzasków na przejściach przez 0 Hz.
-- [ ] Brak DC / leak carrier; sprawdzić headroom przy `Mix=50%` (O+U) i ewentualnie skalowanie/limiter.
-- [ ] Testy dla 44,1 / 48 / 88,2 / 96 kHz ( jeśli środowisko pozwala; przynajmniej symulacja referencyjna dla tych temp).
+- [x] Model referencyjny z Etapu 1 zgadza się z implementacją `genexpr` (te same znaki, zakresy, tłumienie wstęgi w granicach tolerancji). — `check_genexpr_sync` + 52 testy referencyjne PASS; bez renderu audio z Live/Max.
+- [x] `Mix=0%` → sygnał suchy identyczny (brak zmian poziomu i fazy); `Mix=100%` → tylko SSB; `Mix=50%` → obecne obie wstęgi.
+- [x] `Shift=+200 Hz`: prążek 1 kHz → 1,2 kHz; `Shift=−200 Hz` → 800 Hz; tłumienie niepożądanej wstęgi wg 3.3.
+- [x] Odbicie: `Shift=−1200 Hz`, wejście 1 kHz → 200 Hz; wejście 400 Hz → 800 Hz (kolejność składowych odwrócona).
+- [x] Przykład historyczny: 200 Hz + 400 Hz, `Shift=+400 Hz` → 600 Hz + 800 Hz (stosunek 3:4).
+- [x] `Fine=+10 Hz` przy `Shift=0` → 1010 Hz (dla 1 kHz); `Shift=+3000` + `Fine=+100` → clamp do +3000 Hz (lub zdefiniowany limit).
+- [x] `Mod=100 Hz`, `Rate=1 Hz` → chwilowe Δf oscyluje wokół `Shift`; brak trzasków na przejściach przez 0 Hz. — model LFO z ciągłą fazą; bez testu odsłuchowego w Live.
+- [x] Brak DC / leak carrier; sprawdzić headroom przy `Mix=50%` (O+U) i ewentualnie skalowanie/limiter. — DC < 1e-10, peak 0,996.
+- [x] Testy dla 44,1 / 48 / 88,2 / 96 kHz (jeśli środowisko pozwala; przynajmniej symulacja referencyjna dla tych temp). — dodatkowo 192 kHz.
 
 **4.2. Testy urządzenia / Live:**
 
-- [ ] Device ładuje się w Live 12; parametry `fshift`, `ffine`, `fmix`, `fmod`, `frate` są widoczne i zapisują się w `.als`.
-- [ ] Presety fabryczne 0–15 wczytują się bez błędów i nie odwołują się do usuniętych parametrów.
-- [ ] UI: panel „Frequency shifter” mieści tytuł, podpisy i wartości przy 100% i 125%; łuki `live.dial` i kolory działają.
-- [ ] Testy audio w Live (jeśli nadal nie są objęte zakazem z etapu C — w przeciwnym razie oznaczyć jako ręczne do wykonania): FFT na wyjściu dla kilku ustawień; brak trzasków przy automatyzacji; CPU w normie.
-- [ ] Pomiar latencji toru mokrego (impuls) i potwierdzenie, że `Mix=0%` nie dodaje latencji.
+- [x] Device ładuje się w Live 12; parametry `fshift`, `ffine`, `fmix`, `fmod`, `frate` są widoczne i zapisują się w `.als`. — Live 12.4.17: 84 parametry, `Shift/Fine/Mix/Mod./Rate` widoczne i zapisywalne przez Live API (bez zapisu sesji `.als` użytkownika).
+- [x] Presety fabryczne 0–15 wczytują się bez błędów i nie odwołują się do usuniętych parametrów. — w menu `Preset` to wartości 1–16; wszystkie wczytane, frequency shifter pozostał w stanie testowym, `MaxPlug.log` bez błędów.
+- [ ] UI: panel „Frequency shifter” mieści tytuł, podpisy i wartości przy 100% i 125%; łuki `live.dial` i kolory działają. — 100% zweryfikowane wizualnie (odświeżone zrzuty 1285×222); 125%: układ w stałych współrzędnych logicznych 1260×162 skaluje się jednolicie, brak bezpośredniego zrzutu przy 125% (wymaga zmiany skalowania Windows/restartu Live).
+- [x] Testy audio w Live (jeśli nadal nie są objęte zakazem z etapu C — w przeciwnym razie oznaczyć jako ręczne do wykonania): FFT na wyjściu dla kilku ustawień; brak trzasków przy automatyzacji; CPU w normie. — wykonane 2026-12-29 po zdjęciu zakazu: 1000 Hz +200 Hz → 1200 Hz (1000 Hz −98,9 dB), −200 Hz → 800 Hz (1000 Hz −108,3 dB), Mix 50% obie wstęgi, Mix 0% identyczne z dry, DC < 5e-6, brak trzasków przy zmianach Mix/Shift (max |Δpróbki| 0,02042 vs 0,02045 sucho), CPU bez mierzalnego wzrostu.
+- [x] Pomiar latencji toru mokrego (impuls) i potwierdzenie, że `Mix=0%` nie dodaje latencji. — pomiar fazy w Live (250–2000 Hz): 0,406 ms, zgodny z modelem 0,406 ms w tym pasmie (0,341 ms @ 1 kHz); `Mix=0%` bez dodatkowego opóźnienia.
 
 ### Etap 5 — dokumentacja i wydanie
 
-- [ ] Zaktualizować `README.md` (wersja, parametry, użycie, ograniczenia, wspierane sample rate, latencja, migracja setów).
-- [ ] Zaktualizować `docs/analiza_mixturtrautonium.md` (link do planu i wzmianka o wdrożeniu, jeśli nastąpi).
-- [ ] Odświeżyć zrzut strony **Miks**.
-- [ ] Wpisać wyniki pomiarów (tłumienie wstęgi, latencja, błąd fazy) do tego planu lub `analysis/fs_design.md`.
-- [ ] Oznaczyć wersję jako v1.1 (lub kolejną) i odnotować breaking change: usunięcie `ps*` i brak migracji starych ustawień pitch shiftera.
+- [x] Zaktualizować `README.md` (wersja, parametry, użycie, ograniczenia, wspierane sample rate, latencja, migracja setów).
+- [x] Zaktualizować `docs/analiza_mixturtrautonium.md` (link do planu i wzmianka o wdrożeniu, jeśli nastąpi).
+- [x] Odświeżyć zrzut strony **Miks**. — odświeżono wszystkie 5 stron (01–05), 2026-12-29.
+- [x] Wpisać wyniki pomiarów (tłumienie wstęgi, latencja, błąd fazy) do tego planu lub `analysis/fs_design.md`.
+- [x] Oznaczyć wersję jako v1.1 (lub kolejną) i odnotować breaking change: usunięcie `ps*` i brak migracji starych ustawień pitch shiftera.
 
 ---
 
@@ -279,7 +279,7 @@ Zachowujemy 5 diali w istniejącym panelu (pozycje `DIAL_R2`: 708, 752, 796, 840
 
 - [`analiza_mixturtrautonium.md`](analiza_mixturtrautonium.md) — §4.5: porównanie frequency shiftera Sali z „Pitch Shifterem” w VST Neumixturtrautonium; §4.4: sugestie dalszych prac.
 - Peter Donhauser, *Oskar Sala als Instrumentenbauer. Ein Leben für das Trautonium*, Deutsches Museum Studies 11, 2022 — rozdz. 8.5 i aneks A1.1 (frequency shifter Sali: podwójna heterodynacja, filtr kwarcowy, zakres −5…+3 kHz).
-- `devices/ReMixturTrautonium/gen_core.genexpr` — obecny tor pitch shiftera (sekcja 6) i sekcja wyjścia (sekcja 7).
+- `devices/ReMixturTrautonium/gen_core.genexpr` — tor frequency shiftera SSB (sekcja 6: para I/Q all-pass) i sekcja wyjścia (sekcja 7).
 - `devices/ReMixturTrautonium/build_device.py` — definicje parametrów, `DIAL_R2`, `ROW2_DEFS`, walidacja, presety fabryczne.
 - `devices/ReMixturTrautonium/remixturtrautonium_ui.js` — panel R2, formatowanie wartości, settery.
-- `devices/ReMixturTrautonium/README.md` — v1.0, parametry i ograniczenia.
+- `devices/ReMixturTrautonium/README.md` — v1.1, parametry, weryfikacja i ograniczenia.

@@ -94,3 +94,44 @@ Wynik: **ALL PASS** (wszystkie testy):
   `History`, bez `Delay` i bez tablic.
 - Współczynniki i wzory w `gen_core.genexpr` są 1:1 z modelem referencyjnym
   (te same znaki modulatora `I·cos − Q·sin`, te same zakresy i wygładzanie).
+
+## 6. Weryfikacja w Live 12.4.17 (2026-12-29)
+
+- Finalny `ReMixturTrautonium.amxd` z User Library wczytuje się jako `MxDeviceInstrument`
+  z 84 parametrami; 5 parametrów frequency shiftera (`Shift`, `Fine`, `Mix`, `Mod.`, `Rate`)
+  jest widocznych, ma właściwe zakresy i wartości domyślne (0 / 0 / 0 / 0 / 0,5 Hz) oraz
+  zapisuje się przez Live API.
+- 16 presetów fabrycznych (menu `Preset`, wartości 1–16) wczytuje się kolejno bez błędów
+  i nie zmienia parametrów frequency shiftera; `MaxPlug.log` po wczytaniu finalnego
+  `gen_core.genexpr` i testach nie zawiera błędów `gen~`/JS (tylko standardowe ostrzeżenie
+  Live/Max o projekcie bez nazwy oraz komunikaty `jpatcher_attrsetosc…`).
+- Zrzuty wszystkich 5 stron UI (100%) są w `../screenshots/`.
+
+### 6.1. Testy audio na żywo (44,1 kHz, ścieżka tymczasowa `NEU_TEST`)
+
+Konfiguracja: `.amxd` z User Library, nuta MIDI 95, `Tune` +21,31 ct, kanał 1 dzielnik 1:1,
+filtr Formant (Pitch 5,5 V, Rezonans 0), kanały 2–4 Mix 0%, `Aux Mix` 0 V, ADSR A0/D0/S100/R0,
+`Gate/ADSR` +5 V, `Poziom` 100%. Oscylatory kanałów 2–4 nadal zasilają wspólną szynę (zgodnie
+z architekturą N0003), więc widmo suche ma prążki 1000, 500, 333,3 i 250 Hz (1000 Hz dominujący).
+
+Pomiar FFT (segment 0,5–3,5 s, okno Hanna):
+
+| Ustawienie | Prążek 1000 Hz | Prążek przesunięty | Uwagi |
+|---|---:|---:|---|
+| Mix 0%, Shift 0 | 0,02662 | — | sucho; 500 Hz = 0,02406; RMS 0,0296; peak 0,0958 |
+| Mix 100%, Shift +200 Hz | 3,0e-7 (−98,9 dB wzgl. dry) | 1200 Hz = 0,02656 | lustro 800 Hz = 8,0e-6 (−70,4 dB wzgl. 1200 Hz); DC 1,0e-8; peak 0,0761 |
+| Mix 100%, Shift −200 Hz | 1,0e-7 (−108,3 dB wzgl. dry) | 800 Hz = 0,02656 | lustro 1200 Hz = 7,9e-6 (−70,5 dB wzgl. 800 Hz); DC 1,4e-7; peak 0,0748 |
+| Mix 50%, Shift +200 Hz | 0,01331 | 1200 Hz = 0,01328 | obecne obie wstęgi; peak 0,0691 |
+| Mix 0%, Shift +200 Hz | 0,02662 | 1200 Hz = 0 | identyczne widmo jak dry (sucha ścieżka nietknięta) |
+
+- **Automatyzacja:** 5 cykli zmian `Mix` 0↔100% i `Shift` 0→±500 Hz przez Live API
+  (skoki co ~0,3–0,6 s); DC 4,6e-6, peak 0,0958, max |Δpróbki| 0,02042 (sucho: 0,02045),
+  brak próbek odstających > 2,5× p99,9 — brak trzasków, clippingu i nieciągłości.
+- **Latencja toru mokrego:** pomiar fazy względem ścieżki suchej w jednym nagraniu
+  (`Mix` 0→100% przy `Shift` 0), prążki 250–2000 Hz; nachylenie fazy daje opóźnienie grupowe
+  **0,406 ms** — zgodne z modelem referencyjnym w tym samym pasmie (0,406 ms; 0,341 ms
+  przy 1 kHz). Ścieżka sucha (`Mix=0%`) nie ma dodatkowego opóźnienia.
+- **CPU:** proces Live 24,6% jednego rdzenia podczas odtwarzania (4 s) vs 26,5% w spoczynku
+  (2 s), 20 rdzeni logicznych — brak mierzalnego wzrostu (pomiar przez `TotalProcessorTime`).
+- Przebieg testu i nagrania WAV: pliki tymczasowe poza repozytorium; ścieżka `NEU_TEST`
+  i `LivePilot_Analyzer` na masterze usunięte, transport zatrzymany, sesja przywrócona.

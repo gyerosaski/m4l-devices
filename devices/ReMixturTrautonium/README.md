@@ -112,10 +112,10 @@ Wszystkie kontrolki mają polskie `annotation_name` + `annotation` (Info View), 
 | `factory_presets.json` | 16 fabrycznych presetów (mapowanie na parametry device) |
 | `ReMixturTrautonium.amxd` / `ReMixturTrautonium.maxpat` | produkty buildu |
 | `docs/reverse_engineering_vst.md` | scalone kluczowe ustalenia reverse engineeringu wzorca VST (etapy A i B): graf SE1, architektura, algorytmy `RJ_Swarf`/`RJ_Temper`/`CLOCK2`, MIDI learn, moduły DLL, dane presetowe, mapa różnic |
-| `docs/przeplyw_sygnalu.html` | **interaktywne diagramy przepływu sygnału** (samodzielna strona HTML/SVG/JS, offline): ReMixturTrautonium v1.1, wtyczka Neumixturtrautonium (VST 2005) i fizyczne Mixturtrautonium Sali — klikalne bloki i połączenia, śledzenie tras, warstwy, opisy źródeł oraz symulator częstotliwości/cutoffów |
+| `docs/przeplyw_sygnalu.html` | **interaktywne diagramy przepływu sygnału** (samodzielna strona HTML/SVG/JS, offline): ReMixturTrautonium v1.1, wtyczka Neumixturtrautonium (VST 2005) i fizyczne Mixturtrautonium Sali — klikalne bloki i połączenia, wyjaśnienia „W skrócie” przy każdym bloku, słowniczek pojęć, śledzenie tras, warstwy, opisy źródeł oraz symulator częstotliwości/cutoffów |
 | `docs/analiza_mixturtrautonium.md` | analiza porównawcza: historyczne Mixturtrautonium Sali a ReMixturTrautonium (opis v0.9 z zaznaczonymi zmianami v1.1; pełny stan v1.1 — README) |
 | `docs/plan_frequency_shifter_ssb.md` | plan wdrożenia i kryteria frequency shiftera SSB |
-| `screenshots/01_live_device.png` … `05_sr.png` | zrzuty stron z v0.9 (do odświeżenia; brak panelu `Frequency shifter`) |
+| `screenshots/01_live_device.png` … `05_sr.png` | zrzuty wszystkich 5 stron z v1.1 (Live 12.4.17, 100%, 1285×222; 2026-12-29) |
 | `analysis/` | etap A: netlista SE1, piny modułów, dane presetowe; etap B: raport deasemblacji SEM, `sem_findings.json`; `fs_reference.py` + `fs_design.md`: model referencyjny i wyniki frequency shiftera SSB |
 
 Przebudowa:
@@ -130,13 +130,19 @@ Po buildzie skopiuj `ReMixturTrautonium.amxd`, `remixturtrautonium_ui.js`, `osmo
 
 ## Interaktywne diagramy przepływu sygnału
 
-Otwórz [`docs/przeplyw_sygnalu.html`](docs/przeplyw_sygnalu.html) w przeglądarce (plik jest samodzielny, działa offline, bez zależności zewnętrznych). Strona ma trzy zakładki:
+Otwórz [`docs/przeplyw_sygnalu.html`](docs/przeplyw_sygnalu.html) w przeglądarce — plik jest samodzielny, działa offline i nie wymaga instalowania niczego dodatkowego. To trzy diagramy z możliwością klikania, przygotowane z myślą o osobach, które chcą najpierw zrozumieć, „co tu się dzieje”, a dopiero potem wejść w szczegóły techniczne.
 
-- **01 · ReMixturTrautonium v1.1** — pełny tor urządzenia: MIDI/MPE/CC → `poly_voices.js`/`osmose_mpe.js` → `gen~` (pitch i temperament, master, 4 kanały + aux z `RJ_Swarf`, wspólna szyna, 2× SVF na kanał, miks/pan, ADSR + bramka, suma głosów) → frequency shifter SSB (LPF, para I/Q, modulator z LFO, HP, miks O/U/O+U) → wyjście stereo;
-- **02 · Neumixturtrautonium (VST 2005)** — rekonstrukcja grafu SE1: N0001 (szyna wysokości), N0002 (bramka/obwiednia), N0003 (wspólna szyna filtrów), N0004 (banki), oscylatory DLL → `RJ_Swarf` → `WaveShaper` → 2× SV Filter → `Pan` → `VCA` → `UD-Reverb` → `Delay2`/HP/„Pitch Shifter” → wyjście, a także `RJ_Temper`, wibrato, `BPM Clock V2`, `MIDI ControlMeister` i tory martwe;
-- **03 · Mixturtrautonium Sali (1948–1952)** — tor jednego bandmanualu (×2 niezależnie): master na tyratronie → synchronizacja z patentu Sali → 4 generatory subharmoniczne `f/n` → poziomy → wspólna suma (także `Neben-Oszillator` i szum) → 4 filtry formantowe BP/LP → `Kanal-Verstärker` (nacisk) → `Summen-Verstärker` (pedał) → wyjście, plus `Schlagwerk`, metronom/`Abklinggerät` i zewnętrzny `Tonumsetzer TU1` (frequency shifter, 1965).
+- **01 · ReMixturTrautonium v1.1** — jak z nuty i ruchów kontrolerów powstaje dźwięk w urządzeniu: dwa głosy, cztery tony subharmoniczne plus oscylator pomocniczy, wspólna suma, filtry, obwiednia, przesuwnik widma (frequency shifter SSB) i wyjście stereo.
+- **02 · Neumixturtrautonium (VST 2005)** — co było w środku wtyczki, z której zaczerpnięto część pomysłów: wspólne linie wysokości i bramki, tory akordu, filtry, obwiednie, pogłos i delayowy „Pitch Shifter”. Szare i czerwone bloki pokazują rzeczy pominięte, usunięte lub podejrzane w nowym urządzeniu.
+- **03 · Mixturtrautonium Sali (1948–1952)** — jak działał lampowy instrument Oskara Sali: struna i pedał, master, cztery generatory subharmoniczne, filtry formantowe, wzmacniacze, dodatki (Schlagwerk, szum, metronom) oraz zewnętrzny frequency shifter `Tonumsetzer TU1`.
 
-Kliknięcie bloku lub linii podświetla trasę w górę i w dół strumienia i pokazuje w panelu obok rolę, wzory, różnice wobec innych warstw oraz linki do plików źródłowych. Przełączniki warstw ukrywają sterowanie, dodatki lub tor martwy; przyciski powiększenia i „Dopasuj” zmieniają skalę diagramu. Symulator pod diagramem liczy na żywo częstotliwości (master, kanały, Aux, Nachbar) i cutoffy filtrów (dla urządzenia; wg wzorów z `gen_core.genexpr`) albo wartości poglądowe dla VST i instrumentu fizycznego; **nie generuje dźwięku**.
+**Jak z tego korzystać:**
+
+- kliknij dowolny blok — panel obok pokaże najpierw krótkie wyjaśnienie **„W skrócie”**; techniczne wzory i oznaczenia z grafu (np. `N0001`, `P0`, `#1251`) są domyślnie schowane pod przyciskiem **„Pokaż szczegóły techniczne”**, a niżej znajdziesz linki do plików źródłowych;
+- kliknij linię, żeby zobaczyć, co płynie między blokami; wybrany blok podświetla całą swoją trasę, a `Esc` lub „Wyczyść trasę” wraca do widoku ogólnego;
+- przełączniki warstw ukrywają sterowanie, dodatki lub tory opcjonalne, a przyciski `−`, `+` i „Dopasuj” zmieniają skalę rysunku;
+- pod zakładkami jest rozwijany **słowniczek** (master, subharmoniczna, filtry, ADSR, LFO, MPE, SSB i inne pojęcia);
+- na dole każdej zakładki znajduje się **symulator**: zmieniasz nutę, bank, Aux Frequenz, Aux Mix lub Nachbar i widzisz, jakie częstotliwości oraz cutoffy z tego wychodzą. Dla urządzenia liczby pochodzą z formuł `gen_core.genexpr`; dla VST i instrumentu fizycznego są to wartości poglądowe. Symulator **nie odtwarza dźwięku**.
 
 ## Instalacja i użycie
 
@@ -157,32 +163,71 @@ Kliknięcie bloku lub linii podświetla trasę w górę i w dół strumienia i p
    nie nadpisuje wykręconych parametrów presetem (np. „Morton”). Ponowny wybór tego samego
    presetu wymaga zmiany pozycji menu (jak w każdym `live.menu`).
 
-## Weryfikacja v1.1
+## Weryfikacja v1.1 (2026-12-29)
 
 - `python build_device.py`: walidacja OK — **55 diali + 26 menu + 1 toggle + 1 tab = 83
   kontrolki** (83 parametry Live + `Device On` = 84), polskie adnotacje, `needlemode`/kolory,
   spójność patchlines, 16× komunikaty presetów, brak `psamt`/`psmix`/`psmod`/`pspm`/`psfreq`
   w parametrach, `genexpr` i presetach, obecność nowych 5 parametrów.
-- `python analysis/fs_reference.py`: **ALL PASS** — testy referencyjne DSP dla 44,1/48/88,2/
-  96/192 kHz: tłumienie niepożądanej wstęgi 43–50 dB w 80 Hz–16 kHz i 56–59 dB w 30–80 Hz,
-  testy 1 kHz ±200 Hz, odbicia −1200 Hz, 200+400 Hz → 600+800 Hz, Fine/clamp, Mix 0/50/100%,
-  brak DC, LFO, headroom. Szczegóły i tabele: `analysis/fs_design.md`.
-- Live 12.4.17 (Windows): testy urządzenia (ładowanie, widoczność i zapis parametrów `fshift`,
-  `ffine`, `fmix`, `fmod`, `frate`, wczytanie presetów 0–15, UI 100%/125%, FFT na wyjściu,
-  automatyzacja, pomiar latencji) oznaczono jako **ręczne do wykonania** — poniżej lista
-  kontrolna; wcześniejsze testy v1.0 (84 parametry, brak błędów kompilacji `gen~`/`js`)
-  dotyczyły poprzedniego toru pitch shiftera. Skrypt referencyjny oraz walidacja builda
-  przeszły bez błędów.
+- `audit_amxd.py`: **25/25 PASS** — 83 parametry, 83 kontrolki, 83/83 polskie adnotacje,
+  wszystkie widoczne obiekty mieszczą się w `devicewidth`.
+- `python analysis/fs_reference.py`: **ALL PASS — 52 testy, 0 błędów** — `check_genexpr_sync`
+  (tabele all-pass i nazwy parametrów zgodne z modelem), tłumienie niepożądanej wstęgi
+  43–49 dB w 80 Hz–16 kHz i 56–59 dB w 30–80 Hz (44,1–192 kHz), opóźnienie grupowe
+  0,341–0,357 ms @ 1 kHz, testy 1 kHz ±200 Hz, odbicia −1200 Hz, 200+400 Hz → 600+800 Hz,
+  Fine/clamp, Mix 0/50/100%, brak DC, LFO, headroom. Szczegóły: `analysis/fs_design.md`.
+- **Live 12.4.17 (Windows), finalny build z User Library:**
+  - device ładuje się jako `MxDeviceInstrument` `ReMixturTrautonium` z **84 parametrami**;
+    `Shift` (−5000…+3000 Hz), `Fine` (−100…+100 Hz), `Mix` (0…100%), `Mod.` (0…500 Hz),
+    `Rate` (0,05…10 Hz) są widoczne, mają domyślne 0 / 0 / 0 / 0 / 0,5 Hz i zapisują się
+    przez Live API (`set_device_parameter` + odczyt);
+  - **16 presetów fabrycznych** (menu `Preset`, wartości 1–16 = Morton…Plucked) wczytuje się
+    kolejno bez błędów; wszystkie aplikują swoje wartości (np. Morton: K1 1:8, Mix 83,7%,
+    Pitch 4,47 V; Zippy: K1 1:19, Nachbar I −122,4 ct), a frequency shifter pozostaje
+    w bieżącym stanie (test z wartościami 200 Hz / 12,5 Hz / 35% / 50 Hz / 2 Hz pozostał
+    niezmieniony po wszystkich presetach);
+  - **`MaxPlug.log` bez błędów `gen~`/JS** po wczytaniu finalnego `gen_core.genexpr` z kodem
+    frequency shiftera i po testach parametrów/presetów — jedyne nowe linie to standardowe
+    ostrzeżenie Live/Max o nienazwanym projekcie (`a project without a name…`) oraz dwa
+    komunikaty `jpatcher_attrsetosc…`; brak błędów kompilacji lub wykonania;
+  - **UI:** wszystkie 5 stron sprawdzone wizualnie przy 100% — zrzuty `screenshots/01`–`05`
+    (1285×222) odświeżone; panel `Frequency shifter` (5 diali w 230 px) mieści tytuł, podpisy
+    i wartości. Układ jest w całości w logicznych 1260×162 px i skaluje się jednolicie; bezpośredni
+    zrzut przy 125% nie był robiony (wymaga zmiany skalowania Windows i restartu Live);
+  - **sesja:** testy na tymczasowej ścieżce `NEU_TEST`, następnie usuniętej; transport
+    zatrzymany, przywrócone 3 oryginalne ścieżki (`Audio From Osmose`, `MIDI To Osmose`,
+    `MIDI From Osmose`).
+- **Instalacja:** `Documents\Ableton\User Library\Presets\Instruments\Max Instrument\ReMixturTrautonium\`
+  zawiera `ReMixturTrautonium.amxd`, `remixturtrautonium_ui.js`, `osmose_mpe.js`,
+  `poly_voices.js`, `factory_presets.json`; stary folder `NeuTrautonium` (v1.0) został
+  przeniesiony poza User Library.
+- **Testy audio na żywo w Live (44,1 kHz, 2026-12-29, ścieżka tymczasowa `NEU_TEST`):**
+  - sucho (Mix 0%, Shift 0): dominujący prążek **1000 Hz** (amp. 0,02662), RMS 0,0296, peak 0,0958;
+  - **Mix 100%, Shift +200 Hz:** prążek 1000 Hz → **1200 Hz** (amp. 0,02656), pozostałość
+    1000 Hz **−98,9 dB** wzgl. dry, lustro 800 Hz −70,4 dB wzgl. 1200 Hz, DC 1,0e-8;
+  - **Mix 100%, Shift −200 Hz:** prążek 1000 Hz → **800 Hz** (amp. 0,02656), pozostałość
+    1000 Hz **−108,3 dB** wzgl. dry, lustro 1200 Hz −70,5 dB wzgl. 800 Hz, DC 1,4e-7;
+  - **Mix 50%, Shift +200 Hz:** obecne obie wstęgi (1000 Hz amp. 0,01331, 1200 Hz amp. 0,01328);
+  - **Mix 0%, Shift +200 Hz:** widmo identyczne jak sucho, prążek 1200 Hz nieobecny;
+  - **automatyzacja:** 5 cykli `Mix` 0↔100% i `Shift` 0→±500 Hz przez Live API; max |Δpróbki|
+    0,02042 (sucho 0,02045), brak odstających skoków > 2,5× p99,9, peak 0,0958, DC 4,6e-6 —
+    brak trzasków, clippingu i nieciągłości;
+  - **latencja toru mokrego:** 0,406 ms (nachylenie fazy 250–2000 Hz względem dry w jednym
+    nagraniu, `Shift` 0) — zgodna z modelem referencyjnym 0,406 ms w tym pasmie
+    (0,341 ms @ 1 kHz); `Mix=0%` bez dodatkowego opóźnienia;
+  - **CPU:** proces Live 24,6% jednego rdzenia podczas odtwarzania (4 s) vs 26,5% w spoczynku
+    (2 s), 20 rdzeni logicznych — brak mierzalnego wzrostu.
+  Szczegółowe wyniki: `analysis/fs_design.md`, sekcja 6.1.
 
-### Ręczna lista kontrolna w Live (v1.1)
+### Lista kontrolna Live (v1.1)
 
-1. Wczytaj `ReMixturTrautonium.amxd` w Live 12 i sprawdź 84 parametry (w tym 5 z `Frequency Shifter`).
-2. Wczytaj kolejno presety 0–15: brak błędów, frequency shifter pozostaje w bypassie.
-3. Strona **Miks**: tytuł `Frequency shifter`, podpisy `Shift/Fine/Mix/Mod./Rate`, wartości
-   mieszczą się w 230 px przy 100% i 125%.
-4. Audio: 1 kHz + Shift +200 Hz → prążek 1,2 kHz (Mix 100%); Shift −200 Hz → 800 Hz;
-   Mix 0% identyfikacja sucha; automatyzacja Shift/Mix bez trzasków; brak DC.
-5. Pomiar latencji mokrej ścieżki (impuls) i potwierdzenie 0 dodatkowej latencji przy Mix 0%.
+1. [x] Wczytanie `ReMixturTrautonium.amxd` w Live 12 i 84 parametry (w tym 5 frequency shiftera).
+2. [x] Presety 0–15 (menu 1–16) bez błędów; frequency shifter pozostaje w bieżącym stanie.
+3. [x] Strona **Miks**: panel `Frequency shifter` mieści tytuł, podpisy i wartości przy 100%
+   (125%: układ skalowany jednolicie, bez bezpośredniego zrzutu).
+4. [x] Audio w Live: 1000 Hz + Shift +200 Hz → 1200 Hz (Mix 100%); Shift −200 Hz → 800 Hz;
+   Mix 50% obie wstęgi; Mix 0% sucho; automatyzacja Shift/Mix bez trzasków; brak DC.
+5. [x] Latencja toru mokrego w Live: 0,406 ms (250–2000 Hz); Mix 0% bez dodatkowej latencji.
 
 ## Znane ograniczenia v1.1 / co pozostało
 
@@ -218,8 +263,8 @@ Kliknięcie bloku lub linii podświetla trasę w górę i w dół strumienia i p
   Volume/Clipper; w device wszystkie kanały mają spójny rezonans (nie kopiuję błędu).
 - **Postać czasów**: ADSR i wibrato używają skal procentowych→ms (jak w v0.9), a nie
   dosłownych napięć 0…10 V z firmware wzorca VST; Portamento ma skalę 0…10 V → 0–2 s.
-- **Screenshots** w `screenshots/` pochodzą z v0.9 — do odświeżenia po testach UI w Live
-  (w tym zrzut strony **Miks** z panelem `Frequency shifter`).
+- **Screenshots** w `screenshots/` są z v1.1 (2026-12-29, Live 12.4.17, 100%) — odświeżone
+  wszystkie 5 stron; bezpośredni zrzut przy 125% nie był wykonywany.
 - **Pogłos**: usunięty z urządzenia (decyzja); nie ma `UD-Reverb` ani Delay2 w torze pogłosu.
 
 ## Reverse engineering wzorca VST (etapy A/B)
