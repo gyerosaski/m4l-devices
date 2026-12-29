@@ -49,6 +49,8 @@ var PAGE_PANEL = [1084, 4, 168, 84];
 var FILTER_X = [8, 276, 544, 812], FILTER_W = 264, FILTER_CY = 92.0;
 var FILTER_DX_CF = 78, FILTER_DX_Q = 142, FILTER_DX_TOG = 212;
 var SR_EXP_CX = [670, 760, 850], SR_EXP_CY = 92.0;
+var SR_FSMOD_CX = 966.0;
+var SR_FSMODSRC_X = 1016.0;
 
 // --- parametry: wartosci domyslne
 var P = {
@@ -66,10 +68,10 @@ var P = {
   vbrate: 6.0, vbatk: 25, vbrel: 20,
   attack: 15, decay: 39, sustain: 80, release: 40, velsens: 60,
   fshift: 0, ffine: 0, fmix: 0, fmod: 0, frate: 0.5,
-  level: 80, bank: 0, page: 0, playmode: 0, octave: 1, monoprio: 3, retrig: 0,
+  level: 80, bank: 0, page: 0, playmode: 0, octave: 1, monoprio: 3, retrig: 0, clkdiv: 0,
   tproot: 0, tpreset: 0, preset: 0,
   smod: 0, rmod: 0, smodsrc: 0, rmodsrc: 0,
-  aftertouch: 0, modsens: 0, gateadsr: 3.0,
+  aftertouch: 0, modsens: 0, gateadsr: 3.0, fsmod: 0, fsmodsrc: 0,
   pitch: 60, gate: 0
 };
 var SR_DIAL_CX = [72, 180], SR_DIAL_CY = 84.0;
@@ -97,6 +99,7 @@ ACC.fshift = C_SILVER; ACC.ffine = C_SILVER; ACC.fmix = C_SILVER; ACC.fmod = C_S
 ACC.level = C_SILVER;
 ACC.smod = C_CYAN; ACC.rmod = C_CYAN; ACC.smodsrc = C_CYAN; ACC.rmodsrc = C_CYAN;
 ACC.aftertouch = C_CYAN; ACC.modsens = C_CYAN; ACC.gateadsr = C_ORANGE;
+ACC.fsmod = C_SILVER; ACC.fsmodsrc = C_SILVER;
 
 var CAP = {
   fp1: "Pitch", fr1: "Rezon.", mix1: "Mix", pan1: "Pan",
@@ -111,7 +114,7 @@ var CAP = {
   fshift: "Shift", ffine: "Fine", fmix: "Mix", fmod: "Mod.", frate: "Rate",
   level: "Poziom",
   smod: "S Mod", rmod: "R Mod",
-  aftertouch: "Aftert.", modsens: "Modul.", gateadsr: "Gate/ADSR"
+  aftertouch: "Aftert.", modsens: "Modul.", gateadsr: "Gate/ADSR", fsmod: "FS Mod"
 };
 for (var _ti2 = 0; _ti2 < 11; _ti2++) {
   var _tk = "tp" + (_ti2 + 1);
@@ -151,6 +154,7 @@ function fmt(key, v) {
   if (key === "ffine") return (v >= 0 ? "+" : "") + v.toFixed(1) + " Hz";
   if (key === "fmix") return Math.round(v) + "%";
   if (key === "fmod") return Math.round(v) + " Hz";
+  if (key === "fsmod") return Math.round(v) + " Hz";
   if (key === "frate") return v.toFixed(2) + " Hz";
   if (key === "portamento" || key === "attack" || key === "decay" || key === "release" || key === "vbatk" || key === "vbrel") {
     var ms = 0, f = v / 100.0;
@@ -260,7 +264,7 @@ function drawTabs() {
   var hint = "Miks: kanały, efekty";
   if (P.page > 3.5) hint = "S/R: Sustain, ekspresja";
   else if (P.page > 2.5) hint = "Strój: temperament, preset";
-  else if (P.page > 1.5) hint = "Gra: tryb, oktawa, priorytet";
+  else if (P.page > 1.5) hint = "Gra: tryb, oktawa, zegar";
   else if (P.page > 0.5) hint = "Filtry: Pitch, Rezonans, Tryb";
   text(PAGE_PANEL[0] + PAGE_PANEL[2] / 2.0, 77, hint, C_LABEL, 8.6, F_REG, "center");
 }
@@ -327,16 +331,18 @@ function paintGra() {
   text(24, 86, "Oktawa (Tuner)", C_LABEL, 9.2, F_REG);
   text(24, 126, "Priorytet mono", C_LABEL, 9.2, F_REG);
   text(220, 126, "Retrigger", C_LABEL, 9.2, F_REG);
+  text(220, 86, "Zegar ADSR (Live)", C_LABEL, 9.2, F_REG);
   panel(486, 4, 766, 156);
-  text(496, 24, "Głosy, legato, oktawa i priorytet", C_HEAD, 10.8, F_BOLD);
+  text(496, 24, "Głosy, legato, MPE per głos i zegar", C_HEAD, 10.8, F_BOLD);
   var lines = [
     "Dwa głosy: każdy ma 4 oscylatory subharmoniczne + aux, wspólną szynę, 2× SV Filter na kanał, ADSR i wibrato.",
     "Polifonia 2: dwie nuty brzmią jednocześnie; przy trzeciej nowa nuta przejmuje głos, który zaczął się najwcześniej.",
     "Legato: nakładane nuty zmieniają tylko wysokość (bez ataku); Mono: każda nowa nuta uruchamia atak od nowa.",
     "Priorytet mono (Low/High/Last) wybiera nutę przy puszczaniu lub nakładaniu klawiszy; Off działa jak Last.",
-    "Oktawa: oryginalne menu Tuner −1/0/+1; Fine ±100 ct; Portamento 0…10 V; 2 głosy — zgodnie z decyzją."
+    "MPE per głos: bend/press/slide z kanału nuty (kanały 2–16); kanał 1 = globalny bend/press/slide (legacy).",
+    "Zegar ADSR: podział 1/4…1/64 z transportu Live bramkuje ADSR przez AND z nutą; Wył. = zachowanie v1.1."
   ];
-  for (var i = 0; i < lines.length; i++) text(496, 52 + i * 19, lines[i], C_LABEL, 9.0, F_REG);
+  for (var i = 0; i < lines.length; i++) text(496, 49 + i * 18, lines[i], C_LABEL, 9.0, F_REG);
 }
 
 function paintTemper() {
@@ -368,11 +374,14 @@ function paintSR() {
   text(SR_SRC_X, 90, "Źródło R Mod (Release)", C_LABEL, 9.0, F_REG);
   text(SR_SRC_X, 144, "S Mod podnosi Sustain (do 100%), R Mod wydłuża Release (do 8×).", C_DIM, 8.4, F_REG);
   panel(604, 4, 648, 156);
-  text(614, 24, "Ekspresja i bramka (oryginał)", C_HEAD, 10.8, F_BOLD);
+  text(614, 24, "Ekspresja, bramka i modulacja FS", C_HEAD, 10.8, F_BOLD);
   for (var i = 0; i < 3; i++) caption(SR_EXP_CX[i], 64.0, ["aftertouch", "modsens", "gateadsr"][i]);
   for (var i = 0; i < 3; i++) value(SR_EXP_CX[i], 126.0, ["aftertouch", "modsens", "gateadsr"][i]);
+  caption(SR_FSMOD_CX, 64.0, "fsmod");
+  value(SR_FSMOD_CX, 126.0, "fsmod");
+  text(SR_FSMODSRC_X, 64, "Źródło FS Mod", C_LABEL, 9.0, F_REG);
   text(614, 144, "Aftertouch i Modulation podnoszą Sustain (wolty); Gate/ADSR Mix miesza ADSR z bramką (X-Mix).", C_DIM, 8.2, F_REG);
-  text(614, 155, "Osmose/Touché źródła S/R pozostają aktywne; Mod Wheel CC1 jednocześnie przełącza Bank.", C_DIM, 8.2, F_REG);
+  text(614, 155, "FS Mod dodaje źródło (Osmose/CC) do Shift; źródła S/R i Mod Wheel CC1 działają jak w v1.1.", C_DIM, 8.2, F_REG);
 }
 
 function paint() {
@@ -402,10 +411,12 @@ function playmode(v) { setParam("playmode", v); }
 function octave(v) { setParam("octave", v); }
 function monoprio(v) { setParam("monoprio", v); }
 function retrig(v) { setParam("retrig", v); }
+function clkdiv(v) { setParam("clkdiv", v); }
 function tproot(v) { setParam("tproot", v); } function tpreset(v) { setParam("tpreset", v); } function preset(v) { setParam("preset", v); }
 function smod(v) { setParam("smod", v); } function rmod(v) { setParam("rmod", v); }
 function smodsrc(v) { setParam("smodsrc", v); } function rmodsrc(v) { setParam("rmodsrc", v); }
 function aftertouch(v) { setParam("aftertouch", v); } function modsens(v) { setParam("modsens", v); } function gateadsr(v) { setParam("gateadsr", v); }
+function fsmod(v) { setParam("fsmod", v); } function fsmodsrc(v) { setParam("fsmodsrc", v); }
 function tp1(v) { setParam("tp1", v); } function tp2(v) { setParam("tp2", v); } function tp3(v) { setParam("tp3", v); } function tp4(v) { setParam("tp4", v); }
 function tp5(v) { setParam("tp5", v); } function tp6(v) { setParam("tp6", v); } function tp7(v) { setParam("tp7", v); } function tp8(v) { setParam("tp8", v); }
 function tp9(v) { setParam("tp9", v); } function tp10(v) { setParam("tp10", v); } function tp11(v) { setParam("tp11", v); }

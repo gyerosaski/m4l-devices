@@ -70,15 +70,47 @@ urządzenie nie zawiera kodu ani zasobów binarnych wtyczki.
   modulacje S/R (S Mod/R Mod, źródła Osmose/Touché/CC/velocity), Osmose bend/press/slide,
   banki I/II/III (menu + CC1), 2 głosy, polskie Info View na każdej kontrolce.
 
+## Etap 3 — ekspresja MPE per głos, zegar ADSR i modulacja FS (gałąź `stage3-mpe-clock`)
+
+Zmiany są addytywne; przy domyślnych ustawieniach nowe funkcje są wyłączone/neutralne
+i zachowanie jest zgodne z v1.1 (2 głosy, Polifonia 2 / Legato / Mono, priorytet mono,
+Retrigger, S/R, FS, 16 presetów).
+
+- **MPE per głos:** `osmose_mpe.js` parsuje kanał nuty oraz ekspresję per kanał;
+  `poly_voices.js` przypisuje każdemu z 2 głosów kanał MIDI nuty i wysyła do `gen~`
+  osobne `v1bend`/`v1press`/`v1slide` oraz `v2bend`/`v2press`/`v2slide` (neutralne:
+  bend 0, press 1, slide 0,5). W `gen~` bend trafia do wysokości i filtrów (Follow),
+  slide do cutoffów, a press do gainu danego głosu. **Kanał 1 MIDI** pozostaje kanałem
+  master/legacy (`mbend`/`mpress`/`mslide` — globalne, jak w v1.1); **kanały 2–16**
+  to kanały per-nutowe MPE (Osmose „mpe”). W Mono/Legato głos podąża za wybraną nutą
+  i jej kanałem (priorytet i Retrigger bez zmian). Źródła S/R `Osmose Press`/`Slide`
+  nadal dotyczą aktywnej (ostatnio naciskanej) nuty.
+- **Zegar ADSR z Live:** menu `Zegar ADSR` na stronie **Gra** (`Wył.`, `1/4`, `1/8`,
+  `1/16`, `1/32`, `1/64`; domyślnie `Wył.`). `plugphasor~` podaje sample-accurate
+  fazę beatu z transportu Live do `gen~` (`in 2`, w genexpr `in2`); w `genexpr`
+  powstaje puls 50% i efektywny gate ADSR = gate nuty AND puls (analogia
+  `BPM Clock V2 → AND Gate → ADSR`). Drugi ADSR bramkowy, wibrato i `Gate/ADSR Mix`
+  dalej używają gate nuty. Przy zatrzymanym transporcie lub `Wył.` ADSR działa
+  jak w v1.1; podziały liczone są względem beatu (1/4 = 1 puls/beat).
+- **Modulacja zewnętrzna frequency shiftera (opcjonalna):** na stronie **S/R**
+  dial `FS Mod` (0…1000 Hz, domyślnie 0) + menu `Źr. FS Mod` (`Wyłączony`,
+  Osmose Press/Slide, Mod Wheel, Breath, Foot pedal, Expression, CC16–CC19).
+  Wartość źródła × FS Mod jest dodawana do `Shift` w torze frequency shiftera;
+  przy `FS Mod = 0` lub `Wyłączony` tor i bypass (`Mix 0%`) są identyczne jak w v1.1.
+- **Parametry Live:** 86 kontrolek (56 diali + 28 menu + 1 toggle + 1 tab;
+  87 z `Device On`). Kolejność istniejących parametrów 0…81 bez zmian; nowe
+  kontrolki (`FS Mod`, `Źr. FS Mod`, `Zegar ADSR`) dodane przed `Strona` na końcu
+  listy. 16 presetów fabrycznych bez zmian (nie ustawiają zegara ani FS Mod).
+
 ### Taby (5 stron)
 
 `Strona` (`live.tab`): **Miks** (kanały, Nachbar, Pomocniczy, Strojenie, Wibrato,
 Obwiednia, Frequency shifter, Wyjście, Stan, Bank), **Filtry** (4 panele: Pitch, Rezonans,
-Tryb Follow/Formant), **Gra** (Tryb gry, Oktawa, Priorytet mono, Retrigger + opis),
+Tryb Follow/Formant), **Gra** (Tryb gry, Oktawa, Priorytet mono, Retrigger, Zegar ADSR + opis),
 **Strój** (11 gałek temperamentu, Root, Preset stroju, Preset fabryczny 16),
-**S/R** (S Mod/R Mod + źródła, Aftertouch, Modulacja, Gate/ADSR Mix + opis).
+**S/R** (S Mod/R Mod + źródła, Aftertouch, Modulacja, Gate/ADSR Mix, FS Mod + źródło + opis).
 
-### Parametry Live (83 kontrolki: 55 diali + 26 menu + 1 toggle + 1 tab; 84 z `Device On`)
+### Parametry Live (86 kontrolek: 56 diali + 28 menu + 1 toggle + 1 tab; 87 z `Device On`)
 
 | Grupa | Parametry |
 |---|---|
@@ -92,9 +124,9 @@ Tryb Follow/Formant), **Gra** (Tryb gry, Oktawa, Priorytet mono, Retrigger + opi
 | Obwiednia | `Atak`, `Decay`, `Sustain`, `Release`, `Velocity` (0–100%) |
 | Frequency shifter | `Frequency Shifter Shift` (`Shift`, −5000…+3000 Hz), `Frequency Shifter Fine` (`Fine`, −100…+100 Hz), `Frequency Shifter Mix` (`Mix`, 0–100%), `Frequency Shifter LFO Depth` (`Mod.`, 0–500 Hz), `Frequency Shifter LFO Rate` (`Rate`, 0,05–10 Hz) |
 | Wyjście / Bank | `Poziom` (0–100%), `Bank` (I/II/III) |
-| Gra | `Tryb gry` (Polifonia 2/Legato/Mono), `Oktawa` (−1/0/+1), `Priorytet` (Off/Low/High/Last), `Retrigger` (toggle) |
+| Gra | `Tryb gry` (Polifonia 2/Legato/Mono), `Oktawa` (−1/0/+1), `Priorytet` (Off/Low/High/Last), `Retrigger` (toggle), `Zegar ADSR` (Wył./1/4/1/8/1/16/1/32/1/64) |
 | Temperament / Presety | `T I`…`T XI` (±50 ct), `Root` (C…B), `Preset stroju` (7), `Preset` (16 fabrycznych) |
-| S/R i ekspresja | `S Mod`, `R Mod` (0–100%), `Źr. S Mod`, `Źr. R Mod` (12 źródeł), `Aftertouch` (0–10 V), `Modulacja` (0–10 V), `Gate/ADSR` (−2…+5 V) |
+| S/R i ekspresja | `S Mod`, `R Mod` (0–100%), `Źr. S Mod`, `Źr. R Mod` (12 źródeł), `Aftertouch` (0–10 V), `Modulacja` (0–10 V), `Gate/ADSR` (−2…+5 V), `FS Mod` (0–1000 Hz), `Źr. FS Mod` (11 źródeł) |
 | Strona | `Strona` (tab: Miks/Filtry/Gra/Stroj/S/R) |
 
 Wszystkie kontrolki mają polskie `annotation_name` + `annotation` (Info View), brak `hint`;
@@ -105,10 +137,12 @@ Wszystkie kontrolki mają polskie `annotation_name` + `annotation` (Info View), 
 | Plik | Opis |
 |---|---|
 | `build_device.py` | generator `.amxd`/`.maxpat` (Python 3, bez zależności) |
-| `gen_core.genexpr` | kod DSP: 2 głosy, 4 kanały + aux, RJ_Swarf, 2× SVF/kanał, ADSR + gate mix, frequency shifter SSB (I/Q all-pass) |
+| `gen_core.genexpr` | kod DSP: 2 głosy, 4 kanały + aux, RJ_Swarf, 2× SVF/kanał, ADSR + gate mix, frequency shifter SSB (I/Q all-pass), ekspresja MPE per głos, bramkowanie ADSR zegarem z Live (`in2`), zewnętrzna modulacja FS |
 | `remixturtrautonium_ui.js` | panel `jsui` (mgraphics): tło, panele, podpisy, wartości, 5 stron |
-| `osmose_mpe.js` | parser MIDI: bend/pressure/CC74 aktywnej nuty + CC1/2/4/11/16–19 |
-| `poly_voices.js` | alokacja 2 głosów, Legato/Mono, priorytet mono, Retrigger |
+| `osmose_mpe.js` | parser MIDI: nuty z kanałem, ekspresja per kanał MPE (bend/pressure/CC74), `mbend`/`mpress`/`mslide` dla kanału 1, CC1/2/4/11/16–19 |
+| `poly_voices.js` | alokacja 2 głosów, Legato/Mono, priorytet mono, Retrigger, routing ekspresji MPE per głos (`v1*/v2* bend/press/slide`) |
+| `test_mpe_clock.js` | test Node: symulacja MPE dwóch nut na różnych kanałach, voice stealing, Legato/Mono, legacy, Retrigger |
+| `analysis/test_stage3.py` | test Python: build/validate, audyt amxd, mapowanie i symulacja zegara ADSR, neutralność MPE, modulacja FS |
 | `factory_presets.json` | 16 fabrycznych presetów (mapowanie na parametry device) |
 | `ReMixturTrautonium.amxd` / `ReMixturTrautonium.maxpat` | produkty buildu |
 | `docs/reverse_engineering_vst.md` | scalone kluczowe ustalenia reverse engineeringu wzorca VST (etapy A i B): graf SE1, architektura, algorytmy `RJ_Swarf`/`RJ_Temper`/`CLOCK2`, MIDI learn, moduły DLL, dane presetowe, mapa różnic |
@@ -219,6 +253,28 @@ Otwórz [`docs/przeplyw_sygnalu.html`](docs/przeplyw_sygnalu.html) w przeglądar
     (2 s), 20 rdzeni logicznych — brak mierzalnego wzrostu.
   Szczegółowe wyniki: `analysis/fs_design.md`, sekcja 6.1.
 
+### Weryfikacja offline Etapu 3 (gałąź `stage3-mpe-clock`)
+
+- `python build_device.py`: walidacja OK — **56 diali + 28 menu + 1 toggle + 1 tab = 86
+  kontrolek** (86 parametrów Live + `Device On` = 87), polskie adnotacje, nowe parametry
+  `clkdiv`, `fsmod`, `fsmodsrc`, `v1*/v2* bend/press/slide`, `plugphasor~ → gen~ in 2`.
+- `audit_amxd.py` (skill max-for-live-design-principles): **25/25 PASS** — 86 parametrów,
+  86 kontrolek, 86/86 polskich adnotacji, wszystkie widoczne obiekty w `devicewidth`.
+- `node test_mpe_clock.js`: **46/46 PASS** — dwie nuty na różnych kanałach MPE z
+  niezależnym bend/press/slide, reset ekspresji na nową nutę, voice stealing, Legato/Mono
+  z podążaniem za kanałem nuty, priorytet High, Retrigger, pełne zachowanie legacy
+  kanału 1 (globalne `mbend`/`mpress`/`mslide`, CC, S/R), running status i note-on vel 0.
+- `python analysis/test_stage3.py`: **43/43 PASS** — symulacja zegara ADSR (mapowanie
+  `clkdiv` → impulsy/beat 0,1,2,4,8,16; bramka AND z nutą; retrigger 1/4 i 1/16; fallback
+  przy zatrzymanym transporcie; wygaszenie po puszczeniu nuty; drugi ADSR przy gate
+  nuty), neutralność ekspresji per głos, modulacja FS (domyślny bypass), presety 16×.
+- `python analysis/fs_reference.py`: **ALL PASS** (52 testy) — bez regresji frequency
+  shiftera SSB.
+- **Do sprawdzenia w Live:** MPE per głos na Osmose (dwie trzymane nuty, niezależny
+  bend/press/slide), `plugphasor~`/`Zegar ADSR` w synchronizacji z transportem (start,
+  stop, zmiana BPM, 1/4…1/64), modulacja FS z Osmose/CC przy Mix > 0%, layout nowych
+  kontrolek na stronach Gra i S/R przy 100% i 125%.
+
 ### Lista kontrolna Live (v1.1)
 
 1. [x] Wczytanie `ReMixturTrautonium.amxd` w Live 12 i 84 parametry (w tym 5 frequency shiftera).
@@ -245,18 +301,26 @@ Otwórz [`docs/przeplyw_sygnalu.html`](docs/przeplyw_sygnalu.html) w przeglądar
   Wspierane sample rate: 44,1/48/88,2/96/192 kHz (dla innych wybierana najbliższa tabela).
   **Breaking change:** parametry `psamt`, `psmix`, `psmod`, `pspm`, `psfreq` usunięte bez
   migracji na `fshift`/`ffine`/`fmix`/`fmod`/`frate`; stare sesje `.als` wymagają ponownego
-  ustawienia efektu. Modulacja zewnętrzna (MPE/CC) frequency shiftera nie jest wdrożona —
-  dostępny jest tylko wewnętrzny LFO.
+  ustawienia efektu. Modulacja zewnętrzna frequency shiftera (Etap 3): na stronie S/R
+  `FS Mod` (0…1000 Hz) + `Źr. FS Mod` (MPE/S/R/CC) dodawane do `Shift`; domyślnie 0.
+  Nie ma osobnego celu `Mix` ani negatywnej polaryzacji — tylko `Shift`.
 - **Presety**: pierwsze 16 fabrycznych; 16–127 zignorowane. Temperament, typy kontrolerów
   i frequency shifter nie są częścią danych presetowych (zostają bieżące; shifter domyślnie
   w bypassie). Pola starego pitch shiftera usunięto z presetów.
 - **MIDI learn / matryca kontrolerów** (`MIDI ControlMeister A/B`, wybór typu kontrolera):
-  brak wewnętrznego learn — używaj Live MIDI Map; źródła S/R i Aftertouch/Modulacja są
-  wybierane menu.
-- **BPM Clock V2 / retrigger zegarowy**: odłożony (decyzja); ADSR bramkowany wyłącznie nutą
-  (plus Retrigger w Legato).
-- **MPE per głos**: bend/pressure/slide dotyczą aktywnej nuty i są wspólne dla 2 głosów
-  (brak niezależnego bendu per głos przy dwóch trzymanych klawiszach).
+  pominięte (niskie znaczenie) — używaj Live MIDI Map; źródła S/R, FS Mod i
+  Aftertouch/Modulacja są wybierane menu.
+- **Zegar ADSR (Etap 3)**: zaimplementowany przez `plugphasor~` → `gen~` (`in 2`).
+  Ograniczenia: menu obejmuje podziały 1/4…1/64 (brak wolniejszych niż beat: 1/2, 1/1),
+  puls ma stałe wypełnienie 50%, przy zatrzymanym transporcie zegar jest nieaktywny
+  (ADSR wraca do samego gate nuty). Zegar bramkuje wyłącznie pierwszy ADSR; drugi ADSR
+  bramkowy, wibrato i alokacja głosów pozostają sterowane gate nuty (jak w oryginale).
+- **MPE per głos (Etap 3)**: kanał 1 MIDI jest traktowany jako master/legacy (globalne
+  `mbend`/`mpress`/`mslide` — zachowanie v1.1), a kanały 2–16 jako per-nutowe MPE.
+  Kontrolery wysyłające nuty na kanale 1 (np. strefa upper) dostaną wspólną ekspresję
+  jak w v1.1. Źródła S/R `Osmose Press`/`Slide` i FS Mod śledzą aktywną (ostatnio
+  naciskaną) nutę, a nie osobno każdy głos. Nowe funkcje wymagają weryfikacji w Live
+  z Osmose (offline przetestowano symulacją JS/Python).
 - **Aux Frequenz** detunuje tylko oscylator pomocniczy (w grafie wzorca VST suwak wpięty
   był w całą szynę pitch — świadoma różnica).
 - **Kanał 1 – kwirk wzorca VST**: graf wtyczki ma P2 filtra #2564 podłączone do sieci

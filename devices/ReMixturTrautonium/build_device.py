@@ -88,11 +88,14 @@ PLAY_MODE_RECT = [24, 52, 220, 20]     # strona "Gra": menu Tryb gry
 GRA_OCT_RECT = [24, 92, 150, 20]       # strona "Gra": menu Oktawa
 GRA_PRIO_RECT = [24, 132, 150, 20]     # strona "Gra": menu Priorytet mono
 GRA_RETRIG_RECT = [220, 132, 22, 22]   # strona "Gra": toggle Retrigger (Legato)
+GRA_CLOCK_RECT = [220, 92, 170, 20]    # strona "Gra": menu Zegar ADSR (Live)
 TP_ROOT_RECT = [512, 14, 180, 22]      # strona "Strój": menu Root
 TP_PRESET_RECT = [722, 78, 320, 22]    # strona "Strój": menu Preset stroju
 FACTORY_PRESET_RECT = [722, 44, 320, 22]  # strona "Strój": preset fabryczny
 SR_EXP_CX = [670, 760, 850]            # strona "S/R": Aftertouch, Modulacja, Gate/ADSR
 SR_EXP_CY = 92.0
+SR_FSMOD_CX = 966.0                    # strona "S/R": FS Mod (zewnętrzna modulacja frequency shiftera)
+SR_FSMODSRC_RECT = [1016, 82, 214, 20]
 TP_DIAL_CX = [128 + i * 46 for i in range(11)]
 TP_ROMANS = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"]
 TP_PRESETS = []
@@ -129,6 +132,20 @@ SR_SOURCES = [
     "Touché lewo (CC18)",
     "Touché prawo (CC19)",
 ]
+# Etap 3 (opcjonalne): zrodla zewnetrznej modulacji frequency shiftera (bez Velocity - modulacja globalna)
+FS_SOURCES = [
+    "Wyłączony",
+    "Osmose Press (MPE)",
+    "Osmose Slide (CC74)",
+    "Mod Wheel (CC1)",
+    "Breath (CC2)",
+    "Foot pedal (CC4)",
+    "Expression (CC11)",
+    "Touché dół (CC16)",
+    "Touché góra (CC17)",
+    "Touché lewo (CC18)",
+    "Touché prawo (CC19)",
+]
 DIAL_R2 = {
     "transpose": 38, "tune": 94, "portamento": 150,
     "vibrato": 220, "vbrate": 264, "vbatk": 308, "vbrel": 352,
@@ -142,9 +159,10 @@ FR_DEFAULTS = [4.07, 4.53, 3.33, 4.25]
 FILTER_KEYS = set()
 for _i in range(1, 5):
     FILTER_KEYS.update(("fp%d" % _i, "fr%d" % _i, "fol%d" % _i))
-PAGE2_KEYS = {"playmode", "octave", "monoprio", "retrig"}   # strona "Gra"
+PAGE2_KEYS = {"playmode", "octave", "monoprio", "retrig", "clkdiv"}   # strona "Gra"
 PAGE3_KEYS = {"tproot", "tpreset", "preset"} | set("tp%d" % i for i in range(1, 12))   # strona "Strój"
-PAGE4_KEYS = {"smod", "rmod", "smodsrc", "rmodsrc", "aftertouch", "modsens", "gateadsr"}  # strona "S/R"
+PAGE4_KEYS = {"smod", "rmod", "smodsrc", "rmodsrc", "aftertouch", "modsens", "gateadsr",
+              "fsmod", "fsmodsrc"}  # strona "S/R"
 
 
 def page_visible(pidx, key):
@@ -476,6 +494,40 @@ PARAMS.append({"key": "gateadsr", "kind": "dial", "long": "Gate / ADSR Mix", "sh
                "body": "Oryginalny suwak GateOrADSRMix −2…+5 V: +5 V to czysta obwiednia ADSR, −2 V przesuwa "
                        "miks w stronę drugiej, bramkowej obwiedni (ADSR#1814: atak 0, podtrzymanie 10, release 0)."})
 
+# Etap 3 (opcjonalne): zewnetrzna modulacja frequency shiftera (strona "S/R"):
+# FS Mod (glebokosc 0..1000 Hz dodawana do Shift) + zrodlo (MPE/S/R/CC). Domyslnie 0 = bypass.
+PARAMS.append({"key": "fsmod", "kind": "dial", "long": "FS Modulacja zewnętrzna",
+               "short": "FS Mod", "min": 0, "max": 1000, "init": 0, "accent": C_SILVER,
+               "cx": SR_FSMOD_CX, "cy": SR_EXP_CY, "fmt": "hz_int",
+               "title": "Frequency shifter — modulacja zewnętrzna",
+               "body": "Ustawia głębokość modulacji zewnętrznej frequency shiftera w hercach (0–1000 Hz). "
+                       "Wybrane źródło (MPE, S/R, CC) dodaje się do Shift i LFO; przy zerze modulacja jest "
+                       "wyłączona, a domyślny bypass (Mix 0%) pozostaje bez zmian."})
+PARAMS.append({"key": "fsmodsrc", "kind": "menu", "enum": list(FS_SOURCES), "offset": 0,
+               "long": "FS Mod Źródło", "short": "Źr. FS Mod",
+               "min": 0, "max": len(FS_SOURCES) - 1, "init": 0, "accent": C_SILVER,
+               "rect": [float(v) for v in SR_FSMODSRC_RECT],
+               "title": "Źródło modulacji zewnętrznej FS",
+               "body": "Wybiera źródło modulacji zewnętrznej frequency shiftera (dodawanej do Shift): Osmose "
+                       "Press lub Slide, Mod Wheel, Breath, Foot pedal, Expression albo osie Touché (CC16–CC19). "
+                       "Wyłączony lub FS Mod = 0 zostawia shifter bez zmian.",
+               "fmt": "enum"})
+
+# Etap 3: zegar ADSR zsynchronizowany z Live (strona "Gra"), domyslnie Wyl. = zgodnosc v1.1.
+# Pozycje menu = indeksy clkdiv w genexpr; drugi element pary to liczba impulsow na beat.
+CLK_DIVS = [
+    ("Wył.", 0), ("1/4", 1), ("1/8", 2), ("1/16", 4), ("1/32", 8), ("1/64", 16),
+]
+PARAMS.append({"key": "clkdiv", "kind": "menu", "enum": [c[0] for c in CLK_DIVS], "offset": 0,
+               "long": "Zegar ADSR (Live)", "short": "Zegar ADSR",
+               "min": 0, "max": len(CLK_DIVS) - 1, "init": 0, "accent": C_CYAN,
+               "rect": [float(v) for v in GRA_CLOCK_RECT],
+               "title": "Zegar ADSR (retrigger z Live)",
+               "body": "Włącza zegar zsynchronizowany z transportem Live, który bramkuje ADSR przez AND z nutą "
+                       "(jak BPM Clock V2 → AND Gate → ADSR w oryginale). Pozycje 1/4…1/64 wybierają podział pulsów "
+                       "względem beatu (1/4 = jeden puls na ćwierćnutę); Wył. zostawia ADSR tylko pod kontrolą nuty.",
+               "fmt": "enum"})
+
 # strona (taby) urzadzenia: 0 = Miks, 1 = Filtry, 2 = Gra, 3 = Strój, 4 = S/R; steruje widocznoscia kontrolek i rysowaniem jsui
 PARAMS.append({"key": "page", "kind": "tab", "enum": ["Miks", "Filtry", "Gra", "Strój", "S/R"], "offset": 0,
                "ui_only": True,
@@ -511,14 +563,30 @@ MIDI_PARAMS = [
     ("mcc17", 0.0, 0.0, 1.0),    # Touché góra (oś 2)
     ("mcc18", 0.0, 0.0, 1.0),    # Touché lewo (oś 3)
     ("mcc19", 0.0, 0.0, 1.0),    # Touché prawo (oś 4)
+    # Etap 3: MPE per glos (z poly_voices.js) - neutralne wartosci jak v1.1:
+    # bend 0, press 1 (pelny poziom), slide 0.5 (srodek).
+    ("v1bend", 0.0, -1.0, 1.0),
+    ("v1press", 1.0, 0.0, 1.0),
+    ("v1slide", 0.5, 0.0, 1.0),
+    ("v2bend", 0.0, -1.0, 1.0),
+    ("v2press", 1.0, 0.0, 1.0),
+    ("v2slide", 0.5, 0.0, 1.0),
 ]
 
+# wyjscia js osmose_mpe.js:
+#   0..2 = mbend/mpress/mslide (kanal 1 / master / legacy)
+#   3..10 = CC1/2/4/11/16..19 (dowolny kanal)
+#   11 = "note <pitch> <vel> <kanal>" -> poly_voices.js
+#   12 = "mpe <kanal> <bend> <press> <slide>" -> poly_voices.js
+#   13/14 = mafter/mcc74 (channel pressure / CC74 aktywnej nuty, dowolny kanal)
+OSMOSE_NOTE_OUTLET = 11
+OSMOSE_MPE_OUTLET = 12
+OSMOSE_OUTLETS = 15
 # dodatkowe wyjscia js osmose_mpe.js -> prepend -> gen~ (param, outlet js)
 OSMOSE_EXTRA_WIRES = [
-    ("mafter", 1), ("mcc74", 2), ("mcc1", 3), ("mcc2", 4), ("mcc4", 5), ("mcc11", 6),
+    ("mafter", 13), ("mcc74", 14), ("mcc1", 3), ("mcc2", 4), ("mcc4", 5), ("mcc11", 6),
     ("mcc16", 7), ("mcc17", 8), ("mcc18", 9), ("mcc19", 10),
 ]
-OSMOSE_OUTLETS = 11
 
 BANK_SPEC = [s for s in PARAMS if s["key"] == "bank"][0]
 
@@ -773,12 +841,14 @@ def build_gen_patcher():
     boxes = []
 
     boxes.append({"box": {
-        "id": "obj-codebox", "maxclass": "codebox", "numinlets": 1, "numoutlets": 2,
+        "id": "obj-codebox", "maxclass": "codebox", "numinlets": 2, "numoutlets": 2,
         "outlettype": ["", ""], "patching_rect": [60.0, 80.0, 700.0, 720.0],
         "fontface": 0, "fontname": "<Monospaced>", "fontsize": 12.0, "code": code,
     }})
     boxes.append({"box": {"id": "obj-in1", "maxclass": "newobj", "text": "in 1", "numinlets": 0,
                           "numoutlets": 1, "outlettype": [""], "patching_rect": [20.0, 40.0, 40.0, 22.0]}})
+    boxes.append({"box": {"id": "obj-in2", "maxclass": "newobj", "text": "in 2", "numinlets": 0,
+                          "numoutlets": 1, "outlettype": [""], "patching_rect": [20.0, 64.0, 40.0, 22.0]}})
     boxes.append({"box": {"id": "obj-out1", "maxclass": "newobj", "text": "out 1", "numinlets": 1,
                           "numoutlets": 0, "outlettype": [], "patching_rect": [100.0, 840.0, 44.0, 22.0]}})
     boxes.append({"box": {"id": "obj-out2", "maxclass": "newobj", "text": "out 2", "numinlets": 1,
@@ -786,6 +856,7 @@ def build_gen_patcher():
 
     lines = [
         {"patchline": {"source": ["obj-in1", 0], "destination": ["obj-codebox", 0]}},
+        {"patchline": {"source": ["obj-in2", 0], "destination": ["obj-codebox", 1]}},
         {"patchline": {"source": ["obj-codebox", 0], "destination": ["obj-out1", 0]}},
         {"patchline": {"source": ["obj-codebox", 1], "destination": ["obj-out2", 0]}},
     ]
@@ -818,10 +889,13 @@ def build() -> dict:
     # 2) gen~ z wbudowanym patcherem gen (codebox + param objects)
     gen_id = p.add_box({
         "id": "gen_obj", "maxclass": "newobj", "text": "gen~",
-        "numinlets": 1, "numoutlets": 2, "outlettype": ["signal", "signal"],
+        "numinlets": 2, "numoutlets": 2, "outlettype": ["signal", "signal"],
         "patching_rect": [380.0, 60.0, 120.0, 22.0],
         "patcher": build_gen_patcher(),
     })
+    # 2b) synchronizacja z transportem Live: plugphasor~ (faza beatu 0..1) -> gen~ in 2
+    phasor_id = p.newobj("plugphasor~", [520.0, 60.0, 90.0, 22.0], 0, 1, ["signal"], "plugphasor_obj")
+    p.connect(phasor_id, 0, gen_id, 1)
     # 3) wyjscie audio do Live
     plugout = p.newobj("plugout~", [600.0, 200.0, 70.0, 22.0], 2, 2, ["signal", "signal"], "plugout_obj")
     p.connect(gen_id, 0, plugout, 0)
@@ -854,10 +928,13 @@ def build() -> dict:
         p.connect(osmose_js, wout, wpre, 0)
         p.connect(wpre, 0, gen_id, 0)
 
-    # 2 glosy + legato/mono: midiparse outlet 0 -> js poly_voices.js -> gen~ ("v1pitch N", "v1gate 1", ...)
+    # 2 glosy + legato/mono + MPE per glos:
+    # osmose_mpe.js outlet 11 ("note p v ch") i outlet 12 ("mpe ch bend press slide") -> js poly_voices.js
+    # -> gen~ ("v1pitch N", "v1gate 1", "v1bend X", "v1press X", "v1slide X", ...)
     assert POLY_JS.exists(), "missing poly_voices.js next to the device"
     poly_js = p.newobj("js poly_voices.js", [40.0, 120.0, 120.0, 22.0], 1, 2, ["", ""], "poly_js")
-    p.connect(midiparse, 0, poly_js, 0)
+    p.connect(osmose_js, OSMOSE_NOTE_OUTLET, poly_js, 0)
+    p.connect(osmose_js, OSMOSE_MPE_OUTLET, poly_js, 0)
     p.connect(poly_js, 0, gen_id, 0)
     p.connect(poly_js, 1, disp, 0)
 
@@ -1128,9 +1205,9 @@ def validate(patcher: dict) -> None:
     menus = [b for b in controls if b.get("maxclass") == "live.menu"]
     toggles = [b for b in controls if b.get("maxclass") == "live.toggle"]
     tabs = [b for b in controls if b.get("maxclass") == "live.tab"]
-    assert len(dials) == 55 and len(menus) == 26 and len(toggles) == 1 and len(tabs) == 1, \
-        "expected 55 dials + 26 menus + 1 toggle + 1 tab, got %d + %d + %d + %d" % (len(dials), len(menus), len(toggles), len(tabs))
-    assert len(controls) == len(PARAMS) == 83
+    assert len(dials) == 56 and len(menus) == 28 and len(toggles) == 1 and len(tabs) == 1, \
+        "expected 56 dials + 28 menus + 1 toggle + 1 tab, got %d + %d + %d + %d" % (len(dials), len(menus), len(toggles), len(tabs))
+    assert len(controls) == len(PARAMS) == 86
 
     longs, shorts = set(), set()
     for b in controls:
@@ -1226,10 +1303,14 @@ def validate(patcher: dict) -> None:
         assert ("obj-param-" + srk) in pobj, "missing gen param for %s" % srk
     assert [s["enum"] for s in PARAMS if s["key"] == "smodsrc"][0] == SR_SOURCES
     assert [s["enum"] for s in PARAMS if s["key"] == "rmodsrc"][0] == SR_SOURCES
-    # 2 glosy + legato: midiparse -> js poly_voices.js -> gen~ (outlet 0) i jsui (outlet 1)
+    # 2 glosy + legato + MPE per glos:
+    # osmose_mpe.js outlet 11 ("note p v ch") i outlet 12 ("mpe ch bend press slide") -> poly_voices.js
+    # -> gen~ (outlet 0) i jsui (outlet 1)
     assert by_id["poly_js"].get("text") == "js poly_voices.js", "missing 2-voice/legato js object"
-    assert any(pl["patchline"]["source"] == ["midiparse_obj", 0] and pl["patchline"]["destination"] == ["poly_js", 0]
-               for pl in patcher["lines"]), "midiparse outlet 0 (notes) must feed poly_voices.js"
+    assert any(pl["patchline"]["source"] == ["osmose_js", OSMOSE_NOTE_OUTLET] and pl["patchline"]["destination"] == ["poly_js", 0]
+               for pl in patcher["lines"]), "osmose_mpe.js outlet %d (note+channel) must feed poly_voices.js" % OSMOSE_NOTE_OUTLET
+    assert any(pl["patchline"]["source"] == ["osmose_js", OSMOSE_MPE_OUTLET] and pl["patchline"]["destination"] == ["poly_js", 0]
+               for pl in patcher["lines"]), "osmose_mpe.js outlet %d (MPE channel expression) must feed poly_voices.js" % OSMOSE_MPE_OUTLET
     assert any(pl["patchline"]["source"] == ["poly_js", 0] and pl["patchline"]["destination"] == ["gen_obj", 0]
                for pl in patcher["lines"]), "poly_voices.js outlet 0 must feed gen~ inlet 0"
     assert any(pl["patchline"]["source"] == ["poly_js", 1] and pl["patchline"]["destination"] == [first["id"], 0]
@@ -1240,8 +1321,40 @@ def validate(patcher: dict) -> None:
     assert any(pl["patchline"]["source"] == ["prepend_playmode", 0] and pl["patchline"]["destination"] == ["poly_js", 0]
                for pl in patcher["lines"]), "prepend playmode must feed poly_voices.js"
     assert "obj-param-playmode" not in pobj
-    for vk in ("v1pitch", "v1vel", "v1gate", "v1trig", "v2pitch", "v2vel", "v2gate", "v2trig"):
+    for vk in ("v1pitch", "v1vel", "v1gate", "v1trig", "v2pitch", "v2vel", "v2gate", "v2trig",
+               "v1bend", "v1press", "v1slide", "v2bend", "v2press", "v2slide"):
         assert ("obj-param-" + vk) in pobj, "missing gen param %s" % vk
+    # Etap 3: MPE per glos - parametry per glos domyslnie neutralne (bend 0, press 1, slide 0.5)
+    for vk, vdef in (("v1bend", 0.0), ("v1press", 1.0), ("v1slide", 0.5),
+                     ("v2bend", 0.0), ("v2press", 1.0), ("v2slide", 0.5)):
+        pb = [x["box"] for x in sp["boxes"] if x["box"]["id"] == "obj-param-" + vk][0]
+        assert ("@default %s " % vdef) in pb["text"], pb["text"]
+    # Etap 3: zegar ADSR z Live: clkdiv (domyslnie 0 = Wyl.), plugphasor~ -> gen~ in 2 -> in2 w genexpr
+    assert "obj-param-clkdiv" in pobj, "missing gen param clkdiv"
+    clk_spec = [s for s in PARAMS if s["key"] == "clkdiv"][0]
+    assert clk_spec["init"] == 0 and clk_spec["enum"][0] == "Wył.", "clock must default to off"
+    assert [c[0] for c in CLK_DIVS] == clk_spec["enum"]
+    assert "clkdiv" in PAGE2_KEYS and page_visible(2, "clkdiv") and not page_visible(0, "clkdiv")
+    assert by_id["plugphasor_obj"].get("text") == "plugphasor~", "missing Live transport clock source"
+    assert any(pl["patchline"]["source"] == ["plugphasor_obj", 0] and pl["patchline"]["destination"] == ["gen_obj", 1]
+               for pl in patcher["lines"]), "plugphasor~ must feed gen~ inlet 1 (in 2)"
+    assert by_id["gen_obj"].get("numinlets") == 2, "gen~ must expose 2 audio inlets (in 2 = beat phase)"
+    codebox_box = [x["box"] for x in sp["boxes"] if x["box"].get("id") == "obj-codebox"][0]
+    assert codebox_box["numinlets"] == 2
+    in2_box = [x["box"] for x in sp["boxes"] if x["box"].get("id") == "obj-in2"][0]
+    assert in2_box.get("text") == "in 2"
+    assert any(pl["patchline"]["source"] == ["obj-in2", 0] and pl["patchline"]["destination"] == ["obj-codebox", 1]
+               for pl in sp["lines"]), "in 2 must feed genexpr codebox inlet 1"
+    assert re.search(r"\bin2\b", codebox["code"]) and re.search(r"\bclkdiv\b", codebox["code"])
+    # Etap 3 (opcjonalne): zewnetrzna modulacja FS (fsmod/fsmodsrc, domyslnie 0 = bypass)
+    for fk in ("fsmod", "fsmodsrc"):
+        assert ("obj-param-" + fk) in pobj, "missing gen param " + fk
+    fsrc_spec = [s for s in PARAMS if s["key"] == "fsmodsrc"][0]
+    assert fsrc_spec["enum"] == FS_SOURCES and fsrc_spec["init"] == 0
+    fmod_spec = [s for s in PARAMS if s["key"] == "fsmod"][0]
+    assert fmod_spec["init"] == 0 and fmod_spec["min"] == 0
+    assert "fsmod" in PAGE4_KEYS and "fsmodsrc" in PAGE4_KEYS
+    assert page_visible(4, "fsmod") and page_visible(4, "fsmodsrc") and not page_visible(0, "fsmod")
     prepend_to_gen = [pl for pl in patcher["lines"] if pl["patchline"]["destination"] == ["gen_obj", 0]]
     # aktywne kontrolki + poly_voices.js + mbend + mpress + mslide + dodatkowe zrodla S/R
     assert len(prepend_to_gen) == len(active_params) + 4 + len(OSMOSE_EXTRA_WIRES), \
@@ -1362,7 +1475,7 @@ def validate(patcher: dict) -> None:
     # divider menus go through [+ 1] before prepend
     offs = [b for b in boxes if b.get("maxclass") == "newobj" and b.get("text") == "+ 1"]
     assert len(offs) == 12, "expected 12 divider offsets, got %d" % len(offs)
-    print("sanity OK: 55 dials + 26 menus + 1 toggle + 1 tab (83 kontrolki), taby Miks/Filtry/Gra/Stroj/S-R, oryginalne filtry Pitch/Resonance/Follow, frequency shifter SSB (I/Q all-pass), 16 presetow fabrycznych, 2 glosy + legato, Polish Info View")
+    print("sanity OK: 56 dials + 28 menus + 1 toggle + 1 tab (86 kontrolki), taby Miks/Filtry/Gra/Stroj/S-R, oryginalne filtry Pitch/Resonance/Follow, frequency shifter SSB (I/Q all-pass), 16 presetow fabrycznych, 2 glosy + legato + MPE per glos, zegar ADSR z Live (clkdiv, plugphasor~), modulacja FS (fsmod/fsmodsrc), Polish Info View")
 
 
 if __name__ == "__main__":
