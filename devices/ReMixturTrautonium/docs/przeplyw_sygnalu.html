@@ -190,6 +190,19 @@ svg.diagram text{font-family:var(--sans);pointer-events:none}
 .insp-title{font-size:20px;line-height:1.2;letter-spacing:-.018em;margin:0 0 4px;font-weight:750;color:#fff}
 .insp-sub{font-size:12.5px;line-height:1.4;font-weight:600;color:var(--accent);margin:0 0 11px}
 .insp-lead{font-size:13.3px;line-height:1.58;color:#c3cdd9;margin:0 0 14px}
+.insp-tldr{background:color-mix(in srgb,var(--accent) 9%,#171d26);border:1px solid color-mix(in srgb,var(--accent) 34%,var(--line));border-radius:11px;padding:10px 12px 11px;margin:0 0 13px}
+.insp-tldr span{display:block;font-size:9.8px;font-weight:750;letter-spacing:.11em;text-transform:uppercase;color:var(--accent);margin:0 0 3px}
+.insp-tldr p{margin:0;font-size:13.5px;line-height:1.55;color:#e5ecf4;font-weight:520}
+.insp-detail-label{font-size:9.8px;font-weight:750;letter-spacing:.11em;text-transform:uppercase;color:var(--dim);margin:0 0 5px}
+.insp-details{margin:0 0 4px;border:1px solid var(--line);border-radius:11px;background:rgba(0,0,0,.14);overflow:hidden}
+.insp-details summary{cursor:pointer;list-style:none;padding:9px 11px;display:flex;align-items:center;gap:8px;font-size:11.8px;font-weight:700;color:#c8d4e2;user-select:none}
+.insp-details summary::-webkit-details-marker{display:none}
+.insp-details summary::before{content:"+";display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:5px;background:#222b37;border:1px solid var(--line-2);color:var(--accent);font:700 13px/1 var(--mono);flex:0 0 auto}
+.insp-details[open] summary::before{content:"−"}
+.insp-details summary:hover{color:#fff;background:rgba(255,255,255,.03)}
+.insp-details summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.insp-details-body{padding:2px 12px 12px;border-top:1px solid var(--line)}
+.insp-details-body .insp-lead{margin-top:10px;margin-bottom:10px}
 .insp-dl{margin:0;display:grid;gap:10px}
 .insp-dl dt{font-size:10px;font-weight:750;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin:0 0 2px}
 .insp-dl dd{margin:0;font-size:12.7px;line-height:1.56;color:#bdc8d5}
@@ -210,6 +223,20 @@ svg.diagram text{font-family:var(--sans);pointer-events:none}
 .insp-fact span{display:block;font-size:10.6px;color:var(--dim);line-height:1.3;margin-top:2px}
 .insp-tips{margin:8px 0 0;padding-left:17px;color:#b8c3d1;font-size:12.6px;line-height:1.55}
 .insp-tips li{margin-bottom:4px}
+.insp-tips a{color:#a9c8ff;text-decoration:none;border-bottom:1px dotted rgba(169,200,255,.45)}
+.insp-tips a:hover{color:#fff;border-bottom-color:#fff}
+.glossary{margin:0 0 4px;background:rgba(255,255,255,.025);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.glossary summary{cursor:pointer;list-style:none;padding:12px 16px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;color:#dfe7f0;user-select:none}
+.glossary summary::-webkit-details-marker{display:none}
+.glossary summary::before{content:"+";display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:6px;background:#222b37;border:1px solid var(--line-2);color:var(--accent);font:700 15px/1 var(--mono);flex:0 0 auto}
+.glossary[open] summary::before{content:"−"}
+.glossary summary:hover{color:#fff;background:rgba(255,255,255,.025)}
+.glossary summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.glossary summary small{font-weight:500;color:var(--dim);font-size:11.8px;margin-left:auto;text-align:right}
+.glossary-body{padding:2px 16px 16px;border-top:1px solid var(--line)}
+.glossary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:12px 22px;padding-top:13px}
+.glossary-item dt{font-size:12.8px;font-weight:700;color:#f0f5fa;line-height:1.3}
+.glossary-item dd{margin:3px 0 0;font-size:12.2px;line-height:1.52;color:#adb9c8}
 .insp-placeholder{font-size:12.4px;color:var(--dim);margin:10px 0 0}
 .edge-route{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin:10px 0 0}
 .edge-route .chip{pointer-events:none}
@@ -273,6 +300,9 @@ noscript .ns{display:block;max-width:860px;margin:20px auto;padding:14px 18px;bo
   .stage{min-width:860px}
 }
 @media (max-width:640px){
+  .glossary summary{padding:11px 13px;font-size:12.4px}
+  .glossary summary small{display:none}
+  .glossary-body{padding:2px 13px 13px}
   .toolbar-right{margin-left:0;justify-content:flex-start}
   .notes-grid{grid-template-columns:1fr}
   .stat{min-width:0;flex:1 1 calc(50% - 8px)}
@@ -293,11 +323,11 @@ noscript .ns{display:block;max-width:860px;margin:20px auto;padding:14px 18px;bo
   <div class="hero-inner">
     <p class="eyebrow">ReMixturTrautonium · dokumentacja v1.1 · 28.12.2026</p>
     <h1>Przepływ sygnału <span>w trzech odsłonach</span></h1>
-    <p class="lede">Interaktywne diagramy urządzenia Max for Live, wzorca VST <em>Neumixturtrautonium</em> z 2005 roku i fizycznego <em>Mixturtrautonium</em> Oskara Sali. Kliknij blok albo połączenie, prześledź trasę, przełącz warstwy i sprawdź, jak zmieniają się wartości w symulatorze.</p>
+    <p class="lede">Trzy instrumenty i trzy różne sposoby powstawania dźwięku — pokazane krok po kroku. Wybierz zakładkę, kliknij dowolny blok, żeby zobaczyć w prostych słowach, co robi, i prześledź, którędy płynie sygnał. Przy każdym diagramie jest też mały symulator: zmieniasz ustawienie i od razu widzisz, co dzieje się z częstotliwościami.</p>
     <div class="hero-meta" aria-label="Najważniejsze informacje">
       <span class="meta-pill"><i></i>3 diagramy SVG</span>
-      <span class="meta-pill"><i></i>klikalne bloki, trasy i warstwy</span>
-      <span class="meta-pill"><i></i>symulator częstotliwości i cutoffów</span>
+      <span class="meta-pill"><i></i>proste wyjaśnienia „W skrócie” przy każdym bloku</span>
+      <span class="meta-pill"><i></i>słowniczek pojęć</span>
       <span class="meta-pill"><i></i>offline · bez zależności</span>
     </div>
   </div>
@@ -334,6 +364,27 @@ noscript .ns{display:block;max-width:860px;margin:20px auto;padding:14px 18px;bo
 
 <main class="wrap" id="diagramy">
   <noscript><div class="ns">Diagramy są interaktywne i wymagają włączonego JavaScriptu. Ten sam materiał opisują dokumenty <code>README.md</code>, <code>docs/analiza_mixturtrautonium.md</code> i <code>docs/reverse_engineering_vst.md</code>.</div></noscript>
+  <details class="glossary" id="slowniczek">
+    <summary>Nie znasz jakiegoś pojęcia? Rozwiń słowniczek <small>master · subharmoniczna · filtry · ADSR · LFO · MPE · SSB</small></summary>
+    <div class="glossary-body">
+      <dl class="glossary-grid">
+        <div class="glossary-item"><dt>Master / oscylator główny</dt><dd>Podstawowy dźwięk, od którego liczone są pozostałe tony. W ReMixturTrautonium to częstotliwość <code>f₀</code> wyliczona z granej nuty.</dd></div>
+        <div class="glossary-item"><dt>Subharmoniczna i dzielnik</dt><dd>Ton, którego częstotliwość jest podzielona przez liczbę całkowitą (np. 1/2, 1/3, 1/4). Daje czyste interwały i „molowe” współbrzmienia — inne niż zwykłe harmoniczne.</dd></div>
+        <div class="glossary-item"><dt>Piła (saw), polyBLEP i Swarf</dt><dd>Piła to jasno brzmiący kształt fali bogaty w składowe. <code>polyBLEP</code> to sposób jej liczenia, który usuwa ostre cyfrowe trzaski. <strong>Swarf</strong> (RJ_Swarf) to prosty filtr uśredniający kolejne próbki, który łagodzi wysokie tony.</dd></div>
+        <div class="glossary-item"><dt>WaveShaper</dt><dd>Układ, który nadaje fali nowy kształt według zapisanej krzywej. W praktyce zmienia barwę dźwięku, dodając lub odejmując harmoniczne.</dd></div>
+        <div class="glossary-item"><dt>Cent</dt><dd>Bardzo mała jednostka wysokości dźwięku: 1 cent to 1/100 półtonu, a 1200 centów to oktawa. W urządzeniu wyrażane są w niej m.in. Aux Frequenz, Fine i Nachbar.</dd></div>
+        <div class="glossary-item"><dt>Filtr SVF, HP, BP i LP</dt><dd>SVF (filtr zmiennych stanu) to uniwersalny filtr cyfrowy. HP (górnoprzepustowy) usuwa niskie tony, BP (środkowoprzepustowy) zostawia wybrane pasmo, a LP (dolnoprzepustowy) usuwa wysokie.</dd></div>
+        <div class="glossary-item"><dt>ADSR i bramka (gate)</dt><dd>ADSR to obwiednia głośności: Atak (narastanie), Decay (opadanie), Sustain (podtrzymanie) i Release (wybrzmienie). Bramka to prosta informacja „klawisz wciśnięty / puszczony”.</dd></div>
+        <div class="glossary-item"><dt>LFO</dt><dd>Powolny generator, którego nie słychać jako osobnego tonu. Kołysze innym parametrem — np. wysokością (wibrato) albo przesunięciem widma.</dd></div>
+        <div class="glossary-item"><dt>VCA, V/okt, CC</dt><dd><strong>VCA</strong> to wzmacniacz sterowany napięciem („kran” z głośnością). <strong>V/okt</strong> (wolt na oktawę) oznacza, że +1 wolt podnosi wysokość o oktawę. <strong>CC</strong> to komunikaty sterujące z kontrolerów MIDI, np. kółko modulacji.</dd></div>
+        <div class="glossary-item"><dt>MPE, velocity, press i slide</dt><dd><strong>MPE</strong> pozwala każdemu klawiszowi osobno wysyłać wysokość (bend), docisk (press) i przesunięcie w bok (slide/CC74). <strong>Velocity</strong> to siła naciśnięcia klawisza.</dd></div>
+        <div class="glossary-item"><dt>Frequency shifter i SSB</dt><dd>Przesuwa całe widmo dźwięku o stałą liczbę herców w górę lub w dół. Zmieniają się przez to relacje między składowymi, więc brzmienie staje się inne niż przy zwykłym podnoszeniu wysokości. <strong>SSB</strong> = jednowstęgowy.</dd></div>
+        <div class="glossary-item"><dt>Para I/Q i filtry all-pass</dt><dd>Dwa tory filtrów, które przesuwają fazę sygnału o 90° względem siebie. To cyfrowy sposób „rozłożenia” dźwięku na dwie składowe potrzebne do przesuwania widma.</dd></div>
+        <div class="glossary-item"><dt>Mixture (instrument Sali)</dt><dd>Zestaw czterech podziałów masteru, czyli jeden akord subharmoniczny. Każdy manual ma trzy mixture wybierane pedałem.</dd></div>
+        <div class="glossary-item"><dt>Tyratron i heterodyna</dt><dd><strong>Tyratron</strong> to lampa gazowa używana w oryginale jako oscylator. <strong>Heterodyna</strong> to mieszanie dwóch częstotliwości w celu otrzymania ich sumy i różnicy — na tym opiera się lampowy frequency shifter Sali.</dd></div>
+      </dl>
+    </div>
+  </details>
   <section class="tabpanel" id="panel-device" role="tabpanel" aria-labelledby="tab-device" data-diagram="device"></section>
   <section class="tabpanel" id="panel-vst" role="tabpanel" aria-labelledby="tab-vst" data-diagram="vst" hidden></section>
   <section class="tabpanel" id="panel-physical" role="tabpanel" aria-labelledby="tab-physical" data-diagram="physical" hidden></section>
@@ -380,24 +431,24 @@ DIAGRAMS.device={
   ariaLabel:'Diagram przepływu sygnału w urządzeniu ReMixturTrautonium v1.1',
   overview:{
     kicker:'Max for Live · ReMixturTrautonium v1.1',
-    title:'ReMixturTrautonium — jeden gen~, dwa głosy, trzy warstwy toru',
-    lead:'Pełny tor jednego z dwóch głosów w <code>gen~</code> (wykonywany równolegle dla v1 i v2), z magistralą sterowania, wspólną szyną filtrów, frequency shifterem SSB i wyjściem stereo.',
-    guide:'Urządzenie jest jednym patcherem Max for Live: MIDI wchodzi przez <code>midiparse</code> oraz <code>js osmose_mpe.js</code>, kontrolki Live zapisują parametry do <code>gen~</code>, a cały dźwięk powstaje w <code>gen_core.genexpr</code>. Diagram pokazuje wspólną strukturę obu głosów — druga kopia ma własne pitch, velocity, gate, fazę i obwiednie, ale te same parametry brzmieniowe.',
-    facts:[['84','parametry Live (83 kontrolki + Device On)'],['2','głosy: v1 i v2'],['4 + 1','oscylatory na głos'],['5','stron UI: Miks · Filtry · Gra · Strój · S/R']],
+    title:'ReMixturTrautonium — jak powstaje dźwięk w środku urządzenia',
+    lead:'ReMixturTrautonium to instrument Max for Live. Pod maską jest jeden blok <code>gen~</code>, w którym powstają dwa głosy: każdy gra cztery tony subharmoniczne i dodatkową piłę, przepuszcza całość przez filtry i obwiednię, a na końcu przez przesuwnik widma (frequency shifter).',
+    guide:'Czytaj diagram od lewej do prawej: najpierw przychodzą nuty i gesty z kontrolerów, potem powstaje wysokość dźwięku, tony akordu i filtry, a na końcu efekt oraz wyjście. Rysunek pokazuje jeden tor głosu — w urządzeniu ten sam układ działa równolegle dwa razy (głos 1 i 2). Oba głosy mają własną wysokość, obwiednię i fazę, ale dzielą pokrętła brzmienia.',
+    facts:[['84','parametry Live (83 kontrolki + Device On)'],['2','głosy: v1 i v2'],['4 + 1','oscylatory na głos'],['5','strony urządzenia: Miks · Filtry · Gra · Strój · S/R']],
     tips:[
-      'Kliknij blok, aby zobaczyć jego rolę, wzory i pliki źródłowe; kliknij linię, aby zobaczyć opis połączenia.',
-      'Wybór bloku automatycznie podświetla wszystkie trasy w górę i w dół strumienia. <kbd>Esc</kbd> lub „Wyczyść trasę” wraca do przeglądu.',
-      'Przełącz warstwy u góry, aby oddzielić tor audio od sterowania, i użyj symulatora, aby zobaczyć, jak bank, Aux Frequenz i Nachbar zmieniają częstotliwości.'
+      'Kliknij dowolny blok — w panelu obok najpierw zobaczysz wyjaśnienie „W skrócie”, a niżej szczegóły techniczne, wzory i linki do plików.',
+      'Kliknij linię, żeby zobaczyć, co dokładnie płynie między blokami. Wybrany blok podświetla całą swoją trasę w górę i w dół; <kbd>Esc</kbd> lub „Wyczyść trasę” wraca do przeglądu.',
+      'Przełącznikami warstw możesz ukryć sterowanie i zostawić sam dźwięk. W symulatorze na dole zmień nutę, bank, Aux Frequenz, Aux Mix lub Nachbar i sprawdź, jakie częstotliwości dostają kanały oraz gdzie wypadają filtry.'
     ],
     keys:['dev-pitch','dev-bus','dev-f1','dev-env','dev-sum','dev-fsap','dev-fsmod','dev-fsmix']
   },
   panels:[
     {x:340,y:24,w:1078,h:852,tone:'accent',title:'gen~ · gen_core.genexpr',meta:'jeden gen~ · 2 głosy · stereo',tx:16,ty:21,mx:14},
-    {x:356,y:118,w:1046,h:416,tone:'',title:'TOR GŁOSU · wykonywany 2× (v1, v2)',tx:17,ty:22}
+    {x:356,y:118,w:1046,h:416,tone:'',title:'JEDEN TOR GŁOSU — TEN SAM DLA GŁOSU 1 I 2',tx:17,ty:22}
   ],
   texts:[
-    {x:373,y:700,t:'FREQUENCY SHIFTER SSB · globalny, stereo (para I/Q all-pass + modulator + LFO)'},
-    {x:373,y:854,t:'Pasmo mokre 15 Hz–15 kHz · Mix 0% = O (sucho) · 50% = O+U · 100% = U · LFO swobodnie biegnący · brak dodatkowej latencji przy Mix 0%'}
+    {x:373,y:700,t:'PRZESUWANIE WIDMA (SSB) — WSPÓLNE DLA OBU GŁOSÓW, STEREO'},
+    {x:373,y:854,t:'Ścieżka mokra (przesunięta): 15 Hz–15 kHz · Mix: 0% = sucho, 50% = sucho + przesunięte, 100% = tylko przesunięte · przy 0% brak dodatkowego opóźnienia'}
   ],
   nodes:[
     {
@@ -436,7 +487,7 @@ DIAGRAMS.device={
       ],links:['build','readme']}
     },
     {
-      id:'dev-ui',x:24,y:126,w:130,h:104,kind:'ctrl',layer:'control',title:'UI Live + jsui',sub:'83 kontrolki Live',lines:['5 stron · → prepend','→ gen~ param objects','→ poly / Bank / jsui'],
+      id:'dev-ui',x:24,y:126,w:130,h:104,kind:'ctrl',layer:'control',title:'UI Live + jsui',sub:'83 kontrolki Live',lines:['5 stron · → gen~','→ parametry, Bank','rysunek: jsui'],
       info:{cat:'Interfejs',lead:'83 kontrolki Live (55 diali + 26 menu + 1 toggle + 1 tab) plus <code>jsui</code>/mgraphics rysujące tło, panele, podpisy i wartości; razem z <code>Device On</code> daje to 84 parametry.',rows:[
         ['Strony','Miks · Filtry · Gra · Strój · S/R.'],
         ['Opis','Każda kontrolka ma polską nazwę i adnotację w Info View (bez <code>hint</code>); diale mają jawne <code>needlemode</code> i kolory akcentu.'],
@@ -454,7 +505,7 @@ DIAGRAMS.device={
       ],links:['osmose','gen']}
     },
     {
-      id:'dev-params',x:366,y:58,w:226,h:42,kind:'ctrl',layer:'control',title:'Parametry gen~',sub:'83 kontrolki → prepend',
+      id:'dev-params',x:366,y:58,w:226,h:42,kind:'ctrl',layer:'control',title:'Parametry gen~',sub:'83 kontrolki → wartości do gen~',
       info:{cat:'Magistrala parametrów',lead:'Wszystkie nastawy z kontrolek Live trafiają jako nazwane <code>param</code> objects do <code>gen~</code>: bank, <code>d_n</code>, filtry, aux, strojenie, wibrato, ADSR, S/R, frequency shifter i poziom.',rows:[
         ['Przykłady','<code>bank</code>, <code>d1a…d4c</code>, <code>fp1…fr4</code>, <code>fol1…4</code>, <code>auxdet</code>, <code>auxmix</code>, <code>transpose</code>, <code>tune</code>, <code>portamento</code>, <code>vibrato</code>, <code>attack…velsens</code>, <code>smod/rmod</code>, <code>fshift/ffine/fmix/fmod/frate</code>, <code>level</code>.'],
         ['Współdzielenie','Parametry brzmieniowe są wspólne dla obu głosów; per głos zmieniają się tylko <code>v1/v2 pitch, vel, gate, trig</code> oraz wewnętrzne stany fazy i obwiedni.'],
@@ -462,7 +513,7 @@ DIAGRAMS.device={
       ],links:['build','readme']}
     },
     {
-      id:'dev-pitch',x:392,y:176,w:146,h:112,kind:'osc',layer:'audio',title:'Pitch i strojenie',sub:'portam. · temperament',lines:['portamento 0–2 s','wibrato · bend ±48 st','transp. ±24 · oktawa','tune ±100 ct · tpo'],
+      id:'dev-pitch',x:392,y:176,w:146,h:112,kind:'osc',layer:'audio',title:'Wysokość dźwięku',sub:'portam. · temperament',lines:['portamento 0–2 s','wibrato · bend ±48 st','transp. ±24 · oktawa','tune ±100 ct · tpo'],
       info:{cat:'Wysokość',lead:'Zamienia nutę MIDI na częstotliwość masteru <code>f0</code> oraz napięcie tonu <code>vn</code> (1 V/okt) używane przez filtry w trybie Follow.',rows:[
         ['Portamento','<code>T = 2000·(Portam./10)² ms</code>; <code>p ← p + cg·(v_pitch − p)</code>, gdzie <code>cg = 1 − exp(−1/(T·sr))</code>; przy Portam. ≤ 0,005 skok.'],
         ['Temperament','<code>tpo</code> (±50 ct na stopień) jest interpolowany liniowo między stopniami skali Root + 11 odchyłek; wynik w centach.'],
@@ -472,7 +523,7 @@ DIAGRAMS.device={
       ],links:['gen','readme']}
     },
     {
-      id:'dev-vib',x:392,y:326,w:146,h:66,kind:'osc',layer:'audio',title:'LFO wibrata',sub:'2–8 Hz · A/R 0–12 s',lines:['sin · reset fazy na trig'],
+      id:'dev-vib',x:392,y:326,w:146,h:66,kind:'osc',layer:'audio',title:'Wibrato (LFO)',sub:'2–8 Hz · A/R 0–12 s',lines:['sin · reset fazy na trig'],
       info:{cat:'Wibrato',lead:'Automatyczne wibrato per głos: sinusoidalne LFO 2–8 Hz z własną obwiednią atak/release 0–12 s.',rows:[
         ['Głębokość','<code>vib = sin(2πφ)·vibrato·vvenv</code> w centach; <code>vibrato</code> 0–100 ct (start 12), <code>vbrate</code> 2–8 Hz (start 6 Hz).'],
         ['Obwiednia','A i R w procentach skali do 12 s: <code>12000·(x/100)² ms</code>; w kodzie <code>vvenv</code> narasta do 1 i wygasa (stałe D5/S10).'],
@@ -489,7 +540,7 @@ DIAGRAMS.device={
       ],links:['gen','readme']}
     },
     {
-      id:'dev-k1',x:684,y:136,w:180,h:50,kind:'osc',layer:'audio',title:'K1 · Saw + RJ_Swarf',readout:'k1',
+      id:'dev-k1',x:684,y:136,w:180,h:50,kind:'osc',layer:'audio',title:'K1 · piła + Swarf',readout:'k1',
       info:{cat:'Kanał subharmoniczny 1',lead:'Piła polyBLEP o częstotliwości <code>f1 = f0/(2·d1)</code> (odpowiednik stałej −1 V z grafu VST), a za nią <code>RJ_Swarf</code>.',rows:[
         ['Dzielnik','<code>d1</code> z aktywnego banku, 1…20; startowo Bank I = 1, II = 1, III = 2.'],
         ['PolyBLEP','<code>o = 2·ph − 1</code> z korekcją nieciągłości na zboczach (<code>dt = f/sr</code>), więc piła jest ograniczona pasmowo.'],
@@ -498,7 +549,7 @@ DIAGRAMS.device={
       ],links:['gen','stageB','vst']}
     },
     {
-      id:'dev-k2',x:684,y:194,w:180,h:50,kind:'osc',layer:'audio',title:'K2 · Saw + RJ_Swarf',readout:'k2',
+      id:'dev-k2',x:684,y:194,w:180,h:50,kind:'osc',layer:'audio',title:'K2 · piła + Swarf',readout:'k2',
       info:{cat:'Kanał subharmoniczny 2',lead:'Piła polyBLEP o częstotliwości <code>f2 = f0/(2·d2)</code> i <code>RJ_Swarf</code>; kanał trafia na wspólną szynę wszystkich filtrów.',rows:[
         ['Dzielnik','<code>d2</code> z aktywnego banku (start: I = 2, II = 3, III = 3).'],
         ['Synchronizacja','Brak synchronizacji analogowej — licznik fazy jest niezależny, startuje od zera; dzielenie wynika wprost z częstotliwości.'],
@@ -506,7 +557,7 @@ DIAGRAMS.device={
       ],links:['gen','stageB']}
     },
     {
-      id:'dev-k3',x:684,y:252,w:180,h:50,kind:'osc',layer:'audio',title:'K3 · Saw + RJ_Swarf',readout:'k3',
+      id:'dev-k3',x:684,y:252,w:180,h:50,kind:'osc',layer:'audio',title:'K3 · piła + Swarf',readout:'k3',
       info:{cat:'Kanał subharmoniczny 3',lead:'Piła polyBLEP o częstotliwości <code>f3 = f0/(2·d3)</code> i <code>RJ_Swarf</code>.',rows:[
         ['Dzielnik','<code>d3</code> z aktywnego banku (start: I = 3, II = 4, III = 5).'],
         ['Charakter','Dzielnik całkowity daje czyste stosunki interwałów (subharmoniczne), a nie strój temperowany.'],
@@ -514,7 +565,7 @@ DIAGRAMS.device={
       ],links:['gen','readme']}
     },
     {
-      id:'dev-k4',x:684,y:310,w:180,h:50,kind:'osc',layer:'audio',title:'K4 · Saw + RJ_Swarf',readout:'k4',
+      id:'dev-k4',x:684,y:310,w:180,h:50,kind:'osc',layer:'audio',title:'K4 · piła + Swarf',readout:'k4',
       info:{cat:'Kanał subharmoniczny 4 · Nachbar',lead:'Piła polyBLEP o częstotliwości <code>f4 = f0/(2·d4)·2^(nb/1200)</code>, gdzie <code>nb</code> to Nachbar aktywnego banku (0…−240 ct).',rows:[
         ['Dzielnik','<code>d4</code> z aktywnego banku (start: I = 4, II = 6, III = 8).'],
         ['Nachbar','Trzy gałki 0…−240 ct, po jednej na bank; wartość ujemna obniża kanał 4 względem podziału. W VST odpowiadają im suwaki 0…−0,2 V (+ wejście przed odejmowaniem <code>log2(n)</code>).'],
@@ -523,7 +574,7 @@ DIAGRAMS.device={
       ],links:['gen','vst','hist']}
     },
     {
-      id:'dev-aux',x:684,y:370,w:180,h:62,kind:'osc',layer:'audio',title:'Aux · Saw + RJ_Swarf',lines:['× auxgain = Aux Mix / 8'],readout:'aux',
+      id:'dev-aux',x:684,y:370,w:180,h:62,kind:'osc',layer:'audio',title:'Aux · piła + Swarf',lines:['× auxgain = Aux Mix / 8'],readout:'aux',
       info:{cat:'Oscylator pomocniczy',lead:'Piła polyBLEP o częstotliwości <code>f_aux = f0·2^(auxdet/1200)</code>, po której pracuje <code>RJ_Swarf</code>; poziom ustala <code>auxgain = auxmix/8</code>.',rows:[
         ['Frequenz','<code>auxdet</code> 0–12 ct (start 4,8 ct) — dostraja tylko oscylator pomocniczy względem masteru; to świadoma różnica wobec VST, gdzie suwak Aux Pitch trafia w całą szynę N0001.'],
         ['Poziom','Aux Mix 0–8 V (start 7,26 V → <code>auxgain = 0,9075</code>); w miksie szyny składnik to <code>cx·auxgain</code>.'],
@@ -582,7 +633,7 @@ DIAGRAMS.device={
       ],links:['gen','build','hist']}
     },
     {
-      id:'dev-env',x:1048,y:448,w:166,h:74,kind:'amp',layer:'audio',title:'ADSR + bramka',lines:['envis = gatmix·ADSR','+ (1−gatmix)·gate','S/R · Aftertouch · Mod.'],
+      id:'dev-env',x:1048,y:448,w:166,h:74,kind:'amp',layer:'audio',title:'Obwiednia i bramka',lines:['envis = gatmix·ADSR','+ (1−gatmix)·gate','S/R · Aftertouch · Mod.'],
       info:{cat:'Obwiednia i modulacje S/R',lead:'Obwiednia ADSR per głos, mieszana z bramką, z modulacją Sustain i Release oraz dodawaniem Aftertouch i Modulacji do Sustain.',rows:[
         ['ADSR','<code>A = 2000·(Atak/100)³ ms</code>, <code>D = 2000·(Decay/100)² ms</code>, <code>S = Sustain/100</code>, <code>R = 5000·(Release/100)^2,5 ms</code>; stany atak / decay / sustain / release.'],
         ['Sustain','Baza: <code>sus + (Aftertouch/10)·saft + (Modulacja/10)·scc1</code> (max 1); S Mod: <code>sus + SMod·v·(1−sus)</code>; źródła S/R: Osmose Press, Slide, Velocity, CC1, CC2, CC4, CC11, CC16–CC19.'],
@@ -608,7 +659,7 @@ DIAGRAMS.device={
       ],links:['gen','readme']}
     },
     {
-      id:'dev-fslpf',x:380,y:750,w:140,h:70,kind:'fx',layer:'audio',title:'LPF 15 kHz',sub:'2-pole (2× 1-pole)',
+      id:'dev-fslpf',x:380,y:750,w:140,h:70,kind:'fx',layer:'audio',title:'Filtr 15 kHz',sub:'LPF · 2-pole · wejście',
       info:{cat:'Frequency shifter SSB · wejście',lead:'Dwubiegunowy filtr dolnoprzepustowy 15 kHz na wejściu mokrej ścieżki (dwa kaskadowane filtry 1-pole, osobno L i R).',rows:[
         ['Wzór','<code>a = 1 − exp(−2π·fc/sr)</code>, <code>fc = min(15000, 0,45·sr)</code>; <code>y1 += a·(x−y1)</code>, <code>y2 += a·(y1−y2)</code>.'],
         ['Rola','Ogranicza pasmo sygnału wchodzącego do pary all-pass; ścieżka sucha omija cały tor mokry.'],
@@ -616,7 +667,7 @@ DIAGRAMS.device={
       ],links:['gen','fsdesign','fsplan']}
     },
     {
-      id:'dev-fsap',x:536,y:750,w:162,h:70,kind:'fx',layer:'audio',title:'Para I/Q all-pass',sub:'6+6 sekcji / kanał',
+      id:'dev-fsap',x:536,y:750,w:162,h:70,kind:'fx',layer:'audio',title:'Rozdzielacz fazy I/Q',sub:'przesunięcie fazy o 90°',lines:['all-pass 6+6 sekcji'],
       info:{cat:'Frequency shifter SSB · para kwadraturowa',lead:'Dla każdego kanału (L i R) sygnał jest przepuszczany przez dwie gałęzie po sześć sekcji all-pass: gałąź A daje składową I, gałąź B składową Q, między którymi przesunięcie fazowe wynosi ok. +90°.',rows:[
         ['Sekcja','<code>H(z) = (z⁻¹ − a)/(1 − a·z⁻¹)</code> w postaci transponowanej DF2; współczynniki <code>fa1…fa6</code> (I) i <code>fb1…fb6</code> (Q) z tabel dla 44,1 / 48 / 88,2 / 96 / 192 kHz (dla innych sr wybierana jest najbliższa tabela).'],
         ['Skuteczność','Tłumienie niepożądanej wstęgi ≥ 43 dB w pasmie 80 Hz–16 kHz i ≥ 56 dB w 30–80 Hz przy 44,1 kHz; poniżej 30 Hz błąd fazy rośnie.'],
@@ -625,7 +676,7 @@ DIAGRAMS.device={
       ],links:['gen','fsdesign','fsplan']}
     },
     {
-      id:'dev-fsmod',x:714,y:750,w:176,h:70,kind:'fx',layer:'audio',title:'Modulator SSB + LFO',sub:'I·cos − Q·sin',lines:['Δf = Shift+Fine+Mod·sin'],
+      id:'dev-fsmod',x:714,y:750,w:176,h:70,kind:'fx',layer:'audio',title:'Przesuwnik widma SSB',sub:'przesuwa całe widmo o Δf',lines:['Δf = Shift+Fine+Mod·sin'],
       info:{cat:'Frequency shifter SSB · modulator i LFO',lead:'Mnoży składowe I/Q przez nośną zespoloną i tworzy górną wstęgę: <code>y = I·cos(2πφ) − Q·sin(2πφ)</code>.',rows:[
         ['Przesunięcie','<code>f_eff = clamp(Shift + Fine + Mod·sin(2π·fslfo), −5000…3000 Hz)</code>; Shift −5000…+3000 Hz, Fine −100…+100 Hz, Mod 0–500 Hz, Rate 0,05–10 Hz.'],
         ['LFO','Swobodnie biegnący akumulator fazy <code>fslfo</code>; sygnał <code>f_eff</code> jest wygładzany 6 ms przed akumulatorem fazy nośnej (<code>fsph</code>). Zawijanie przez <code>floor</code> obsługuje także częstotliwości ujemne.'],
@@ -642,7 +693,7 @@ DIAGRAMS.device={
       ],links:['gen','fsdesign']}
     },
     {
-      id:'dev-fsmix',x:1046,y:750,w:146,h:70,kind:'fx',layer:'audio',title:'Miks O / U / O+U',sub:'liniowo · 5 ms',lines:['Mix 0–100%'],
+      id:'dev-fsmix',x:1046,y:750,w:146,h:70,kind:'fx',layer:'audio',title:'Miks sucho / mokro',sub:'0% sucho · 100% mokro',lines:['50% = sucho + mokro'],
       info:{cat:'Frequency shifter SSB · miks sucho/mokro',lead:'Liniowo miesza sygnał suchy (O) z przesuniętym (U): 0% = O, 50% = O+U, 100% = U.',rows:[
         ['Wzór','<code>Lf = Lmix·(1 − fmixs) + fshL·fmixs</code> (analogicznie R); <code>fmixs</code> wygładzane 5 ms, <code>Mix</code> 0–100% (start 0% = bypass).'],
         ['Latencja','Przy Mix = 0% wyjście to czysty sygnał suchy — tor mokry nie dodaje opóźnienia.'],
@@ -702,20 +753,20 @@ DIAGRAMS.device={
     {id:'e-mix-out',from:'dev-fsmix',to:'dev-out',type:'audio',layer:'audio',pts:[[1192,785],[1208,785]],desc:'Wybrany miks O/U → poziom wyjściowy, clip ±0,98 i plugout~.'}
   ],
   notes:[
-    {title:'Wspólna szyna, nie „filtr na kanał”',text:'Cztery kanały i aux sumują się w <code>v_bus</code>, a dopiero ta suma wchodzi do wszystkich czterech par SVF. Każda para kształtuje więc cały akord subharmoniczny — tak jak w VST (N0003).'},
-    {title:'Dwa głosy to nie dwa manuale',text:'Głosy mają własne pitch, velocity, gate, fazę, obwiednię i portamento, ale wspólny bank, filtry, aux, miks, wibrato i frequency shifter. Bend, press i slide MPE są wspólne.'},
-    {title:'SSB zamiast „Pitch Shiftera” z VST',text:'Tor mokry to LPF 15 kHz → all-pass I/Q 6+6 → modulator z LFO → HP 15 Hz → miks liniowy O/U/O+U. Przy Mix 0% nie ma dodatkowej latencji; mokra ścieżka ma ok. 0,34 ms przy 1 kHz.'},
-    {title:'Świadome różnice względem VST',text:'Brak WaveShapera i pełnego oscylatora (tylko piła polyBLEP), autorski temperament ciągły, wzory zamiast tabel DLL, Aux Frequenz tylko dla aux, brak BPM Clock V2 i MIDI learn, pogłos usunięty, 16 presetów.'}
+    {title:'Wszystkie tony trafiają do tych samych filtrów',text:'Cztery tony akordu i oscylator pomocniczy najpierw się sumują, a dopiero potem wchodzą do każdego z czterech filtrów. Dzięki temu filtr kształtuje brzmienie całego akordu, a nie tylko jednego kanału — tak samo działa to we wtyczce VST (wspólna szyna N0003).'},
+    {title:'Dwa głosy — wspólne brzmienie',text:'Głos 1 i głos 2 mają własną wysokość, siłę nacisku, obwiednię i fazę wibrata, ale dzielą bank podziałów, filtry, miks, oscylator pomocniczy i efekt. To nie to samo, co dwa niezależne manuale w instrumencie Sali.'},
+    {title:'Przesuwanie widma zamiast „Pitch Shiftera”',text:'W wersji 1.1 działa frequency shifter SSB: rozdziela dźwięk na dwie składowe przesunięte w fazie o 90°, a potem przesuwa całe widmo o wybraną liczbę herców. Przy Mix 0% słychać czysty oryginał i nie dochodzi dodatkowe opóźnienie.'},
+    {title:'Czego tu celowo nie ma',text:'Nie ma pogłosu, WaveShapera ani pełnego wyboru przebiegów z wtyczki. Zamiast gotowych tabel z DLL urządzenie liczy filtry i strój własnymi wzorami. Nie ma też zegara BPM ani wewnętrznej nauki MIDI — do przypisywania kontrolerów służy Ableton Live.'}
   ],
   sourceRefs:['readme','gen','build','poly','osmose','hist','vst','fsdesign','stageA','stageB'],
   sim:{
-    title:'Symulator poglądowy — bank, Aux Frequenz, Nachbar i filtry',
-    note:'Wartości liczone z formuł <code>gen_core.genexpr</code> dla jednego głosu: temperament C / 12-TET, bez transpozycji, tune = 0, mslide = 0,5, tryb filtrów Follow, sr = 48 kHz. <b>Nie generuje dźwięku.</b>',
+    title:'Sprawdź na liczbach: nuta, bank, Aux Frequenz, Nachbar i filtry',
+    note:'Zmień nutę, bank, Aux Frequenz, Aux Mix lub Nachbar — liczby pod przyciskami od razu pokażą, jakie częstotliwości grają kanały i gdzie wypada filtr. To tylko poglądowe obliczenia jednego głosu (strój równomierny od C, bez transpozycji, filtr w trybie Follow, 48 kHz). <b>Strona nie odtwarza dźwięku.</b>',
     controls:[
-      {id:'note',type:'range',label:'Nuta MIDI (master)',min:36,max:84,step:1,value:60,display:function(v){return noteName(v)+' · MIDI '+v;}},
+      {id:'note',type:'range',label:'Nuta masteru (MIDI)',min:36,max:84,step:1,value:60,display:function(v){return noteName(v)+' · MIDI '+v;}},
       {id:'bank',type:'seg',label:'Bank podziałów',value:'a',options:[['a','Bank I'],['b','Bank II'],['c','Bank III']]},
-      {id:'auxdet',type:'range',label:'Aux Frequenz',min:0,max:12,step:0.1,value:4.8,display:function(v){return '+'+f2(v,1)+' ct';}},
-      {id:'auxmix',type:'range',label:'Aux Mix',min:0,max:8,step:0.01,value:7.26,display:function(v){return f2(v,2)+' V';}},
+      {id:'auxdet',type:'range',label:'Aux Frequenz (aux)',min:0,max:12,step:0.1,value:4.8,display:function(v){return '+'+f2(v,1)+' ct';}},
+      {id:'auxmix',type:'range',label:'Aux Mix (poziom)',min:0,max:8,step:0.01,value:7.26,display:function(v){return f2(v,2)+' V';}},
       {id:'nb',type:'range',label:'Nachbar (kanał 4)',min:-240,max:0,step:1,value:0,display:function(v){return f2(v,0)+' ct';}}
     ],
     compute:function(v){
@@ -742,7 +793,7 @@ DIAGRAMS.device={
           f3:['fc = '+hz(fcs[2])],
           f4:['fc = '+hz(fcs[3])]
         },
-        summary:'<strong>'+noteName(v.note)+'</strong> (MIDI '+v.note+') · <strong>Bank '+names[v.bank]+'</strong> ['+d.join('·')+'] → <code>f₀ = '+hz(f0)+'</code>. Kanały: <code>K1 '+hz(f[0])+'</code> · <code>K2 '+hz(f[1])+'</code> · <code>K3 '+hz(f[2])+'</code> · <code>K4 '+hz(f[3])+'</code> (Nachbar '+f2(v.nb,0)+' ct). Aux: <code>'+hz(fxAux)+'</code> (+'+f2(v.auxdet,1)+' ct, ×'+f2(gain,3)+'). Cutoff filtrów (Follow): <code>'+fcs.map(hz).join(' / ')+'</code>.'
+        summary:'<strong>'+noteName(v.note)+'</strong> = <code>'+hz(f0)+'</code>'+' — to częstotliwość masteru (f₀). <strong>Bank '+names[v.bank]+'</strong> dzieli ją przez 2·dzielnik: <code>K1 = '+hz(f[0])+'</code> (÷'+d[0]+'), <code>K2 = '+hz(f[1])+'</code> (÷'+d[1]+'), <code>K3 = '+hz(f[2])+'</code> (÷'+d[2]+'), <code>K4 = '+hz(f[3])+'</code> (÷'+d[3]+', Nachbar '+f2(v.nb,0)+' ct). Oscylator pomocniczy gra <code>'+hz(fxAux)+'</code> (+'+f2(v.auxdet,1)+' ct) i wchodzi do miksu z poziomem ×'+f2(gain,3)+'. Częstotliwości filtrów (tryb Follow): <code>'+fcs.map(hz).join(' / ')+'</code>.'
       };
     }
   }
@@ -768,14 +819,14 @@ DIAGRAMS.vst={
   ariaLabel:'Diagram przepływu sygnału we wtyczce Neumixturtrautonium (VST 2005)',
   overview:{
     kicker:'Wzorzec VST · Neumixturtrautonium (2005)',
-    title:'Neumixturtrautonium — graf SynthEdit 1.x odtworzony z netlisty',
-    lead:'Wtyczka Ricka Jelliffe’a (VST 2, 32-bit): 4 kanały subharmoniczne + aux → WaveShapery → wspólna szyna N0003 → 2× SV Filter na kanał → Pan → VCA → UD-Reverb → Delay2/HP/X-Mix. Nie jest to kopiowane 1:1 w urządzeniu.',
-    guide:'Diagram jest selektywną rekonstrukcją grafu SE1: 3779 uchwytów, 2605 gniazd, 751 linii (735 sygnałowych + 16 GUI), 135 modułów CUG i 446 sieci. W SynthEdit 1.x wyjścia podłączone do tej samej sieci sumują się, dlatego N0001, N0002, N0003 i N0005/N0006 są magistralami. Moduły szare i czerwone pokazują części pominięte, usunięte albo podejrzane w urządzeniu v1.1.',
-    facts:[['751','linii CLine2 (735 sygnałowych)'],['446','sieci; największa N0001: 115 gniazd'],['5','kanałów: 4 subharmoniczne + aux'],['128','nazw presetów; zróżnicowane 0–15']],
+    title:'Neumixturtrautonium — jak zbudowana była wtyczka VST z 2005 roku',
+    lead:'Neumixturtrautonium to wtyczka VST Ricka Jelliffe’a z 2005 roku, z której ReMixturTrautonium zaczerpnęło część rozwiązań. Diagram pokazuje, co było w niej w środku: cztery tony subharmoniczne i dodatkowy oscylator, wspólną sumę, filtry i obwiednie, a na końcu pogłos oraz delayowy „Pitch Shifter”.',
+    guide:'Rysunek powstał przez rozłożenie pliku wtyczki na części (graf SynthEdit) — dlatego zamiast nazw potocznych zobaczysz nazwy modułów i numery wspólnych linii, np. N0001. Czytaj go jak schemat: od wejścia MIDI i wysokości dźwięku, przez powstawanie tonów i filtry, do wyjścia. Na szaro i czerwono zaznaczono rzeczy, które w nowym urządzeniu pominięto, usunięto albo uznano za podejrzane.',
+    facts:[['751','linii połączeń (735 sygnałowych)'],['446','wspólnych linii; największa N0001 ma 115 gniazd'],['5','kanałów: 4 subharmoniczne + aux'],['128','nazw presetów; zróżnicowane są 0–15']],
     tips:[
-      'Warstwa „Pogłos, pitch shifter, zegar, tor martwy” jest domyślnie włączona, żeby pokazać pełny graf VST — możesz ją ukryć, aby skupić się na rdzeniu syntezy.',
-      'Kliknij blok lub linię, aby prześledzić trasę. Szare i czerwone bloki opisują to, co urządzenie v1.1 celowo pominęło lub zrobiło inaczej.',
-      'Symulator używa wartości banków z presetu 0 (Morton); pokazuje, że w VST Aux Frequenz podnosi całą szynę N0001, a nie tylko oscylator pomocniczy.'
+      'Domyślnie widać wszystkie warstwy, także pogłos, „Pitch Shifter”, zegar i martwe tory. Możesz ukryć warstwę dodatkową, żeby skupić się na samym rdzeniu syntezy.',
+      'Kliknij blok lub linię, żeby zobaczyć wyjaśnienie „W skrócie” i szczegóły. Szare i czerwone bloki mówią, co urządzenie v1.1 zrobiło inaczej lub czego nie skopiowało.',
+      'W symulatorze sprawdzisz bank z pierwszego presetu (Morton) oraz to, że Aux Frequenz w tej wtyczce rozstraja całą wspólną wysokość, a nie tylko oscylator pomocniczy.'
     ],
     keys:['vst-pitchbus','vst-div','vst-bus','vst-f1','vst-pan','vst-adsr','vst-reverb','vst-pitchshift','vst-clock']
   },
@@ -786,23 +837,23 @@ DIAGRAMS.vst={
   nodes:[
     {
       id:'vst-midi',x:24,y:44,w:280,h:62,kind:'ctrl',layer:'control',title:'MIDI In · Patch Select #693',lines:['nuty, CC, pitch bend, aftertouch','→ MidiToCV #674 + Controllers #1304'],
-      info:{cat:'Wejście MIDI',lead:'Patch Select #693 kieruje MIDI In do Midi to CV #674 oraz Controllers #1304; ten sam strumień widzą też moduły MIDI ControlMeister.',rows:[
-        ['Nuty i ekspresja','MidiToCV #674 odbiera MIDI In, Gate, Velocity, Aftertouch i pitch bend (Bend Range 12).'],
-        ['Kontrolery','Controllers #1304 wybierają typy kontrolerów (P3/P4 z comb #1312/#1422) i wystawiają P8, P9, P10.'],
-        ['Learn','MIDI ControlMeister A/B + MIDI Automator #688 obsługują naukę CC i zapis do pliku, niezależnie od ścieżki dźwięku.']
+      info:{cat:'Wejście MIDI',lead:'Blok Patch Select #693 kieruje sygnał MIDI z wejścia do dwóch części: zamiany nut na napięcia (MidiToCV #674) i obsługi kontrolerów (Controllers #1304). Ten sam strumień widzą też moduły MIDI ControlMeister.',rows:[
+        ['Nuty i ekspresja','Blok MidiToCV #674 odbiera nuty, bramkę (klawisz wciśnięty), velocity (siłę nacisku), aftertouch (docisk) i pitch bend z zakresem 12 półtonów.'],
+        ['Kontrolery','Blok Controllers #1304 wybiera, które komunikaty CC mają sterować bankiem, podtrzymaniem i zwalnianiem dźwięku. Na diagramie widać je jako trzy wyjścia sterujące.'],
+        ['Learn','MIDI ControlMeister A/B + MIDI Automator #688 obsługują naukę przypisań CC i zapis do pliku, niezależnie od ścieżki dźwięku.']
       ],links:['vst','stageA']}
     },
     {
-      id:'vst-ctl',x:24,y:118,w:280,h:66,kind:'ctrl',layer:'control',title:'MIDI ControlMeister A/B',lines:['→ MIDI Automator #688 · Learn #1034','LED #1047 · zapis MIDIControllers.txt'],
+      id:'vst-ctl',x:24,y:118,w:280,h:66,kind:'ctrl',layer:'control',title:'MIDI ControlMeister A/B',lines:['nauka przypisań CC → plik','Learn · Reset All · LED'],
       info:{cat:'MIDI learn',lead:'Para modułów dehaupt MIDI ControlMeister A/B współpracuje z SE MIDI Automator: uczy przypisań CC i zapisuje je do pliku <code>%s\\%s\\MIDIControllers.txt</code>.',rows:[
-        ['A','MIDI In → MIDI Out do MIDI Automator.MIDI In; identyfikator <code>" 123456789"</code>, instancja 0.'],
-        ['B','MIDI In + MIDI Automator Out → Learn, Reset All, Status/LED; w grafie slider Learn #1034 i Ctl_LED #1047.'],
+        ['A','Pierwszy moduł (A) przekazuje strumień MIDI z wejścia do automatora. Ma wpisany identyfikator <code>" 123456789"</code> i numer instancji 0 — dzięki temu para A/B odnajduje swoje przypisania w pliku.'],
+        ['B','Drugi moduł (B) podłącza się do wyjścia automatora i obsługuje przyciski Learn, Reset All oraz diodę statusu (w grafie: suwak Learn #1034 i dioda #1047).'],
         ['Nauka','Naciśnij Learn (LED świeci), porusz kontrolką SE i kontrolerem MIDI — przypisanie zostaje zapisane, LED gaśnie; Reset All czyści mapę.'],
         ['W urządzeniu','Nie ma wewnętrznego learn ani matrycy kontrolerów — służą do tego Live MIDI Map oraz źródła S/R i CC.']
       ],links:['vst','stageB','readme']}
     },
     {
-      id:'vst-params',x:24,y:196,w:280,h:58,kind:'ctrl',layer:'control',title:'Kontrolki VST: 87',lines:['51 sliderów + 36 combo (47/24 z tablicami)','5 banków WaveShapera · 128 presetów'],
+      id:'vst-params',x:24,y:196,w:280,h:58,kind:'ctrl',layer:'control',title:'Kontrolki i presety VST',lines:['87 kontrolek: 51 suwaków + 36 list','5 banków WaveShapera · 128 presetów'],
       info:{cat:'Kontrolki i presety',lead:'W grafie i danych wtyczki jest 87 kontrolek: 51 sliderów i 36 comb; 47 sliderów i 24 comba mają 128-wartościowe tablice presetów.',rows:[
         ['Presety','128 nazw; pierwsze 16 (Morton, Josef, Ryuichi, Zippy, N-S_*, Telstar, deMille, Velvet Bassoon, Plucked…) jest zróżnicowane, dalsze bloki są stałe.'],
         ['WaveShaper','5 banków po 128 krzywych; pierwsze 8 wpisów każdego banku ma tę samą krzywą, reszta jest pusta.'],
@@ -811,42 +862,42 @@ DIAGRAMS.vst={
       ],links:['vst','stageA','presets','readme']}
     },
     {
-      id:'vst-miditocv',x:24,y:266,w:280,h:88,kind:'ctrl',layer:'control',title:'Midi to CV #674',lines:['Bend Range 12 · Mono Mode 0 · Channel −1','Retrigger 1 · Portamento 0–10','Priority Last (3): Off/Low/High/Last','Gate → N0002 · Pitch → N0001 + RJ_Temper'],
-      info:{cat:'MIDI → napięcia',lead:'Zamienia MIDI na napięcia sterujące: Gate, Pitch (1 V/okt), Velocity, Aftertouch oraz parametry trybu mono.',rows:[
-        ['Piny','0 MIDI In, 1 Channel (−1), 2 Bend Range 12, 3 Gate, 4 Pitch, 5 Velocity, 6 Aftertouch, 7 Mono Mode 0, 8 Retrigger 1, 9 Portamento Time, 10 Mono Note Priority 3 = Last.'],
-        ['Wyjścia','Gate → N0002; Pitch → N0001 bezpośrednio i do RJ_Temper (P0); Velocity i Aftertouch → ADSR i ścieżki ekspresji.'],
-        ['Uwaga','To jeden głosowy tor MidiToCV w grafie, mimo że urządzenie v1.1 ma 2 głosy i rozbudowane tryby Legato/Mono. Wartości startowe jak w presecie 0.']
+      id:'vst-miditocv',x:24,y:266,w:280,h:88,kind:'ctrl',layer:'control',title:'MIDI → napięcia (Midi to CV)',lines:['bend ±12 półtonów · kanał: wszystkie','retrigger tak · portamento 0','priorytet nut: ostatnia (Last)','→ wysokość, bramka i korekta stroju'],
+      info:{cat:'MIDI → napięcia',lead:'Zamienia nuty i gesty z MIDI na napięcia sterujące: wysokość dźwięku, bramkę (klawisz wciśnięty), siłę nacisku i docisk.',rows:[
+        ['Co ustawia','Nasłuch wszystkich kanałów MIDI, zakres pitch bendu 12 półtonów, tryb mono wyłączony, retrigger włączony, portamento 0, priorytet nut: ostatnio naciśnięta (Last). Wartości startowe jak w presecie 0.'],
+        ['Wyjścia','Gate (klawisz wciśnięty) trafia na linię N0002; Pitch (wysokość) na N0001 i równolegle do korekcji stroju RJ_Temper; Velocity (siła nacisku) i Aftertouch (docisk) do obwiedni i ekspresji.'],
+        ['Uwaga','W grafie jest jeden tor MidiToCV, mimo że nowe urządzenie ma dwa głosy i tryby Legato/Mono.']
       ],links:['vst','stageA']}
     },
     {
-      id:'vst-controllers',x:24,y:366,w:280,h:80,kind:'ctrl',layer:'control',title:'Controllers #1304',lines:['P8 → Voltage To List #2071 → N0004','P9 × suwak Modulation → Sustain','P10 × Release Mod → P2 niepodłączone'],
-      info:{cat:'Kontrolery MIDI',lead:'Moduł Controllers odbiera MIDI In i zamienia wybrane kontrolery na napięcia: wybór banku, modulację Sustain oraz (martwą) modulację Release.',rows:[
-        ['Piny','0 MIDI In, 1 Channel (−1), 2 Count/Type (1), 3 Type A (#1312), 4 Type B (#1422), 8 → Voltage To List, 9 Modulation Out, 10 Release Mod Out, 11 wolne.'],
-        ['P8 → N0004','Voltage To List #2071 zamienia wartość kontrolera na wybór aktywnego banku (22 gniazda w N0004).'],
-        ['P9','Mnożone przez suwak Modulation w Level Adj #1346 i dodawane do Sustain ADSR #1251.'],
-        ['P10','Level Adj #1408 ma niepodłączone P2 — ścieżka Release Mod jest martwa.']
+      id:'vst-controllers',x:24,y:366,w:280,h:80,kind:'ctrl',layer:'control',title:'Controllers #1304',lines:['sterowanie bankiem (z kontrolera MIDI)','modulacja Sustain z suwaka Modulation','Release Mod — niepodłączone'],
+      info:{cat:'Kontrolery MIDI',lead:'Zamienia wybrane komunikaty CC z kontrolera MIDI na napięcia sterujące: wybór banku, modulację Sustain oraz (nieużywaną) modulację Release.',rows:[
+        ['Co robi','Odbiera MIDI i wybiera dwa typy kontrolerów (listy Type A i Type B) oraz kanał nasłuchu. Na tej podstawie wystawia trzy napięcia sterujące.'],
+        ['Wybór banku','Wartość kontrolera (np. CC1) jest tłumaczona na numer banku 0/1/2 i wysyłana linią N0004 do przełączników dzielników.'],
+        ['Modulacja Sustain','Drugi kontroler jest mnożony przez suwak Modulation i dodawany do poziomu Sustain w obwiedni głównej.'],
+        ['Release Mod','Trzeci kontroler (Release Mod) jest podłączony do modułu, którego wyjście nigdzie nie prowadzi — ta ścieżka nic nie robi.']
       ],links:['vst','stageA','stageB']}
     },
     {
-      id:'vst-bank',x:24,y:458,w:280,h:66,kind:'ctrl',layer:'control',title:'N0004 · wybór banku',lines:['3 zestawy × 20 wartości log₂(1…20)','Switch #2517 · Nachbar #3732 · LED'],
-      info:{cat:'Banki podziałów',lead:'N0004 to sieć wyboru aktywnego banku: 3 zestawy po 20 wartości <code>log₂(1…20)</code> (od 0 do 4,32193).',rows:[
-        ['Źródło','Voltage To List #2071 z Controllers P8; w grafie także Switch (1→Many) #2072 steruje 3× Ctl_LED (P1 = stała 10).'],
-        ['Adresaci','Switch #2517 wybiera bank dla dzielników w kanałach 1–4; Switch #3732 wybiera bank dla suwaków Nachbar kanału 4.'],
-        ['Wartości','Comba Choice w kanałach wybierają wpis 0…19 w banku; w presecie 0 banki mają np. kanał 1: 8 / 16 / 16, kanał 2: 6 / 12 / 12, kanał 3: 15 / 14 / 3, kanał 4: 13 / 8 / 8.']
+      id:'vst-bank',x:24,y:458,w:280,h:66,kind:'ctrl',layer:'control',title:'N0004 · wybór banku',lines:['3 zestawy po 20 podziałów','wybór dzielników, Nachbar i LED banku'],
+      info:{cat:'Banki podziałów',lead:'N0004 to wspólna linia wyboru aktywnego banku: trzy zestawy po 20 podziałów (1…20). Wartości podziałów są zapisane jako log₂(n), bo w grafie wysokość liczy się w woltach na oktawę.',rows:[
+        ['Skąd wybór','Numer aktywnego banku (0, 1 lub 2) przychodzi z kontrolera MIDI przez blok Controllers. Osobny układ zapala jedną z trzech diod LED przy bankach.'],
+        ['Co zmienia','Przełącznik dzielników w kanałach 1–4 bierze podział z wybranego banku; ten sam wybór przestawia też suwaki Nachbar dla kanału 4.'],
+        ['Wartości','Każdy kanał ma listę 20 podziałów (1…20) i osobny wybór dla każdego banku. W presecie 0 wygląda to tak (banki I / II / III): kanał 1 → 8 / 16 / 16, kanał 2 → 6 / 12 / 12, kanał 3 → 15 / 14 / 3, kanał 4 → 13 / 8 / 8.']
       ],links:['vst','stageA','presets']}
     },
     {
-      id:'vst-tuner',x:24,y:536,w:280,h:66,kind:'ctrl',layer:'control',title:'Tuner · Fine · Aux Frequenz',lines:['Octave #715 (−1/0/+1) · Fine ±100 ct','Aux Pitch #2083 0–12 ct → cała N0001'],
-      info:{cat:'Strojenie i Aux Frequenz',lead:'Tuner, Fine, Aux Pitch oraz stałe napięcia są sumowane na wspólnej szynie wysokości N0001.',rows:[
-        ['Octave','Switch Octave #715 z combo #781 podstawia stałe −1, 0 lub +1 V.'],
-        ['Fine','Slider #790: ±0,08333 V, czyli ±100 centów przy 1 V/okt.'],
-        ['Aux Pitch','Slider #2083 (0…0,01 V = 0…12 ct) w grafie trafia na całą N0001 — podnosi wszystkie kanały i aux. Urządzenie v1.1 świadomie detunuje nim tylko oscylator pomocniczy.'],
-        ['Stałe','Fixed Values #1249 wnosi na N0001 stałe 3 V oraz <code>filter bias = −5 V</code>.']
+      id:'vst-tuner',x:24,y:536,w:280,h:66,kind:'ctrl',layer:'control',title:'Strojenie: oktawa, Fine, Aux',lines:['oktawa −1 / 0 / +1 · Fine ±100 centów','Aux Frequenz 0–12 ct → wszystkie tony'],
+      info:{cat:'Strojenie i Aux Frequenz',lead:'Oktawa, precyzyjne strojenie Fine, Aux Frequenz oraz stałe napięcia korekcyjne są dodawane do wspólnej wysokości N0001.',rows:[
+        ['Oktawa','Przełącznik oktawy wybiera −1, 0 lub +1 wolta, czyli obniża lub podnosi dźwięk o oktawę.'],
+        ['Fine','Suwak precyzyjny: ±0,08333 V, czyli ±100 centów (jeden półton).'],
+        ['Aux Frequenz','Suwak 0…12 centów w grafie wtyczki trafia na całą wspólną wysokość N0001 — podnosi więc wszystkie kanały i oscylator pomocniczy. W ReMixturTrautonium v1.1 rozstraja tylko aux (świadoma różnica).'],
+        ['Stałe napięcia','Dodatkowy moduł dokłada do wspólnej wysokości stałe napięcia korekcyjne (3 V oraz przesunięcie filtra −5 V).']
       ],links:['vst','stageA','readme']}
     },
     {
-      id:'vst-temper',x:24,y:614,w:280,h:92,kind:'ctrl',layer:'control',title:'RJ_Temper (SEM)',lines:['n = trunc(frac(Input·10)·24 + 2·Root) mod 24','deg dla par stopni · corr = deg·0,08341667/1024 V','błąd parzystości pól · maks. ≈ ±2 ct','P14 → korekta sumowana na N0001'],
-      info:{cat:'Temperament VST',lead:'Moduł RJ_Temper.SEP (15 pinów) koryguje wysokość, ale działa kwantyzująco i ma błąd parzystości pól — dlatego nie został przeniesiony 1:1 do urządzenia.',rows:[
+      id:'vst-temper',x:24,y:614,w:280,h:92,kind:'ctrl',layer:'control',title:'RJ_Temper (strój)',lines:['korekta wysokości z 12 list (Root + 11 stopni)','działa skokowo, nie płynnie','błąd: osiągalna tylko połowa pól','maks. korekta ≈ ±2 centy — zastąpiony w v1.1'],
+      info:{cat:'Temperament VST',lead:'Moduł RJ_Temper koryguje wysokość dźwięku na podstawie 12 list (Root i 11 stopni), ale działa skokowo i ma błąd — dlatego nie został przeniesiony 1:1 do urządzenia.',rows:[
         ['Algorytm','Dla <code>Input ≠ −20 V</code>: <code>v = Input·10</code>, <code>n = trunc(frac(v)·24 + 2·Root) mod 24</code>; stopnie <code>deg</code> pochodzą z par kombinacji IIb…VII (n = 1–2 → IIb, 3–4 → II itd., n = 0 lub 23 → brak korekty).'],
         ['Korekta','<code>corr = deg·0,08341667/1024 V</code> ≈ 0,0978 centa/jednostkę; przy zakresach ±20 daje maksymalnie ≈ ±1,95 centa.'],
         ['Błąd','Dla dokładnych półtonów krok <code>n = 20 mod 24 = −4</code>, więc osiągalna jest tylko połowa pól (parzystość zależy od <code>2·Root</code>).'],
@@ -855,204 +906,207 @@ DIAGRAMS.vst={
       ],links:['vst','stageB','readme']}
     },
     {
-      id:'vst-vibrato',x:24,y:718,w:280,h:84,kind:'ctrl',layer:'control',title:'Wibrato: lfOscillator + ADSR #2142',lines:['2–8 Hz (Freq Scale 1 V/kHz) · sinusoidal','Vib depth 0–0,05 V × obwiednia A/R 0–12','→ sumowane na N0001'],
-      info:{cat:'Wibrato',lead:'LFO sinusoidalne 2–8 Hz z obwiednią ADSR #2142; wynik jest dodawany do szyny wysokości N0001.',rows:[
-        ['Tempo','<code>lfOscillator</code> z P6 Freq Scale = 1 (1 V/kHz); slider Pitch 0,002–0,008 V daje 2–8 Hz; P2 = 0 (sine), P8 Gibbs = 0.'],
-        ['Głębokość','Level Adj #2117 mnoży LFO przez Vib depth 0–0,05 V.'],
-        ['Obwiednia','ADSR #2142: Attack/Release z suwaków 0–12, Decay 5, Sustain 10, Overall 10, Gate = N0002; Level Adj #2170 nakłada obwiednię na głębokość.'],
-        ['W urządzeniu','2–8 Hz, 0–100 ct, A/R w % do 12 s, 3 presety; ta sama zasada, inna skala.']
+      id:'vst-vibrato',x:24,y:718,w:280,h:84,kind:'ctrl',layer:'control',title:'Wibrato (LFO + obwiednia)',lines:['2–8 Hz · przebieg sinusoidalny','głębokość 0–0,05 V × obwiednia A/R 0–12','→ dodawane do wspólnej wysokości'],
+      info:{cat:'Wibrato',lead:'Powolna fala sinusoidalna 2–8 Hz z własną obwiednią; jej wynik jest dodawany do wspólnej wysokości N0001.',rows:[
+        ['Tempo','Moduł lfOscillator ma ustawiony tryb „1 V = 1 kHz”, więc suwak 0,002–0,008 V daje 2–8 Hz. Przebieg jest sinusoidalny, bez wygładzania Gibbsa.'],
+        ['Głębokość','Pierwszy moduł wzmocnienia (Level Adj #2117) mnoży falę LFO przez ustawienie Vib depth 0–0,05 V.'],
+        ['Obwiednia','Drugi moduł wzmocnienia (Level Adj #2170) nakłada na głębokość obwiednię ADSR #2142: atak i release 0–12, decay 5, sustain 10, wyzwalana bramką N0002.'],
+        ['W urządzeniu','2–8 Hz, 0–100 centów, atak/release w procentach do 12 s i trzy presety — ta sama zasada, inna skala.']
       ],links:['vst','stageA','readme']}
     },
     {
-      id:'vst-dead',x:24,y:816,w:280,h:58,kind:'warn',layer:'extra',title:'Tory martwe: Expression #1444',lines:['Release Mod #1408 → P2 niepodłączone'],
+      id:'vst-dead',x:24,y:816,w:280,h:58,kind:'warn',layer:'extra',title:'Martwe tory: Expression, Release Mod',lines:['w oryginale nic nie robią — brak wyjścia'],
       info:{cat:'Niepodłączone ścieżki',lead:'W grafie VST są moduły, których wyjścia nie docierają do żadnego aktywnego celu.',rows:[
-        ['Expression','Multiply #1444: P0 = N0045, P1 = suwak Expression 0–1, ale P2 jest niepodłączone — tor nie wpływa na dźwięk.'],
-        ['Release Mod','Level Adj #1408 (P10 z Controllers × suwak Release Mod) ma niepodłączone P2. Jedyny aktywny wpływ na Release to gałąź Damp z ADSR #721 przez Multiply #1311.'],
+        ['Expression','Moduł Multiply #1444 dostaje sygnał i suwak Expression, ale jego wyjście nie jest do niczego podłączone — suwak nic nie zmienia.'],
+        ['Release Mod','Moduł Level Adj #1408 dostaje kontroler i suwak Release Mod, ale również nie ma podłączonego wyjścia. Na Release wpływa tylko gałąź Damp z osobnej obwiedni.'],
         ['W urządzeniu','Brak MIDI learn i martwych ścieżek; działa Aftertouch/Modulacja → Sustain oraz R Mod z wybranych źródeł S/R.']
       ],links:['vst','stageA','readme']}
     },
     {
-      id:'vst-pitchbus',x:380,y:70,w:180,h:92,kind:'osc',layer:'audio',title:'N0001 · szyna wysokości',sub:'115 gniazd',lines:['+ Temper + Tuner + Wibrato','+ Aux Frequenz + stałe 3 V, −5 V'],readout:'pitchbus',
-      info:{cat:'Szyna wysokości N0001',lead:'Największa sieć grafu (115 gniazd): suma napięć wysokości z MidiToCV, RJ_Temper, Tunera, wibrata, Aux Pitch i stałych. 1 V/okt, 5 V = A4.',rows:[
-        ['Składniki','MidiToCV.Pitch + RJ_Temper.P14 + Switch Octave #715 + Fine #790 + wibrato (ADSR #2142) + Aux Pitch #2083 (0–12 ct) + stałe 3 V i −5 V z Fixed Values #1249.'],
-        ['Adresaci','Oscillatory kanałów (przez Subtract), aUX Oscillator P0, RJ_Swarf P2, przełączniki Follow/Formant cutoffu, obliczanie Volume w Pan.'],
-        ['Konsekwencja','Aux Frequenz w VST podnosi całą szynę, więc zmienia częstotliwość wszystkich czterech kanałów i aux. W ReMixturTrautonium v1.1 Aux Frequenz dostraja wyłącznie aux.'],
-        ['Wartość','W symulatorze: <code>f = 440·2^((nuta−69)/12)·2^(Aux Frequenz/1200)</code>; pominięto wpływ Temper, Tunera i wibrata.']
+      id:'vst-pitchbus',x:380,y:70,w:180,h:92,kind:'osc',layer:'audio',title:'N0001 · wysokość',sub:'115 gniazd (wspólna linia)',lines:['nuta + strój + tuner + wibrato','+ Aux Frequenz + stałe napięcia'],readout:'pitchbus',
+      info:{cat:'Szyna wysokości N0001',lead:'Największa wspólna linia grafu (115 połączeń): zbiera wszystkie ustawienia, które podnoszą lub obniżają dźwięk. Obowiązuje skala 1 V na oktawę, a 5 V odpowiada dźwiękowi A4.',rows:[
+        ['Co się sumuje','Wysokość nuty z MIDI, korekta stroju z RJ_Temper, wybrana oktawa, Fine, wibrato, Aux Frequenz (0–12 centów) oraz stałe napięcia korekcyjne (3 V i −5 V). Wszystko spotyka się w jednej linii N0001.'],
+        ['Kto z tego korzysta','Oscylatory kanałów (po odjęciu podziału), oscylator pomocniczy, Swarf (do wygładzania), przełączniki Follow/Formant w filtrach oraz korekta głośności w module Panorama.'],
+        ['Konsekwencja','Aux Frequenz w VST podnosi całą linię wysokości, więc zmienia częstotliwość wszystkich czterech kanałów i oscylatora pomocniczego. W ReMixturTrautonium v1.1 Aux Frequenz dostraja wyłącznie aux.'],
+        ['Wartość','W symulatorze: <code>f = 440·2^((nuta−69)/12)·2^(Aux Frequenz/1200)</code>; pominięto wpływ stroju, tunera i wibrata.']
       ],links:['vst','stageA','readme']}
     },
     {
-      id:'vst-div',x:584,y:68,w:206,h:96,kind:'mix',layer:'audio',title:'Podział kanałów',sub:'Pitch = N0001 − log₂(n) − 1 V',lines:['n = 1…20 z aktywnego banku','K4: Nachbar 0…−240 ct','przy 1 V/okt → f0/(2·n)'],
-      info:{cat:'Podział częstotliwości',lead:'Trzy przełączniki Switch (Many→1) wybierają z 20 stałych <code>log₂(1…20)</code> wpis aktywnego banku; wynik jest odejmowany od szyny N0001 wraz ze stałą −1 V.',rows:[
-        ['Wzór','<code>Oscillator.Pitch = Pitch_bus − log₂(n) − 1 V</code>; przy 1 V/okt odpowiada to <code>f = f0/(2·n)</code>.'],
-        ['Bank','Switch #2517 wybiera bank na podstawie N0004 (P1 = log₂(n)); comba Choice w kanałach wskazują wpis 1…20 w banku.'],
-        ['Nachbar','Kanał 4: 3 suwaki Output 0…−0,2 V (0…−240 ct) wybierane bankiem przez Switch #3732 i sumowane z log₂(n) przed Subtract #2531.'],
-        ['Stała −1 V','Fixed Value Input 2 = −1; w urządzeniu v1.1 ten sam efekt daje mianownik <code>2·d_n</code>.']
+      id:'vst-div',x:584,y:68,w:206,h:96,kind:'mix',layer:'audio',title:'Podział na 4 tony',sub:'wysokość N0001 dzielona przez 2·n',lines:['n = 1…20 z aktywnego banku','K4: Nachbar 0…−240 ct','→ częstotliwość f₀ / (2·n)'],
+      info:{cat:'Podział częstotliwości',lead:'Z wysokości na linii N0001 odejmowany jest logarytm z dzielnika (czyli podział częstotliwości) oraz stałe 1 V. W praktyce każdy kanał dostaje wysokość podzieloną przez 2·n.',rows:[
+        ['Wzór','<code>wysokość kanału = N0001 − log₂(n) − 1 V</code>; przy skali 1 V na oktawę odpowiada to częstotliwości <code>f0/(2·n)</code>.'],
+        ['Bank','Aktywny bank (N0004) wybiera, które z 20 ustawień dzielnika (1…20) obowiązuje w każdym kanale.'],
+        ['Nachbar','W kanale 4 do podziału dochodzi jeszcze obniżenie Nachbar: 0…−0,2 V, czyli 0…−240 centów, wybierane osobno dla każdego banku.'],
+        ['Stała −1 V','W grafie odejmowany jest jeszcze stały 1 V; w urządzeniu v1.1 ten sam efekt daje dzielenie przez <code>2·n</code> zamiast samego <code>n</code>.']
       ],links:['vst','stageA','readme']}
     },
     {
-      id:'vst-k1',x:818,y:54,w:236,h:56,kind:'osc',layer:'audio',title:'K1 · Osc → Swarf → Shape',readout:'k1',
-      info:{cat:'Kanał 1',lead:'Oscillator (P2 = 1 Saw) → RJ_Swarf → Ctl_WaveShape → wspólna szyna N0003.',rows:[
-        ['Oscylator','10-pinowy Oscillator z DLL: m.in. 7 przebiegów (sine, saw, ramp, triangle, pulse, noise biały/różowy), Pulse Width, Sync, Phase Mod/PM Depth, Freq Scale, Gibbs, Anti-Alias, ~16 kerneli. Dla kanałów: P1 = 5, P7 = 5, P8 = 1, P9 = 1.'],
-        ['RJ_Swarf','P0 audio, P1 Wake = N0002 (nieużywany w DSP), P2 Pitch = N0001; dla Pitch &gt; 0,6 V uśrednia dwie próbki, &lt; 0,5 V przelot, 0,5–0,6 V crossfade.'],
-        ['WaveShaper','Ctl_WaveShape z krzywą presetową (5 banków × 128); wyjście P1 trafia bezpośrednio do N0003. Urządzenie pomija ten stopień.'],
-        ['Częstotliwość','<code>f1 = f_bus/(2·n1)</code>; w symulatorze banki z presetu 0.']
+      id:'vst-k1',x:818,y:54,w:236,h:56,kind:'osc',layer:'audio',title:'K1 · osc → Swarf → kształt',readout:'k1',
+      info:{cat:'Kanał 1',lead:'Kanał 1: oscylator wytwarza piłę, Swarf ją wygładza, a WaveShaper nadaje kształt z presetu. Tak powstały sygnał trafia na wspólną sumę N0003.',rows:[
+        ['Oscylator','Wszystkie kanały używają tego samego, prostego ustawienia: przebieg piły (Saw) i domyślne wartości pomocnicze modułu Oscillator. Producent zostawił w nim też inne przebiegi (sinus, trójkąt, prostokąt, szum) oraz synchronizację i modulację fazy, ale w tym torze nie są używane.'],
+        ['Swarf','Wygładza piłę, uśredniając dwie kolejne próbki. Działa mocniej przy wyższych dźwiękach (powyżej ok. 0,6 V napięcia wysokości); przy niskich pozwala sygnałowi przejść bez zmian. Wejście „Wake” jest podłączone, ale w algorytmie nieużywane.'],
+        ['WaveShaper','Nadaje fali kształt według krzywej zapisanej w presecie (5 banków po 128 krzywych). W urządzeniu ten stopień został pominięty.'],
+        ['Częstotliwość','<code>f1 = f_bus/(2·n1)</code>; w symulatorze banki pochodzą z presetu 0.']
       ],links:['vst','stageA','stageB','readme']}
     },
     {
-      id:'vst-k2',x:818,y:118,w:236,h:56,kind:'osc',layer:'audio',title:'K2 · Osc → Swarf → Shape',readout:'k2',
-      info:{cat:'Kanał 2',lead:'Oscillator Saw → RJ_Swarf → Ctl_WaveShape kanału 2 → N0003.',rows:[
-        ['Ustawienia','P2 = 1 Saw, P1 = 5, P7 = 5, P8 = 1, P9 = 1; n2 z aktywnego banku.'],
-        ['Sygnał','Po WaveShaperze cała piła trafia do wspólnej szyny N0003 — wszystkie osiem filtrów SV widzi wszystkie kanały.'],
+      id:'vst-k2',x:818,y:118,w:236,h:56,kind:'osc',layer:'audio',title:'K2 · osc → Swarf → kształt',readout:'k2',
+      info:{cat:'Kanał 2',lead:'Kanał 2 robi dokładnie to samo co kanał 1: piła z oscylatora, wygładzenie Swarf, kształt z WaveShapera i wejście na wspólną sumę N0003.',rows:[
+        ['Ustawienia','Ten sam przebieg piły (Saw) i te same ustawienia pomocnicze oscylatora co w kanale 1. Różni się tylko dzielnik <code>n2</code>, wybierany z aktywnego banku.'],
+        ['Co znaczą P1, P2, P7…?','To techniczne numery wejść modułu Oscillator w grafie wtyczki. Dla kanałów 2–4 wyglądają identycznie: P2 = 1 (piła), P1 = 5, P7 = 5, P8 = 1, P9 = 1. Nie trzeba ich znać, żeby rozumieć tor sygnału — mówią po prostu: „weź piłę z domyślnymi ustawieniami”.'],
+        ['Sygnał','Po WaveShaperze cała piła trafia do wspólnej sumy N0003 — wszystkie osiem filtrów widzi wszystkie kanały.'],
         ['Częstotliwość','<code>f2 = f_bus/(2·n2)</code>.']
       ],links:['vst','stageA','stageB']}
     },
     {
-      id:'vst-k3',x:818,y:182,w:236,h:56,kind:'osc',layer:'audio',title:'K3 · Osc → Swarf → Shape',readout:'k3',
-      info:{cat:'Kanał 3',lead:'Oscillator Saw → RJ_Swarf → Ctl_WaveShape kanału 3 → N0003.',rows:[
-        ['Ustawienia','P2 = 1 Saw, P1 = 5, P7 = 5, P8 = 1, P9 = 1; n3 z aktywnego banku.'],
+      id:'vst-k3',x:818,y:182,w:236,h:56,kind:'osc',layer:'audio',title:'K3 · osc → Swarf → kształt',readout:'k3',
+      info:{cat:'Kanał 3',lead:'Kanał 3 ma taki sam tor jak kanał 1: piła z oscylatora, wygładzenie Swarf, WaveShaper i wspólna suma N0003.',rows:[
+        ['Ustawienia','Ten sam przebieg piły (Saw) i te same ustawienia pomocnicze oscylatora co w kanale 1. Zmienia się tylko dzielnik <code>n3</code> z aktywnego banku.'],
         ['Częstotliwość','<code>f3 = f_bus/(2·n3)</code>.'],
-        ['W urządzeniu','Odpowiednik w <code>gen_core.genexpr</code> to piła polyBLEP + RJ_Swarf, bez WaveShapera i bez wyboru przebiegu.']
+        ['W urządzeniu','Odpowiednik w <code>gen_core.genexpr</code> to piła polyBLEP + Swarf, bez WaveShapera i bez wyboru przebiegu.']
       ],links:['vst','stageA','readme']}
     },
     {
-      id:'vst-k4',x:818,y:246,w:236,h:56,kind:'osc',layer:'audio',title:'K4 · Osc → Swarf → Shape',readout:'k4',
-      info:{cat:'Kanał 4 · Nachbar',lead:'Oscillator Saw → RJ_Swarf → Ctl_WaveShape kanału 4 → N0003; do szyny wysokości kanału dodawany jest Nachbar.',rows:[
-        ['Ustawienia','P2 = 1 Saw, P1 = 5, P7 = 5, P8 = 1, P9 = 1; n4 z aktywnego banku.'],
-        ['Nachbar','0…−0,2 V (0…−240 ct) zależnie od banku, sumowany z log₂(n4) przed Subtract #2531 → obniża kanał 4.'],
+      id:'vst-k4',x:818,y:246,w:236,h:56,kind:'osc',layer:'audio',title:'K4 · osc → Swarf → kształt',readout:'k4',
+      info:{cat:'Kanał 4 · Nachbar',lead:'Kanał 4 ma taki sam tor jak kanał 1, ale można go dodatkowo obniżyć suwakiem Nachbar. Sygnał trafia na wspólną sumę N0003.',rows:[
+        ['Ustawienia','Ten sam przebieg piły (Saw) i te same ustawienia pomocnicze oscylatora co w kanale 1. Dzielnik <code>n4</code> pochodzi z aktywnego banku.'],
+        ['Nachbar','Suwak Nachbar (0…−240 centów, zależnie od banku) obniża tylko kanał 4. W grafie jest dodawany do podziału przed odjęciem wysokości — w praktyce po prostu obniża ten jeden ton.'],
         ['Częstotliwość','<code>f4 = f_bus/(2·n4)·2^(Nachbar/1200)</code>.']
       ],links:['vst','stageA','readme']}
     },
     {
-      id:'vst-aux',x:818,y:310,w:236,h:68,kind:'osc',layer:'audio',title:'Aux · Osc → Swarf → Shape',lines:['× Level Adj #2107 (Aux Mix)'],readout:'aux',
-      info:{cat:'Oscylator pomocniczy',lead:'aUX Oscillator (P0 = N0001, P2 = 1 Saw, P8 = 0, P9 = 1) → RJ_Swarf #2174 → WaveShaper #2172 → Level Adj #2107 → N0003.',rows:[
-        ['Pitch','P0 pochodzi wprost z N0001 — bez podziału. Dodatkowo Aux Pitch #2083 jest już częścią N0001, więc dociera też do kanałów 1–4.'],
-        ['Poziom','Level Adj #2107 mnoży sygnał przez Aux Mix (slider Input 2, 0–8 V; w presecie 0 = 7,26 V).'],
-        ['Uwaga','Brak P8 (Gibbs = 0) w aux; cała ścieżka ma też WaveShaper, którego urządzenie nie implementuje.']
+      id:'vst-aux',x:818,y:310,w:236,h:68,kind:'osc',layer:'audio',title:'Aux · osc → Swarf → kształt',lines:['× Level Adj #2107 (Aux Mix)'],readout:'aux',
+      info:{cat:'Oscylator pomocniczy',lead:'Dodatkowy oscylator pomocniczy gra piłę bez podziału (czyli tę samą wysokość co master), przechodzi przez Swarf i WaveShaper, a jego poziom ustawia Aux Mix. Potem trafia na wspólną sumę N0003.',rows:[
+        ['Wysokość','Oscylator pomocniczy bierze wysokość wprost z magistrali N0001, bez dzielenia. Aux Frequenz jest już częścią N0001, więc w tej wtyczce rozstraja też kanały 1–4 — w urządzeniu v1.1 tylko aux.'],
+        ['Poziom','Moduł Level Adj #2107 mnoży sygnał przez Aux Mix (suwak Input 2, 0–8 V; w presecie 0 ustawiony na 7,26 V).'],
+        ['Uwaga','W aux wyłączono wygładzanie Gibbsa (P8 = 0). Cała ścieżka przechodzi też przez WaveShaper, którego urządzenie nie odtwarza.'],
+        ['Dla dociekliwych','Techniczne ustawienia pinów oscylatora aux w grafie: P0 = N0001 (wysokość), P2 = 1 (piła), P8 = 0 (bez Gibbsa), P9 = 1.']
       ],links:['vst','stageA','readme']}
     },
     {
       id:'vst-bus',x:1100,y:208,w:180,h:90,kind:'mix',layer:'audio',title:'N0003 · wspólna szyna',sub:'25 gniazd',lines:['4 kanały + aux (× Aux Mix)','→ wszystkie 8 filtrów SV'],
       info:{cat:'Wspólna szyna filtrów',lead:'N0003 (25 gniazd) to wspólne wejście ośmiu filtrów SV: zbierają się na niej wyjścia pięciu WaveShaperów (4 kanały + aux przez Level Adj #2107).',rows:[
         ['Topologia','Każdy z ośmiu filtrów (dwa na kanał) czyta tę samą sumę — filtr kształtuje cały akord subharmoniczny, a nie pojedynczy kanał.'],
-        ['Adresaci','P0 wszystkich ośmiu SV Filter; następnie filtr 1 (HP) → filtr 2 (BP) → Pan.'],
+        ['Adresaci','Wejście wszystkich ośmiu filtrów SV; w każdym kanale filtr górnoprzepustowy (HP) → środkowoprzepustowy (BP) → panorama.'],
         ['W urządzeniu','Ta sama zasada: wspólna szyna <code>v_bus</code> w <code>gen_core.genexpr</code>.']
       ],links:['vst','stageA','stageB','readme']}
     },
     {
-      id:'vst-f1',x:380,y:420,w:250,h:50,kind:'filter',layer:'audio',title:'F1 · SV Filter HP → BP',sub:'kan. 1: #2461 → #2564 (anomalia)',
-      info:{cat:'Filtry kanału 1',lead:'Dwa SV Filter w szeregu: filtr #2461 (Hi Pass, P4) → filtr #2564 (Band Pass, P5) → Pan.P0.',rows:[
-        ['Cutoff','<code>clamp(Pitch_slider + Follow/Formant, 1…8,5) − 0,5 V</code>; stała Pitch = −0,5; Follow podaje N0001, Formant 0 V; Pitch slider −1…9 V.'],
-        ['SV Filter','8 pinów: Signal, Pitch/Cutoff, Resonance, LP, HP, BP, BR, Freq Scale. Wewnątrz 2 integratory, 4 wyjścia liczone równolegle, tabela cutoffu 512 wpisów i tabela limitu rezonansu; w grafie użyto tylko HP i BP.'],
-        ['Anomalia kanału 1','Tylko filtr #2461 dostaje Resonance z suwaka; P2 filtra #2564 jest podłączone do sieci Volume/Clipper. Urządzenie v1.1 nie kopiuje tego błędu.'],
-        ['Wyjście','BP filtra drugiego → Pan kanału 1.']
+      id:'vst-f1',x:380,y:420,w:250,h:50,kind:'filter',layer:'audio',title:'F1 · SV Filter HP → BP',sub:'kanał 1 · błąd rezonansu w oryginale',
+      info:{cat:'Filtry kanału 1',lead:'Filtr górnoprzepustowy (HP) wycina najniższe składowe, a następny filtr środkowoprzepustowy (BP) zostawia pasmo wokół ustawionej częstotliwości. Oba mają ten sam cutoff i rezonans kanału 1.',rows:[
+        ['Cutoff','<code>clamp(Pitch_slider + Follow/Formant, 1…8,5) − 0,5 V</code>; stała Pitch = −0,5; Follow podaje wysokość z N0001, Formant 0 V; suwak Pitch −1…9 V.'],
+        ['Filtr SV','Każdy filtr SV ma 8 wejść/wyjść: sygnał, cutoff, rezonans, wyjścia LP/HP/BP/BR i skalę częstotliwości. Wewnątrz pracują dwa integratory i tabela cutoffu 512 wpisów; w grafie użyto tylko wyjść HP i BP.'],
+        ['Błąd kanału 1','Tylko pierwszy filtr (#2461) dostaje rezonans z suwaka. Drugi filtr (#2564) ma zamiast tego podłączoną linię głośności — to błąd oryginalnego grafu. Urządzenie v1.1 nie kopiuje tego błędu.'],
+        ['Wyjście','Wyjście BP drugiego filtra → panorama kanału 1.']
       ],links:['vst','stageA','stageB','readme']}
     },
     {
       id:'vst-f2',x:380,y:480,w:250,h:50,kind:'filter',layer:'audio',title:'F2 · SV Filter HP → BP',sub:'→ Pan kanału 2',
-      info:{cat:'Filtry kanału 2',lead:'Dwa SV Filter (HP → BP) na wspólnej szynie N0003, zasilane tym samym cutoffem i rezonansem kanału 2.',rows:[
-        ['Piny','Filtr 1: P0 = N0003, P1 = cutoff N0055, P2 = Resonance, wyjście HP P4 → P0 filtra 2. Filtr 2: to samo P1/P2, wyjście BP P5 → Pan.'],
-        ['Follow / Formant','Combo Choice (0/1) wybiera, czy do Pitch slidera dodawana jest szyna N0001, czy 0 V (preset 0: kanał 2 = Follow).'],
-        ['Różnica wobec device','Urządzenie używa wzorów <code>f = 440·2^(cv−5)</code> i <code>Q = 0,5·100^r</code> zamiast tabel 512 wpisów i 4 kerneli DLL.']
+      info:{cat:'Filtry kanału 2',lead:'Filtr górnoprzepustowy (HP) → filtr środkowoprzepustowy (BP), oba na wspólnej sumie N0003 i z tymi samymi ustawieniami cutoffu i rezonansu kanału 2.',rows:[
+        ['Jak działa','Pierwszy filtr SV dostaje wspólną sumę N0003 i wycina dół (wyjście HP). Drugi filtr dostaje ten sygnał, ustawia to samo częstotliwość i rezonans, a jego wyjście BP trafia do panoramy.'],
+        ['Follow / Formant','Lista wyboru decyduje, czy do suwaka Pitch dodawana jest wysokość z N0001 (Follow), czy 0 V (Formant). W presecie 0 kanał 2 jest w trybie Follow.'],
+        ['Różnica wobec urządzenia','Urządzenie liczy filtr wzorami <code>f = 440·2^(cv−5)</code> i <code>Q = 0,5·100^r</code> zamiast tablic 512 wpisów i czterech wariantów kodu z DLL.']
       ],links:['vst','stageA','stageB']}
     },
     {
       id:'vst-f3',x:380,y:540,w:250,h:50,kind:'filter',layer:'audio',title:'F3 · SV Filter HP → BP',sub:'→ Pan kanału 3',
-      info:{cat:'Filtry kanału 3',lead:'Dwa SV Filter (HP → BP) na szynie N0003 → Pan kanału 3.',rows:[
-        ['Cutoff','<code>clamp(Pitch_slider + Follow·N0001, 1…8,5) − 0,5 V</code>; Pitch slider −1…9 V, Resonance 0…9,7 V.'],
-        ['Kernel','Kernel 0x886c0: <code>s2 = s2 + g·s1; out1 = s2; x = input − A·s1 − s2; s1′ = s1 + g·x; out2 = s1′; out3 = x; out4 = x + s2</code>; tabela cutoffu i limit rezonansu.']
+      info:{cat:'Filtry kanału 3',lead:'Filtr górnoprzepustowy (HP) → filtr środkowoprzepustowy (BP) na wspólnej sumie N0003 → panorama kanału 3.',rows:[
+        ['Cutoff','<code>clamp(Pitch_slider + Follow·N0001, 1…8,5) − 0,5 V</code>; suwak Pitch −1…9 V, rezonans 0…9,7 V.'],
+        ['Wnętrze filtra','Dwa integratory liczą równolegle wszystkie wyjścia (dolnoprzepustowe, górnoprzepustowe, środkowoprzepustowe i pasmowo-zaporowe) z tego samego stanu. W grafie korzystamy tylko z wyjść HP i BP.']
       ],links:['vst','stageB','stageA']}
     },
     {
       id:'vst-f4',x:380,y:600,w:250,h:50,kind:'filter',layer:'audio',title:'F4 · SV Filter HP → BP',sub:'→ Pan kanału 4',
-      info:{cat:'Filtry kanału 4',lead:'Dwa SV Filter (HP → BP) na szynie N0003 → Pan kanału 4.',rows:[
+      info:{cat:'Filtry kanału 4',lead:'Filtr górnoprzepustowy (HP) → filtr środkowoprzepustowy (BP) na wspólnej sumie N0003 → panorama kanału 4.',rows:[
         ['Cutoff','<code>clamp(Pitch_slider + Follow/Formant, 1…8,5) − 0,5 V</code>.'],
-        ['Rola','Podobnie jak w pozostałych kanałach, para filtrów widzi całą sumę N0003, nie tylko własny oscylator.']
+        ['Rola','Podobnie jak w pozostałych kanałach, para filtrów widzi całą wspólną sumę N0003, a nie tylko własny oscylator.']
       ],links:['vst','stageA']}
     },
     {
-      id:'vst-pan',x:658,y:446,w:214,h:80,kind:'mix',layer:'audio',title:'Pan ×4',sub:'pan −5…+5 V · Fade Law 1',lines:['Volume = slider + Clipper #2558','L/R → N0005 (L) / N0006 (R)'],
-      info:{cat:'Panorama i głośność kanałów',lead:'Cztery moduły Pan zamieniają sygnały BP na pary L/R i sumują się na wspólnych szynach N0005 (L) i N0006 (R).',rows:[
-        ['Piny','0 Input, 1 Pan (−5 V lewo … +5 V prawo), 2 Left Out, 3 Right Out, 4 Volume, 5 Fade Law = 1.'],
-        ['Volume','<code>Volume_slider + clamp(Pitch_slider + Follow/Formant − osc_pitch, 0…4)</code> przez Clipper #2558; Volume slider 0–10 V (10 V = pełna głośność).'],
-        ['Wyjścia','P2/P3 każdego Pan → N0005/N0006, następnie VCA #2067/#2069.'],
-        ['W urządzeniu','Mix 0–100% + Pan −100…+100 z równymi mocami; brak dodatkowego Volume/Clippera per kanał.']
+      id:'vst-pan',x:658,y:446,w:214,h:80,kind:'mix',layer:'audio',title:'Panorama ×4',sub:'położenie −5…+5 V · równe moce',lines:['głośność kanału = suwak + korekta','lewy/prawy → wspólne wyjście L/R'],
+      info:{cat:'Panorama i głośność kanałów',lead:'Cztery moduły panoramy zamieniają sygnały kanałów na pary lewy/prawy i sumują je na wspólnych wyjściach N0005 (lewy) i N0006 (prawy).',rows:[
+        ['Sterowanie','Wejście: sygnał po filtrze. Pokrętło panoramy: −5 V (lewo) … +5 V (prawo). Głośność: 0–10 V, gdzie 10 V to pełna głośność. Prawo fade ustawione na równe moce.'],
+        ['Głośność','<code>Volume_slider + clamp(Pitch_slider + Follow/Formant − osc_pitch, 0…4)</code> przez ogranicznik Clipper #2558; suwak Volume 0–10 V (10 V = pełna głośność).'],
+        ['Wyjścia','Lewy i prawy każdego modułu panoramy → N0005/N0006, następnie VCA #2067/#2069.'],
+        ['W urządzeniu','Mix 0–100% + Pan −100…+100 z równymi mocami; brak dodatkowego Volume/Clippera na kanał.']
       ],links:['vst','stageA','readme']}
     },
     {
-      id:'vst-vca',x:900,y:446,w:184,h:80,kind:'amp',layer:'audio',title:'VCA #2067 / #2069',sub:'L / R · Volume ← N0002',lines:['Fade Law 1','→ UD-Reverb P0/P1'],
-      info:{cat:'VCA wyjściowe',lead:'Dwa moduły VCA bramkują sygnały L i R napięciem z N0002 (bramka/obwiednia) i podają je do wejść UD-Reverb.',rows:[
-        ['Wejście','N0005 (L) → VCA #2067; N0006 (R) → VCA #2069.'],
-        ['Sterowanie','P1 Volume ← N0002 (48 gniazd: Gate z MidiToCV, wyjście X-Mix #1227, ADSR, Swarf Wake, zegar).'],
-        ['Dalej','P2 → UD-Reverb P0 (L) / P1 (R). W grafie VST praktycznie cały sygnał wyjściowy przechodzi przez UD-Reverb i dalszy łańcuch Delay2/HP/X-Mix.']
+      id:'vst-vca',x:900,y:446,w:184,h:80,kind:'amp',layer:'audio',title:'VCA #2067 / #2069',sub:'lewy/prawy · otwierane N0002',lines:['płynne otwieranie dźwięku','→ pogłos UD-Reverb'],
+      info:{cat:'VCA wyjściowe',lead:'Dwa wzmacniacze sterowane napięciem (VCA) otwierają i zamykają sygnał lewy oraz prawy zgodnie z bramką i obwiedniami z linii N0002, a potem podają go do pogłosu.',rows:[
+        ['Wejście','Lewy kanał z linii N0005 → VCA #2067; prawy z N0006 → VCA #2069.'],
+        ['Sterowanie','Głośność VCA pochodzi z linii N0002 (48 połączeń): na tę linię składają się Gate z MidiToCV, wyjście miksu obwiedni X-Mix #1227, obwiednie, Wake Swarfa i zegar.'],
+        ['Dalej','Wyjście VCA → wejścia pogłosu UD-Reverb (lewy/prawy). W grafie VST praktycznie cały sygnał wyjściowy przechodzi przez pogłos i dalszy łańcuch opóźnienia, filtra HP i mikserów X-Mix.']
       ],links:['vst','stageA']}
     },
     {
-      id:'vst-gatebus',x:1112,y:414,w:292,h:64,kind:'amp',layer:'audio',title:'N0002 · bramka / obwiednia (48 gniazd)',sub:'→ VCA · ADSR · Swarf Wake · ADSR #721',
-      info:{cat:'Szyna bramki / obwiedni N0002',lead:'Druga największa sieć grafu (48 gniazd): zbiera Gate z MidiToCV i wyjście X-Mix #1227, a rozdziela je do VCA, ADSR, RJ_Swarf Wake, ADSR #721 i AND Gate.',rows:[
-        ['Adresaci','VCA #2067/#2069 (P1), RJ_Swarf (P1 Wake — nieużywany w algorytmie), ADSR #2142 Gate, ADSR #721 Gate, AND Gate #1833.'],
-        ['X-Mix #1227','Miesza ADSR #1251 (P0) z ADSR #1814 (P1) napięciem GateOrADSRMix −2…+5 V; wyjście P3 trafia na N0002.'],
-        ['W urządzeniu','Bramka z poly_voices.js miesza się z ADSR przez <code>gatmix</code> w genexpr; nie ma osobnej sieci Wake.']
+      id:'vst-gatebus',x:1112,y:414,w:292,h:64,kind:'amp',layer:'audio',title:'N0002 · bramka / obwiednia (48 gniazd)',sub:'otwiera VCA, obwiednie i Swarf',
+      info:{cat:'Szyna bramki / obwiedni N0002',lead:'Druga największa wspólna linia grafu (48 połączeń). Zbiera informację o wciśniętym klawiszu i wynik obwiedni, a potem „otwiera” różne bloki.',rows:[
+        ['Kto z niej korzysta','VCA #2067/#2069 (głośność), Swarf (Wake — nieużywany w algorytmie), obwiednia wibrata #2142, osobna obwiednia Damp #721 oraz bramka AND przy zegarze.'],
+        ['Miks obwiedni (X-Mix #1227)','Miesza główną obwiednię ADSR #1251 z drugą, bramkową #1814. Ile jednej, a ile drugiej, ustawia suwak GateOrADSRMix (−2…+5 V). Wynik trafia na linię N0002.'],
+        ['W urządzeniu','Bramka z poly_voices.js miesza się z ADSR przez <code>gatmix</code> w genexpr; nie ma osobnej linii Wake.']
       ],links:['vst','stageA','stageB','readme']}
     },
     {
-      id:'vst-adsr',x:1112,y:490,w:292,h:132,kind:'amp',layer:'audio',title:'ADSR #1251 + #1814 + X-Mix #1227',lines:['A/D/R z suwaków · S: #1372 + Aftertouch','  + Controllers P9 × Modulation','R: #1360 + Multiply #1311 (Damp)','Overall: (Velocity×slider + 5 V) × Volume','#1814: A0 D5 S10 R0 → Level Adj #1813','X-Mix (GateOrADSRMix −2…+5 V) → N0002'],
-      info:{cat:'Obwiednie i X-Mix',lead:'Główny ADSR #1251, drugi ADSR bramkowy #1814 (A0 D5 S10 R0) i X-Mix #1227 sterują szyną N0002; do Sustain dodają Aftertouch i Modulacja.',rows:[
-        ['ADSR #1251','7 pinów: Gate, Attack 0–10 V (0 = najszybszy), Decay 5, Sustain 7 (poziom 0–10 V), Release 4, Overall Level 10, Out.'],
-        ['Sustain','#1372 + Level Adj #1333 (Aftertouch × suwak Aftertouch) + Level Adj #1346 (Controllers P9 × suwak Modulation).'],
-        ['Release','#1360 + Multiply #1311 (release × przełącznik Release/Damp z ADSR #721); gałąź Damp może wpływać na Release.'],
-        ['Overall Level','Multiply #1431: P0 = Level Adj #1359 (Velocity × suwak Velocity) + stałe 5 V; P1 = suwak Volume 0–1,2.'],
-        ['ADSR #1814','Drugi ADSR o stałych A0 D5 S10 R0 i Overall 10 → Level Adj #1813 (P1 = N0045: velocity × volume × 5) → X-Mix.P1.'],
-        ['X-Mix #1227','Mix ← GateOrADSRMix −2…+5 V; P3 → N0002. W urządzeniu miks jest liniowy (<code>gatmix</code>), bez praw fade i bez schedulera.']
+      id:'vst-adsr',x:1112,y:490,w:292,h:132,kind:'amp',layer:'audio',title:'Obwiednie ADSR + miks bramki',lines:['atak, decay i release z suwaków','Sustain + Aftertouch + Modulacja','Release dodatkowo skracany przez Damp','głośność: velocity × Volume','2. obwiednia bramkowa: A0 D5 S10 R0','miks GateOrADSRMix → otwieranie dźwięku'],
+      info:{cat:'Obwiednie i miks bramki',lead:'Główna obwiednia ADSR #1251, druga obwiednia bramkowa #1814 i miks X-Mix #1227 wspólnie tworzą sygnał otwierający dźwięk na linii N0002. Do podtrzymania dodają Aftertouch i Modulacja.',rows:[
+        ['Główna obwiednia (ADSR #1251)','Steruje przebiegiem dźwięku: atak, decay, sustain i release. Zakresy napięć: atak 0–10 V (0 = najszybszy), decay 5, sustain 7 (poziom 0–10 V), release 4, poziom końcowy 10.'],
+        ['Sustain','Poziom podtrzymania to suma ustawienia głównego oraz dodatków: Aftertouch × suwak Aftertouch i kontroler P9 × suwak Modulation.'],
+        ['Release','Czas wybrzmienia zależy od ustawienia Release i od gałęzi Damp: przełącznik wybiera między stałą wartością a skróceniem przez osobną obwiednię Damp.'],
+        ['Głośność całkowita','Mnożnik Overall Level: (Velocity × suwak Velocity + stałe 5 V) × suwak Volume 0–1,2.'],
+        ['Druga obwiednia (ADSR #1814)','Stałe ustawienia A0 D5 S10 R0 i poziom 10. Jej wyjście jest dodatkowo skalowane przez velocity × volume × 5 (Level Adj #1813) i trafia do drugiego wejścia miksu X-Mix.'],
+        ['Miks X-Mix #1227','Suwak GateOrADSRMix −2…+5 V wybiera, ile jest płynnej obwiedni, a ile drugiej, bramkowej. Wynik trafia na linię N0002. W urządzeniu miks jest liniowy (<code>gatmix</code>), bez praw fade i bez schedulera.']
       ],links:['vst','stageA','stageB','readme']}
     },
     {
-      id:'vst-damp',x:1112,y:634,w:292,h:56,kind:'amp',layer:'audio',title:'ADSR #721 → Damp switch #734',sub:'wpływ na Release głównego ADSR',
-      info:{cat:'Gałąź Damp',lead:'Dodatkowy ADSR #721 (A0 D0,05 S0 R0,05) steruje przełącznikiem Damp/Release, który modyfikuje Release głównego ADSR #1251.',rows:[
-        ['Ścieżka','Gate N0002 → ADSR #721 → P6 → Voice Combiner #727.P1; P0 → Multiply #728 (P1 = stała release release = −0,8) → Switch #734 Damp → N0009 → Multiply #1311.'],
-        ['Przełącznik','Switch #734 wybiera Release (stała 0) albo gałąź Damp; combo Choice #947.'],
+      id:'vst-damp',x:1112,y:634,w:292,h:56,kind:'amp',layer:'audio',title:'Krótka obwiednia Damp',sub:'ADSR #721 → przełącznik #734 · wpływ na Release',
+      info:{cat:'Gałąź Damp',lead:'Dodatkowa, bardzo krótka obwiednia ADSR #721 (atak 0, decay 0,05, sustain 0, release 0,05) steruje przełącznikiem Damp/Release, który może skracać wybrzmienie głównego dźwięku.',rows:[
+        ['Jak działa','Bramka N0002 wyzwala obwiednię #721. Jej wyjście trafia do sumatora głosu (Voice Combiner #727), a drugie wyjście przez mnożnik #728 (stała −0,8) do przełącznika Damp #734.'],
+        ['Przełącznik','Switch #734 wybiera między stałą wartością Release (0) a gałęzią Damp. Wybór ustawia lista Choice #947.'],
         ['Uwaga','Pełny wykres czasów ADSR z DLL nie został odtworzony; dyspozytor 4 kerneli i bufor int16 opisano w etapie B.']
       ],links:['vst','stageA','stageB']}
     },
     {
-      id:'vst-clock',x:1128,y:698,w:276,h:58,kind:'extra',layer:'extra',title:'BPM Clock V2 #1820 + AND Gate #1833',sub:'Pulse Divide #1824 (w grafie 4) + gate → ADSR',
-      info:{cat:'Zegar i bramkowanie ADSR',lead:'Synthedit BPM Clock V2 wytwarza puls zegara; AND Gate #1833 łączy go z bramką N0002 i bramkuje Gate ADSR #1251 i #1814.',rows:[
-        ['Piny CLOCK2.SEP','0 Pulse Out, 1 Bar Start, 2 Tempo Out, 3 Transport Run, 4 Pulse Divide (enum 64, 32, 24, 16, 12, 8, 6, 4, 3, 2, 1; w grafie 4).'],
-        ['AND Gate','Wejścia: Pulse Out, gate N0002, wolne; wyjście → Gate ADSR #1251 i #1814. slider Input #1835 (10…0) dodatkowo konfiguruje bramę.'],
-        ['W urządzeniu','Zegar hosta, Pulse Divide, Bar Start, Tempo Out i Transport Run nie są wdrożone (odłożone); ADSR startuje wyłącznie od bramki nuty (+ Retrigger w Legato).']
+      id:'vst-clock',x:1128,y:698,w:276,h:58,kind:'extra',layer:'extra',title:'Zegar BPM + bramka AND',sub:'BPM Clock V2 + AND Gate · nie wdrożony w v1.1',
+      info:{cat:'Zegar i bramkowanie ADSR',lead:'Moduł BPM Clock V2 wytwarza puls zegara, a bramka AND (#1833) przepuszcza go tylko wtedy, gdy jednocześnie aktywna jest bramka N0002. Wynik może wyzwalać obwiednie ADSR #1251 i #1814.',rows:[
+        ['Ustawienia zegara','Puls wyjściowy, start taktu, napięcie tempa i stan transportu. Podział pulsu wybiera lista Pulse Divide (64, 32, 24, 16, 12, 8, 6, 4, 3, 2, 1 — w grafie ustawiono 4).'],
+        ['Bramka AND','Wejścia: puls zegara, bramka N0002 i wolne wejście. Wyjście wyzwala obie obwiednie ADSR. Suwak Input #1835 (10…0) dodatkowo konfiguruje bramkę.'],
+        ['W urządzeniu','Zegar hosta, podział pulsu, start taktu, tempo i stan transportu nie są wdrożone (odłożone); obwiednie startują wyłącznie od bramki nuty (+ Retrigger w Legato).']
       ],links:['vst','stageB','readme']}
     },
     {
-      id:'vst-reverb',x:380,y:706,w:220,h:100,kind:'extra',layer:'extra',title:'UD-Reverb (CPlugin)',sub:'usunięty z urządzenia (decyzja)',lines:['P0/P1 In L/R → P2/P3 Out L/R','Size · Width · Damp · Reverb Mix'],
-      info:{cat:'Pogłos VST',lead:'UD-Reverb (11 pinów) odbiera sygnał z VCA i podaje go dalej do łańcucha Delay2/HP/X-Mix. W urządzeniu pogłos został usunięty w całości.',rows:[
-        ['Piny','0 In L, 1 In R, 2 Out L, 3 Out R, 4 Spare, 5 Size, 6 Width, 7 Damp, 8 Reverb Mix, 9–10 konfiguracja.'],
-        ['Dalszy tor','P2/P3 → Delay2 #1052/#1797 (pre-delay 1,0 s, P1 ← Modulation 0–10) → 1-Pole HP #1753/#1755 (P1 ← pusty suwak #1773 1–4,4) → Delay2 w pętli/X-Mix.'],
+      id:'vst-reverb',x:380,y:706,w:220,h:100,kind:'extra',layer:'extra',title:'Pogłos UD-Reverb',sub:'usunięty z urządzenia (decyzja)',lines:['wejście L/R → wyjście L/R','Size · Width · Damp · Reverb Mix'],
+      info:{cat:'Pogłos VST',lead:'Pogłos UD-Reverb odbiera sygnał z VCA i podaje go dalej do łańcucha opóźnienia, filtra HP i mikserów. W urządzeniu pogłos został usunięty w całości.',rows:[
+        ['Wejścia i wyjścia','Lewy i prawy sygnał z VCA wchodzi do pogłosu, a wyjście lewy/prawy trafia do dalszego łańcucha opóźnienia i filtra HP.'],
+        ['Kontrolki','Size (rozmiar), Width (szerokość), Damp (tłumienie wysokich), Reverb Mix (poziom pogłosu).'],
+        ['Dalszy tor','Wyjście pogłosu → opóźnienie Delay2 #1052/#1797 (1,0 s, modulowane suwakiem Modulation 0–10) → filtr 1-Pole HP #1753/#1755 (sterowany suwakiem #1773, zakres 1–4,4) → dalsze opóźnienia i miksery X-Mix.'],
         ['Decyzja','<code>UD-REVERB.SEM</code> pominięto w analizie i nie ma go w ReMixturTrautonium v1.1 (brak parametrów pogłosu, brak Delay2).']
       ],links:['vst','stageA','readme']}
     },
     {
-      id:'vst-predelay',x:628,y:706,w:210,h:100,kind:'extra',layer:'extra',title:'Delay2 #1052/#1797 + HP',sub:'pre-delay 1,0 s + 1-Pole HP',lines:['P1 ← Modulation 0–10 V','HP Pitch ← suwak #1773 (1…4,4)'],
-      info:{cat:'Pre-delay i filtr górnoprzepustowy',lead:'Po UD-Reverb sygnał L/R przechodzi przez parę Delay2 #1052/#1797 skonfigurowaną jako opóźnienie 1,0 s (modulowane suwakiem Modulation) oraz 1-Pole HP #1753/#1755.',rows:[
-        ['Delay2','6 pinów: Signal In, Modulation, Signal Out, Delay Time (s) (max 10 s), Interpolate Output, Feedback. Tu P3 = 1,0 s, P4 = 0/1, P5 = 0; P1 ← suwak Modulation 0–10.'],
-        ['1 Pole HP','P1 ← pusty suwak #1773 (1…4,4). Ten sam N0007 steruje też oscylatorami ramp w „Pitch Shifterze”.'],
-        ['Powiązanie','Delay2 #1727/#1731/#1743/#1747 (0,1 s) i X-Mix #1735/#1741 z sekcji 2.4 to elementy kontenera Pitch Shifter #1470 — patrz następny blok.']
+      id:'vst-predelay',x:628,y:706,w:210,h:100,kind:'extra',layer:'extra',title:'Opóźnienie + filtr HP',sub:'Delay2 #1052/#1797 · 1,0 s',lines:['czas 1,0 s · Modulation 0–10 V','filtr HP · suwak #1773 (1…4,4)'],
+      info:{cat:'Pre-delay i filtr górnoprzepustowy',lead:'Po pogłosie sygnał lewy i prawy przechodzi przez parę opóźnień Delay2 #1052/#1797 ustawionych na 1,0 s (czas można modulować suwakiem Modulation) oraz przez filtr górnoprzepustowy 1-Pole HP #1753/#1755.',rows:[
+        ['Opóźnienie (Delay2 #1052/#1797)','Para linii opóźniających dla lewego i prawego kanału, ustawiona na 1,0 s. Czas moduluje suwak Modulation (0–10 V); interpolacja wyjścia jest wyłączona, a sprzężenie zwrotne wynosi 0.'],
+        ['Filtr górnoprzepustowy (1-Pole HP #1753/#1755)','Obcina najniższe częstotliwości. Jego wejście sterujące pochodzi z pustego suwaka #1773 (zakres 1–4,4). Ten sam sygnał N0007 steruje też oscylatorami ramp w „Pitch Shifterze”.'],
+        ['Powiązanie','Cztery linie Delay2 po 0,1 s (#1727/#1731/#1743/#1747) i miksery X-Mix #1735/#1741 z sekcji 2.4 to elementy kontenera „Pitch Shifter” #1470 — patrz następny blok.']
       ],links:['vst','stageA','hist']}
     },
     {
-      id:'vst-pitchshift',x:866,y:706,w:254,h:120,kind:'warn',layer:'extra',title:'„Pitch Shifter” #1470',sub:'delayowy (4× Delay2 + rampy), nie SSB',lines:['Delay2 0,1 s · Ideal Ramp · X-Mix','Osc #1618 → Divide → N0007','podejrzane: pary z tym samym sygnałem','Comparator #1737 = stałe 10 V vs 0 V','N0007 steruje też 1-Pole HP'],
-      info:{cat:'Pitch Shifter VST (nie frequency shifter)',lead:'Kontener #1470 w Ouput Container to delayowy efekt wysokościowy złożony z 4× Delay2, 2× Ideal Ramp i X-Mix — nie jest to frequency shifter Sali. W urządzeniu v1.1 zastąpiony przez SSB.',rows:[
-        ['Budowa','4× Delay2 (P3 = 0,1 s, P4 = 1, P5 = 0) w dwóch parach Ideal Ramp #1564/#1672; modulacja czasu P1 (N0010) z Multiply #1740/#1722; Level Adj #1723/#1724 (Amount 0–10,06).'],
-        ['Sterowanie','Oscillator #1598/#1710 (Triangle) z Divide #1597/#1709; Oscillator #1618 (Triangle, Phase Mod, P7 = 10) → Divide #1639 (2) → N0007; Comparator #1737 (10 V vs 0 V) → Multiply; X-Mix #1735/#1741 (Fade Law 0).'],
-        ['Podejrzane okablowanie','Obie linie Delay2 w parze mają ten sam sygnał i tę samą modulację; Comparator #1737 porównuje stałe 10 V i 0 V; P1 pierwszej rampy jest niepodłączone; N0007 steruje jednocześnie 1-Pole HP i częstotliwością oscylatorów ramp.'],
-        ['Kontrolki','Na stronie output: delay (#1785), filter (#1773), shift (Amount #1458), mix (#1759). Zakresy: Amount 0–10,06, filter 1–4,4, delay 0–10, mix −5…+5.'],
-        ['W urządzeniu','Frequency shifter SSB: para I/Q all-pass 6+6, modulator I·cos − Q·sin, LPF 15 kHz, HP 15 Hz, LFO, miks O/U/O+U — patrz diagram urządzenia.']
+      id:'vst-pitchshift',x:866,y:706,w:254,h:120,kind:'warn',layer:'extra',title:'„Pitch Shifter” #1470',sub:'efekt opóźnieniowy, nie frequency shifter',lines:['4 linie opóźniające 0,1 s + rampy','miks X-Mix między liniami','podejrzane: obie linie w parze','dostają ten sam sygnał','ten sam zegar steruje filtrem HP'],
+      info:{cat:'Pitch Shifter VST (nie frequency shifter)',lead:'Kontener #1470 w sekcji wyjściowej to delayowy efekt wysokościowy złożony z czterech linii opóźniających Delay2, dwóch ramp Ideal Ramp i mikserów X-Mix — nie jest to frequency shifter Sali. W urządzeniu v1.1 zastąpił go układ SSB.',rows:[
+        ['Budowa','Cztery linie opóźniające Delay2 po 0,1 s (dwie pary, każda dla jednego kanału) + dwie rampy Ideal Ramp #1564/#1672. Czas opóźnienia modulują mnożniki #1740/#1722, a głębokość ustawia Amount 0–10,06.'],
+        ['Sterowanie','Trójkątne oscylatory #1598/#1710 (przez dzielniki #1597/#1709) i oscylator #1618 z modulacją fazy (P7 = 10) → dzielnik #1639 (2) → linia N0007. Komparator #1737 porównuje stałe 10 V i 0 V, a miksery X-Mix #1735/#1741 mają prawo fade 0.'],
+        ['Podejrzane połączenia','Obie linie opóźniające w parze dostają ten sam sygnał i tę samą modulację; komparator #1737 porównuje dwie stałe (10 V i 0 V); wejście modulacji fazy pierwszej rampy jest niepodłączone; linia N0007 steruje jednocześnie filtrem HP i częstotliwością oscylatorów ramp.'],
+        ['Kontrolki','Na stronie output: delay — suwak #1785, filter — #1773, shift — Amount #1458, mix — #1759. Zakresy: Amount 0–10,06, filter 1–4,4, delay 0–10, mix −5…+5.'],
+        ['W urządzeniu','Frequency shifter SSB: para all-pass I/Q 6+6, modulator I·cos − Q·sin, LPF 15 kHz, HP 15 Hz, LFO, miks sucho/mokro — patrz diagram urządzenia.']
       ],links:['vst','stageA','hist']}
     },
     {
-      id:'vst-out',x:1148,y:772,w:248,h:92,kind:'out',layer:'extra',title:'X-Mix #1757/#1771 → wyjście L/R',lines:['A = ścieżka przesunięta (Delay2)','B = wyjście UD-Reverb (P2/P3)','Mix #1759 −5…+5 → IO Mod 1/2'],
-      info:{cat:'Wyjście VST',lead:'Dwa X-Mix #1757 (L) i #1771 (R) mieszają przesuniętą ścieżkę mokrą (A) z wyjściem UD-Reverb (B); wynik opuszcza Ouput Container jako IO Mod 1 (L) i 2 (R).',rows:[
-        ['X-Mix','5 pinów: Input A, Input B, Mix (−5…+5 V: +5 = A, −5 = B), Signal Out, Fade Law. Mix ← suwak #1759 (−5…+5).'],
-        ['Tor w grafie','N0005/N0006 → VCA → UD-Reverb → Delay2/HP → Delay2 + Ideal Ramp + X-Mix → X-Mix #1757/#1771 → wyjście. Wszystko po VCA należy do warstwy „extra”.'],
-        ['W urządzeniu','Po sumie głosów działa frequency shifter SSB, a potem poziom, clip ±0,98 i plugout~; nie ma reverbu ani Delay2.']
+      id:'vst-out',x:1148,y:772,w:248,h:92,kind:'out',layer:'extra',title:'Miks wyjściowy → L/R',sub:'miks ścieżki przesuniętej i pogłosu',lines:['A = ścieżka przesunięta (Delay2)','B = wyjście pogłosu UD-Reverb','→ wyjście lewe / prawe'],
+      info:{cat:'Wyjście VST',lead:'Dwa miksery X-Mix (#1757 dla lewego i #1771 dla prawego kanału) mieszają przesuniętą ścieżkę (A) z wyjściem pogłosu (B). Wynik opuszcza sekcję wyjściową jako sygnał lewy i prawy.',rows:[
+        ['Miks X-Mix (2 szt.)','Każdy miks ma dwa wejścia: A — ścieżka przesunięta z „Pitch Shiftera”, B — wyjście pogłosu. Suwak Mix #1759 (−5…+5; +5 = tylko A, −5 = tylko B) wybiera proporcję; prawo fade = równe moce.'],
+        ['Tor w grafie','N0005/N0006 → VCA → pogłos UD-Reverb → Delay2 + filtr HP → Delay2 + Ideal Ramp + X-Mix (ścieżka A) oraz wyjście pogłosu (ścieżka B) → X-Mix #1757/#1771 → wyjście. Wszystko po VCA należy do warstwy „extra”.'],
+        ['W urządzeniu','Po sumie głosów działa frequency shifter SSB, a potem poziom, ograniczenie ±0,98 i plugout~; nie ma pogłosu ani Delay2.']
       ],links:['vst','stageA','hist','readme']}
     }
   ],
@@ -1061,14 +1115,14 @@ DIAGRAMS.vst={
     {id:'e-midi-miditocv',from:'vst-midi',to:'vst-miditocv',type:'control',layer:'control',pts:[[24,84],[14,84],[14,290],[24,290]],desc:'MIDI In przez Patch Select #693 → Midi to CV #674.'},
     {id:'e-midi-controllers',from:'vst-midi',to:'vst-controllers',type:'control',layer:'control',pts:[[24,92],[6,92],[6,406],[24,406]],desc:'MIDI In przez Patch Select #693 → Controllers #1304 (N0008).'},
     {id:'e-controllers-bank',from:'vst-controllers',to:'vst-bank',type:'control',layer:'control',pts:[[240,446],[240,458]],desc:'Controllers P8 → Voltage To List #2071 → N0004: wybór aktywnego banku.'},
-    {id:'e-bank-div',from:'vst-bank',to:'vst-div',type:'control',layer:'control',pts:[[304,480],[324,480],[324,190],[680,190],[680,164]],label:{t:'N0004 · bank',x:505,y:184},desc:'N0004 wybiera bank: Switch #2517 dla dzielników n1…n4 i Switch #3732 dla Nachbar kanału 4.'},
+    {id:'e-bank-div',from:'vst-bank',to:'vst-div',type:'control',layer:'control',pts:[[304,480],[324,480],[324,190],[680,190],[680,164]],label:{t:'wybór banku',x:505,y:184},desc:'N0004 wybiera bank: Switch #2517 dla dzielników n1…n4 i Switch #3732 dla Nachbar kanału 4.'},
     {id:'e-params-pitchbus',from:'vst-params',to:'vst-pitchbus',type:'control',layer:'control',pts:[[304,224],[334,224],[334,148],[380,148]],label:{t:'suwaki',x:356,y:143,anchor:'middle'},desc:'Połączenie poglądowe: wartości suwaków i combo trafiają do wielu modułów przez gniazda parametryczne; tu zbiorczo do szyny wysokości.'},
-    {id:'e-miditocv-pitchbus',from:'vst-miditocv',to:'vst-pitchbus',type:'control',layer:'control',pts:[[304,296],[314,296],[314,84],[380,84]],label:{t:'→ N0001',x:356,y:67,anchor:'start'},desc:'MidiToCV.Pitch → N0001 (oraz równolegle do RJ_Temper).'},
+    {id:'e-miditocv-pitchbus',from:'vst-miditocv',to:'vst-pitchbus',type:'control',layer:'control',pts:[[304,296],[314,296],[314,84],[380,84]],label:{t:'→ wysokość',x:356,y:67,anchor:'start'},desc:'MidiToCV.Pitch → N0001 (oraz równolegle do RJ_Temper).'},
     {id:'e-tuner-pitchbus',from:'vst-tuner',to:'vst-pitchbus',type:'control',layer:'control',pts:[[304,560],[314,560],[314,100],[380,100]],desc:'Octave #715 + Fine #790 + Aux Pitch #2083 + stałe 3 V i −5 V sumują się na N0001.'},
     {id:'e-temper-pitchbus',from:'vst-temper',to:'vst-pitchbus',type:'control',layer:'control',pts:[[304,640],[314,640],[314,116],[380,116]],desc:'RJ_Temper.P14 → korekta wysokości sumowana na N0001.'},
     {id:'e-vibrato-pitchbus',from:'vst-vibrato',to:'vst-pitchbus',type:'control',layer:'control',pts:[[304,760],[314,760],[314,132],[380,132]],desc:'Wyjście wibrata (LFO × Vib depth × ADSR #2142) sumowane na N0001.'},
-    {id:'e-pitchbus-div',from:'vst-pitchbus',to:'vst-div',type:'audio',layer:'audio',pts:[[560,116],[584,116]],label:{t:'N0001',x:572,y:62},desc:'Pitch_bus − log₂(n) − 1 V → Oscillator.Pitch kanałów 1–4.'},
-    {id:'e-pitchbus-aux',from:'vst-pitchbus',to:'vst-aux',type:'audio',layer:'audio',pts:[[560,142],[572,142],[572,360],[818,360]],label:{t:'N0001 → Aux P0',x:690,y:354},desc:'aUX Oscillator P0 = N0001 (bez podziału); Aux Pitch z N0001 wpływa też na kanały.'},
+    {id:'e-pitchbus-div',from:'vst-pitchbus',to:'vst-div',type:'audio',layer:'audio',pts:[[560,116],[584,116]],label:{t:'wysokość',x:572,y:62},desc:'Pitch_bus − log₂(n) − 1 V → Oscillator.Pitch kanałów 1–4.'},
+    {id:'e-pitchbus-aux',from:'vst-pitchbus',to:'vst-aux',type:'audio',layer:'audio',pts:[[560,142],[572,142],[572,360],[818,360]],label:{t:'→ oscylator pomocniczy',x:690,y:354},desc:'Oscylator pomocniczy dostaje wysokość wprost z N0001 (bez podziału); Aux Frequenz z N0001 wpływa też na kanały.'},
     {id:'e-div-k1',from:'vst-div',to:'vst-k1',type:'audio',layer:'audio',pts:[[790,116],[802,116],[802,82],[818,82]],desc:'Oscillator.Pitch = N0001 − log₂(n1) − 1 V.'},
     {id:'e-div-k2',from:'vst-div',to:'vst-k2',type:'audio',layer:'audio',pts:[[790,116],[802,116],[802,146],[818,146]],desc:'Oscillator.Pitch = N0001 − log₂(n2) − 1 V.'},
     {id:'e-div-k3',from:'vst-div',to:'vst-k3',type:'audio',layer:'audio',pts:[[790,116],[802,116],[802,210],[818,210]],desc:'Oscillator.Pitch = N0001 − log₂(n3) − 1 V.'},
@@ -1078,7 +1132,7 @@ DIAGRAMS.vst={
     {id:'e-k3-bus',from:'vst-k3',to:'vst-bus',type:'audio',layer:'audio',pts:[[1054,210],[1070,210],[1070,254],[1100,254]],desc:'WaveShaper kanału 3 → N0003.'},
     {id:'e-k4-bus',from:'vst-k4',to:'vst-bus',type:'audio',layer:'audio',pts:[[1054,274],[1070,274],[1070,268],[1100,268]],desc:'WaveShaper kanału 4 → N0003.'},
     {id:'e-aux-bus',from:'vst-aux',to:'vst-bus',type:'audio',layer:'audio',pts:[[1054,344],[1070,344],[1070,282],[1100,282]],desc:'Aux WaveShaper → Level Adj #2107 (Aux Mix) → N0003.'},
-    {id:'e-bus-filters',from:'vst-bus',to:'vst-f1',type:'audio',layer:'audio',pts:[[1190,298],[1190,398],[505,398],[505,420]],label:{t:'N0003 → wszystkie 8 SVF',x:700,y:392},desc:'Wspólna szyna N0003 zasila wszystkie osiem filtrów SV (po dwa na kanał); strzałka symbolizuje wejście do stosu F1–F4.'},
+    {id:'e-bus-filters',from:'vst-bus',to:'vst-f1',type:'audio',layer:'audio',pts:[[1190,298],[1190,398],[505,398],[505,420]],label:{t:'wspólna suma → 8 filtrów',x:700,y:392},desc:'Wspólna szyna N0003 zasila wszystkie osiem filtrów SV (po dwa na kanał); strzałka symbolizuje wejście do stosu F1–F4.'},
     {id:'e-bus-f2',from:'vst-bus',to:'vst-f2',type:'audio',layer:'audio',pts:[[505,420],[505,505]],arrow:false,dots:false,desc:'N0003 → para SVF kanału 2 (rysowane jako kontynuacja stosu filtrów).'},
     {id:'e-bus-f3',from:'vst-bus',to:'vst-f3',type:'audio',layer:'audio',pts:[[505,505],[505,565]],arrow:false,dots:false,desc:'N0003 → para SVF kanału 3.'},
     {id:'e-bus-f4',from:'vst-bus',to:'vst-f4',type:'audio',layer:'audio',pts:[[505,565],[505,625]],arrow:false,dots:false,desc:'N0003 → para SVF kanału 4.'},
@@ -1098,19 +1152,19 @@ DIAGRAMS.vst={
     {id:'e-reverb-out',from:'vst-reverb',to:'vst-out',type:'audio',layer:'extra',pts:[[560,806],[560,878],[1272,878],[1272,864]],label:{t:'B: wyjście UD-Reverb',x:900,y:872},desc:'Wyjście UD-Reverb P2/P3 (B) jest drugim wejściem X-Mix #1757/#1771; miks ustawia suwak #1759 (−5…+5).'}
   ],
   notes:[
-    {title:'Graf SE1, nie „linia prosta”',text:'751 linii i 446 sieci; wyjścia na jednej sieci sumują się. N0001 (115 gniazd) to szyna wysokości, N0002 (48) bramka/obwiednia, N0003 (25) wspólne wejście 8 filtrów SV, N0004 (22) wybór banku.'},
-    {title:'Tor kanału: Saw → Swarf → WaveShaper → N0003',text:'Wszystkie kanały i aux wchodzą na wspólną szynę, a każdy kanał ma 2× SV Filter (HP → BP). Aux Frequenz i Aux Pitch trafiają w VST na całą szynę N0001, nie tylko do aux.'},
-    {title:'Pitch Shifter to delay, nie SSB',text:'Container #1470 to 4× Delay2 (0,1 s) + Ideal Ramp + X-Mix, z podejrzanym okablowaniem (te same sygnały w parach, Comparator na stałych 10 V/0 V). Frequency shifter Sali działa na innej zasadzie — jak w urządzeniu v1.1.'},
-    {title:'Co z grafu nie trafiło do urządzenia',text:'UD-Reverb i Delay2 usunięte; BPM Clock V2 + AND Gate odłożone; MIDI ControlMeister/MIDI learn zastąpione przez Live MIDI Map i S/R; Expression i Release Mod są martwe; WaveShaper i pełny oscylator DLL nie są używane.'}
+    {title:'To nie jest jeden prosty łańcuch',text:'Graf wtyczki ma setki połączeń. Wiele wyjść spotyka się w tych samych punktach, dlatego powstały wspólne linie: N0001 (wysokość dźwięku), N0002 (otwieranie dźwięku), N0003 (wspólna suma dla filtrów) i N0004 (wybór banku). W SynthEdit wyjścia podłączone do jednej linii po prostu się dodają.'},
+    {title:'Tory akordu i wspólna suma',text:'Każdy kanał to oscylator (piła), wygładzenie Swarf, WaveShaper i wejście na wspólną sumę N0003. Dopiero z tej sumy korzysta osiem filtrów — po dwa na kanał. Aux Frequenz i Aux Pitch trafiają w tej wtyczce do całej linii wysokości, więc rozstrajają wszystkie tony.'},
+    {title:'„Pitch Shifter” to efekt opóźnieniowy',text:'Kontener #1470 składa się z czterech linii opóźniających Delay2, ramp i miksów X-Mix. Ma podejrzane połączenia (np. obie linie w parze dostają ten sam sygnał), a mimo nazwy nie jest frequency shifterem. W ReMixturTrautonium zastąpił go układ SSB działający na innej zasadzie.'},
+    {title:'Co z wtyczki nie trafiło do urządzenia',text:'Pogłos UD-Reverb, Delay2 i „Pitch Shifter” zostały usunięte lub zastąpione. Zegar BPM i bramkowanie obwiedni odłożono. Zamiast wewnętrznej nauki MIDI używamy mapowania w Ableton Live. WaveShaper i pełny oscylator z DLL nie są odtwarzane, a ścieżki Expression i Release Mod w samej wtyczce były martwe.'}
   ],
   sourceRefs:['vst','stageA','stageB','hist','readme','netlist','presets'],
   sim:{
-    title:'Symulator poglądowy — bank N0004, Aux Frequenz i Nachbar',
-    note:'Banki i Aux Frequenz jak w presecie 0 (Morton): I = 8·6·15·13, II = 16·12·14·8, III = 16·12·3·8; Aux Frequenz = 4,8 ct. Pominięto Temper, Tuner, wibrato i obwiednie; Nachbar ustawiasz niezależnie. <b>Wartości są liczone z formuł, bez dźwięku.</b>',
+    title:'Sprawdź na liczbach: bank, Aux Frequenz i Nachbar (VST)',
+    note:'Banki i Aux Frequenz pochodzą z pierwszego presetu (Morton): bank I = 8·6·15·13, II = 16·12·14·8, III = 16·12·3·8, a Aux Frequenz = 4,8 centa. W symulatorze pomijamy strój, tuner, wibrato i obwiednie; Nachbar ustawiasz osobno. To tylko obliczenia — <b>strona nie odtwarza dźwięku</b>.',
     controls:[
-      {id:'note',type:'range',label:'Nuta MIDI (master)',min:36,max:84,step:1,value:60,display:function(v){return noteName(v)+' · MIDI '+v;}},
+      {id:'note',type:'range',label:'Nuta masteru (MIDI)',min:36,max:84,step:1,value:60,display:function(v){return noteName(v)+' · MIDI '+v;}},
       {id:'bank',type:'seg',label:'Bank (preset 0)',value:'a',options:[['a','I: 8·6·15·13'],['b','II: 16·12·14·8'],['c','III: 16·12·3·8']]},
-      {id:'auxdet',type:'range',label:'Aux Frequenz (cała N0001)',min:0,max:12,step:0.1,value:4.8,display:function(v){return '+'+f2(v,1)+' ct';}},
+      {id:'auxdet',type:'range',label:'Aux Frequenz (podnosi wszystkie tony)',min:0,max:12,step:0.1,value:4.8,display:function(v){return '+'+f2(v,1)+' ct';}},
       {id:'nb',type:'range',label:'Nachbar (kanał 4)',min:-240,max:0,step:1,value:0,display:function(v){return f2(v,0)+' ct';}}
     ],
     compute:function(v){
@@ -1127,7 +1181,7 @@ DIAGRAMS.vst={
           k4:['f = '+hz(f[3])+' · nb '+f2(v.nb,0)+' ct'],
           aux:['f = '+hz(bus)]
         },
-        summary:'<strong>'+noteName(v.note)+'</strong> (MIDI '+v.note+') · bank <strong>'+bank.name+'</strong> ['+bank.divs.join('·')+'] → N0001 = <code>'+hz(bus)+'</code> (nuta '+hz(base)+' + Aux Frequenz '+f2(v.auxdet,1)+' ct na całą szynę). Kanały: <code>K1 '+hz(f[0])+'</code> · <code>K2 '+hz(f[1])+'</code> · <code>K3 '+hz(f[2])+'</code> · <code>K4 '+hz(f[3])+'</code> (Nachbar '+f2(v.nb,0)+' ct). Aux: <code>'+hz(bus)+'</code> × Aux Mix.'
+        summary:'<strong>'+noteName(v.note)+'</strong> = <code>'+hz(base)+'</code>. Po dodaniu Aux Frequenz (+'+f2(v.auxdet,1)+' ct) wspólna wysokość N0001 wynosi <code>'+hz(bus)+'</code>. Bank <strong>'+bank.name+'</strong> dzieli ją przez 2·dzielnik: <code>K1 = '+hz(f[0])+'</code> (÷'+bank.divs[0]+'), <code>K2 = '+hz(f[1])+'</code> (÷'+bank.divs[1]+'), <code>K3 = '+hz(f[2])+'</code> (÷'+bank.divs[2]+'), <code>K4 = '+hz(f[3])+'</code> (÷'+bank.divs[3]+', Nachbar '+f2(v.nb,0)+' ct). Oscylator pomocniczy <code>Aux = '+hz(bus)+'</code> nie jest dzielony, a jego głośność ustawia Aux Mix.'
       };
     }
   }
@@ -1153,23 +1207,24 @@ DIAGRAMS.physical={
   ariaLabel:'Diagram przepływu sygnału w fizycznym Mixturtrautonium Oskara Sali',
   overview:{
     kicker:'Instrument fizyczny · Mixturtrautonium Oskara Sali (1948–1952)',
-    title:'Mixturtrautonium — lampowy instrument z dwoma niezależnymi torami manualowymi',
-    lead:'Każdy z dwóch bandmanuali ma własny tyratronowy master, cztery synchronizowane generatory subharmoniczne, oscylator pomocniczy, trzy mixture, cztery filtry formantowe i dwa wzmacniacze. Diagram przedstawia tor jednego manualu (wykonany 2× niezależnie) wraz z dodatkami Sali i zewnętrznym frequency shifterem TU1.',
-    guide:'Schemat opiera się na opisie w <code>analiza_mixturtrautonium.md</code> (§2.2–2.4), opracowaniach Deutsches Museum / Donhausera, Doepfera i patencie US 2,740,892. Historyczne Mixturtrautonium nie miało MIDI, presetów ani syntezatorowej matrycy modulacji: wysokość i dynamikę kontrolowano mechanicznie (struna, nacisk, pedał), a filtry i mixture ustawiano ręcznie. Urządzenie ReMixturTrautonium v1.1 jest nowym instrumentem czerpiącym z tej idei, nie kopią 1:1.',
-    facts:[['2','niezależne manuale: górny i dolny'],['4 + 1','generatory subharmoniczne + aux na manual'],['4','filtry formantowe BP/LP na manual (8 w instrumencie)'],['106 kg','930 × 880 × 550 mm (egz. Deutsches Museum Bonn)']],
+    title:'Mixturtrautonium Sali — lampowy instrument z dwoma niezależnymi manualami',
+    lead:'To instrument zbudowany przez Oskara Salę w latach 1948–1952. Z jednej granej nuty tworzy akord czterech tonów subharmonicznych, a potem kształtuje go filtrami i wzmacniaczami. Ma dwa niezależne manuale — górny i dolny — więc można nim prowadzić dwie różne linie jednocześnie.',
+    guide:'Diagram pokazuje budowę jednego manualu; drugi działa dokładnie tak samo, ale niezależnie. Zaczynamy od mechaniki (struna, nacisk, pedał), potem patrzymy, jak powstaje dźwięk, jak przechodzi przez filtry i wzmacniacze, a na końcu — na dodatki Sali i zewnętrzny frequency shifter. To opis historyczny: instrument nie miał MIDI ani presetów, a filtrów i mieszanek nie sterowano obwiedniami.',
+    facts:[['2','niezależne manuale: górny i dolny'],['4 + 1','generatory subharmoniczne + oscylator pomocniczy na manual'],['4','filtry formantowe BP/LP na manual (8 w instrumencie)'],['106 kg','930 × 880 × 550 mm (egzemplarz z Deutsches Museum Bonn)']],
     tips:[
-      'Kliknij blok, aby poznać rolę, wzory i różnice względem urządzenia; kliknij linię, aby zobaczyć opis połączenia.',
-      'Warstwa „Schlagwerk, szum, metronom, efekty” pokazuje dodatki z późniejszych lat oraz studyjny frequency shifter Sali (Tonumsetzer TU1) — można ją ukryć, aby zobaczyć sam historyczny rdzeń.',
-      'Uwaga źródłowa: kolejność Kanal-Verstärker i filtrów jest w źródłach opisana niespójnie. Diagram idzie za schematem skróconym z §2.4 (wspólna suma → 4 filtry → Kanal-Verstärker → Summen-Verstärker); szczegóły w bloku filtrów.'
+      'Kliknij blok, żeby zobaczyć najpierw wyjaśnienie „W skrócie”, a potem szczegóły i różnice względem ReMixturTrautonium. Kliknięcie linii pokazuje, co płynie między blokami.',
+      'Warstwa „Schlagwerk, szum, metronom, efekty” to późniejsze dodatki i studyjny frequency shifter Sali (Tonumsetzer TU1). Możesz ją ukryć, żeby zobaczyć sam historyczny rdzeń instrumentu.',
+      'Jeden szczegół źródłowy: opisy różnią się co do tego, czy wzmacniacz kanału stoi przed filtrami, czy za nimi. Diagram idzie za skróconym schematem z analizy; więcej wyjaśnia blok filtrów.'
     ],
     keys:['phy-manual','phy-master','phy-subs','phy-bus','phy-filters','phy-amp','phy-sumamp','phy-twin','phy-fs-ring1','phy-fs-lpf','phy-noise']
   },
   panels:[
     {x:344,y:24,w:1078,h:852,tone:'warm',title:'TOR JEDNEGO MANUALU — WYKONYWANY NIEZALEŻNIE 2× (GÓRNY I DOLNY)',meta:'3½ oktawy · ok. 70 cm manualu',ty:20},
-    {x:372,y:636,w:1026,h:230,tone:'violet',title:'EFEKTY ZEWNĘTRZNE — TONUMSETZER TU1 (SALA, 1965) · OPCJONALNY, STUDYJNY',tx:14,ty:20}
+    {x:372,y:636,w:1026,h:230,tone:'violet',title:'EFEKTY ZEWNĘTRZNE — FREQUENCY SHIFTER SALI (TONUMSETZER TU1, 1965) · OPCJONALNY',tx:14,ty:20}
   ],
   texts:[
-    {x:386,y:828,t:'Podwójna heterodynacja: S → ×C → filtr kwarcowy (C+S) → ×C₁ (C₁ = C − Δf) → LPF → S + Δf · zakres ok. −5…+3 kHz · konstrukcja Dr. Kamphausen GmbH (1965), na podstawie prac Hecka i Bürcka (1953).'}
+    {x:386,y:820,t:'Sala przesuwał widmo metodą podwójnej heterodyny: dźwięk mieszany z nośną C trafiał do filtru kwarcowego (zostawała wstęga C+S), a potem do drugiego mieszacza.'},
+    {x:386,y:836,t:'Drugi mieszacz używał nośnej C₁ = C − Δf, a filtr dolnoprzepustowy zostawiał S + Δf (zakres ok. −5…+3 kHz). Konstrukcja: Dr. Kamphausen GmbH, 1965.'}
   ],
   nodes:[
     {
@@ -1242,7 +1297,7 @@ DIAGRAMS.physical={
       ],links:['hist','dm','readme']}
     },
     {
-      id:'phy-levels',x:950,y:64,w:132,h:96,kind:'mix',layer:'audio',title:'Poziomy K1–K4',sub:'osobno dla każdej',lines:['→ wspólna suma'],
+      id:'phy-levels',x:950,y:64,w:136,h:96,kind:'mix',layer:'audio',title:'Głośność 4 tonów',sub:'osobno dla każdego',lines:['→ wspólna suma'],
       info:{cat:'Regulacja poziomu',lead:'Każda z czterech subharmonicznych ma własny regulator intensywności (poziomu); dopiero suma czterech ważonych sygnałów wchodzi na wspólną szynę.',rows:[
         ['Zakres','Cztery niezależne regulatory poziomu — według źródeł każda subharmoniczna może być niezależnie kształtowana pod względem wysokości, barwy i głośności.'],
         ['W urządzeniu','Odpowiednikiem są gałki <code>K1…K4 Mix</code> (0–100%) oraz dodatkowo <code>K1…K4 Pan</code>; miks jest sumowany na wspólnej szynie.']
@@ -1257,7 +1312,7 @@ DIAGRAMS.physical={
       ],links:['hist','readme']}
     },
     {
-      id:'phy-aux',x:736,y:204,w:190,h:82,kind:'osc',layer:'audio',title:'Neben-Oszillator',sub:'niezależna częstotliwość',lines:['dudnienia · fazowanie · interwały'],readout:'aux',
+      id:'phy-aux',x:736,y:204,w:190,h:82,kind:'osc',layer:'audio',title:'Oscylator pomocniczy',sub:'Neben-Oszillator · niezależny',lines:['dudnienia · fazowanie · interwały'],readout:'aux',
       info:{cat:'Oscylator pomocniczy',lead:'Neben-Oszillator to dodatkowy oscylator o częstotliwości nastawianej niezależnie od masteru; daje dudnienia, efekty fazowe, vibrato oraz interwały niedostępne przez dzielniki.',rows:[
         ['Niezależność','Nie jest dzielnikiem masteru — ma własną nastawę częstotliwości i własny poziom; wchodzi na wspólną sumę obok czterech subharmonicznych.'],
         ['W urządzeniu','Ograniczony do dostrojenia <code>f_aux = f0·2^(Aux Frequenz/1200)</code>, Aux Frequenz 0–12 ct, z poziomem Aux Mix 0–8 V — daje wolne dudnienie/celestę, a nie niezależny ton.'],
@@ -1289,7 +1344,7 @@ DIAGRAMS.physical={
       ],links:['hist','doepfer','readme']}
     },
     {
-      id:'phy-amp',x:1072,y:344,w:150,h:124,kind:'amp',layer:'audio',title:'Kanal-Verstärker',sub:'(VCA)',lines:['napęd: nacisk manualu','lub Schlagwerk 1 / 2','(przełącznik 3-poz.)','płynny rezystor','→ pianissimo'],
+      id:'phy-amp',x:1072,y:344,w:150,h:124,kind:'amp',layer:'audio',title:'Wzmacniacz kanału',sub:'Kanal-Verst. (VCA)',lines:['napęd: nacisk manualu','lub Schlagwerk 1 / 2','(przełącznik 3-poz.)','płynny rezystor','→ pianissimo'],
       info:{cat:'Wzmacniacz kanału',lead:'Kanal-Verstärker działa jak VCA: zwykle steruje nim pionowe położenie manualu (nacisk), ale trójpozycyjny przełącznik pozwala wybrać Schlagwerk 1 albo Schlagwerk 2.',rows:[
         ['Sterowanie','Głębokość wciśnięcia płyty manualu → napięcie sterujące wzmocnieniem; płynne rezystory glicerynowe pod manualem pozwalają precyzyjnie kontrolować pianissimo.'],
         ['Schlagwerk','W trybie triggered obwiednie A/R Schlagwerk przejmują wzmacniacz kanału; w trybie free-running działa jak LFO.'],
@@ -1297,7 +1352,7 @@ DIAGRAMS.physical={
       ],links:['hist','doepfer','readme']}
     },
     {
-      id:'phy-sumamp',x:1244,y:344,w:150,h:124,kind:'amp',layer:'audio',title:'Summen-Verstärker',sub:'(VCA)',lines:['napęd: pedał (przód/tył)','głośność całkowita toru','drugi VCA w torze','→ wyjście manualu'],
+      id:'phy-sumamp',x:1244,y:344,w:150,h:124,kind:'amp',layer:'audio',title:'Wzmacniacz główny',sub:'Summen-Verst. (VCA)',lines:['napęd: pedał (przód/tył)','głośność całkowita toru','drugi VCA w torze','→ wyjście manualu'],
       info:{cat:'Wzmacniacz sumujący',lead:'Summen-Verstärker to kolejny VCA sterowany pionowym ruchem pedału (przód/tył), regulujący głośność całkowitą danego toru.',rows:[
         ['Dynamika','Głośność jest wynikiem dwóch czynników: nacisku na manual (Kanal-Verstärker) i pozycji pedału (Summen-Verstärker).'],
         ['Skrzyżowanie','Pedał sterujący danym manualem jest przypisany skrzyżowanie: lewy → górny manual / prawa ręka, prawy → dolny manual / lewa ręka.'],
@@ -1312,7 +1367,7 @@ DIAGRAMS.physical={
       ],links:['hist','doepfer']}
     },
     {
-      id:'phy-fs-ring1',x:388,y:704,w:194,h:86,kind:'fx',layer:'extra',title:'Modulator × C',sub:'pierścieniowy · nośna C',lines:['S ± C → wstęgi boczne','górna wstęga C + S'],
+      id:'phy-fs-ring1',x:388,y:704,w:194,h:86,kind:'fx',layer:'extra',title:'Pierwszy mieszacz × C',sub:'pierścieniowy · nośna C',lines:['S ± C → wstęgi boczne','górna wstęga C + S'],
       info:{cat:'Tonumsetzer TU1 · pierwszy modulator',lead:'Pierwszy modulator pierścieniowy miesza sygnał wejściowy S z nośną ultradźwiękową C (generowaną termostatowanym generatorem kwarcowym), dając wstęgi boczne C ± S.',rows:[
         ['Wejście','Sygnał audio z instrumentu (S) i ultradźwiękowa nośna C.'],
         ['Wyjście','Wstęgi boczne C−S i C+S; filtr kwarcowy wybiera górną wstęgę C+S.'],
@@ -1328,7 +1383,7 @@ DIAGRAMS.physical={
       ],links:['hist','dm','readme']}
     },
     {
-      id:'phy-fs-ring2',x:808,y:704,w:194,h:86,kind:'fx',layer:'extra',title:'Drugi modulator × C₁',sub:'C₁ = C − Δf',lines:['miesza (C+S) z C₁','różnica = S + Δf'],
+      id:'phy-fs-ring2',x:808,y:704,w:194,h:86,kind:'fx',layer:'extra',title:'Drugi mieszacz × C₁',sub:'C₁ = C − Δf',lines:['miesza (C+S) z C₁','różnica = S + Δf'],
       info:{cat:'Tonumsetzer TU1 · drugi modulator',lead:'Drugi modulator pierścieniowy miesza górną wstęgę C+S z nośną C₁ różniącą się od C o Δf; w wyniku powstają suma i różnica.',rows:[
         ['Wzór','<code>(C + S) − C₁ = S + Δf</code>, gdy <code>C₁ = C − Δf</code>; filtr dolnoprzepustowy zatrzymuje składową sumy i przenosi S+Δf z powrotem do pasma audio.'],
         ['Efekt','Każda składowa widma jest przesunięta o stałą wartość Δf w hercach: np. 200 Hz i 400 Hz po przesunięciu +400 Hz dają 600 Hz i 800 Hz (stosunek 3:4, kwarta — nie tercja).'],
@@ -1366,7 +1421,7 @@ DIAGRAMS.physical={
     {id:'e-master-sync',from:'phy-master',to:'phy-sync',type:'audio',layer:'audio',pts:[[540,118],[566,118]],desc:'Piła masteru → lampa kompensująca/odwracająca fazę (patent Sali).'},
     {id:'e-sync-subs',from:'phy-sync',to:'phy-subs',type:'audio',layer:'audio',pts:[[710,114],[736,114]],desc:'Skompensowany sygnał synchronizacji → cztery generatory subharmoniczne.'},
     {id:'e-subs-levels',from:'phy-subs',to:'phy-levels',type:'audio',layer:'audio',pts:[[926,112],[950,112]],desc:'Cztery wyjścia subharmoniczne → osobne regulatory poziomu.'},
-    {id:'e-levels-bus',from:'phy-levels',to:'phy-bus',type:'audio',layer:'audio',pts:[[1082,112],[1100,112],[1100,128],[1120,128]],desc:'Suma czterech ważonych subharmonicznych → wspólna suma.'},
+    {id:'e-levels-bus',from:'phy-levels',to:'phy-bus',type:'audio',layer:'audio',pts:[[1086,112],[1100,112],[1100,128],[1120,128]],desc:'Suma czterech ważonych subharmonicznych → wspólna suma.'},
     {id:'e-bus-filters',from:'phy-bus',to:'phy-filters',type:'audio',layer:'audio',pts:[[1220,160],[1220,296],[955,296],[955,344]],desc:'Wspólna suma manualu wchodzi równolegle do czterech filtrów formantowych (BP/LP).'},
     {id:'e-filters-amp',from:'phy-filters',to:'phy-amp',type:'audio',layer:'audio',pts:[[1050,408],[1072,408]],desc:'Wyjścia czterech filtrów (mieszane zależnie od zworek) → Kanal-Verstärker.'},
     {id:'e-amp-sumamp',from:'phy-amp',to:'phy-sumamp',type:'audio',layer:'audio',pts:[[1222,406],[1244,406]],desc:'Kanal-Verstärker (VCA sterowany naciskiem manualu lub Schlagwerk) → Summen-Verstärker.'},
@@ -1378,19 +1433,19 @@ DIAGRAMS.physical={
     {id:'e-ring2-lpf',from:'phy-fs-ring2',to:'phy-fs-lpf',type:'extra',layer:'extra',pts:[[1002,747],[1018,747]],desc:'Różnica (C+S) − C₁ = S+Δf → filtr dolnoprzepustowy i wyjście.'}
   ],
   notes:[
-    {title:'Jedna nuta = akord subharmoniczny',text:'Każdy manual jest monofoniczny, ale cztery tyratrony dzielą master przez n: <code>f_n = f_master/n</code>. Dają czyste stosunki całkowite i „molowy” szereg lustrzany względem harmonicznych; wyjścia są piłokształtne.'},
-    {title:'Dwa niezależne manuale, nie dwa głosy',text:'Górny i dolny manual mają własne master, 4 subharmoniczne, 3 mixture, aux, 4 filtry, wzmacniacze i pedał. W ReMixturTrautonium 2 głosy dzielą wszystkie parametry brzmieniowe — to nie jest dwumanuałowość.'},
-    {title:'Wspólna suma przed czterema filtrami',text:'Cztery subharmoniczne, aux i szum sumują się przed filtrami; cztery filtry BP/LP kształtują cały akord. Przy przesterowaniu dają „efekt trąbki”, a połączenia z sumatorami ustalają zworki.'},
-    {title:'Dynamika, Schlagwerk i TU1',text:'Nacisk manualu → Kanal-Verstärker, pedał → Summen-Verstärker. Schlagwerk to 2× A/R (triggered / free-run LFO), metronom i Abklinggerät; zewnętrzny Tonumsetzer TU1 (1965) to frequency shifter z podwójną heterodyną, nie pitch shifter.'}
+    {title:'Jedna nuta zamienia się w akord',text:'Każdy manual jest monofoniczny, ale cztery lampowe generatory dzielą częstotliwość masteru przez różne liczby całkowite: <code>f_n = f_master/n</code>. Powstają z tego czyste interwały — akord subharmoniczny o „molowym” brzmieniu, innym niż zwykłe harmoniczne.'},
+    {title:'Dwa manuale to nie dwa głosy',text:'Górny i dolny manual mają własne: master, cztery subharmoniczne, swoje trzy mixture, oscylator pomocniczy, filtry, wzmacniacze i pedał. W ReMixturTrautonium dwa głosy dzielą natomiast wszystkie ustawienia brzmienia — to nie jest ta sama niezależność.'},
+    {title:'Filtry kształtują cały akord',text:'Tony akordu, oscylator pomocniczy i szum najpierw się sumują, a dopiero potem trafiają do czterech filtrów formantowych. Każdy filtr może pracować jako środkowo- lub dolnoprzepustowy, a przy przesterowaniu daje charakterystyczny „efekt trąbki”.'},
+    {title:'Głośność, dodatki i frequency shifter',text:'Nacisk manualu otwiera wzmacniacz kanału, a pedał — wzmacniacz końcowy. Schlagwerk dodaje obwiednie i rytmiczne efekty, a zewnętrzny Tonumsetzer TU1 (1965) to frequency shifter z podwójną heterodyną — przesuwa widmo, a nie tylko podnosi wysokość dźwięku.'}
   ],
   sourceRefs:['hist','dm','salafonds','doepfer','patent','readme','vst'],
   sim:{
-    title:'Symulator poglądowy — master, przykładowe mixture i niezależny aux',
-    note:'Zakres masteru wg źródeł: ok. 392–4186 Hz, czyli G4–C8 w oznaczeniach naukowych (w źródłach Helmholtza: g1–c5). Trzy mixture są <b>przykładami ilustracyjnymi</b> (dokumentacja nie podaje kompletnych zapisów z instrumentu); aux jest niezależny od masteru. <b>Wartości liczone z formuł, bez dźwięku.</b>',
+    title:'Sprawdź na liczbach: master, przykładowe mixture i oscylator pomocniczy',
+    note:'Zmień nutę masteru, wybierz przykładowy zestaw podziałów i ustaw częstotliwość oscylatora pomocniczego. Zakres masteru to około 392–4186 Hz (G4–C8 w oznaczeniach naukowych, w źródłach: g1–c5). Uwaga: dokumentacja nie podaje pełnych zapisów mixture z instrumentu, więc trzy zestawy są tylko ilustracją. To tylko poglądowe obliczenia — <b>strona nie odtwarza dźwięku</b>.',
     controls:[
-      {id:'note',type:'range',label:'Master (nuta, G4–C8)',min:67,max:108,step:1,value:72,display:function(v){return noteName(v)+' · '+hz(440*Math.pow(2,(v-69)/12));}},
-      {id:'mixture',type:'seg',label:'Przykładowe mixture (÷n)',value:'a',options:[['a','3·4·5·6'],['b','2·4·5·8'],['c','1·2·4·8']]},
-      {id:'auxhz',type:'range',label:'Neben-Oszillator (niezależny)',min:80,max:800,step:1,value:330,display:function(v){return f2(v,0)+' Hz';}}
+      {id:'note',type:'range',label:'Nuta masteru (G4–C8)',min:67,max:108,step:1,value:72,display:function(v){return noteName(v)+' · '+hz(440*Math.pow(2,(v-69)/12));}},
+      {id:'mixture',type:'seg',label:'Przykładowe mixture (podziały)',value:'a',options:[['a','3·4·5·6'],['b','2·4·5·8'],['c','1·2·4·8']]},
+      {id:'auxhz',type:'range',label:'Oscylator pomocniczy (Hz)',min:80,max:800,step:1,value:330,display:function(v){return f2(v,0)+' Hz';}}
     ],
     compute:function(v){
       const mix={a:{name:'3·4·5·6',divs:[3,4,5,6]},b:{name:'2·4·5·8',divs:[2,4,5,8]},c:{name:'1·2·4·8',divs:[1,2,4,8]}}[v.mixture];
@@ -1402,12 +1457,107 @@ DIAGRAMS.physical={
           subs:['÷'+mix.divs[0]+' '+hz(f[0])+' · ÷'+mix.divs[1]+' '+hz(f[1]),'÷'+mix.divs[2]+' '+hz(f[2])+' · ÷'+mix.divs[3]+' '+hz(f[3])],
           aux:['f = '+hz(v.auxhz)+' (niezależny)']
         },
-        summary:'Master <strong>'+noteName(v.note)+'</strong> = <code>'+hz(f0)+'</code>; przykładowe mixture <strong>'+mix.name+'</strong> → <code>'+f.map(hz).join(' · ')+'</code>. Neben-Oszillator: <code>'+hz(v.auxhz)+'</code> (niezależny od masteru). W oryginale każdy manual ma własny zestaw; w urządzeniu 3 globalne banki i aux dostrajany tylko o 0–12 ct.'
+        summary:'Master <strong>'+noteName(v.note)+'</strong> = <code>'+hz(f0)+'</code>. Przykładowe mixture <strong>'+mix.name+'</strong> dzieli go na: '+mix.divs.map(function(n,i){return '<code>'+hz(f[i])+'</code> (÷'+n+')';}).join(', ')+'. Oscylator pomocniczy gra niezależne <code>'+hz(v.auxhz)+'</code>. W oryginale każdy manual ma własne mixture; w ReMixturTrautonium są trzy globalne banki, a oscylator pomocniczy można tylko lekko rozstroić (0–12 centów).'
       };
     }
   }
 };
 
+
+/* =========================================================================
+   WYJAŚNIENIA „W SKRÓCIE” — prostym językiem, dla każdego bloku
+   ========================================================================= */
+const PLAIN={
+  /* ReMixturTrautonium v1.1 */
+  'dev-midiin':'Tutaj wchodzi wszystko, co wysyła klawiatura, Osmose albo kontroler: nuty, kółko modulacji i gesty MPE.',
+  'dev-midiparse':'Blok rozdziela komunikat MIDI na nuty (kiedy i jak mocno naciśnięto klawisz) oraz polecenia CC, np. ruch kółka modulacji.',
+  'dev-poly':'Decyduje, który z dwóch głosów zagra nową nutę i co zrobić, gdy trzymasz kilka klawiszy. W trybie Legato wysokość płynie bez ponownego ataku.',
+  'dev-bank':'Bank to jeden z trzech zestawów czterech dzielników. Przełączasz go menu lub kółkiem modulacji (CC1) i zmieniasz cały akord naraz.',
+  'dev-ui':'To pokrętła, menu i przełączniki widoczne w urządzeniu. Ich ustawienia trafiają do części, która liczy dźwięk.',
+  'dev-osmose':'Tłumaczy gesty z Osmose i kontrolerów (np. pochylenie klawisza, docisk, suwak CC74) na sygnały sterujące wysokością, głośnością i filtrami.',
+  'dev-params':'Wszystkie pokrętła zapisują swoje wartości w jednym miejscu, z którego korzysta generator dźwięku.',
+  'dev-pitch':'Z nuty MIDI robi podstawową częstotliwość głosu (master) i napięcie, które mówi filtrom, jak wysoko ma grać dźwięk. Uwzględnia portamento, transpozycję, strój i wibrato.',
+  'dev-vib':'Powoli kołysze wysokością dźwięku (2–8 razy na sekundę). Po naciśnięciu nuty wibrato się rozkręca, a po puszczeniu wygasa.',
+  'dev-master':'Główna częstotliwość danego głosu. Przez dzielenie powstają z niej cztery tony akordu i dodatkowy oscylator pomocniczy.',
+  'dev-k1':'Pierwszy z czterech tonów akordu. Powstaje przez podzielenie częstotliwości masteru; Swarf łagodzi najwyższe składowe, żeby brzmienie było mniej ostre.',
+  'dev-k2':'Drugi ton akordu — kolejna piła podzielona przez wybrany dzielnik i wygładzona przez Swarf.',
+  'dev-k3':'Trzeci ton akordu — również piła podzielona przez dzielnik i wygładzona przez Swarf.',
+  'dev-k4':'Czwarty ton akordu. Dodatkowo działa tu Nachbar, który może ten jeden ton lekko obniżyć.',
+  'dev-aux':'Dodatkowa piła tuż obok masteru (różnica do 12 centów). Daje wolne dudnienie i efekt podobny do celesty.',
+  'dev-bus':'Tu spotykają się cztery tony akordu i oscylator pomocniczy. Dopiero ta wspólna suma trafia do filtrów — dlatego każdy filtr kształtuje cały akord, a nie pojedynczy kanał.',
+  'dev-f1':'Filtr kanału 1: najpierw odcina najniższe składowe (górnoprzepustowy), potem wybiera pasmo wokół ustawionej częstotliwości (środkowoprzepustowy). Rezonans podbija okolice tej częstotliwości.',
+  'dev-f2':'Filtr kanału 2 o takiej samej budowie i zasadzie działania jak filtr kanału 1, ale z własnymi ustawieniami wysokości i rezonansu.',
+  'dev-f3':'Filtr kanału 3 o takiej samej budowie i zasadzie działania jak filtr kanału 1, ale z własnymi ustawieniami wysokości i rezonansu.',
+  'dev-f4':'Filtr kanału 4 o takiej samej budowie i zasadzie działania jak filtr kanału 1, ale z własnymi ustawieniami wysokości i rezonansu.',
+  'dev-mix':'Ustawia głośność i miejsce na scenie stereo dla każdego z czterech przefiltrowanych sygnałów, a potem sumuje je w parę lewa/prawa.',
+  'dev-env':'Obwiednia decyduje, jak dźwięk narasta, opada i wybrzmiewa. Suwak Gate/ADSR wybiera, ile ma być płynnej obwiedni, a ile zwykłego otwarcia bramki.',
+  'dev-amp':'Skaluje głośność całego głosu zależnie od obwiedni i siły naciśnięcia klawisza (velocity).',
+  'dev-sum':'Dodaje do siebie oba głosy i lekko ścisza całość, gdy mocniej naciskasz klawisz na Osmose (MPE Press).',
+  'dev-fslpf':'Odcina najwyższe częstotliwości na wejściu ścieżki, w której dźwięk będzie przesuwany.',
+  'dev-fsap':'Rozdziela sygnał na dwie kopie przesunięte w fazie o 90°. Dzięki temu można później przesunąć całe widmo w górę lub w dół, nie zmieniając tempa odtwarzania.',
+  'dev-fsmod':'Przesuwa wszystkie składowe dźwięku o stałą liczbę herców. Powolny generator (LFO) może dodatkowo kołysać tym przesunięciem.',
+  'dev-fshp':'Usuwa składową stałą (DC) z przesuniętego sygnału, żeby na wyjściu nie było niepotrzebnego „podmuchu” przy zerowej częstotliwości.',
+  'dev-fsmix':'Wybierasz, ile zostawić oryginalnego dźwięku, a ile przesuniętego: 0% to czysty oryginał, 100% to tylko dźwięk przesunięty.',
+  'dev-out':'Ustawia końcową głośność, zabezpiecza wyjście przed przesterowaniem i wysyła sygnał stereo do Ableton Live.',
+
+  /* Neumixturtrautonium (VST 2005) */
+  'vst-midi':'Wejście MIDI wtyczki: nuty, siła nacisku, kółko modulacji i inne komunikaty.',
+  'vst-ctl':'Odpowiada za naukę przypisań kontrolerów MIDI (knob → parametr) i zapisanie ich do pliku. W nowym urządzeniu tę rolę przejmuje Ableton Live.',
+  'vst-params':'Wszystkie suwaki i listy rozwijane wtyczki oraz zapisane dla nich presety.',
+  'vst-miditocv':'Zamienia nuty MIDI na napięcia: wysokość, głośność i bramkę (informację, czy klawisz jest wciśnięty).',
+  'vst-controllers':'Wybiera, które komunikaty CC mają sterować bankiem, poziomem podtrzymania i zwalnianiem dźwięku.',
+  'vst-bank':'Trzy zestawy dzielników częstotliwości; wybór banku zmienia wszystkie cztery tony naraz.',
+  'vst-tuner':'Strojenie globalne: oktawa, precyzyjna korekta i dodatkowe rozstrojenie Aux Frequenz. W tej wtyczce Aux Frequenz rozstraja wszystkie tony, nie tylko oscylator pomocniczy.',
+  'vst-temper':'Moduł próbujący poprawiać strój. Działa jednak skokowo i ma błąd, dlatego w ReMixturTrautonium zastąpiono go własnym, płynnym strojeniem.',
+  'vst-vibrato':'Powolne kołysanie wysokością dźwięku, które narasta po naciśnięciu klawisza i wygasa po jego puszczeniu.',
+  'vst-dead':'Dwa fragmenty, które w oryginalnej wtyczce nic nie robią, bo ich wyjścia nie są podłączone do dalszej części.',
+  'vst-pitchbus':'Wspólna „magistrala wysokości”: suma wszystkich ustawień, które podnoszą lub obniżają dźwięk. Korzystają z niej wszystkie kanały.',
+  'vst-div':'Dzieli częstotliwość z magistrali przez 2·n, żeby uzyskać cztery tony subharmoniczne. Kanał 4 można dodatkowo obniżyć suwakiem Nachbar.',
+  'vst-k1':'Pierwszy z czterech tonów akordu: oscylator wytwarza piłę, Swarf ją wygładza, a WaveShaper nadaje kształt zapisany w presecie.',
+  'vst-k2':'Drugi ton akordu — tak samo jak kanał 1: piła z oscylatora, wygładzenie Swarf i kształt z WaveShapera.',
+  'vst-k3':'Trzeci ton akordu — piła z oscylatora, wygładzenie Swarf i kształt z WaveShapera.',
+  'vst-k4':'Czwarty ton akordu — jak pozostałe kanały, ale dodatkowo z możliwością obniżenia przez Nachbar.',
+  'vst-aux':'Dodatkowy oscylator bez podziału. W tej wtyczce korzysta z tej samej magistrali wysokości co pozostałe kanały.',
+  'vst-bus':'Tu spotykają się wszystkie tony. Wspólna suma trafia do ośmiu filtrów (po dwa na kanał).',
+  'vst-f1':'Filtr kanału 1: najpierw górnoprzepustowy, potem środkowoprzepustowy. W kanale 1 drugi filtr ma błąd w oryginalnym grafie — nowe urządzenie go nie powtarza.',
+  'vst-f2':'Filtr kanału 2: najpierw odcina dół, potem wybiera pasmo wokół ustalonej częstotliwości. Wszystkie filtry pracują na tej samej wspólnej sumie.',
+  'vst-f3':'Filtr kanału 3 o tej samej zasadzie: górnoprzepustowy, a za nim środkowoprzepustowy, oba na wspólnej sumie akordu.',
+  'vst-f4':'Filtr kanału 4 o tej samej zasadzie: górnoprzepustowy, a za nim środkowoprzepustowy, oba na wspólnej sumie akordu.',
+  'vst-pan':'Ustawia głośność i miejsce w stereo każdego z czterech kanałów, a potem łączy je w parę lewa/prawa.',
+  'vst-vca':'Bramkuje cały dźwięk: przepuszcza go tylko wtedy, gdy obwiednia na to pozwala.',
+  'vst-gatebus':'Wspólna linia „otwierania” dźwięku: łączy informację o wciśniętym klawiszu z obwiedniami i steruje wzmocnieniem oraz innymi blokami.',
+  'vst-adsr':'Obwiednie główne decydują, jak dźwięk narasta, opada i wybrzmiewa. Suwak GateOrADSRMix wybiera między płynną obwiednią a szybkim otwarciem bramki.',
+  'vst-damp':'Dodatkowa, krótka obwiednia, która przy wybranym ustawieniu skraca wybrzmienie głównego dźwięku (Damp).',
+  'vst-clock':'Zegar rytmiczny, który w oryginalnej wtyczce może otwierać obwiednie w rytmie tempa. W nowym urządzeniu nie jest używany.',
+  'vst-reverb':'Pogłos wtyczki. W ReMixturTrautonium został świadomie usunięty.',
+  'vst-predelay':'Opóźnienie i filtr górnoprzepustowy przed dalszą obróbką pogłosu.',
+  'vst-pitchshift':'To nie jest frequency shifter, tylko efekt oparty na opóźnieniach, który ma zmieniać wysokość dźwięku. W grafie ma podejrzane połączenia, dlatego w nowym urządzeniu zastąpiono go zupełnie innym układem.',
+  'vst-out':'Ostatni miks: wybiera, ile zostawić pogłosu, a ile przesuniętej ścieżki, i wysyła sygnał na wyjście.',
+
+  /* Mixturtrautonium Oskara Sali */
+  'phy-manual':'Odpowiednik klawiatury: struna nad metalową płytą. Miejsce dotyku ustala wysokość dźwięku, a głębokość wciśnięcia — głośność.',
+  'phy-pedal':'Pedał reguluje głośność całego manualu i przełącza jego trzy zestawy podziałów. Lewy pedał należy do górnego manualu, prawy do dolnego.',
+  'phy-mixture':'Mixture to zapisany zestaw czterech dzielników. Instrument ma trzy takie zestawy na każdy manual, a przełączniki oktawowe pozwalają szybko zmienić rejestr.',
+  'phy-schlagwerk':'Dodatkowy „perkusyjny” układ Sali: obwiednie mogą działać jak szybki atak i wybrzmienie albo jak powtarzające się falowanie głośności.',
+  'phy-metronome':'Mechaniczny metronom, który może rytmicznie zmieniać podział, uruchamiać wybrzmienie i na chwilę uciszać wyjście (efekt podobny do mandoliny).',
+  'phy-master':'Główny oscylator manualu. Gra piłę, od której przez podział powstają cztery tony akordu. Wysokość wynika z miejsca dotknięcia struny.',
+  'phy-sync':'Układ, który dba o to, żeby generatory subharmoniczne pewnie „łapały” rytm masteru nawet przy wysokich dźwiękach. To rozwiązanie z patentu Sali.',
+  'phy-subs':'Cztery lampowe generatory, z których każdy dzieli częstotliwość masteru przez wybraną liczbę całkowitą. Razem tworzą akord subharmoniczny.',
+  'phy-levels':'Osobne regulatory głośności czterech tonów akordu — można podbić jedne i wyciszyć inne.',
+  'phy-bus':'Suma czterech tonów, oscylatora pomocniczego i ewentualnie szumu. Ta całość trafia do filtrów formantowych.',
+  'phy-aux':'Dodatkowy oscylator o niezależnej częstotliwości. Daje dudnienia, efekty fazowe i interwały, których nie da się uzyskać przez zwykłe dzielenie.',
+  'phy-noise':'Generator szumu dodany później. Szum może przechodzić przez filtry albo być prowadzony obok nich.',
+  'phy-twin':'Instrument ma dwa niezależne manuale. Każdy ma własny master, cztery subharmoniczne, swoje mixture, filtry, wzmacniacze i pedał — można grać dwie różne linie naraz.',
+  'phy-filters':'Cztery filtry formantowe na manual. Wszystkie pracują na wspólnej sumie akordu; można ustawiać ich częstotliwość, rezonans i poziom, a przy przesterowaniu dają charakterystyczny „efekt trąbki”.',
+  'phy-amp':'Wzmacniacz kanału sterowany naciskiem manualu. Zamiast niego mogą go otwierać obwiednie Schlagwerk.',
+  'phy-sumamp':'Wzmacniacz główny sterowany pedałem — ustawia głośność całego manualu.',
+  'phy-out':'Wyjście dźwięku z manualu; z niego sygnał może trafić do zewnętrznych efektów.',
+  'phy-fs-ring1':'Pierwszy mieszacz frequency shiftera: łączy dźwięk z ultradźwiękową nośną, tworząc dwie wstęgi boczne.',
+  'phy-fs-quartz':'Bardzo selektywny filtr kwarcowy wybiera jedną z wstęg — dzięki temu powstaje sygnał jednowstęgowy (SSB).',
+  'phy-fs-ring2':'Drugi mieszacz łączy wybraną wstęgę z drugą nośną. W wyniku wszystkie składowe dźwięku zostają przesunięte o stałą różnicę częstotliwości.',
+  'phy-fs-lpf':'Filtr dolnoprzepustowy zatrzymuje niepotrzebne wysokie składowe i przepuszcza przesunięty dźwięk do wyjścia.',
+  'phy-fs-tape':'Inne efekty studyjne używane przez Salę: taśma, delay i pogłos — nie należą do samego frequency shiftera.'
+};
 
 /* =========================================================================
    SILNIK: render SVG, interakcje, symulator
@@ -1485,7 +1635,7 @@ function buildPanel(diag){
     '</div></div>';
 
   const st={
-    id:diag.id, selected:null, zoom:1, anim:state.anim, ready:false, sim:{}, layerInputs:{},
+    id:diag.id, selected:null, zoom:1, anim:state.anim, ready:false, sim:{}, layerInputs:{}, showDetails:false,
     panel:panel,
     stage:$('.stage',panel), scroll:$('.diagram-scroll',panel), inspector:$('.inspector',panel),
     simCard:$('.sim-card',panel), svg:null, edgeEls:{}, nodeEls:{}, readoutEls:{}, edgeDots:{},
@@ -1536,11 +1686,16 @@ function buildPanel(diag){
   // symulator
   buildSim(diag,st);
   // inspector: delegacja
+  st.inspector.addEventListener('toggle',function(ev){
+    if(ev.target&&ev.target.classList&&ev.target.classList.contains('insp-details'))st.showDetails=ev.target.open;
+  },true);
   st.inspector.addEventListener('click',function(ev){
     const jump=ev.target.closest('[data-jump-node]');
     if(jump){select({type:'node',id:jump.getAttribute('data-jump-node')},diag,st,true,true);return;}
     const jumpEdge=ev.target.closest('[data-jump-edge]');
     if(jumpEdge){select({type:'edge',id:jumpEdge.getAttribute('data-jump-edge')},diag,st,true);return;}
+    const gloss=ev.target.closest('[data-open-glossary]');
+    if(gloss){ev.preventDefault();const det=document.getElementById('slowniczek');if(det){det.open=true;det.scrollIntoView({behavior:reduced?'auto':'smooth',block:'center'});}return;}
     const clear=ev.target.closest('[data-action="clear"]');
     if(clear){select(null,diag,st,true);}
   });
@@ -1745,12 +1900,13 @@ function renderInspector(diag,st){
   const sel=st.selected;
   const ov=diag.overview;
   if(!sel){
+    const glossTip='<strong>Nie znasz jakiegoś pojęcia?</strong> Rozwiń <a href="#slowniczek" data-open-glossary>słowniczek pod zakładkami</a> — krótko wyjaśnia m.in. master, subharmoniczne, filtry, ADSR, LFO, MPE i SSB.';
     root.innerHTML=
       '<p class="insp-kicker">Przewodnik po diagramie</p>'+
       '<h3 class="insp-title">Jak czytać ten diagram</h3>'+
       '<p class="insp-sub">'+ov.title+'</p>'+
       '<p class="insp-lead">'+ov.guide+'</p>'+
-      '<ul class="insp-tips">'+ov.tips.map(function(t){return '<li>'+t+'</li>';}).join('')+'</ul>'+
+      '<ul class="insp-tips"><li>'+glossTip+'</li><li><strong>Szczegóły techniczne są domyślnie ukryte.</strong> Po kliknięciu bloku najpierw widać wyjaśnienie „W skrócie”; wzory i oznaczenia z grafu (np. N0001, P0, #1251) rozwiniesz przyciskiem „Pokaż szczegóły techniczne”.</li>'+ov.tips.map(function(t){return '<li>'+t+'</li>';}).join('')+'</ul>'+
       '<div class="insp-sec"><p class="insp-sec-label">Węzły kluczowe</p>'+chipsHtml(diag,st,ov.keys)+'</div>'+
       linksHtml(diag,ov.links||diag.sourceRefs.slice(0,3))+
       '<p class="insp-placeholder">Kliknij dowolny blok albo linię na diagramie, aby zobaczyć szczegóły, wzory i powiązane pliki.</p>';
@@ -1760,12 +1916,14 @@ function renderInspector(diag,st){
     const n=diag.nodes.find(function(x){return x.id===sel.id;});
     if(!n)return;
     const info=n.info;
+    const techInner='<p class="insp-lead">'+info.lead+'</p>'+
+      (info.rows&&info.rows.length?'<dl class="insp-dl">'+info.rows.map(function(r){return '<div><dt>'+r[0]+'</dt><dd>'+r[1]+'</dd></div>';}).join('')+'</dl>':'');
     root.innerHTML=
       '<p class="insp-kicker">'+info.cat+'</p>'+
       '<h3 class="insp-title">'+n.title.replace(/\n/g,' ')+'</h3>'+
       (n.sub?'<p class="insp-sub">'+n.sub+'</p>':'')+
-      '<p class="insp-lead">'+info.lead+'</p>'+
-      (info.rows&&info.rows.length?'<dl class="insp-dl">'+info.rows.map(function(r){return '<div><dt>'+r[0]+'</dt><dd>'+r[1]+'</dd></div>';}).join('')+'</dl>':'')+
+      (PLAIN[n.id]?'<div class="insp-tldr"><span>W skrócie</span><p>'+PLAIN[n.id]+'</p></div>':'')+
+      '<details class="insp-details"'+(st.showDetails?' open':'')+'><summary>Pokaż szczegóły techniczne — wzory i nazwy z grafu</summary><div class="insp-details-body">'+techInner+'</div></details>'+
       relatedHtml(diag,st,n.id)+
       linksHtml(diag,info.links)+
       '<div class="insp-footer"><button class="btn" type="button" data-action="clear">Wyczyść trasę</button></div>';
@@ -1778,11 +1936,17 @@ function renderInspector(diag,st){
   const b=diag.nodes.find(function(x){return x.id===e.to;});
   const typeLabel={audio:'połączenie audio',control:'sterowanie / modulacja',extra:'warstwa dodatkowa lub zmodyfikowana',dead:'tor martwy / problem'}[e.type]||e.type;
   const layer=diag.layers.find(function(l){return l.id===e.layer;});
+  const aName=a?a.title.replace(/\n/g,' '):e.from, bName=b?b.title.replace(/\n/g,' '):e.to;
+  const edgePlain=e.type==='audio'?('Tędy płynie dźwięk: z bloku „'+aName+'” do bloku „'+bName+'”.')
+    :e.type==='control'?('Tędy płynie informacja sterująca, a nie sam dźwięk: z bloku „'+aName+'” do „'+bName+'”. Zmienia ustawienia, wysokość lub głośność.')
+    :e.type==='extra'?('To połączenie dodatkowe, opcjonalne albo pominięte w nowym urządzeniu: z „'+aName+'” do „'+bName+'”.')
+    :('To połączenie prowadzi donikąd — w oryginalnej wtyczce nic nie robi: z „'+aName+'” do „'+bName+'”.');
   root.innerHTML=
     '<p class="insp-kicker">Połączenie</p>'+
-    '<h3 class="insp-title">'+(a?a.title.replace(/\n/g,' '):e.from)+' <span style="color:var(--dim);font-weight:500">→</span> '+(b?b.title.replace(/\n/g,' '):e.to)+'</h3>'+
+    '<h3 class="insp-title">'+aName+' <span style="color:var(--dim);font-weight:500">→</span> '+bName+'</h3>'+
     '<p class="insp-sub">'+typeLabel+(layer?' · '+layer.label:'')+'</p>'+
-    '<p class="insp-lead">'+(e.desc||'Połączenie w grafie sygnałowym.')+'</p>'+
+    '<div class="insp-tldr"><span>W skrócie</span><p>'+edgePlain+'</p></div>'+
+    '<details class="insp-details"'+(st.showDetails?' open':'')+'><summary>Pokaż szczegóły techniczne — nazwy z grafu</summary><div class="insp-details-body"><p class="insp-lead">'+(e.desc||'Połączenie w grafie sygnałowym.')+'</p></div></details>'+
     '<div class="insp-sec"><p class="insp-sec-label">Bloki na końcach</p>'+
       '<div class="chips"><button class="chip" type="button" data-jump-node="'+e.from+'">'+a.title.replace(/\n/g,' ')+'</button><button class="chip" type="button" data-jump-node="'+e.to+'">'+b.title.replace(/\n/g,' ')+'</button></div>'+
     '</div>'+
