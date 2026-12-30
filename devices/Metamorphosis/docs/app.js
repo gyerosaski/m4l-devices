@@ -85,6 +85,9 @@
   }
   function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { var t = b; b = a % b; a = t; } return a; }
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function shapeMax() { return M.SHAPE_MAX; }
+  function idxListText(idxs) { return idxs.join('+'); }
+  function idxListHasZero(idxs) { return idxs.indexOf(0) >= 0; }
   function prefersReducedMotion() {
     return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
@@ -842,7 +845,7 @@
   // ------------------------------------------------------------------ contours widget
   function updateContours() {
     var L = contourLocal;
-    var shape = M.clampInt(L.shape, 0, 5);
+    var shape = M.clampInt(L.shape, 0, shapeMax());
     var A = clamp(Math.round(L.a), 1, 12);
     var phase = clamp(Math.round(L.phase), 0, 15);
     var k0 = clamp(Math.round(L.k0), 0, 31);
@@ -864,23 +867,30 @@
       '<span class="chip chip-orange">Kształt: <b>' + M.SHAPE_LABELS[shape] + '</b> — ' + M.contourDescription(shape) + '</span>' +
       '<span class="chip">Aktywne stopnie (A): <b>' + A + '</b></span>' +
       '<span class="chip">Faza: <b>' + phase + '</b></span>' +
-      '<span class="chip">Okres: <b>' + period + '</b> ' + plural(period, 'krok', 'kroki', 'kroków') + '</span>';
+      '<span class="chip">Okres: <b>' + period + '</b> ' + plural(period, 'krok', 'kroki', 'kroków') + '</span>' +
+      (shape === 11 ? '<span class="chip">Wielodźwięki: <b>Block</b> gra kilka nut w jednym kroku</span>' : '');
 
     var seqHtml = '';
     for (var j = 0; j < 16; j++) {
       var k = k0 + j;
-      var idx = M.contourIndex(shape, k + phase, A);
-      seqHtml += '<div class="seq-cell' + (idx === 0 ? ' is-zero' : '') + '" title="k=' + k + ', k+faza=' + (k + phase) + ' → idx ' + idx + '">' +
-        '<span class="seq-idx">' + idx + '</span><span class="seq-k">k ' + k + '</span></div>';
+      var idxs = M.contourIndices(shape, k + phase, A);
+      var idxTxt = idxListText(idxs);
+      var multi = idxs.length > 1;
+      var zero = idxListHasZero(idxs);
+      seqHtml += '<div class="seq-cell' + (zero ? ' is-zero' : '') + (multi ? ' is-multi' : '') +
+        '" title="k=' + k + ', k+faza=' + (k + phase) + ' → indeksy ' + idxTxt + '">' +
+        '<span class="seq-idx' + (multi ? ' is-multi' : '') + '">' + idxTxt + '</span><span class="seq-k">k ' + k + '</span></div>';
     }
     $('ct-seq').innerHTML = seqHtml;
 
     var matrix = '';
-    for (var s = 0; s < 6; s++) {
+    for (var s = 0; s < M.SHAPE_LABELS.length; s++) {
       var cells = '';
       for (var c = 0; c < 8; c++) {
-        var mi = M.contourIndex(s, k0 + c + phase, A);
-        cells += '<div class="ct-cell' + (mi === 0 ? ' is-zero' : '') + '" title="' + M.SHAPE_LABELS[s] + ', k=' + (k0 + c) + ' → idx ' + mi + '">' + mi + '</div>';
+        var mi = M.contourIndices(s, k0 + c + phase, A);
+        var miTxt = idxListText(mi);
+        cells += '<div class="ct-cell' + (idxListHasZero(mi) ? ' is-zero' : '') + (mi.length > 1 ? ' is-multi' : '') +
+          '" title="' + M.SHAPE_LABELS[s] + ', k=' + (k0 + c) + ' → indeksy ' + miTxt + '">' + miTxt + '</div>';
       }
       matrix += '<div class="ct-row' + (s === shape ? ' is-active' : '') + '">' +
         '<span class="ct-row-name">' + M.SHAPE_LABELS[s] + '</span><div class="ct-cells">' + cells + '</div></div>';
@@ -888,8 +898,8 @@
     $('ct-matrix').innerHTML = matrix;
 
     var aBtn = $('ct-apply-a'), bBtn = $('ct-apply-b');
-    if (aBtn) aBtn.textContent = 'Ustaw dla głosu A (teraz: ' + M.SHAPE_LABELS[clamp(sim.P.ashape, 0, 5)] + ')';
-    if (bBtn) bBtn.textContent = 'Ustaw dla głosu B (teraz: ' + M.SHAPE_LABELS[clamp(sim.P.bshape, 0, 5)] + ')';
+    if (aBtn) aBtn.textContent = 'Ustaw dla głosu A (teraz: ' + M.SHAPE_LABELS[clamp(sim.P.ashape, 0, shapeMax())] + ')';
+    if (bBtn) bBtn.textContent = 'Ustaw dla głosu B (teraz: ' + M.SHAPE_LABELS[clamp(sim.P.bshape, 0, shapeMax())] + ')';
   }
 
   // ------------------------------------------------------------------ drift widget
@@ -902,7 +912,7 @@
     setText('drift-a-out', String(A));
 
     var db = M.clampInt(P.driftbars, 0, 16), ds = M.clampInt(P.driftsteps, 1, 8);
-    var bphi = M.clampInt(P.bphase, 0, 15), shape = M.clampInt(P.bshape, 0, 5);
+    var bphi = M.clampInt(P.bphase, 0, 15), shape = M.clampInt(P.bshape, 0, shapeMax());
     var period = M.contourPeriod(shape, A);
     var nReturn = period > 1 ? period / gcd(period, ds) : 0;
     var returnBars = (db > 0 && period > 1) ? nReturn * db : null;
@@ -931,8 +941,10 @@
       var isReturn = (db > 0 && period > 1 && b > 0 && drift > 0 && drift % period === 0);
       var seq = '';
       for (var j = 0; j < 8; j++) {
-        var idx = M.contourIndex(shape, j + eff, A);
-        seq += '<span class="seq-pill' + (idx === 0 ? ' is-zero' : '') + '">' + idx + '</span>';
+        var idxs = M.contourIndices(shape, j + eff, A);
+        var multi = idxs.length > 1;
+        seq += '<span class="seq-pill' + (idxListHasZero(idxs) ? ' is-zero' : '') + (multi ? ' is-multi' : '') + '">' +
+          idxListText(idxs) + '</span>';
       }
       var modTxt = period > 1 ? ' <span class="hint">(mod ' + period + ' = ' + (((eff % period) + period) % period) + ')</span>' : '';
       rows += '<tr' + (isReturn ? ' class="is-return"' : '') + '>' +
@@ -1173,7 +1185,11 @@
     var voiceOn = calcVoice === 'A' ? P.aon : P.bon;
     var msgs = [];
     if (!voiceOn) msgs.push('Głos ' + calcVoice + ' jest wyłączony w symulatorze — liczymy, co zagrałby po włączeniu.');
-    if (!ev.playable) msgs.push('Nuta po transpozycji wypada poza zakres MIDI 0–127 (pitch = ' + ev.pitch + ') — urządzenie jej nie wyśle.');
+    var skippedNotes = ev.notes.filter(function (n) { return !n.playable; });
+    if (skippedNotes.length) {
+      msgs.push('Po transpozycji poza MIDI 0–127 wypada ' + skippedNotes.length + ' z ' + ev.notes.length +
+        ' nut (pitch = ' + skippedNotes.map(function (n) { return n.pitch; }).join(', ') + ') — urządzenie je pominie.');
+    }
     warn.hidden = msgs.length === 0;
     warn.textContent = msgs.join(' ');
 
@@ -1213,20 +1229,33 @@
       }
     }
     rows.push(row(4, phaseExpr, phaseNote));
+    var stepIdxs = ev.notes.map(function (n) { return n.idx; });
+    var stepIdxTxt = idxListText(stepIdxs);
     rows.push(row(5,
-      'idx = contourIndex(' + ev.shapeLabel + ', k + faza, A) = contourIndex(' + ev.shapeLabel + ', ' + kv + ' + ' + ev.phase + ', ' + ev.A + ') = <b>' + ev.idx + '</b>',
-      'k + faza = ' + ev.patternStep + '; kształt ' + ev.shapeLabel + ': ' + M.contourDescription(ev.shape) + '. Indeks 0 to najniższy aktywny stopień drabiny.'));
-    var baseName = M.midiName(ev.basePitch);
-    var pitchExpr = 'pitch = drabina[' + ev.idx + '] + 12 × (' + fmtSigned(ev.octave) + ') = ' + ev.basePitch + ' (' + baseName + ') + ' + (12 * ev.octave) + ' = <b' + (ev.playable ? '' : ' class="warn"') + '>' + ev.pitch + ' (' + M.midiName(ev.pitch) + ')</b>';
-    rows.push(row(6, pitchExpr, ev.playable ? 'Wynik mieści się w MIDI 0–127 — nuta może zostać wysłana.' : 'Wynik jest poza MIDI 0–127 — urządzenie pominie ten krok.'));
-    var rawVel = ev.baseVelocity + (ev.idx === 0 ? M.clampInt(P.accent, 0, 40) : 0);
-    var velExpr;
-    if (ev.idx === 0) {
-      velExpr = 'velocity = Velocity + Accent = ' + ev.baseVelocity + ' + ' + M.clampInt(P.accent, 0, 40) + ' = ' + rawVel + (rawVel > 127 ? ' → min(127, ' + rawVel + ')' : '') + ' = <b>' + ev.velocity + '</b>';
-    } else {
-      velExpr = 'velocity = Velocity + 0 = ' + ev.baseVelocity + ' = <b>' + ev.velocity + '</b>';
-    }
-    rows.push(row(7, velExpr, ev.idx === 0 ? 'idx = 0, więc akcent jest dodawany. Wynik jest ograniczany do 1–127.' : 'idx ≠ 0, więc akcent nie jest dodawany.'));
+      'indeksy = contourIndices(' + ev.shapeLabel + ', k + faza, A) = contourIndices(' + ev.shapeLabel + ', ' + kv + ' + ' + ev.phase + ', ' + ev.A + ') = <b>' + stepIdxTxt + '</b>',
+      'k + faza = ' + ev.patternStep + '; kształt ' + ev.shapeLabel + ': ' + M.contourDescription(ev.shape) +
+      '. Indeks 0 to najniższy aktywny stopień drabiny' + (ev.notes.length > 1 ? '; Block zwraca kilka indeksów naraz.' : '.')));
+    var pitchParts = ev.notes.map(function (n) {
+      return 'pitch = drabina[' + n.idx + '] + 12 × (' + fmtSigned(ev.octave) + ') = ' + n.basePitch + ' (' + M.midiName(n.basePitch) + ') + ' +
+        (12 * ev.octave) + ' = <b' + (n.playable ? '' : ' class="warn"') + '>' + n.pitch + ' (' + M.midiName(n.pitch) + ')</b>';
+    });
+    var allPlayable = skippedNotes.length === 0;
+    rows.push(row(6, pitchParts.join('<br>'),
+      allPlayable ? (ev.notes.length > 1 ? 'Wszystkie nuty mieszczą się w MIDI 0–127 — zostaną wysłane razem.' : 'Wynik mieści się w MIDI 0–127 — nuta może zostać wysłana.')
+        : 'Nuty poza MIDI 0–127 zostaną pominięte' + (ev.playable ? ', pozostałe zostaną wysłane.' : ' — ten krok nie wyśle żadnej nuty.')));
+    var accentVal = M.clampInt(P.accent, 0, 40);
+    var anyAccent = false;
+    var velParts = ev.notes.map(function (n) {
+      if (n.idx === 0) {
+        anyAccent = true;
+        var rawVel = ev.baseVelocity + accentVal;
+        return 'indeks 0: velocity = Velocity + Accent = ' + ev.baseVelocity + ' + ' + accentVal + ' = ' + rawVel +
+          (rawVel > 127 ? ' → min(127, ' + rawVel + ')' : '') + ' = <b>' + n.velocity + '</b>';
+      }
+      return 'indeks ' + n.idx + ': velocity = Velocity + 0 = ' + ev.baseVelocity + ' = <b>' + n.velocity + '</b>';
+    });
+    rows.push(row(7, velParts.join('<br>'),
+      anyAccent ? 'Indeks 0 dostaje akcent; wynik jest ograniczany do 1–127.' : 'W tym kroku nie ma indeksu 0, więc akcent nie jest dodawany.'));
     var rawMs = ev.stepDurationMs * ev.gate / 100;
     rows.push(row(8,
       'duration = max(8 ms, stepMs × Gate / 100%) = max(8, ' + fmt(ev.stepDurationMs, 1) + ' × ' + fmt(ev.gate, 0) + ' / 100) = <b>' + fmt(ev.durationMs, 1) + ' ms</b>',
@@ -1237,9 +1266,10 @@
     var total = ev.ladder.length;
     var pitchHtml = '';
     for (var i = 0; i < total; i++) {
-      var cls = 'calc-step-box' + (i < ev.A ? ' is-active' : ' is-out') + (i === ev.idx ? ' is-picked' : '');
-      pitchHtml += '<span class="' + cls + '" title="indeks ' + i + ' · MIDI ' + ev.ladder[i] + ' · ' + (i < ev.A ? 'aktywny' : 'nieaktywny') + '">' +
-        '<span class="csb-note">' + M.midiName(ev.ladder[i]) + (i === ev.idx ? ' ←' : '') + '</span>' +
+      var picked = stepIdxs.indexOf(i) >= 0;
+      var cls = 'calc-step-box' + (i < ev.A ? ' is-active' : ' is-out') + (picked ? ' is-picked' : '');
+      pitchHtml += '<span class="' + cls + '" title="indeks ' + i + ' · MIDI ' + ev.ladder[i] + ' · ' + (i < ev.A ? 'aktywny' : 'nieaktywny') + (picked ? ' · wybrany w tym kroku' : '') + '">' +
+        '<span class="csb-note">' + M.midiName(ev.ladder[i]) + (picked ? ' ←' : '') + '</span>' +
         '<span class="csb-i">idx ' + i + ' · ' + ev.ladder[i] + '</span></span>';
     }
     ladderEl.innerHTML = pitchHtml;
@@ -1311,12 +1341,12 @@
       if (disp.nomA > disp.k) summaryText += ' · żądane obcięte do długości drabiny';
       if (disp.preview) summaryText += ' · podgląd';
     }
-    var aText = M.rateLabel(P.arate, P.aratemode) + ' · ' + M.SHAPE_LABELS[M.clampInt(P.ashape, 0, 5)] +
+    var aText = M.rateLabel(P.arate, P.aratemode) + ' · ' + M.SHAPE_LABELS[M.clampInt(P.ashape, 0, shapeMax())] +
       ' · faza ' + P.aphase + ' · Gate ' + P.agate + '% · okt ' + fmtSigned(P.aoct) + ' st' + (P.aon ? '' : ' · wyłączony');
     var driftTxt = P.driftbars > 0
       ? 'faza ' + disp.bPhase + ' = ' + P.bphase + ' + dryf ' + disp.drift
       : 'faza ' + P.bphase + ' (dryf wyłączony)';
-    var bText = M.rateLabel(P.brate, P.bratemode) + ' · ' + M.SHAPE_LABELS[M.clampInt(P.bshape, 0, 5)] +
+    var bText = M.rateLabel(P.brate, P.bratemode) + ' · ' + M.SHAPE_LABELS[M.clampInt(P.bshape, 0, shapeMax())] +
       ' · ' + driftTxt + ' · Gate ' + P.bgate + '% · okt ' + fmtSigned(P.boct) + ' st' + (P.bon ? '' : ' · wyłączony');
     var showPrev = !!(disp.preview && !disp.running);
     var key = badgeClass + '|' + badgeText + '|' + summaryText + '|' + (P.aon ? 1 : 0) + aText + '|' + (P.bon ? 1 : 0) + bText + '|' + (showPrev ? 1 : 0) + '|' + (playing ? 1 : 0);
@@ -1686,7 +1716,7 @@
     // kontury
     $$('#ct-shape-tabs [data-cshape]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        contourLocal.shape = M.clampInt(Number(btn.dataset.cshape), 0, 5);
+        contourLocal.shape = M.clampInt(Number(btn.dataset.cshape), 0, shapeMax());
         updateContours();
       });
     });

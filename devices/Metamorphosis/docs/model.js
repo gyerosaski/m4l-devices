@@ -19,7 +19,8 @@
   var RATE_SUFFIXES = ['', 'T', '.'];
   var BASE_RATE_MAX = BASE_RATES.length - 1;
   var RATE_MODE_MAX = RATE_MODE_LABELS.length - 1;
-  var SHAPE_LABELS = ['Up', 'Down', 'UpDown', 'DownUp', 'OutIn', 'InOut'];
+  var SHAPE_LABELS = ['Up', 'Down', 'UpDown', 'DownUp', 'OutIn', 'InOut', 'Trill', 'Wave', 'Rock', 'Pedal', 'Fifth', 'Block'];
+  var SHAPE_MAX = SHAPE_LABELS.length - 1;
   var NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
   var TICK_MS = 4;
@@ -86,9 +87,9 @@
     },
     {
       key: 'ashape', label: 'Shape', title: 'Kształt konturu głosu A', group: 'voiceA',
-      shortname: 'A Shape', longname: 'A Shape', kind: 'select', min: 0, max: 5, def: 0,
+      shortname: 'A Shape', longname: 'A Shape', kind: 'select', min: 0, max: SHAPE_MAX, def: 0,
       options: SHAPE_LABELS,
-      annotation: 'Wybiera kontur przebiegu głosu A: Up, Down, UpDown, DownUp, OutIn lub InOut. Kontur określa kolejność stopni drabiny w kolejnych krokach.'
+      annotation: 'Wybiera kształt konturu głosu A: Up, Down, UpDown, DownUp, OutIn, InOut, Trill, Wave, Rock, Pedal, Fifth lub Block. Trill, Wave, Rock, Pedal i Fifth skupiają się na wybranych stopniach, a Block gra naprzemiennie dolną parę i górny blok (do 3 nut).'
     },
     {
       key: 'aphase', label: 'Phase', title: 'Przesunięcie fazy głosu A', group: 'voiceA',
@@ -124,9 +125,9 @@
     },
     {
       key: 'bshape', label: 'Shape', title: 'Kształt konturu głosu B', group: 'voiceB',
-      shortname: 'B Shape', longname: 'B Shape', kind: 'select', min: 0, max: 5, def: 2,
+      shortname: 'B Shape', longname: 'B Shape', kind: 'select', min: 0, max: SHAPE_MAX, def: 2,
       options: SHAPE_LABELS,
-      annotation: 'Wybiera kontur przebiegu głosu B: Up, Down, UpDown, DownUp, OutIn lub InOut. Kontur działa na tej samej drabinie co głos A, ale z własną fazą.'
+      annotation: 'Wybiera kształt konturu głosu B: Up, Down, UpDown, DownUp, OutIn, InOut, Trill, Wave, Rock, Pedal, Fifth lub Block. Kształt działa na tej samej drabinie co głos A, ale z własną fazą; Block może grać kilka nut w jednym kroku.'
     },
     {
       key: 'bphase', label: 'Phase', title: 'Początkowa faza głosu B', group: 'voiceB',
@@ -184,7 +185,7 @@
     if (key === 'driftbars') return Number(value) > 0 ? String(value) : 'Off';
     if (key === 'arate' || key === 'brate') return BASE_RATE_LABELS[clampInt(value, 0, BASE_RATE_MAX)];
     if (key === 'aratemode' || key === 'bratemode') return RATE_MODE_LABELS[clampInt(value, 0, RATE_MODE_MAX)];
-    if (key === 'ashape' || key === 'bshape') return SHAPE_LABELS[clampInt(value, 0, 5)];
+    if (key === 'ashape' || key === 'bshape') return SHAPE_LABELS[clampInt(value, 0, SHAPE_MAX)];
     if (key === 'agate' || key === 'bgate') return String(value) + '%';
     if (key === 'aoct' || key === 'boct') return signed(value) + ' st';
     return String(value);
@@ -238,18 +239,38 @@
     return Math.floor(Math.max(0, bar) / db) * clampInt(params.driftsteps, 1, 8);
   }
 
+  function modInt(v, m) {
+    v = Math.round(Number(v) || 0);
+    return ((v % m) + m) % m;
+  }
+
+  // Wielodźwiękowy Block: dolna para 0+1 ↔ górny blok (do 3 nut).
+  function blockIndices(stepIndex, A) {
+    A = Math.max(1, Math.round(Number(A) || 1));
+    if (A <= 1) return [0];
+    if (A === 2) return [modInt(stepIndex, 2)];
+    if (modInt(stepIndex, 2) === 0) return [0, 1];
+    var u = Math.max(2, A - 3);
+    var out = [];
+    for (var j = u; j < A; j++) out.push(j);
+    return out;
+  }
+
   function contourIndex(shape, stepIndex, A) {
+    A = Math.max(1, Math.round(Number(A) || 1));
+    shape = clampInt(shape, 0, SHAPE_MAX);
+    if (shape === 11) return blockIndices(stepIndex, A)[0];
     if (A <= 1) return 0;
-    var r = ((stepIndex % A) + A) % A;
+    var r = modInt(stepIndex, A);
     switch (shape) {
       case 0: return r;                                             // Up
       case 1: return A - 1 - r;                                     // Down
       case 2: {                                                     // UpDown
-        var p = 2 * A - 2; var q = ((stepIndex % p) + p) % p;
+        var p = 2 * A - 2; var q = modInt(stepIndex, p);
         return q < A ? q : p - q;
       }
       case 3: {                                                     // DownUp
-        var p2 = 2 * A - 2; var q2 = ((stepIndex % p2) + p2) % p2;
+        var p2 = 2 * A - 2; var q2 = modInt(stepIndex, p2);
         return q2 < A ? (A - 1 - q2) : (q2 - A + 1);
       }
       case 4:                                                       // OutIn
@@ -261,15 +282,49 @@
         if (r % 2 === 1) return c + Math.ceil(r / 2);
         return c - r / 2;
       }
+      case 6:                                                       // Trill
+        return Math.floor((A - 1) / 2) + modInt(stepIndex, 2);
+      case 7: {                                                     // Wave
+        if (A <= 2) return modInt(stepIndex, 2);
+        var cw = Math.max(1, Math.min(A - 2, Math.floor(A / 2)));
+        var qw = modInt(stepIndex, 4);
+        if (qw === 0) return cw - 1;
+        if (qw === 1) return cw;
+        if (qw === 2) return cw + 1;
+        return cw;
+      }
+      case 8: {                                                     // Rock
+        if (A <= 2) return modInt(stepIndex, 2);
+        var cr = Math.floor((A - 1) / 2);
+        var qr = modInt(stepIndex, 4);
+        if (qr === 0) return 0;
+        if (qr === 1) return cr;
+        if (qr === 2) return cr + 1;
+        return cr;
+      }
+      case 9: return 0;                                             // Pedal
+      case 10: return modInt(stepIndex, 2) === 0 ? 0 : Math.min(2, A - 1); // Fifth
     }
     return r;
+  }
+
+  // Pełna lista indeksów konturu na krok (1 nuta dla większości kształtów, 1–3 dla Block).
+  function contourIndices(shape, stepIndex, A) {
+    A = Math.max(1, Math.round(Number(A) || 1));
+    shape = clampInt(shape, 0, SHAPE_MAX);
+    if (shape === 11) return blockIndices(stepIndex, A);
+    return [contourIndex(shape, stepIndex, A)];
   }
 
   // Okres sekwencji indeksów konturu (długość cyklu w krokach).
   function contourPeriod(shape, A) {
     A = Math.max(1, Math.round(Number(A) || 1));
+    shape = clampInt(shape, 0, SHAPE_MAX);
     if (A <= 1) return 1;
     if (shape === 2 || shape === 3) return 2 * A - 2;
+    if (shape === 6 || shape === 10 || shape === 11) return 2;
+    if (shape === 7 || shape === 8) return A <= 2 ? 2 : 4;
+    if (shape === 9) return 1;
     return A;
   }
 
@@ -307,12 +362,12 @@
     var L = 1;
     if (aOn) {
       var rA = Math.round(rateBeats(params.arate, params.aratemode) * SCALE);
-      var pA = contourPeriod(clampInt(params.ashape, 0, 5), targetEff);
+      var pA = contourPeriod(clampInt(params.ashape, 0, SHAPE_MAX), targetEff);
       L = lcmInt(L, (rA * pA) / gcdInt(rA * pA, D));
     }
     if (bOn) {
       var rB = Math.round(rateBeats(params.brate, params.bratemode) * SCALE);
-      var pB = contourPeriod(clampInt(params.bshape, 0, 5), targetEff);
+      var pB = contourPeriod(clampInt(params.bshape, 0, SHAPE_MAX), targetEff);
       var db = clampInt(params.driftbars, 0, 16);
       var ds = clampInt(params.driftsteps, 1, 8);
       var LB;
@@ -337,6 +392,12 @@
       case 3: return 'A−1 → 0 → A−2';
       case 4: return '0, A−1, 1, A−2…';
       case 5: return 'od środka w górę i w dół';
+      case 6: return 'trill: sąsiednia para stopni w środku zakresu';
+      case 7: return 'fala: c−1, c, c+1, c wokół środka';
+      case 8: return 'rock: kotwica 0 + środkowy trill c, c+1, c';
+      case 9: return 'pedał: stale najniższy stopień 0';
+      case 10: return 'kwinta: 0 ↔ min(2, A−1)';
+      case 11: return 'blok: dolna para 0+1 ↔ górny blok (do 3 nut)';
     }
     return '';
   }
@@ -350,7 +411,7 @@
     var isA = (voice === 'A');
     var rateIdx = clampInt(isA ? params.arate : params.brate, 0, BASE_RATE_MAX);
     var modeIdx = clampInt(isA ? params.aratemode : params.bratemode, 0, RATE_MODE_MAX);
-    var shape = clampInt(isA ? params.ashape : params.bshape, 0, 5);
+    var shape = clampInt(isA ? params.ashape : params.bshape, 0, SHAPE_MAX);
     var gate = clamp(Number(isA ? params.agate : params.bgate), 5, 200);
     var oct = clampInt(isA ? params.aoct : params.boct, -2, 2);
 
@@ -368,14 +429,27 @@
     var drift = driftAtBar(params, bar);
     var phase = isA ? staticPhase : (staticPhase + drift);
     var patternStep = k + phase;
-    var idx = contourIndex(shape, patternStep, A);
-    var basePitch = ladder[idx];
-    var pitch = basePitch + 12 * oct;
-    var playable = pitch >= 0 && pitch <= 127;
-
+    var idxs = contourIndices(shape, patternStep, A);
     var baseVelocity = clampInt(params.velocity, 1, 127);
-    var accentApplied = idx === 0 ? clampInt(params.accent, 0, 40) : 0;
-    var velocity = clampInt(baseVelocity + accentApplied, 1, 127);
+    var accentMax = clampInt(params.accent, 0, 40);
+    var notes = [];
+    var anyPlayable = false;
+    for (var ni = 0; ni < idxs.length; ni++) {
+      var idx = idxs[ni];
+      var ladderIndex = idx;
+      var basePitch = ladder[idx];
+      var pitch = basePitch + 12 * oct;
+      var playable = pitch >= 0 && pitch <= 127;
+      if (playable) anyPlayable = true;
+      var accentApplied = idx === 0 ? accentMax : 0;
+      var velocity = clampInt(baseVelocity + accentApplied, 1, 127);
+      notes.push({
+        idx: idx, ladderIndex: ladderIndex, basePitch: basePitch, pitch: pitch,
+        playable: playable, pitchName: midiName(pitch),
+        accentApplied: accentApplied, velocity: velocity
+      });
+    }
+    var primary = notes[0];
 
     var stepDurationMs = stepMs(rateIdx, modeIdx, bpm);
     var rawDurationMs = stepDurationMs * gate / 100.0;
@@ -392,9 +466,10 @@
       ladder: ladder.slice(), ladderLen: ladder.length,
       nominalA: nominalA, A: A,
       staticPhase: staticPhase, drift: drift, phase: phase, patternStep: patternStep,
-      idx: idx, ladderIndex: idx, basePitch: basePitch, pitch: pitch, playable: playable,
-      pitchName: midiName(pitch),
-      baseVelocity: baseVelocity, accentApplied: accentApplied, velocity: velocity,
+      idx: primary.idx, ladderIndex: primary.ladderIndex, basePitch: primary.basePitch,
+      pitch: primary.pitch, playable: anyPlayable, pitchName: primary.pitchName,
+      baseVelocity: baseVelocity, accentApplied: primary.accentApplied, velocity: primary.velocity,
+      notes: notes,
       stepDurationMs: stepDurationMs, rawDurationMs: rawDurationMs,
       durationMs: durationMs, durationBeats: durationBeats,
       stepOffsetMs: beats * msPerBeat
@@ -476,7 +551,7 @@
         break;
       case 'arate': P.arate = clampInt(v, 0, BASE_RATE_MAX); break;
       case 'aratemode': P.aratemode = clampInt(v, 0, RATE_MODE_MAX); break;
-      case 'ashape': P.ashape = clampInt(v, 0, 5); break;
+      case 'ashape': P.ashape = clampInt(v, 0, SHAPE_MAX); break;
       case 'aphase': P.aphase = clampInt(v, 0, 15); break;
       case 'agate': P.agate = clamp(Number(v), 5, 200); break;
       case 'aoct': P.aoct = clampInt(v, -2, 2); break;
@@ -487,7 +562,7 @@
         break;
       case 'brate': P.brate = clampInt(v, 0, BASE_RATE_MAX); break;
       case 'bratemode': P.bratemode = clampInt(v, 0, RATE_MODE_MAX); break;
-      case 'bshape': P.bshape = clampInt(v, 0, 5); break;
+      case 'bshape': P.bshape = clampInt(v, 0, SHAPE_MAX); break;
       case 'bphase': P.bphase = clampInt(v, 0, 15); break;
       case 'bgate': P.bgate = clamp(Number(v), 5, 200); break;
       case 'boct': P.boct = clampInt(v, -2, 2); break;
@@ -613,14 +688,33 @@
     var P = this.P;
     var info = evaluateStep(P, this.chordPitches(), voice, k, this.bpm, this.beatsPerBar);
     if (!info || !info.playable) return;
-    if (info.isA) { this.lastIdxA = info.idx; this.lastNoteA = info.pitch; }
-    else { this.lastIdxB = info.idx; this.lastNoteB = info.pitch; }
 
-    var meta = {};
-    for (var key in info) if (Object.prototype.hasOwnProperty.call(info, key)) meta[key] = info[key];
-    meta.kind = 'on';
-    meta.scheduledAt = (due === undefined ? now : due);
-    this.hammer(voice, info.pitch, info.velocity, now, now + info.durationMs, meta);
+    var primary = null;
+    for (var i = 0; i < info.notes.length; i++) {
+      if (info.notes[i].playable) { primary = info.notes[i]; break; }
+    }
+    if (!primary) return;
+    if (info.isA) { this.lastIdxA = primary.idx; this.lastNoteA = primary.pitch; }
+    else { this.lastIdxB = primary.idx; this.lastNoteB = primary.pitch; }
+
+    for (var ni = 0; ni < info.notes.length; ni++) {
+      var note = info.notes[ni];
+      if (!note.playable) continue;
+      var meta = {};
+      for (var key in info) if (Object.prototype.hasOwnProperty.call(info, key)) meta[key] = info[key];
+      meta.idx = note.idx;
+      meta.ladderIndex = note.ladderIndex;
+      meta.basePitch = note.basePitch;
+      meta.pitch = note.pitch;
+      meta.pitchName = note.pitchName;
+      meta.playable = note.playable;
+      meta.accentApplied = note.accentApplied;
+      meta.velocity = note.velocity;
+      meta.notes = info.notes;
+      meta.kind = 'on';
+      meta.scheduledAt = (due === undefined ? now : due);
+      this.hammer(voice, note.pitch, note.velocity, now, now + info.durationMs, meta);
+    }
   };
 
   Sim.prototype.hammer = function (voice, pitch, vel, onMs, offMs, meta) {
@@ -695,7 +789,7 @@
       aRate: rateLabel(P.arate, P.aratemode), bRate: rateLabel(P.brate, P.bratemode),
       aRateMode: RATE_MODE_LABELS[clampInt(P.aratemode, 0, RATE_MODE_MAX)],
       bRateMode: RATE_MODE_LABELS[clampInt(P.bratemode, 0, RATE_MODE_MAX)],
-      aShape: SHAPE_LABELS[clampInt(P.ashape, 0, 5)], bShape: SHAPE_LABELS[clampInt(P.bshape, 0, 5)],
+      aShape: SHAPE_LABELS[clampInt(P.ashape, 0, SHAPE_MAX)], bShape: SHAPE_LABELS[clampInt(P.bshape, 0, SHAPE_MAX)],
       aPhase: P.aphase, bPhase: P.bphase + drift, bPhaseStatic: P.bphase,
       aLast: this.lastIdxA, bLast: this.lastIdxB,
       aNote: this.lastNoteA, bNote: this.lastNoteB,
@@ -708,14 +802,14 @@
   return {
     BASE_RATES: BASE_RATES, BASE_RATE_LABELS: BASE_RATE_LABELS,
     RATE_MULTIPLIERS: RATE_MULTIPLIERS, RATE_MODE_LABELS: RATE_MODE_LABELS,
-    RATE_SUFFIXES: RATE_SUFFIXES, SHAPE_LABELS: SHAPE_LABELS,
+    RATE_SUFFIXES: RATE_SUFFIXES, SHAPE_LABELS: SHAPE_LABELS, SHAPE_MAX: SHAPE_MAX,
     TICK_MS: TICK_MS, START_DELAY_MS: START_DELAY_MS, GRACE_MS: GRACE_MS, LATE_SKIP_MS: LATE_SKIP_MS,
     DEFAULTS: DEFAULTS, PARAMS: PARAMS, GROUP_LABELS: GROUP_LABELS,
     clamp: clamp, clampInt: clampInt, cloneDefaults: cloneDefaults,
     midiName: midiName, signed: signed, formatParam: formatParam,
     rateBeats: rateBeats, rateLabel: rateLabel, stepMs: stepMs, buildLadder: buildLadder,
     activeCountAtBar: activeCountAtBar, driftAtBar: driftAtBar,
-    contourIndex: contourIndex, contourPeriod: contourPeriod, contourDescription: contourDescription,
+    contourIndex: contourIndex, contourIndices: contourIndices, contourPeriod: contourPeriod, contourDescription: contourDescription,
     sequenceCycle: sequenceCycle,
     evaluateStep: evaluateStep, Sim: Sim
   };

@@ -88,6 +88,15 @@ test('metadata: 22 params in Live order + defaults match device', () => {
   assert.deepStrictEqual(byKey.bratemode.options, ['Straight', 'Triplet', 'Dotted']);
   assert.strictEqual(byKey.aratemode.def, 0);
   assert.strictEqual(byKey.bratemode.def, 0);
+  const shapes = ['Up', 'Down', 'UpDown', 'DownUp', 'OutIn', 'InOut', 'Trill', 'Wave', 'Rock', 'Pedal', 'Fifth', 'Block'];
+  assert.deepStrictEqual(M.SHAPE_LABELS, shapes);
+  assert.strictEqual(M.SHAPE_MAX, 11);
+  assert.deepStrictEqual(byKey.ashape.options, shapes);
+  assert.deepStrictEqual(byKey.bshape.options, shapes);
+  assert.strictEqual(byKey.ashape.max, 11);
+  assert.strictEqual(byKey.bshape.max, 11);
+  assert.strictEqual(byKey.ashape.def, 0);
+  assert.strictEqual(byKey.bshape.def, 2);
 });
 
 test('rate labels and stepMs: all 5 base rates x 3 modes match engine', () => {
@@ -146,38 +155,51 @@ test('driftAtBar: all drift bars/steps combos', () => {
   }
 });
 
-test('contourIndex: all shapes, A=1..12, negative and positive steps', () => {
+test('contourIndex/contourIndices: all 12 shapes, A=1..12, negative and positive steps', () => {
   const engine = loadEngine();
-  for (let shape = 0; shape < 6; shape++) {
+  for (let shape = 0; shape <= M.SHAPE_MAX; shape++) {
     for (let A = 1; A <= 12; A++) {
       for (let k = -5; k <= 60; k++) {
         assert.strictEqual(M.contourIndex(shape, k, A), engine.sb.contourIndex(shape, k, A),
           `shape ${shape}, A ${A}, k ${k}`);
+        assert.deepStrictEqual(M.contourIndices(shape, k, A), Array.from(engine.sb.contourIndices(shape, k, A)),
+          `indices shape ${shape}, A ${A}, k ${k}`);
       }
     }
   }
+  // Block edge cases: A=1..6 and both parities
+  assert.deepStrictEqual([0, 1].map(k => Array.from(M.contourIndices(11, k, 3))), [[0, 1], [2]]);
+  assert.deepStrictEqual([0, 1].map(k => Array.from(M.contourIndices(11, k, 4))), [[0, 1], [2, 3]]);
+  assert.deepStrictEqual([0, 1].map(k => Array.from(M.contourIndices(11, k, 6))), [[0, 1], [3, 4, 5]]);
+  assert.deepStrictEqual([0, 1].map(k => Array.from(M.contourIndices(11, k, 12))), [[0, 1], [9, 10, 11]]);
+  assert.deepStrictEqual(Array.from(M.contourIndices(11, 0, 2)), [0]);
+  assert.deepStrictEqual(Array.from(M.contourIndices(11, 1, 2)), [1]);
 });
 
-test('contourPeriod: sequence repeats after the reported period', () => {
-  for (let shape = 0; shape < 6; shape++) {
+test('contourPeriod: sequence repeats after the reported minimal period', () => {
+  const eqSeq = (a, b) => assert.strictEqual(JSON.stringify(a), JSON.stringify(b));
+  for (let shape = 0; shape <= M.SHAPE_MAX; shape++) {
     for (let A = 1; A <= 12; A++) {
       const period = M.contourPeriod(shape, A);
       for (let k = 0; k < 40; k++) {
-        assert.strictEqual(M.contourIndex(shape, k + period, A), M.contourIndex(shape, k, A),
-          `period ${period} failed for shape ${shape}, A ${A}, k ${k}`);
+        eqSeq(M.contourIndices(shape, k + period, A), M.contourIndices(shape, k, A));
       }
       if (A > 1) {
-        // okres jest najmniejszy: wcześniejszy przesunięcie nie może być identycznością
+        // okres jest najmniejszy: wcześniejsze przesunięcie nie może być identycznością
         for (let d = 1; d < period; d++) {
           let same = true;
           for (let k = 0; k < period * 2; k++) {
-            if (M.contourIndex(shape, k + d, A) !== M.contourIndex(shape, k, A)) { same = false; break; }
+            if (JSON.stringify(M.contourIndices(shape, k + d, A)) !== JSON.stringify(M.contourIndices(shape, k, A))) { same = false; break; }
           }
           assert.ok(!same, `period ${period} is not minimal for shape ${shape}, A ${A}`);
         }
       }
     }
   }
+  assert.strictEqual(M.contourPeriod(9, 7), 1, 'Pedal has period 1');
+  assert.strictEqual(M.contourPeriod(11, 6), 2, 'Block has period 2');
+  assert.strictEqual(M.contourPeriod(7, 6), 4, 'Wave has period 4');
+  assert.strictEqual(M.contourPeriod(8, 6), 4, 'Rock has period 4');
 });
 
 test('buildLadder: curated + pseudo-random chords, octaves 1..3', () => {
@@ -204,13 +226,13 @@ test('evaluateStep: matches engine fireStep fields for random configs', () => {
   let seed = 7654321;
   const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x80000000; };
   const int = (lo, hi) => lo + Math.floor(rnd() * (hi - lo + 1));
-  const shapes = [0, 1, 2, 3, 4, 5];
+  const shapes = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
   for (let i = 0; i < 250; i++) {
     const P = {
       octaves: int(1, 3), startnotes: int(1, 12), targetnotes: int(1, 12), evolvebars: int(1, 16),
       driftbars: int(0, 16), driftsteps: int(1, 8),
-      aon: 1, arate: int(0, 4), aratemode: int(0, 2), ashape: shapes[int(0, 5)], aphase: int(0, 15), agate: int(5, 200), aoct: int(-2, 2),
-      bon: 1, brate: int(0, 4), bratemode: int(0, 2), bshape: shapes[int(0, 5)], bphase: int(0, 15), bgate: int(5, 200), boct: int(-2, 2),
+      aon: 1, arate: int(0, 4), aratemode: int(0, 2), ashape: shapes[int(0, 11)], aphase: int(0, 15), agate: int(5, 200), aoct: int(-2, 2),
+      bon: 1, brate: int(0, 4), bratemode: int(0, 2), bshape: shapes[int(0, 11)], bphase: int(0, 15), bgate: int(5, 200), boct: int(-2, 2),
       velocity: int(1, 127), accent: int(0, 40)
     };
     setRealParams(engine.sb, P);
@@ -235,17 +257,31 @@ test('evaluateStep: matches engine fireStep fields for random configs', () => {
       const ladder = engine.sb.buildLadder(chord.slice().sort((a, b) => a - b), P.octaves);
       let A = Math.min(ladder.length, engine.sb.activeCountAtBar(bar)); if (A < 1) A = 1;
       const phase = isA ? P.aphase : P.bphase + engine.sb.driftAtBar(bar);
-      const idx = engine.sb.contourIndex(shape, k + phase, A);
-      const pitch = ladder[idx] + 12 * oct;
+      const idxs = Array.from(engine.sb.contourIndices(shape, k + phase, A));
       const dur = Math.max(8, M.stepMs(rateIdx, modeIdx, bpm) * gate / 100);
       const info = M.evaluateStep(P, chord, voice, k, bpm, bpb);
       if (!ladder.length) { assert.strictEqual(info, null); continue; }
-      assert.strictEqual(info.idx, idx);
-      assert.strictEqual(info.pitch, pitch);
-      assert.strictEqual(info.playable, pitch >= 0 && pitch <= 127);
+      assert.strictEqual(info.notes.length, idxs.length, 'notes count matches contourIndices');
+      const expectedNotes = idxs.map(idx => {
+        const pitch = ladder[idx] + 12 * oct;
+        return {
+          idx, ladderIndex: idx, basePitch: ladder[idx], pitch,
+          playable: pitch >= 0 && pitch <= 127,
+          accentApplied: idx === 0 ? P.accent : 0,
+          velocity: Math.max(1, Math.min(127, P.velocity + (idx === 0 ? P.accent : 0)))
+        };
+      });
+      assert.deepStrictEqual(Array.from(info.notes, n => ({
+        idx: n.idx, ladderIndex: n.ladderIndex, basePitch: n.basePitch, pitch: n.pitch,
+        playable: n.playable, accentApplied: n.accentApplied, velocity: n.velocity
+      })), expectedNotes);
+      const primary = expectedNotes[0];
+      assert.strictEqual(info.idx, primary.idx);
+      assert.strictEqual(info.pitch, primary.pitch);
+      assert.strictEqual(info.playable, expectedNotes.some(n => n.playable));
       assert.strictEqual(info.A, A);
       assert.strictEqual(info.phase, phase);
-      assert.strictEqual(info.velocity, Math.max(1, Math.min(127, P.velocity + (idx === 0 ? P.accent : 0))));
+      assert.strictEqual(info.velocity, primary.velocity);
       assert.strictEqual(info.durationMs, dur);
     }
   }
@@ -435,7 +471,7 @@ test('stepInfo: matches model evaluateStep for random configs', () => {
   let seed = 24681357;
   const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x80000000; };
   const int = (lo, hi) => lo + Math.floor(rnd() * (hi - lo + 1));
-  const shapes = [0, 1, 2, 3, 4, 5];
+  const shapes = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
   for (let i = 0; i < 160; i++) {
     const song = songs[int(0, songs.length - 1)];
     engine.setSong(song);
@@ -443,8 +479,8 @@ test('stepInfo: matches model evaluateStep for random configs', () => {
     const P = {
       octaves: int(1, 3), startnotes: int(1, 12), targetnotes: int(1, 12), evolvebars: int(1, 16),
       driftbars: int(0, 16), driftsteps: int(1, 8),
-      aon: 1, arate: int(0, 4), aratemode: int(0, 2), ashape: shapes[int(0, 5)], aphase: int(0, 15), agate: int(5, 200), aoct: int(-2, 2),
-      bon: 1, brate: int(0, 4), bratemode: int(0, 2), bshape: shapes[int(0, 5)], bphase: int(0, 15), bgate: int(5, 200), boct: int(-2, 2),
+      aon: 1, arate: int(0, 4), aratemode: int(0, 2), ashape: shapes[int(0, 11)], aphase: int(0, 15), agate: int(5, 200), aoct: int(-2, 2),
+      bon: 1, brate: int(0, 4), bratemode: int(0, 2), bshape: shapes[int(0, 11)], bphase: int(0, 15), bgate: int(5, 200), boct: int(-2, 2),
       velocity: int(1, 127), accent: int(0, 40)
     };
     setRealParams(sb, P);
@@ -462,6 +498,12 @@ test('stepInfo: matches model evaluateStep for random configs', () => {
       assert(info && model, `expected non-null step info (i=${i}, ${voice}, k=${k})`);
       for (const f of ['bar', 'A', 'idx', 'pitch', 'playable', 'velocity', 'accentApplied', 'ladderLen', 'nominalA']) {
         assert.strictEqual(info[f], model[f], `field ${f} mismatch (i=${i}, ${voice}, k=${k})`);
+      }
+      assert.strictEqual(info.notes.length, model.notes.length, `notes length mismatch (i=${i})`);
+      for (let ni = 0; ni < info.notes.length; ni++) {
+        for (const f of ['idx', 'pitch', 'playable', 'velocity', 'accentApplied']) {
+          assert.strictEqual(info.notes[ni][f], model.notes[ni][f], `note ${ni} field ${f} mismatch (i=${i})`);
+        }
       }
       assert.ok(Math.abs(info.beats - model.beats) < 1e-9, 'beats mismatch');
       assert.ok(Math.abs(info.phase - model.phase) < 1e-9, 'phase mismatch');
@@ -521,8 +563,11 @@ test('state trace/preview match model evaluateStep and simulator stream', () => 
     for (let k = nextK; k * stepBeats < horizon - 1e-9; k++) {
       const info = M.evaluateStep(P0, chord, voice, k, song.bpm, 4);
       if (info && info.playable) {
-        out.push([info.k, round4(info.beats), info.pitch, round4(info.durationBeats),
-          info.velocity, info.idx === 0 ? 1 : 0, info.A, info.ladderLen]);
+        for (const n of info.notes) {
+          if (!n.playable) continue;
+          out.push([info.k, round4(info.beats), n.pitch, round4(info.durationBeats),
+            n.velocity, n.idx === 0 ? 1 : 0, info.A, info.ladderLen]);
+        }
       }
     }
     return out;
@@ -533,6 +578,71 @@ test('state trace/preview match model evaluateStep and simulator stream', () => 
   assert.deepStrictEqual(st.pv.b, previewFromModel('B', sb.nextB), 'preview B vs model');
 });
 
+test('Block: engine and documentation model agree on multi-note trace, preview and stream', () => {
+  const song = { bpm: 120, num: 4, den: 4 };
+  const engine = loadEngine(song);
+  const sb = engine.sb;
+  const P = modelParams({
+    octaves: 1, startnotes: 3, targetnotes: 3, evolvebars: 1, driftbars: 0, driftsteps: 1,
+    aon: 1, arate: 2, aratemode: 0, ashape: 11, aphase: 0, agate: 70, aoct: 0,
+    bon: 1, brate: 1, bratemode: 0, bshape: 11, bphase: 1, bgate: 50, boct: 0,
+    velocity: 96, accent: 12
+  });
+  setRealParams(sb, P);
+  engine.setNow(0);
+  const chord = [60, 64, 67];
+  const modelOns = [];
+  const sim = new M.Sim({
+    params: P, bpm: song.bpm, beatsPerBar: 4,
+    onMidi: function (bytes, meta) { if (meta.kind === 'on') modelOns.push(meta); }
+  });
+  chord.forEach(p => { sb.noteOn(p, 100, 0); sim.noteOn(p, 100, 0, 0); });
+  for (let t = 0; t <= 3000; t += 4) {
+    engine.setNow(t); sb.tick(); sim.tick(t);
+  }
+  sb.agate(P.agate); // force snapshot
+  const st = JSON.parse(engine.display[engine.display.length - 1][1]);
+  const round4 = v => Math.round(v * 10000) / 10000;
+  const winStart = st.beat - 4;
+  function traceFromModel(voice) {
+    const out = [];
+    for (const m of modelOns) {
+      if (m.voice !== voice) continue;
+      if (m.beats > st.beat + 1e-6) continue;
+      if (m.beats + m.durationBeats < winStart - 0.001) continue;
+      out.push([m.k, round4(m.beats), m.pitch, round4(m.durationBeats), m.velocity, m.idx === 0 ? 1 : 0, m.A, m.ladderLen]);
+    }
+    return out;
+  }
+  assert.deepStrictEqual(st.tr.a, traceFromModel('A'), 'Block trace A');
+  assert.deepStrictEqual(st.tr.b, traceFromModel('B'), 'Block trace B');
+  assert(st.tr.a.some((e, i) => i > 0 && e[0] === st.tr.a[i - 1][0]), 'A trace has two notes with the same k');
+  assert(st.tr.a.some(e => e[2] === 64 && e[5] === 0), 'upper dyad note is present without accent');
+  assert(st.tr.a.some(e => e[2] === 60 && e[5] === 1), 'root note is present with accent flag');
+
+  function previewFromModel(voice, nextK) {
+    const out = [];
+    const stepBeats = M.rateBeats(P[voice === 'A' ? 'arate' : 'brate'], P[voice === 'A' ? 'aratemode' : 'bratemode']);
+    const horizon = (st.bar + 2) * st.beatsPerBar;
+    for (let k = nextK; k * stepBeats < horizon - 1e-9; k++) {
+      const info = M.evaluateStep(P, chord, voice, k, song.bpm, 4);
+      for (const n of info.notes) {
+        if (!n.playable) continue;
+        out.push([info.k, round4(info.beats), n.pitch, round4(info.durationBeats),
+          n.velocity, n.idx === 0 ? 1 : 0, info.A, info.ladderLen]);
+      }
+    }
+    return out;
+  }
+  assert.deepStrictEqual(st.pv.a, previewFromModel('A', sb.nextA), 'Block preview A');
+  assert.deepStrictEqual(st.pv.b, previewFromModel('B', sb.nextB), 'Block preview B');
+  // engine MIDI stream Note On sequence equals simulator's
+  const engOns = engine.midi.filter(m => (m.bytes[0] & 0xF0) === 0x90 && m.bytes[2] > 0).map(m => [m.bytes[1], m.bytes[2]]);
+  const modOns = modelOns.map(m => [m.pitch, m.velocity]);
+  assert.deepStrictEqual(engOns, modOns, 'Note On stream with Block matches model');
+  assert(engOns.length > sb.nextA + sb.nextB, 'Block fires more notes than steps');
+});
+
 test('sequenceCycle: matches model sequenceCycle for random configs and meters', () => {
   const songs = [
     { bpm: 120, num: 4, den: 4 }, { bpm: 93, num: 3, den: 4 }, { bpm: 133, num: 6, den: 8 },
@@ -541,7 +651,7 @@ test('sequenceCycle: matches model sequenceCycle for random configs and meters',
   let seed = 192837465;
   const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x80000000; };
   const int = (lo, hi) => lo + Math.floor(rnd() * (hi - lo + 1));
-  const shapes = [0, 1, 2, 3, 4, 5];
+  const shapes = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
   for (let i = 0; i < 120; i++) {
     const song = songs[int(0, songs.length - 1)];
     const engine = loadEngine(song);
@@ -550,8 +660,8 @@ test('sequenceCycle: matches model sequenceCycle for random configs and meters',
     const P = {
       octaves: int(1, 3), startnotes: int(1, 12), targetnotes: int(1, 12), evolvebars: int(1, 16),
       driftbars: int(0, 16), driftsteps: int(1, 8),
-      aon: rnd() < 0.85 ? 1 : 0, arate: int(0, 4), aratemode: int(0, 2), ashape: shapes[int(0, 5)], aphase: int(0, 15), agate: int(5, 200), aoct: int(-2, 2),
-      bon: rnd() < 0.85 ? 1 : 0, brate: int(0, 4), bratemode: int(0, 2), bshape: shapes[int(0, 5)], bphase: int(0, 15), bgate: int(5, 200), boct: int(-2, 2),
+      aon: rnd() < 0.85 ? 1 : 0, arate: int(0, 4), aratemode: int(0, 2), ashape: shapes[int(0, 11)], aphase: int(0, 15), agate: int(5, 200), aoct: int(-2, 2),
+      bon: rnd() < 0.85 ? 1 : 0, brate: int(0, 4), bratemode: int(0, 2), bshape: shapes[int(0, 11)], bphase: int(0, 15), bgate: int(5, 200), boct: int(-2, 2),
       velocity: int(1, 127), accent: int(0, 40)
     };
     setRealParams(sb, P);
@@ -606,7 +716,7 @@ test('sequenceCycle: formula period is minimal for curated scenarios', () => {
         if (Math.min(K, M.activeCountAtBar(P, b1)) !== Math.min(K, M.activeCountAtBar(P, b2))) return false;
         const ph1 = voice === 'A' ? P.aphase : P.bphase + M.driftAtBar(P, b1);
         const ph2 = voice === 'A' ? P.aphase : P.bphase + M.driftAtBar(P, b2);
-        if (M.contourIndex(shape, k + ph1, A) !== M.contourIndex(shape, k + nInt + ph2, A)) return false;
+        if (JSON.stringify(M.contourIndices(shape, k + ph1, A)) !== JSON.stringify(M.contourIndices(shape, k + nInt + ph2, A))) return false;
       }
     }
     return true;

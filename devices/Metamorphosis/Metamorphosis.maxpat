@@ -70,14 +70,14 @@
 						40.0,
 						160.0,
 						1054.0,
-						162.0
+						176.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						0.0,
 						0.0,
 						1054.0,
-						162.0
+						176.0
 					]
 				}
 			},
@@ -179,7 +179,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						276.0,
-						28.0,
+						31.0,
 						44.0,
 						44.0
 					],
@@ -304,7 +304,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						329.0,
-						28.0,
+						31.0,
 						44.0,
 						44.0
 					],
@@ -429,7 +429,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						382.0,
-						28.0,
+						31.0,
 						44.0,
 						44.0
 					],
@@ -554,7 +554,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						435.0,
-						28.0,
+						31.0,
 						44.0,
 						44.0
 					],
@@ -679,7 +679,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						488.0,
-						28.0,
+						31.0,
 						44.0,
 						44.0
 					],
@@ -804,7 +804,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						541.0,
-						28.0,
+						31.0,
 						44.0,
 						44.0
 					],
@@ -927,7 +927,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						610.0,
-						39.0,
+						42.0,
 						22.0,
 						22.0
 					],
@@ -1040,7 +1040,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						642.0,
-						40.0,
+						43.0,
 						56.0,
 						20.0
 					],
@@ -1163,7 +1163,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						702.0,
-						40.0,
+						43.0,
 						108.0,
 						20.0
 					],
@@ -1272,7 +1272,7 @@
 					"fontname": "Ableton Sans Small",
 					"fontsize": 10.0,
 					"annotation_name": "Kształt konturu głosu A",
-					"annotation": "Wybiera kontur przebiegu głosu A: Up, Down, UpDown, DownUp, OutIn lub InOut. Kontur określa kolejność stopni drabiny w kolejnych krokach.",
+					"annotation": "Wybiera kształt konturu głosu A: Up, Down, UpDown, DownUp, OutIn, InOut, Trill, Wave, Rock, Pedal, Fifth lub Block. Trill, Wave, Rock, Pedal i Fifth skupiają się na wybranych stopniach, a Block gra naprzemiennie dolną parę i górny blok (do 3 nut).",
 					"id": "obj-20",
 					"maxclass": "live.menu",
 					"numinlets": 1,
@@ -1292,7 +1292,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						816.0,
-						40.0,
+						43.0,
 						68.0,
 						20.0
 					],
@@ -1356,7 +1356,7 @@
 							"parameter_longname": "A Shape",
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
-							"parameter_mmax": 5,
+							"parameter_mmax": 11,
 							"parameter_order": 9,
 							"parameter_shortname": "A Shape",
 							"parameter_type": 2,
@@ -1367,7 +1367,13 @@
 								"UpDown",
 								"DownUp",
 								"OutIn",
-								"InOut"
+								"InOut",
+								"Trill",
+								"Wave",
+								"Rock",
+								"Pedal",
+								"Fifth",
+								"Block"
 							]
 						}
 					},
@@ -1417,7 +1423,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						892.0,
-						28.0,
+						31.0,
 						44.0,
 						44.0
 					],
@@ -1542,7 +1548,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						940.0,
-						28.0,
+						31.0,
 						44.0,
 						44.0
 					],
@@ -1667,7 +1673,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						988.0,
-						28.0,
+						31.0,
 						44.0,
 						44.0
 					],
@@ -1790,7 +1796,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						274.0,
-						120.0,
+						129.0,
 						22.0,
 						22.0
 					],
@@ -1903,7 +1909,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						306.0,
-						121.0,
+						130.0,
 						56.0,
 						20.0
 					],
@@ -2026,7 +2032,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						366.0,
-						121.0,
+						130.0,
 						108.0,
 						20.0
 					],
@@ -2135,7 +2141,7 @@
 					"fontname": "Ableton Sans Small",
 					"fontsize": 10.0,
 					"annotation_name": "Kształt konturu głosu B",
-					"annotation": "Wybiera kontur przebiegu głosu B: Up, Down, UpDown, DownUp, OutIn lub InOut. Kontur działa na tej samej drabinie co głos A, ale z własną fazą.",
+					"annotation": "Wybiera kształt konturu głosu B: Up, Down, UpDown, DownUp, OutIn, InOut, Trill, Wave, Rock, Pedal, Fifth lub Block. Kształt działa na tej samej drabinie co głos A, ale z własną fazą; Block może grać kilka nut w jednym kroku.",
 					"id": "obj-34",
 					"maxclass": "live.menu",
 					"numinlets": 1,
@@ -2155,7 +2161,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						480.0,
-						121.0,
+						130.0,
 						68.0,
 						20.0
 					],
@@ -2219,7 +2225,7 @@
 							"parameter_longname": "B Shape",
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
-							"parameter_mmax": 5,
+							"parameter_mmax": 11,
 							"parameter_order": 16,
 							"parameter_shortname": "B Shape",
 							"parameter_type": 2,
@@ -2230,7 +2236,13 @@
 								"UpDown",
 								"DownUp",
 								"OutIn",
-								"InOut"
+								"InOut",
+								"Trill",
+								"Wave",
+								"Rock",
+								"Pedal",
+								"Fifth",
+								"Block"
 							]
 						}
 					},
@@ -2280,7 +2292,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						556.0,
-						109.0,
+						118.0,
 						44.0,
 						44.0
 					],
@@ -2405,7 +2417,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						604.0,
-						109.0,
+						118.0,
 						44.0,
 						44.0
 					],
@@ -2530,7 +2542,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						652.0,
-						109.0,
+						118.0,
 						44.0,
 						44.0
 					],
@@ -2655,7 +2667,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						724.0,
-						109.0,
+						118.0,
 						44.0,
 						44.0
 					],
@@ -2780,7 +2792,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						778.0,
-						109.0,
+						118.0,
 						44.0,
 						44.0
 					],
