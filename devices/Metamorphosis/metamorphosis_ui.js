@@ -45,9 +45,9 @@ var C_GRID_BEAT = [0.105, 0.105, 0.105, 1.0];  // #1b1b1b linia beatu / C w Patt
 var F_REG  = "Ableton Sans Small";
 var F_BOLD = "Ableton Sans Small Bold";
 
-// --- geometria wierszy (162 px: gorny padding 6, dolny baseline 156 = 6 px nad dolem) ---
-var R1 = { header: 18.5, label: 31.0, cy: 50.0, value: 76.0 };
-var R2 = { header: 100.0, label: 111.0, cy: 131.0, value: 156.0 };
+// --- geometria wierszy (176 px: gorny padding 6, dolny baseline 165 = 5 px nad modulem) ---
+var R1 = { header: 19.0, label: 32.0, cy: 53.0, value: 81.0 };
+var R2 = { header: 107.0, label: 119.0, cy: 140.0, value: 165.0 };
 
 // ------------------------------------------------------------------ rysowanie
 function setColor(c) {
@@ -134,18 +134,18 @@ function signed(v) {
 
 // ------------------------------------------------------------------ moduly (charcoal #343434)
 function drawModules() {
-  // gorny rzad: Process + Voice A
-  fillRound(270, 6, 322, 78, 4, C_MODULE);
-  strokeRound(270.5, 6.5, 321, 77, 4, C_MOD_EDGE, 1.0);
-  fillRound(596, 6, 453, 78, 4, C_MODULE);
-  strokeRound(596.5, 6.5, 452, 77, 4, C_MOD_EDGE, 1.0);
-  // dolny rzad: Voice B + Output + Flow
-  fillRound(270, 89, 432, 70, 4, C_MODULE);
-  strokeRound(270.5, 89.5, 431, 69, 4, C_MOD_EDGE, 1.0);
-  fillRound(706, 89, 126, 70, 4, C_MODULE);
-  strokeRound(706.5, 89.5, 125, 69, 4, C_MOD_EDGE, 1.0);
-  fillRound(838, 89, 211, 70, 4, C_MODULE);
-  strokeRound(838.5, 89.5, 210, 69, 4, C_MOD_EDGE, 1.0);
+  // gorny rzad: Process + Voice A (y=6..90)
+  fillRound(270, 6, 322, 84, 4, C_MODULE);
+  strokeRound(270.5, 6.5, 321, 83, 4, C_MOD_EDGE, 1.0);
+  fillRound(596, 6, 453, 84, 4, C_MODULE);
+  strokeRound(596.5, 6.5, 452, 83, 4, C_MOD_EDGE, 1.0);
+  // dolny rzad: Voice B + Output + Flow (y=95..170)
+  fillRound(270, 95, 432, 75, 4, C_MODULE);
+  strokeRound(270.5, 95.5, 431, 74, 4, C_MOD_EDGE, 1.0);
+  fillRound(706, 95, 126, 75, 4, C_MODULE);
+  strokeRound(706.5, 95.5, 125, 74, 4, C_MOD_EDGE, 1.0);
+  fillRound(838, 95, 211, 75, 4, C_MODULE);
+  strokeRound(838.5, 95.5, 210, 74, 4, C_MOD_EDGE, 1.0);
 }
 
 // ------------------------------------------------------------------ lewy panel: naglowek + widoki
@@ -170,9 +170,9 @@ function cycleBarLabel(absBar) {
 }
 
 function drawWellHeader() {
-  // well #0f0f0f z ramka #242424 (jak natywne wizualizatory)
-  fillRound(8, 8, 258, 146, 4, C_WELL);
-  strokeRound(8.5, 8.5, 257, 145, 4, C_WELL_EDGE, 1.0);
+  // well #0f0f0f z ramka #242424 (jak natywne wizualizatory), dol wyrownany z modulami (y=170)
+  fillRound(8, 8, 258, 162, 4, C_WELL);
+  strokeRound(8.5, 8.5, 257, 161, 4, C_WELL_EDGE, 1.0);
 
   var isPattern = S.view === "pattern";
   // status w naglowku; zakladki Ladder / Pattern to natywne live.text nad jsui
@@ -192,7 +192,7 @@ function drawWellHeader() {
 
 function drawLadderBody() {
   // drabina akordu
-  var x0 = 20, x1 = 254, y = 37, bh = 21;
+  var x0 = 20, x1 = 254, y = 40, bh = 22;
   var K = Math.round(Number(S.k)) || 0;
   if (K > 0) {
     var slot = (x1 - x0) / K;
@@ -220,7 +220,7 @@ function drawLadderBody() {
   }
 
   // proces: Notes 2 -> 6 / 2 bars
-  var y1 = 79.0, xx = 20.0;
+  var y1 = 91.0, xx = 20.0;
   xx += text(xx, y1, "Notes", C_MUTED, 9.6, F_REG) + 7.0;
   xx += text(xx, y1, String(S.start), C_ORANGE, 10.2, F_BOLD) + 4.0;
   arrow(xx, y1 - 3.2, C_ORANGE, 8.0);
@@ -230,19 +230,19 @@ function drawLadderBody() {
   text(xx, y1, "/ " + evN + (evN === 1 ? " bar" : " bars"), C_LABEL, 9.6, F_REG);
 
   // glos A
-  var y2 = 98.0;
+  var y2 = 111.0;
   text(20, y2, "A", S.aOn ? C_ORANGE : C_DIM, 10.6, F_BOLD);
   var aTxt = S.aRate + "  ·  " + S.aShape + "  ·  phase " + Math.round(Number(S.aPhase) || 0) + (S.aOn ? "" : "  ·  off");
   text(35, y2, aTxt, S.aOn ? C_ROW : C_DIM, 9.8, F_REG);
 
   // glos B
-  var y3 = 114.0;
+  var y3 = 128.0;
   text(20, y3, "B", S.bOn ? C_CYAN : C_DIM, 10.6, F_BOLD);
   var bTxt = S.bRate + "  ·  " + S.bShape + "  ·  phase +" + Math.round(Number(S.bPhase) || 0) + (S.bOn ? "" : "  ·  off");
   text(35, y3, bTxt, S.bOn ? C_ROW : C_DIM, 9.8, F_REG);
 
   // dryf fazy B
-  var y4 = 130.0;
+  var y4 = 145.0;
   xx = 20.0;
   xx += text(xx, y4, "Drift", C_MUTED, 9.6, F_REG) + 7.0;
   var db = Math.round(Number(S.driftBars) || 0);
@@ -255,21 +255,21 @@ function drawLadderBody() {
     text(xx, y4, "off", C_DIM, 9.8, F_REG);
   }
 
-  line(18, 138.5, 256, 138.5, C_WELL_EDGE, 1.0);
+  line(18, 153.5, 256, 153.5, C_WELL_EDGE, 1.0);
 }
 
 function drawLadderFooter() {
   if (S.running) {
-    dot(22.0, 146.5, 2.6, C_ORANGE);
-    text(29.0, 150.0, "Run", C_TEXT, 9.5, F_BOLD);
-    text(55.0, 150.0, "·  " + S.bpm + " BPM", C_LABEL, 9.5, F_REG);
+    dot(22.0, 162.5, 2.6, C_ORANGE);
+    text(29.0, 166.0, "Run", C_TEXT, 9.5, F_BOLD);
+    text(55.0, 166.0, "·  " + S.bpm + " BPM", C_LABEL, 9.5, F_REG);
     var beat = Number(S.beat);
     if (isNaN(beat)) beat = 0;
-    text(254, 150.0, "beat " + beat.toFixed(2), C_MUTED, 9.5, F_REG, "right");
+    text(254, 166.0, "beat " + beat.toFixed(2), C_MUTED, 9.5, F_REG, "right");
   } else {
-    dot(22.0, 146.5, 2.6, C_DIM);
-    text(29.0, 150.0, "Idle", C_LABEL, 9.5, F_BOLD);
-    text(55.0, 150.0, "·  hold a chord to start", C_MUTED, 9.5, F_REG);
+    dot(22.0, 162.5, 2.6, C_DIM);
+    text(29.0, 166.0, "Idle", C_LABEL, 9.5, F_BOLD);
+    text(55.0, 166.0, "·  hold a chord to start", C_MUTED, 9.5, F_REG);
   }
 }
 
@@ -357,7 +357,7 @@ function drawPatternPlayhead(beatNow, xStart, xEnd, xOf, T, B) {
 }
 
 function drawPatternLegend() {
-  var y = 136.5, xx = 20.0;
+  var y = 149.5, xx = 20.0;
   dot(xx + 2.0, y - 3.1, 2.0, S.aOn ? C_ORANGE : C_DIM); xx += 7.0;
   xx += text(xx, y, "A", S.aOn ? C_ORANGE : C_DIM, 9.2, F_BOLD) + 8.0;
   dot(xx + 2.0, y - 3.1, 2.0, S.bOn ? C_CYAN : C_DIM); xx += 7.0;
@@ -371,11 +371,11 @@ function drawPatternLegend() {
   }
   var kk = Math.round(Number(S.k) || 0);
   if (kk > 0) text(254, y, "active " + Math.round(Number(S.effA) || 0) + "/" + kk, C_MUTED, 9.2, F_REG, "right");
-  line(18, 140.0, 256, 140.0, C_WELL_EDGE, 1.0);
+  line(18, 153.0, 256, 153.0, C_WELL_EDGE, 1.0);
 }
 
 function drawPatternBody() {
-  var x0 = 20, x1 = 254, T = 35, B = 127.5;
+  var x0 = 20, x1 = 254, T = 37, B = 140;
   var plotW = x1 - x0, plotH = B - T;
   var bpb = Number(S.beatsPerBar);
   if (!(bpb > 0)) bpb = 4;
@@ -560,7 +560,7 @@ function drawControlsText() {
 // ------------------------------------------------------------------ maly blok opisowy (bez prozy)
 function drawFlow() {
   text(848, R2.header, "Flow", C_HEAD, 10.8, F_BOLD);
-  var yy = 116.0, x = 848.0, gap = 5.0;
+  var yy = 123.0, x = 848.0, gap = 5.0;
 
   // Chord -> Ladder -> A + B -> Out
   x += text(x, yy, "Chord", C_LABEL, 9.2, F_REG) + gap;
@@ -574,14 +574,14 @@ function drawFlow() {
   text(x, yy, "Out", C_LABEL, 9.2, F_REG);
 
   // A anchor · B phase voice
-  var y2 = 131.0, xx = 848.0;
+  var y2 = 139.0, xx = 848.0;
   xx += text(xx, y2, "A", C_ORANGE, 9.4, F_BOLD) + 4.0;
   xx += text(xx, y2, "anchor", C_LABEL, 9.2, F_REG) + 12.0;
   xx += text(xx, y2, "B", C_CYAN, 9.4, F_BOLD) + 4.0;
   text(xx, y2, "phase voice", C_LABEL, 9.2, F_REG);
 
   // hold chord · gates 5-200%
-  text(848, 146.0, "Hold chord  ·  gates 5–200%", C_MUTED, 9.0, F_REG);
+  text(848, 155.0, "Hold chord  ·  gates 5–200%", C_MUTED, 9.0, F_REG);
 }
 
 // ------------------------------------------------------------------ glowny paint

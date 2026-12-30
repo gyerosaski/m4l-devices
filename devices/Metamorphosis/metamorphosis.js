@@ -12,7 +12,8 @@ var RATE_MODE_LABELS = ["Straight", "Triplet", "Dotted"];
 var RATE_SUFFIXES = ["", "T", "."];
 var BASE_RATE_MAX = BASE_RATES.length - 1;
 var RATE_MODE_MAX = RATE_MODE_LABELS.length - 1;
-var SHAPE_LABELS = ["Up", "Down", "UpDown", "DownUp", "OutIn", "InOut"];
+var SHAPE_LABELS = ["Up", "Down", "UpDown", "DownUp", "OutIn", "InOut", "Trill", "Wave", "Rock", "Pedal", "Fifth", "Block"];
+var SHAPE_MAX = SHAPE_LABELS.length - 1;
 
 var P = {
   octaves: 2, startnotes: 2, targetnotes: 6, evolvebars: 2,
@@ -78,14 +79,14 @@ function driftsteps(v) { P.driftsteps = clampInt(v, 1, 8); changed(); }
 function aon(v) { var n = v ? 1 : 0; if (!n && P.aon) releaseVoice("A"); P.aon = n; changed(); }
 function arate(v) { P.arate = clampInt(v, 0, BASE_RATE_MAX); changed(); }
 function aratemode(v) { P.aratemode = clampInt(v, 0, RATE_MODE_MAX); changed(); }
-function ashape(v) { P.ashape = clampInt(v, 0, 5); changed(); }
+function ashape(v) { P.ashape = clampInt(v, 0, SHAPE_MAX); changed(); }
 function aphase(v) { P.aphase = clampInt(v, 0, 15); changed(); }
 function agate(v) { P.agate = clamp(Number(v), 5, 200); changed(); }
 function aoct(v) { P.aoct = clampInt(v, -2, 2); changed(); }
 function bon(v) { var n = v ? 1 : 0; if (!n && P.bon) releaseVoice("B"); P.bon = n; changed(); }
 function brate(v) { P.brate = clampInt(v, 0, BASE_RATE_MAX); changed(); }
 function bratemode(v) { P.bratemode = clampInt(v, 0, RATE_MODE_MAX); changed(); }
-function bshape(v) { P.bshape = clampInt(v, 0, 5); changed(); }
+function bshape(v) { P.bshape = clampInt(v, 0, SHAPE_MAX); changed(); }
 function bphase(v) { P.bphase = clampInt(v, 0, 15); changed(); }
 function bgate(v) { P.bgate = clamp(Number(v), 5, 200); changed(); }
 function boct(v) { P.boct = clampInt(v, -2, 2); changed(); }
@@ -257,19 +258,40 @@ function driftAtBar(bar) {
   return Math.floor(Math.max(0, bar) / db) * clampInt(P.driftsteps, 1, 8);
 }
 
+function modInt(v, m) {
+  v = Math.round(Number(v) || 0);
+  return ((v % m) + m) % m;
+}
+
+// Wielodzwiekowy Block: dolna para 0+1 ↔ gorny blok (do 3 nut).
+function blockIndices(stepIndex, A) {
+  A = Math.max(1, Math.round(Number(A) || 1));
+  if (A <= 1) return [0];
+  if (A === 2) return [modInt(stepIndex, 2)];
+  if (modInt(stepIndex, 2) === 0) return [0, 1];
+  var u = Math.max(2, A - 3);
+  var out = [];
+  for (var j = u; j < A; j++) out.push(j);
+  return out;
+}
+
 // Indeks w aktywnej czesci drabiny (0..A-1) dla kroku `stepIndex` i konturu `shape`.
+// Dla Block zwraca pierwszy indeks; pelna liste stopni zwraca contourIndices().
 function contourIndex(shape, stepIndex, A) {
+  A = Math.max(1, Math.round(Number(A) || 1));
+  shape = clampInt(shape, 0, SHAPE_MAX);
+  if (shape === 11) return blockIndices(stepIndex, A)[0];
   if (A <= 1) return 0;
-  var r = ((stepIndex % A) + A) % A;
+  var r = modInt(stepIndex, A);
   switch (shape) {
     case 0: return r;                                             // Up
     case 1: return A - 1 - r;                                     // Down
     case 2: {                                                     // UpDown
-      var p = 2 * A - 2; var q = ((stepIndex % p) + p) % p;
+      var p = 2 * A - 2; var q = modInt(stepIndex, p);
       return q < A ? q : p - q;
     }
     case 3: {                                                     // DownUp
-      var p2 = 2 * A - 2; var q2 = ((stepIndex % p2) + p2) % p2;
+      var p2 = 2 * A - 2; var q2 = modInt(stepIndex, p2);
       return q2 < A ? (A - 1 - q2) : (q2 - A + 1);
     }
     case 4:                                                       // OutIn (low, high, ...)
@@ -281,15 +303,49 @@ function contourIndex(shape, stepIndex, A) {
       if (r % 2 === 1) return c + Math.ceil(r / 2);
       return c - r / 2;
     }
+    case 6:                                                       // Trill (srodek)
+      return Math.floor((A - 1) / 2) + modInt(stepIndex, 2);
+    case 7: {                                                     // Wave (c-1, c, c+1, c)
+      if (A <= 2) return modInt(stepIndex, 2);
+      var cw = Math.max(1, Math.min(A - 2, Math.floor(A / 2)));
+      var qw = modInt(stepIndex, 4);
+      if (qw === 0) return cw - 1;
+      if (qw === 1) return cw;
+      if (qw === 2) return cw + 1;
+      return cw;
+    }
+    case 8: {                                                     // Rock (0, c, c+1, c)
+      if (A <= 2) return modInt(stepIndex, 2);
+      var cr = Math.floor((A - 1) / 2);
+      var qr = modInt(stepIndex, 4);
+      if (qr === 0) return 0;
+      if (qr === 1) return cr;
+      if (qr === 2) return cr + 1;
+      return cr;
+    }
+    case 9: return 0;                                             // Pedal
+    case 10: return modInt(stepIndex, 2) === 0 ? 0 : Math.min(2, A - 1); // Fifth
   }
   return r;
+}
+
+// Pelna lista indeksow konturu na krok (1 nuta dla wiekszosci kształtow, 1–3 dla Block).
+function contourIndices(shape, stepIndex, A) {
+  A = Math.max(1, Math.round(Number(A) || 1));
+  shape = clampInt(shape, 0, SHAPE_MAX);
+  if (shape === 11) return blockIndices(stepIndex, A);
+  return [contourIndex(shape, stepIndex, A)];
 }
 
 // Okres sekwencji indeksow konturu (dlugosc cyklu w krokach) — zgodny z docs/model.js.
 function contourPeriod(shape, A) {
   A = Math.max(1, Math.round(Number(A) || 1));
+  shape = clampInt(shape, 0, SHAPE_MAX);
   if (A <= 1) return 1;
   if (shape === 2 || shape === 3) return 2 * A - 2;
+  if (shape === 6 || shape === 10 || shape === 11) return 2;
+  if (shape === 7 || shape === 8) return A <= 2 ? 2 : 4;
+  if (shape === 9) return 1;
   return A;
 }
 
@@ -331,12 +387,12 @@ function sequenceCycle() {
 
   if (aOn) {
     var rA = Math.round(rateBeats(P.arate, P.aratemode) * SCALE);
-    var pA = contourPeriod(clampInt(P.ashape, 0, 5), targetEff);
+    var pA = contourPeriod(clampInt(P.ashape, 0, SHAPE_MAX), targetEff);
     L = lcmInt(L, (rA * pA) / gcdInt(rA * pA, D));
   }
   if (bOn) {
     var rB = Math.round(rateBeats(P.brate, P.bratemode) * SCALE);
-    var pB = contourPeriod(clampInt(P.bshape, 0, 5), targetEff);
+    var pB = contourPeriod(clampInt(P.bshape, 0, SHAPE_MAX), targetEff);
     var db = clampInt(P.driftbars, 0, 16);
     var ds = clampInt(P.driftsteps, 1, 8);
     var LB;
@@ -376,10 +432,23 @@ function stepInfo(voice, k) {
   if (A < 1) A = 1;
 
   var phase = isA ? P.aphase : (P.bphase + driftAtBar(bar));
-  var idx = contourIndex(shape, k + phase, A);
-  var pitch = ladder[idx] + 12 * oct;
-  var accentApplied = idx === 0 ? clampInt(P.accent, 0, 40) : 0;
-  var vel = clampInt(P.velocity + accentApplied, 1, 127);
+  var idxs = contourIndices(shape, k + phase, A);
+  var accentMax = clampInt(P.accent, 0, 40);
+  var notes = [];
+  var anyPlayable = false;
+  for (var ni = 0; ni < idxs.length; ni++) {
+    var idx = idxs[ni];
+    var pitch = ladder[idx] + 12 * oct;
+    var accentApplied = idx === 0 ? accentMax : 0;
+    var vel = clampInt(P.velocity + accentApplied, 1, 127);
+    var notePlayable = pitch >= 0 && pitch <= 127;
+    if (notePlayable) anyPlayable = true;
+    notes.push({
+      idx: idx, pitch: pitch, playable: notePlayable,
+      velocity: vel, accentApplied: accentApplied
+    });
+  }
+  var primary = notes[0];
   var dur = stepMs(rate, mode) * clamp(Number(gate), 5, 200) / 100.0;
   if (dur < 8) dur = 8;
   var msPerBeat = 60000.0 / bpm;
@@ -390,19 +459,29 @@ function stepInfo(voice, k) {
     rateLabel: rateLabel(rate, mode),
     stepBeats: stepBeats, beats: beats, bar: bar,
     ladderLen: ladderLen, nominalA: nominalA, A: A,
-    phase: phase, idx: idx, pitch: pitch, playable: pitch >= 0 && pitch <= 127,
-    velocity: vel, accentApplied: accentApplied,
+    phase: phase, idx: primary.idx, pitch: primary.pitch, playable: anyPlayable,
+    velocity: primary.velocity, accentApplied: primary.accentApplied,
+    notes: notes,
     durationMs: dur, durationBeats: dur / msPerBeat
   };
 }
 
 function round4(v) { return Math.round(v * 10000) / 10000; }
 
-function compactEvent(info) {
+function compactEvent(info, note) {
+  note = note || info.notes[0];
   return [
-    info.k, round4(info.beats), info.pitch, round4(info.durationBeats),
-    info.velocity, info.idx === 0 ? 1 : 0, info.A, info.ladderLen
+    info.k, round4(info.beats), note.pitch, round4(info.durationBeats),
+    note.velocity, note.idx === 0 ? 1 : 0, info.A, info.ladderLen
   ];
+}
+
+function compactEvents(info) {
+  var out = [];
+  for (var i = 0; i < info.notes.length; i++) {
+    if (info.notes[i].playable) out.push(compactEvent(info, info.notes[i]));
+  }
+  return out;
 }
 
 function resetTrace() {
@@ -433,7 +512,10 @@ function buildPreviewVoice(voice, k0, horizon, out) {
   var guard = 0;
   while (k * stepBeats < horizon - 1e-9 && guard++ < 1024) {
     var info = stepInfo(voice, k);
-    if (info && info.playable) out.push(compactEvent(info));
+    if (info && info.playable) {
+      var evs = compactEvents(info);
+      for (var e = 0; e < evs.length; e++) out.push(evs[e]);
+    }
     k++;
   }
 }
@@ -506,11 +588,21 @@ function tick() {
 function fireStep(voice, k, now) {
   var info = stepInfo(voice, k);
   if (!info || !info.playable) return;
-  if (info.isA) { lastIdxA = info.idx; lastNoteA = info.pitch; }
-  else { lastIdxB = info.idx; lastNoteB = info.pitch; }
-  (info.isA ? traceA : traceB).push(compactEvent(info));
+  var evs = compactEvents(info);
+  if (!evs.length) return;
+  var primary = null;
+  for (var i = 0; i < info.notes.length; i++) {
+    if (info.notes[i].playable) { primary = info.notes[i]; break; }
+  }
+  if (info.isA) { lastIdxA = primary.idx; lastNoteA = primary.pitch; }
+  else { lastIdxB = primary.idx; lastNoteB = primary.pitch; }
+  var trace = info.isA ? traceA : traceB;
+  for (var t = 0; t < evs.length; t++) trace.push(evs[t]);
   previewDirty = true;
-  hammer(voice, info.pitch, info.velocity, now, now + info.durationMs);
+  for (var n = 0; n < info.notes.length; n++) {
+    var note = info.notes[n];
+    if (note.playable) hammer(voice, note.pitch, note.velocity, now, now + info.durationMs);
+  }
   sendDisplay(true);
 }
 
@@ -585,7 +677,7 @@ function sendDisplay(force) {
     aRate: rateLabel(P.arate, P.aratemode), bRate: rateLabel(P.brate, P.bratemode),
     aRateMode: RATE_MODE_LABELS[clampInt(P.aratemode, 0, RATE_MODE_MAX)],
     bRateMode: RATE_MODE_LABELS[clampInt(P.bratemode, 0, RATE_MODE_MAX)],
-    aShape: SHAPE_LABELS[clampInt(P.ashape, 0, 5)], bShape: SHAPE_LABELS[clampInt(P.bshape, 0, 5)],
+    aShape: SHAPE_LABELS[clampInt(P.ashape, 0, SHAPE_MAX)], bShape: SHAPE_LABELS[clampInt(P.bshape, 0, SHAPE_MAX)],
     aPhase: P.aphase, bPhase: P.bphase + drift, bPhaseStatic: P.bphase,
     aLast: lastIdxA, bLast: lastIdxB,
     aNote: lastNoteA, bNote: lastNoteB,

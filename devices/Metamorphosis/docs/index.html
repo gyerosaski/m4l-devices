@@ -223,7 +223,7 @@
         <h2>Przepływ sygnału i kalkulator kroku</h2>
         <p class="lede">
           Każdy krok przebiega tę samą drogę: akord trafia do drabiny, liczba aktywnych stopni zależy tylko od
-          numeru taktu, a kontur i faza wybierają jeden indeks. Poniżej możesz podstawić konkretne wartości
+          numeru taktu, a kontur i faza wybierają indeks lub — dla Block — kilka indeksów naraz. Poniżej możesz podstawić konkretne wartości
           i prześledzić całe obliczenie.
         </p>
       </div>
@@ -255,7 +255,7 @@
           <li class="flow-step" style="--fc:var(--orange)">
             <span class="flow-num">5</span>
             <b>Kontur i faza</b>
-            <p><b>Shape</b> wybiera indeks w aktywnej części. Faza A jest stała, a fazę B powiększa dryf.</p>
+            <p><b>Shape</b> wybiera indeks (lub kilka indeksów w Block) w aktywnej części drabiny. Faza A jest stała, a fazę B powiększa dryf.</p>
           </li>
           <li class="flow-step" style="--fc:var(--cyan)">
             <span class="flow-num">6</span>
@@ -311,7 +311,7 @@
               <div><span>bar</span> = floor(beat / beatsPerBar + 1e-9)</div>
               <div><span>A(bar)</span> = Start ± floor(bar / Evolve Bars), ograniczone do Target</div>
               <div><span>faza A</span> = A Phase &nbsp;·&nbsp; <span>faza B</span> = B Phase + floor(bar / Drift Bars) × Drift Steps</div>
-              <div><span>idx</span> = contourIndex(Shape, k + faza, min(długość drabiny, A(bar)))</div>
+              <div><span>indeksy</span> = contourIndices(Shape, k + faza, min(długość drabiny, A(bar)))</div>
               <div><span>pitch</span> = drabina[idx] + 12 × Octave</div>
               <div><span>velocity</span> = Velocity + (idx = 0 ? Accent : 0), ograniczone do 1–127</div>
               <div><span>czas</span> = max(8 ms, stepMs × Gate / 100%)</div>
@@ -391,12 +391,13 @@
     <header class="section-head">
       <span class="section-num">04</span>
       <div>
-        <p class="eyebrow">Sześć kształtów</p>
+        <p class="eyebrow">Dwanaście kształtów</p>
         <h2>Kontury: kolejność stopni drabiny</h2>
         <p class="lede">
-          Kontur nie zmienia liczby aktywnych nut — wybiera tylko, który indeks z zakresu
-          <code>0 … A−1</code> zagra w danym kroku. Indeks jest liczony od globalnego kroku
-          <code>k + faza</code>, więc po zmianie liczby aktywnych stopni kontur nie resetuje się,
+          Kontur nie zmienia liczby aktywnych nut — wybiera tylko, które indeksy z zakresu
+          <code>0 … A−1</code> zagrają w danym kroku. Jedenaście kształtów gra jedną nutę, a
+          <code>Block</code> zwraca listę indeksów (dolną parę lub górny blok do 3 nut). Indeksy są liczone od
+          globalnego kroku <code>k + faza</code>, więc po zmianie liczby aktywnych stopni kontur nie resetuje się,
           tylko płynnie wpada w nowy cykl.
         </p>
       </div>
@@ -410,6 +411,12 @@
         <button class="shape-tab" type="button" data-cshape="3" aria-pressed="false">DownUp</button>
         <button class="shape-tab" type="button" data-cshape="4" aria-pressed="false">OutIn</button>
         <button class="shape-tab" type="button" data-cshape="5" aria-pressed="false">InOut</button>
+        <button class="shape-tab" type="button" data-cshape="6" aria-pressed="false">Trill</button>
+        <button class="shape-tab" type="button" data-cshape="7" aria-pressed="false">Wave</button>
+        <button class="shape-tab" type="button" data-cshape="8" aria-pressed="false">Rock</button>
+        <button class="shape-tab" type="button" data-cshape="9" aria-pressed="false">Pedal</button>
+        <button class="shape-tab" type="button" data-cshape="10" aria-pressed="false">Fifth</button>
+        <button class="shape-tab" type="button" data-cshape="11" aria-pressed="false">Block</button>
       </div>
 
       <div class="widget-controls">
@@ -442,7 +449,8 @@
       <div class="widget-foot">
         <p class="hint">
           Pola z indeksem <b>0</b> są akcentowane: w urządzeniu <code>idx = 0</code> to najniższy aktywny stopień
-          drabiny, więc dostaje <code>Velocity + Accent</code>. Przyciski „Ustaw dla głosu A/B” zmieniają
+          drabiny, więc dostaje <code>Velocity + Accent</code>. W <code>Block</code> akcentowany jest tylko stopień 0
+          dolnej pary; górny blok gra bez akcentu. Przyciski „Ustaw dla głosu A/B” zmieniają
           <code>A Shape</code> / <code>B Shape</code> w symulatorze.
         </p>
       </div>
@@ -481,6 +489,12 @@
             <option value="3">DownUp</option>
             <option value="4">OutIn</option>
             <option value="5">InOut</option>
+            <option value="6">Trill</option>
+            <option value="7">Wave</option>
+            <option value="8">Rock</option>
+            <option value="9">Pedal</option>
+            <option value="10">Fifth</option>
+            <option value="11">Block</option>
           </select>
         </label>
         <label class="ctl">

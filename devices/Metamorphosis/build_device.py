@@ -20,11 +20,13 @@ OUT_AMXD = HERE / "Metamorphosis.amxd"
 OUT_MAXPAT = HERE / "Metamorphosis.maxpat"
 
 WIDTH = 1054
-HEIGHT = 162
+HEIGHT = 176
 
 BASE_RATE_OPTIONS = ["1/32", "1/16", "1/8", "1/4", "1/2"]
 RATE_MODE_OPTIONS = ["Straight", "Triplet", "Dotted"]
 RATE_MODE_RECT = [108.0, 20.0]
+SHAPE_OPTIONS = ["Up", "Down", "UpDown", "DownUp", "OutIn", "InOut",
+                 "Trill", "Wave", "Rock", "Pedal", "Fifth", "Block"]
 
 # Info View: annotation_name (polski tytul, <=48 znakow, bez dwukropka) + annotation
 # (polski opis 1-3 zdania, konczy sie kropka, <=300 znakow). To NIE parameter_longname.
@@ -67,7 +69,7 @@ ANNOTATIONS = {
     ),
     "ashape": (
         "Kształt konturu głosu A",
-        "Wybiera kontur przebiegu głosu A: Up, Down, UpDown, DownUp, OutIn lub InOut. Kontur określa kolejność stopni drabiny w kolejnych krokach.",
+        "Wybiera kształt konturu głosu A: Up, Down, UpDown, DownUp, OutIn, InOut, Trill, Wave, Rock, Pedal, Fifth lub Block. Trill, Wave, Rock, Pedal i Fifth skupiają się na wybranych stopniach, a Block gra naprzemiennie dolną parę i górny blok (do 3 nut).",
     ),
     "aphase": (
         "Przesunięcie fazy głosu A",
@@ -95,7 +97,7 @@ ANNOTATIONS = {
     ),
     "bshape": (
         "Kształt konturu głosu B",
-        "Wybiera kontur przebiegu głosu B: Up, Down, UpDown, DownUp, OutIn lub InOut. Kontur działa na tej samej drabinie co głos A, ale z własną fazą.",
+        "Wybiera kształt konturu głosu B: Up, Down, UpDown, DownUp, OutIn, InOut, Trill, Wave, Rock, Pedal, Fifth lub Block. Kształt działa na tej samej drabinie co głos A, ale z własną fazą; Block może grać kilka nut w jednym kroku.",
     ),
     "bphase": (
         "Początkowa faza głosu B",
@@ -150,8 +152,8 @@ C_DARK = [0.059, 0.059, 0.059, 1.0]              # #0f0f0f
 DIAL_R1 = [298, 351, 404, 457, 510, 563]
 DIAL_R2 = [578, 626, 674]
 OUT_R2 = [746, 800]
-CY_R1 = 50      # natywny rytm: wiersz 1 (środek knoba)
-CY_R2 = 131     # wiersz 2; odstęp 81 px, wartość baseline 156 = 6 px nad dołem
+CY_R1 = 53      # wiersz 1 (środek diala; kontrolki 22/20 px wyśrodkowane na tej samej linii)
+CY_R2 = 140     # wiersz 2; odstęp 87 px, wartość baseline 165 = 5 px nad dołem modułu (y=170)
 DIAL_W = 44
 DIAL_H = 44
 
@@ -482,13 +484,13 @@ def build() -> dict:
         order += 1
 
     # VOICE A — On, Rate, Shape, Phase, Gate, Octave (akcent pomaranczowy)
-    p.live_toggle("aon", "A On", "A On", 1, [610.0, 39.0, 22.0, 22.0], order, C_ORANGE); order += 1
+    p.live_toggle("aon", "A On", "A On", 1, [610.0, 42.0, 22.0, 22.0], order, C_ORANGE); order += 1
     p.live_menu("arate", "A Rate", "A Rate", BASE_RATE_OPTIONS, 2,
-                [642.0, 40.0, 56.0, 20.0], order, C_ORANGE); order += 1
+                [642.0, 43.0, 56.0, 20.0], order, C_ORANGE); order += 1
     p.live_tab("aratemode", "A Rate Mode", "A Rate Mode", RATE_MODE_OPTIONS, 0,
-               [702.0, 40.0, RATE_MODE_RECT[0], RATE_MODE_RECT[1]], order, C_ORANGE); order += 1
-    p.live_menu("ashape", "A Shape", "A Shape", ["Up", "Down", "UpDown", "DownUp", "OutIn", "InOut"], 0,
-                [816.0, 40.0, 68.0, 20.0], order, C_ORANGE); order += 1
+               [702.0, 43.0, RATE_MODE_RECT[0], RATE_MODE_RECT[1]], order, C_ORANGE); order += 1
+    p.live_menu("ashape", "A Shape", "A Shape", SHAPE_OPTIONS, 0,
+                [816.0, 43.0, 68.0, 20.0], order, C_ORANGE); order += 1
     for cx, (js, ln, sn, mn, mx, init) in zip([914, 962, 1010], [
         ("aphase", "A Phase", "A Phase", 0, 15, 0),
         ("agate", "A Gate", "A Gate", 5, 200, 70),
@@ -498,13 +500,13 @@ def build() -> dict:
         order += 1
 
     # VOICE B — On, Rate, Shape, Phase, Gate, Octave (akcent cyjanowy)
-    p.live_toggle("bon", "B On", "B On", 1, [274.0, 120.0, 22.0, 22.0], order, C_CYAN); order += 1
+    p.live_toggle("bon", "B On", "B On", 1, [274.0, 129.0, 22.0, 22.0], order, C_CYAN); order += 1
     p.live_menu("brate", "B Rate", "B Rate", BASE_RATE_OPTIONS, 1,
-                [306.0, 121.0, 56.0, 20.0], order, C_CYAN); order += 1
+                [306.0, 130.0, 56.0, 20.0], order, C_CYAN); order += 1
     p.live_tab("bratemode", "B Rate Mode", "B Rate Mode", RATE_MODE_OPTIONS, 0,
-               [366.0, 121.0, RATE_MODE_RECT[0], RATE_MODE_RECT[1]], order, C_CYAN); order += 1
-    p.live_menu("bshape", "B Shape", "B Shape", ["Up", "Down", "UpDown", "DownUp", "OutIn", "InOut"], 2,
-                [480.0, 121.0, 68.0, 20.0], order, C_CYAN); order += 1
+               [366.0, 130.0, RATE_MODE_RECT[0], RATE_MODE_RECT[1]], order, C_CYAN); order += 1
+    p.live_menu("bshape", "B Shape", "B Shape", SHAPE_OPTIONS, 2,
+                [480.0, 130.0, 68.0, 20.0], order, C_CYAN); order += 1
     for cx, (js, ln, sn, mn, mx, init) in zip(DIAL_R2, [
         ("bphase", "B Phase", "B Phase", 0, 15, 0),
         ("bgate", "B Gate", "B Gate", 5, 200, 55),
@@ -699,6 +701,26 @@ def validate(patcher: dict) -> None:
         assert mode_box["presentation_rect"][2:] == RATE_MODE_RECT
         assert mode_box["bgoncolor"] == accent and mode_box["focusbordercolor"] == accent
         assert mode_box["presentation_rect"][0] == rate_box["presentation_rect"][0] + rate_box["presentation_rect"][2] + 4.0
+
+    # Shape: 12 opcji (0–5 zgodne wstecznie + 6 nowych), domyślnie A=Up, B=UpDown
+    for prefix, init in (("A", 0), ("B", 2)):
+        shape_box = controls_by_short[prefix + " Shape"]
+        shape_vo = shape_box["saved_attribute_attributes"]["valueof"]
+        assert shape_box["maxclass"] == "live.menu", f"{prefix} Shape must be live.menu"
+        assert shape_vo["parameter_enum"] == SHAPE_OPTIONS, f"{prefix} Shape enum mismatch"
+        assert shape_vo["parameter_initial"] == [init], f"{prefix} Shape default changed"
+        assert shape_vo["parameter_mmin"] == 0 and shape_vo["parameter_mmax"] == len(SHAPE_OPTIONS) - 1
+        assert all(len(name) <= 6 for name in SHAPE_OPTIONS), "Shape labels must fit 68 px menu"
+    assert len(SHAPE_OPTIONS) == 12
+
+    # Spójność pionowa: każda kontrolka wyśrodkowana w swoim rzędzie i z 6 px zapasu na dole.
+    for b in controls:
+        r = b["presentation_rect"]
+        cy = r[1] + r[3] / 2.0
+        assert abs(cy - CY_R1) < 0.001 or abs(cy - CY_R2) < 0.001, \
+            f"control {b.get('varname')} not centered on row: {r}"
+        assert r[1] + r[3] <= HEIGHT - 6 + 0.001, f"control {b.get('varname')} too close to bottom: {r}"
+    assert HEIGHT == 176, f"expected 176 px height to fill Live device lane, got {HEIGHT}"
 
     # przelacznik widoku: 2 nieparametryczne live.text nad jsui + polskie Info View + routing
     view_buttons = [b for b in boxes if b.get("maxclass") == "live.text"]

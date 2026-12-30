@@ -24,6 +24,13 @@ m4l-devices/
 │     │  ├─ README.md                # wymagania, instalacja Remote Script, uruchomienie
 │     │  └─ fixtures/                # deterministiczne WAV + make_fixtures.js
 │     └─ README.md                   # dokumentacja device'a: funkcje, użycie, komunikaty
+├─ prototypes/
+│  └─ ThemeTile/                     # style tile: native-first + theme-following v8ui hero (nie device produkcyjny)
+│     ├─ build_theme_tile.py         # generator .amxd/.maxpat + --install do User Library
+│     ├─ theme_tile_hero.js          # v8ui/mgraphics: wykres filtru czytający dynamiczne kolory Live
+│     ├─ ThemeTile.amxd / .maxpat    # produkt buildu
+│     ├─ screenshots/                # dark.png, light.png, infoview.png (dowód z Live 12.4.17)
+│     └─ README.md
 ├─ tools/
 │  ├─ build_all.py                   # buduje wszystkie devices/*/build_device.py
 │  ├─ test_all.py                    # uruchamia wszystkie devices/*/test_*.js
@@ -45,8 +52,28 @@ albo się importuje/dołącza przy buildzie, albo jest duplikowany świadomie.
 | Device | Opis | Dokumentacja |
 |---|---|---|
 | **CueSampler** | Instrument M4L: gra cue pointy z chunków `cue ` + `LIST(adtl)` WAV padami MIDI lub klikiem po waveformie; edycja granic z zapisem do WAV; inspektor cue (Trigger/Gate, Fade In/Out, Reverse, Pitch, Pitch alg, Quality, Gain) w stylu natywnych urządzeń Live 12; parametry Live z podpowiedziami w Info View + okno POP-OUT. | [devices/CueSampler/README.md](devices/CueSampler/README.md) |
-| **Metamorphosis** | MIDI Effect M4L: arpeggiator inspirowany procesami addytywnymi i fazowymi Philipa Glassa — drabina z akordu, dodawanie/odejmowanie aktywnych nut (Start→Target co Evolve Bars), dwa głosy A/B i dryf fazy B (Drift Steps co Drift Bars); 20 parametrów Live z polskimi adnotacjami Info View (`annotation_name` + `annotation`), UI w stylu natywnych urządzeń Live 12. Interaktywna dokumentacja z symulatorem, kalkulatorem kroku i podglądami procesu, konturów, dryfu i rytmu: [devices/Metamorphosis/docs/index.html](devices/Metamorphosis/docs/index.html). | [devices/Metamorphosis/README.md](devices/Metamorphosis/README.md) |
+| **Metamorphosis** | MIDI Effect M4L: arpeggiator inspirowany procesami addytywnymi i fazowymi Philipa Glassa — drabina z akordu, dodawanie/odejmowanie aktywnych nut (Start→Target co Evolve Bars), dwa głosy A/B i dryf fazy B (Drift Steps co Drift Bars); 22 parametry Live z polskimi adnotacjami Info View (`annotation_name` + `annotation`), `Rate Mode` (Straight/Triplet/Dotted) i 12 kształtów `Shape` dla każdego głosu — w tym wielodźwiękowy `Block` — dodanych na podstawie analizy nagrań *Metamorphosis*. UI w stylu natywnych urządzeń Live 12. Interaktywna dokumentacja z symulatorem, kalkulatorem kroku i podglądami procesu, konturów, dryfu i rytmu: [devices/Metamorphosis/docs/index.html](devices/Metamorphosis/docs/index.html); analiza MIDI: [devices/Metamorphosis/docs/analiza_midi_glass.md](devices/Metamorphosis/docs/analiza_midi_glass.md). | [devices/Metamorphosis/README.md](devices/Metamorphosis/README.md) |
 | **ReMixturTrautonium** | Instrument M4L: nowy instrument subharmoniczny w `gen~` bazujący na oryginalnym Mixturtrautonium Oskara Sali, wtyczce Neumixturtrautonium (SynthEdit, 2005) i innych źródłach (m.in. frequency shifter SSB Sali, Osmose MPE/Touché, temperamenty); nie jest kopią 1:1 żadnego z nich — świadomie upraszcza i rozwija wzorce. Synteza subharmoniczna (4 kanały + oscylator pomocniczy z detune Frequenz 0–12 ct), 2 głosy z trybami Polifonia 2 / Legato / Mono, 3 banki podziałów I/II/III przełączane kółkiem modulacji CC1 lub menu Bank, Nachbar (dodatkowe strojenie kanału 4 w centach per bank), wibrato automatyczne 2–8 Hz z obwiednią Atak/Release i presetami I/II/III, Osmose MPE per głos (bend/press/slide per głos, kanał 1 MIDI legacy), modulacje S/R (Sustain/Release z Osmose Press/Slide, Velocity, CC1/2/4/11 i osi Touché CC16–CC19), 2× SVF na kanał na wspólnej szynie 2× oversampling (Pitch, Rezonans z kalibrowanym Q(r), limiter i bezpieczna samooscylacja, tryby HP→BP/LP/BR/Bypass, wygładzanie 10 ms) + RJ_Swarf, temperament (Root + 11 stopni w centach + presety: Pitagorejski, Średniotonowy 1/4, Just intonation, Werckmeister III, Kirnberger III, Maqam Rast), v1.2: oscylatory per kanał/aux Saw/Sine/Ramp/Triangle/Pulse (polyBLEP/polyBLAMP, Pulse Width, Phase Mod + PM Depth, slew), charakter analogowy (dryf, saturacja, szum tła), WaveShaper z odzyskanej krzywej + Drive, zegar ADSR z Live (1/4…1/64), zewnętrzna modulacja FS Mod, taby Miks/Filtry/Gra/Stroj/S-R/Oscyl, obwiednia ADSR, frequency shifter SSB (Shift/Fine/Mix/Mod./Rate); 109 kontrolek Live (70 diali + 37 menu + 1 toggle + 1 tab) z polskimi adnotacjami Info View, 16 presetów fabrycznych. Interaktywne diagramy przepływu sygnału (urządzenie, wzorzec VST, instrument fizyczny): [devices/ReMixturTrautonium/docs/przeplyw_sygnalu.html](devices/ReMixturTrautonium/docs/przeplyw_sygnalu.html). | [devices/ReMixturTrautonium/README.md](devices/ReMixturTrautonium/README.md) |
+
+## Prototypy i kierunek UI
+
+- **[prototypes/ThemeTile](prototypes/ThemeTile/README.md)** — działający w Live 12.4.17 style tile nowego kierunku:
+  natywne kontrolki `live.*` z natywnymi etykietami/wartościami/jednostkami i motywem Live,
+  plus jeden wykres `v8ui` czytający dynamiczne kolory (`max.getcolor`). Sprawdzone w motywie
+  ciemnym i jasnym, z realnym klikiem, Info View i reakcją wykresu na parametry.
+  To wzorzec dla kolejnych zmian UI (m.in. Metamorphosis, CueSampler, ReMixturTrautonium).
+
+```powershell
+python prototypes\ThemeTile\build_theme_tile.py --install
+```
+
+Zasady i checklisty dla nowych UI znajdują się w skillu `max-for-live-design-principles`
+(`SKILL.md`, `references/theme-tokens-live12.md`, `layout-grammar.md`, `hero-v8ui.md`,
+`review-protocol.md`) oraz w skrypcie `scripts/audit_amxd.py`:
+
+```powershell
+python "$env:USERPROFILE\.config\opencode\skills\max-for-live-design-principles\scripts\audit_amxd.py" prototypes\ThemeTile\ThemeTile.amxd --native-first
+```
 
 ## Szybki start w Live
 

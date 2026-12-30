@@ -89,7 +89,42 @@ test('contours: Up, Down, UpDown, DownUp, OutIn, InOut', () => {
   eq(C(3, 4, 8), [3, 2, 1, 0, 1, 2, 3, 2]);
   eq(C(4, 5, 6), [0, 4, 1, 3, 2, 0]);
   eq(C(5, 5, 6), [2, 3, 1, 4, 0, 2]);
-  for (let s = 0; s < 6; s++) eq(C(s, 1, 3), [0, 0, 0]);
+  for (let s = 0; s < 12; s++) eq(C(s, 1, 3), [0, 0, 0]);
+});
+test('contours: Trill, Wave, Rock, Pedal, Fifth + Block edge cases', () => {
+  const { sb } = loadEngine();
+  const C = (shape, A, n) => { const out = []; for (let k = 0; k < n; k++) out.push(sb.contourIndex(shape, k, A)); return out; };
+  eq(C(6, 4, 6), [1, 2, 1, 2, 1, 2]); // Trill: middle pair
+  eq(C(6, 6, 4), [2, 3, 2, 3]);
+  eq(C(6, 2, 4), [0, 1, 0, 1]);
+  eq(C(7, 4, 8), [1, 2, 3, 2, 1, 2, 3, 2]); // Wave: c=2
+  eq(C(7, 6, 8), [2, 3, 4, 3, 2, 3, 4, 3]); // Wave: c=3
+  eq(C(7, 2, 4), [0, 1, 0, 1]);
+  eq(C(8, 4, 8), [0, 1, 2, 1, 0, 1, 2, 1]); // Rock: anchor 0 + trill (c=1)
+  eq(C(8, 6, 8), [0, 2, 3, 2, 0, 2, 3, 2]); // Rock: anchor 0 + trill (c=2)
+  eq(C(8, 2, 4), [0, 1, 0, 1]);
+  eq(C(9, 6, 5), [0, 0, 0, 0, 0]); // Pedal
+  eq(C(10, 6, 6), [0, 2, 0, 2, 0, 2]); // Fifth
+  eq(C(10, 2, 4), [0, 1, 0, 1]);
+  eq(C(10, 1, 3), [0, 0, 0]);
+  // Block: period 2, multi-note lists
+  eq(sb.contourIndices(11, 0, 1), [0]);
+  eq(sb.contourIndices(11, 0, 2), [0]);
+  eq(sb.contourIndices(11, 1, 2), [1]);
+  eq(sb.contourIndices(11, 0, 3), [0, 1]);
+  eq(sb.contourIndices(11, 1, 3), [2]);
+  eq(sb.contourIndices(11, 0, 4), [0, 1]);
+  eq(sb.contourIndices(11, 1, 4), [2, 3]);
+  eq(sb.contourIndices(11, 0, 5), [0, 1]);
+  eq(sb.contourIndices(11, 1, 5), [2, 3, 4]);
+  eq(sb.contourIndices(11, 0, 6), [0, 1]);
+  eq(sb.contourIndices(11, 1, 6), [3, 4, 5]);
+  eq(sb.contourIndices(11, 1, 12), [9, 10, 11]);
+  eq(sb.contourIndices(11, 7, 6), [3, 4, 5], 'odd step repeats upper block');
+  eq(sb.contourIndices(11, -1, 6), [3, 4, 5], 'negative odd step');
+  eq(sb.contourIndices(0, 3, 4), [3], 'single-note shapes wrap in a list');
+  sb.ashape(99); eq(sb.P.ashape, 11, 'shape setter clamps to last option');
+  sb.bshape(-3); eq(sb.P.bshape, 0, 'shape setter clamps low');
 });
 test('pitch ladder: octaves + sorted dedup', () => {
   const { sb } = loadEngine();
@@ -206,6 +241,80 @@ test('stepInfo: pure step evaluation (A/B, contour, process, gate, accent, drift
   const b64 = sb.stepInfo('B', 64); // beat 16 -> bar 4
   eq([b64.bar, b64.A, b64.phase, b64.idx], [4, 4, 1, sb.contourIndex(2, 65, 4)]);
 });
+test('Block: stepInfo notes, accents, Pattern trace and preview carry every pitch', () => {
+  const { sb, display } = loadEngine();
+  setParams(sb, { octaves: 1, startnotes: 6, targetnotes: 6, evolvebars: 1, driftbars: 0, driftsteps: 1,
+    aon: 1, arate: 2, aratemode: 0, ashape: 11, aphase: 0, agate: 50, aoct: 0,
+    bon: 0, brate: 1, bratemode: 0, bshape: 0, bphase: 0, bgate: 50, boct: 0, velocity: 96, accent: 12 });
+  let fakeNow = 0; sb.nowMs = function () { return fakeNow; };
+  [60, 64, 67, 72, 76, 79].forEach(p => sb.noteOn(p, 100, 0));
+  const k0 = sb.stepInfo('A', 0);
+  eq(k0.notes.map(n => [n.idx, n.pitch, n.velocity, n.accentApplied, n.playable]),
+    [[0, 60, 108, 12, true], [1, 64, 96, 0, true]]);
+  eq([k0.idx, k0.pitch, k0.velocity, k0.accentApplied, k0.playable], [0, 60, 108, 12, true], 'primary note fields');
+  const k1 = sb.stepInfo('A', 1);
+  eq(k1.notes.map(n => [n.idx, n.pitch, n.velocity, n.accentApplied]),
+    [[3, 72, 96, 0], [4, 76, 96, 0], [5, 79, 96, 0]]);
+  eq(k1.notes.length, 3, 'A=6 upper block is a triad');
+
+  runTicks(sb, 0, 300); // k=0 at 25 ms, k=1 at 275 ms
+  let st = lastState(display);
+  eq(st.tr.a, [
+    [0, 0, 60, 0.25, 108, 1, 6, 6],
+    [0, 0, 64, 0.25, 96, 0, 6, 6],
+    [1, 0.5, 72, 0.25, 96, 0, 6, 6],
+    [1, 0.5, 76, 0.25, 96, 0, 6, 6],
+    [1, 0.5, 79, 0.25, 96, 0, 6, 6]
+  ]);
+  eq([st.aLast, st.aNote], [3, 72], 'ladder marker follows the first playable note of the step');
+  eq(st.pv.a.slice(0, 5).map(e => [e[0], e[2]]),
+    [[2, 60], [2, 64], [3, 72], [3, 76], [3, 79]], 'preview starts with the next full Block cycle');
+  // A=4: low dyad ↔ upper dyad; odd steps/phase hit the upper block
+  sb.ashape(11); sb.targetnotes(4); sb.startnotes(4); sb.aphase(1);
+  const k4 = sb.stepInfo('A', 0); // k+phase = 1 -> odd -> upper [2,3]
+  eq(k4.notes.map(n => n.idx), [2, 3]);
+  eq(k4.notes.map(n => n.pitch), [67, 72]);
+  sb.aphase(0);
+  eq(sb.stepInfo('A', 0).notes.map(n => n.idx), [0, 1]);
+  // Block A=3 is the literal opening of Metamorphosis Three / Four: [0,1] ↔ [2]
+  sb.ashape(11); sb.startnotes(3); sb.targetnotes(3);
+  eq([0, 1, 2, 3].map(k => sb.stepInfo('A', k).notes.map(n => n.idx)), [[0, 1], [2], [0, 1], [2]]);
+});
+test('scheduler: Block emits simultaneous dyads/singles and skips only unplayable notes', () => {
+  const { sb, midi, display } = loadEngine();
+  setParams(sb, { octaves: 1, startnotes: 3, targetnotes: 3, evolvebars: 1, driftbars: 0, driftsteps: 1,
+    aon: 1, arate: 2, aratemode: 0, ashape: 11, aphase: 0, agate: 50, aoct: 0,
+    bon: 0, brate: 1, bratemode: 0, bshape: 0, bphase: 0, bgate: 50, boct: 0, velocity: 96, accent: 12 });
+  let fakeNow = 0; sb.nowMs = function () { return fakeNow; };
+  [60, 64, 67].forEach(p => sb.noteOn(p, 100, 0));
+  runTicks(sb, 0, 1950); // 8 steps k=0..7 (1/8 at 120 BPM = 250 ms); k=8 starts at 2025 ms
+  const ons = midi.filter(m => (m[0] & 0xF0) === 0x90 && m[2] > 0).map(m => [m[1], m[2]]);
+  const offs = midi.filter(m => (m[0] & 0xF0) === 0x80).map(m => m[1]);
+  eq(ons, [[60, 108], [64, 96], [67, 96], [60, 108], [64, 96], [67, 96],
+    [60, 108], [64, 96], [67, 96], [60, 108], [64, 96], [67, 96]], '4 dyads + 4 singles in one bar');
+  eq(offs.length, 12, 'every Block note gets a Note Off, including both dyad notes');
+  const st = lastState(display);
+  eq(st.tr.a.length > 0, true);
+  eq([st.running, st.k], [1, 3]);
+
+  // out-of-range notes are skipped individually; an all-unplayable step emits nothing
+  const e2 = loadEngine();
+  setParams(e2.sb, { octaves: 1, startnotes: 3, targetnotes: 3, evolvebars: 1, driftbars: 0, driftsteps: 1,
+    aon: 1, arate: 2, aratemode: 0, ashape: 11, aphase: 0, agate: 50, aoct: 1,
+    bon: 0, brate: 1, bratemode: 0, bshape: 0, bphase: 0, bgate: 50, boct: 0, velocity: 96, accent: 12 });
+  let now2 = 0; e2.sb.nowMs = function () { return now2; };
+  [110, 115, 118].forEach(p => e2.sb.noteOn(p, 100, 0));
+  const s0 = e2.sb.stepInfo('A', 0);
+  const s1 = e2.sb.stepInfo('A', 1);
+  eq(s0.notes.map(n => [n.pitch, n.playable]), [[122, true], [127, true]]);
+  eq([s0.playable, s0.pitch], [true, 122]);
+  eq(s1.notes.map(n => [n.pitch, n.playable]), [[130, false]]);
+  eq([s1.playable, s1.pitch], [false, 130], 'step playable is false when no note is in MIDI range');
+  for (now2 = 0; now2 <= 1050; now2 += 4) e2.sb.tick(); // k=0,1,2,3,4
+  eq(e2.midi.filter(m => (m[0] & 0xF0) === 0x90 && m[2] > 0).map(m => m[1]),
+    [122, 127, 122, 127, 122, 127], 'unplayable odd steps are skipped, even steps still fire');
+});
+
 test('Pattern state: trace = actually fired steps, trimmed to the window; preview = upcoming steps', () => {
   const { sb, midi, display } = loadEngine();
   setParams(sb, { octaves: 2, startnotes: 2, targetnotes: 6, evolvebars: 2, driftbars: 2, driftsteps: 1,
@@ -386,12 +495,23 @@ test('sequenceCycle: curated scenarios (prelude + cycle bars)', () => {
   eq(cycleOf({ octaves: 1, startnotes: 5, targetnotes: 5, evolvebars: 1,
     aon: 1, arate: 2, aratemode: 0, ashape: 0, bon: 0 }, [60, 62, 64, 65, 67]), { pre: 0, len: 5 });
 });
-test('contourPeriod: matches contourIndex periodicity for all shapes and A', () => {
+test('contourPeriod: matches contourIndices periodicity for all shapes and A', () => {
   const { sb } = loadEngine();
-  for (let shape = 0; shape < 6; shape++) {
+  for (let shape = 0; shape < 12; shape++) {
     for (let A = 1; A <= 12; A++) {
       const period = sb.contourPeriod(shape, A);
-      for (let k = 0; k < 40; k++) eq(sb.contourIndex(shape, k + period, A), sb.contourIndex(shape, k, A));
+      for (let k = 0; k < 40; k++) {
+        eq(sb.contourIndices(shape, k + period, A),
+          JSON.parse(JSON.stringify(sb.contourIndices(shape, k, A))),
+          `shape ${shape} A ${A} k ${k}`);
+      }
+      for (let d = 1; d < period; d++) {
+        let same = true;
+        for (let k = 0; k < period * 2; k++) {
+          if (JSON.stringify(sb.contourIndices(shape, k + d, A)) !== JSON.stringify(sb.contourIndices(shape, k, A))) { same = false; break; }
+        }
+        assert(!same, `period ${period} not minimal for shape ${shape} A ${A} (d=${d})`);
+      }
     }
   }
 });
@@ -430,8 +550,8 @@ test('sequenceCycle: random configs match brute-force minimality', () => {
     const P = {
       octaves: int(1, 3), startnotes: int(1, 8), targetnotes: int(1, 8), evolvebars: int(1, 3),
       driftbars: int(0, 3), driftsteps: int(1, 4),
-      aon: rnd() < 0.8 ? 1 : 0, arate: int(0, 2), aratemode: int(0, 2), ashape: int(0, 4), aphase: int(0, 5),
-      bon: rnd() < 0.8 ? 1 : 0, brate: int(0, 2), bratemode: int(0, 2), bshape: int(0, 4), bphase: int(0, 5)
+      aon: rnd() < 0.8 ? 1 : 0, arate: int(0, 2), aratemode: int(0, 2), ashape: int(0, 11), aphase: int(0, 5),
+      bon: rnd() < 0.8 ? 1 : 0, brate: int(0, 2), bratemode: int(0, 2), bshape: int(0, 11), bphase: int(0, 5)
     };
     if (!P.aon && !P.bon) continue;
     const chord = [int(55, 60), int(62, 67), int(68, 72)];
@@ -465,7 +585,7 @@ test('sequenceCycle: random configs match brute-force minimality', () => {
           'effective active count must repeat');
         const ph1 = voice === 'A' ? P.aphase : P.bphase + sb.driftAtBar(b1);
         const ph2 = voice === 'A' ? P.aphase : P.bphase + sb.driftAtBar(b2);
-        assert.strictEqual(sb.contourIndex(shape, k + ph1, A), sb.contourIndex(shape, k + n + ph2, A),
+        assert.deepStrictEqual(sb.contourIndices(shape, k + ph1, A), sb.contourIndices(shape, k + n + ph2, A),
           `contour not periodic at k=${k}, voice ${voice}`);
       }
     }
