@@ -11,14 +11,14 @@
 		"rect": [
 			40.0,
 			60.0,
-			1320.0,
-			600.0
+			1120.0,
+			720.0
 		],
 		"openrect": [
 			0.0,
 			0.0,
 			0.0,
-			169.0
+			168.0
 		],
 		"bglocked": 0,
 		"openinpresentation": 1,
@@ -43,7 +43,7 @@
 		"boxanimatetime": 500,
 		"enablehscroll": 1,
 		"enablevscroll": 1,
-		"devicewidth": 1054.0,
+		"devicewidth": 761.0,
 		"description": "Metamorphosis — additive and phase-shifting arpeggiator (Philip Glass-inspired)",
 		"digest": "",
 		"tags": "",
@@ -54,12 +54,17 @@
 			{
 				"box": {
 					"background": 1,
+					"bgcolor": [
+						0.0,
+						0.0,
+						0.0,
+						0.0
+					],
 					"border": 0,
-					"filename": "metamorphosis_ui.js",
-					"id": "obj-1",
+					"filename": "metamorphosis_hero.js",
+					"id": "hero_ui",
 					"ignoreclick": 1,
-					"jsarguments": [],
-					"maxclass": "jsui",
+					"maxclass": "v8ui",
 					"numinlets": 1,
 					"numoutlets": 1,
 					"outlettype": [
@@ -69,15 +74,15 @@
 					"patching_rect": [
 						40.0,
 						160.0,
-						1054.0,
-						176.0
+						228.0,
+						152.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						0.0,
-						0.0,
-						1054.0,
-						176.0
+						8.0,
+						8.0,
+						228.0,
+						152.0
 					]
 				}
 			},
@@ -156,13 +161,31 @@
 			},
 			{
 				"box": {
-					"appearance": 0,
-					"showname": 0,
-					"shownumber": 0,
-					"annotation_name": "Liczba oktaw drabiny",
+					"id": "livecolors_obj",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						"bang"
+					],
+					"patching_rect": [
+						150.0,
+						260.0,
+						90.0,
+						20.0
+					],
+					"text": "live.colors"
+				}
+			},
+			{
+				"box": {
 					"annotation": "Ustawia liczbę oktaw akordu wchodzących do drabiny: od 1 do 3. Większa wartość rozszerza zakres dostępnych nut i pozwala uzyskać szersze arpeggio.",
-					"id": "obj-2",
+					"annotation_name": "Liczba oktaw drabiny",
+					"appearance": 0,
+					"id": "dial-1",
 					"maxclass": "live.dial",
+					"needlemode": 1,
 					"numinlets": 1,
 					"numoutlets": 2,
 					"outlettype": [
@@ -172,21 +195,18 @@
 					"parameter_enable": 1,
 					"patching_rect": [
 						30.0,
-						330.0,
-						44.0,
-						44.0
+						360.0,
+						48.0,
+						47.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						276.0,
-						31.0,
-						44.0,
-						44.0
+						248.0,
+						8.0,
+						50.0,
+						47.0
 					],
 					"saved_attribute_attributes": {
-						"tricolor": {
-							"expression": ""
-						},
 						"valueof": {
 							"parameter_initial": [
 								2
@@ -194,76 +214,38 @@
 							"parameter_initial_enable": 1,
 							"parameter_longname": "Octaves",
 							"parameter_modmode": 0,
-							"parameter_mmin": 1,
-							"parameter_mmax": 3,
+							"parameter_mmin": 1.0,
+							"parameter_mmax": 3.0,
 							"parameter_order": 0,
 							"parameter_shortname": "Octaves",
 							"parameter_type": 1,
-							"parameter_unitstyle": 0
+							"parameter_unitstyle": 0.0
+						},
+						"dialcolor": {
+							"expression": "themecolor.live_control_fg_off_zombie"
+						},
+						"activedialcolor": {
+							"expression": "themecolor.live_control_fg_off_zombie"
 						}
 					},
-					"activedialcolor": [
-						1.0,
-						0.678431,
-						0.337255,
-						1.0
-					],
-					"activefgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activeneedlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
+					"varname": "param_octaves",
 					"dialcolor": [
-						1.0,
-						0.678431,
-						0.337255,
+						0.42,
+						0.42,
+						0.42,
 						1.0
 					],
-					"fgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+					"activedialcolor": [
+						0.42,
+						0.42,
+						0.42,
 						1.0
-					],
-					"needlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"needlemode": 1,
-					"textcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"bordercolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"triangle": 1,
-					"tricolor": [
-						0.0,
-						0.0,
-						0.0,
-						0.0
-					],
-					"varname": "Octaves"
+					]
 				}
 			},
 			{
 				"box": {
-					"id": "obj-3",
+					"id": "obj-2",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -271,8 +253,8 @@
 						""
 					],
 					"patching_rect": [
-						0.0,
-						430.0,
+						160.0,
+						454.0,
 						110.0,
 						20.0
 					],
@@ -281,13 +263,12 @@
 			},
 			{
 				"box": {
-					"appearance": 0,
-					"showname": 0,
-					"shownumber": 0,
-					"annotation_name": "Początkowa liczba nut",
 					"annotation": "Ustawia liczbę aktywnych stopni drabiny na początku procesu: od 1 do 12. Jeśli wartość jest mniejsza od Target, nuty są stopniowo dodawane, a jeśli większa — odejmowane.",
-					"id": "obj-4",
+					"annotation_name": "Początkowa liczba nut",
+					"appearance": 0,
+					"id": "dial-3",
 					"maxclass": "live.dial",
+					"needlemode": 1,
 					"numinlets": 1,
 					"numoutlets": 2,
 					"outlettype": [
@@ -297,21 +278,18 @@
 					"parameter_enable": 1,
 					"patching_rect": [
 						106.0,
-						330.0,
-						44.0,
-						44.0
+						360.0,
+						48.0,
+						47.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						329.0,
-						31.0,
-						44.0,
-						44.0
+						313.0,
+						8.0,
+						50.0,
+						47.0
 					],
 					"saved_attribute_attributes": {
-						"tricolor": {
-							"expression": ""
-						},
 						"valueof": {
 							"parameter_initial": [
 								2
@@ -319,76 +297,38 @@
 							"parameter_initial_enable": 1,
 							"parameter_longname": "Start Notes",
 							"parameter_modmode": 0,
-							"parameter_mmin": 1,
-							"parameter_mmax": 12,
+							"parameter_mmin": 1.0,
+							"parameter_mmax": 12.0,
 							"parameter_order": 1,
 							"parameter_shortname": "Start",
 							"parameter_type": 1,
-							"parameter_unitstyle": 0
+							"parameter_unitstyle": 0.0
+						},
+						"dialcolor": {
+							"expression": "themecolor.live_control_fg_off_zombie"
+						},
+						"activedialcolor": {
+							"expression": "themecolor.live_control_fg_off_zombie"
 						}
 					},
-					"activedialcolor": [
-						1.0,
-						0.678431,
-						0.337255,
-						1.0
-					],
-					"activefgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activeneedlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
+					"varname": "param_startnotes",
 					"dialcolor": [
-						1.0,
-						0.678431,
-						0.337255,
+						0.42,
+						0.42,
+						0.42,
 						1.0
 					],
-					"fgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+					"activedialcolor": [
+						0.42,
+						0.42,
+						0.42,
 						1.0
-					],
-					"needlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"needlemode": 1,
-					"textcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"bordercolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"triangle": 1,
-					"tricolor": [
-						0.0,
-						0.0,
-						0.0,
-						0.0
-					],
-					"varname": "Start Notes"
+					]
 				}
 			},
 			{
 				"box": {
-					"id": "obj-5",
+					"id": "obj-4",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -396,8 +336,8 @@
 						""
 					],
 					"patching_rect": [
-						0.0,
-						430.0,
+						440.0,
+						502.0,
 						110.0,
 						20.0
 					],
@@ -406,13 +346,12 @@
 			},
 			{
 				"box": {
-					"appearance": 0,
-					"showname": 0,
-					"shownumber": 0,
-					"annotation_name": "Docelowa liczba nut",
 					"annotation": "Ustawia końcową liczbę aktywnych stopni drabiny: od 1 do 12. Proces zmierza do niej o jeden stopień co Evolve Bars taktów; wartość mniejsza od Start oznacza odejmowanie nut.",
-					"id": "obj-6",
+					"annotation_name": "Docelowa liczba nut",
+					"appearance": 0,
+					"id": "dial-5",
 					"maxclass": "live.dial",
+					"needlemode": 1,
 					"numinlets": 1,
 					"numoutlets": 2,
 					"outlettype": [
@@ -422,21 +361,18 @@
 					"parameter_enable": 1,
 					"patching_rect": [
 						182.0,
-						330.0,
-						44.0,
-						44.0
+						360.0,
+						48.0,
+						47.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						382.0,
-						31.0,
-						44.0,
-						44.0
+						378.0,
+						8.0,
+						50.0,
+						47.0
 					],
 					"saved_attribute_attributes": {
-						"tricolor": {
-							"expression": ""
-						},
 						"valueof": {
 							"parameter_initial": [
 								6
@@ -444,76 +380,38 @@
 							"parameter_initial_enable": 1,
 							"parameter_longname": "Target Notes",
 							"parameter_modmode": 0,
-							"parameter_mmin": 1,
-							"parameter_mmax": 12,
+							"parameter_mmin": 1.0,
+							"parameter_mmax": 12.0,
 							"parameter_order": 2,
 							"parameter_shortname": "Target",
 							"parameter_type": 1,
-							"parameter_unitstyle": 0
+							"parameter_unitstyle": 0.0
+						},
+						"dialcolor": {
+							"expression": "themecolor.live_control_fg_off_zombie"
+						},
+						"activedialcolor": {
+							"expression": "themecolor.live_control_fg_off_zombie"
 						}
 					},
-					"activedialcolor": [
-						1.0,
-						0.678431,
-						0.337255,
-						1.0
-					],
-					"activefgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activeneedlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
+					"varname": "param_targetnotes",
 					"dialcolor": [
-						1.0,
-						0.678431,
-						0.337255,
+						0.42,
+						0.42,
+						0.42,
 						1.0
 					],
-					"fgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+					"activedialcolor": [
+						0.42,
+						0.42,
+						0.42,
 						1.0
-					],
-					"needlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"needlemode": 1,
-					"textcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"bordercolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"triangle": 1,
-					"tricolor": [
-						0.0,
-						0.0,
-						0.0,
-						0.0
-					],
-					"varname": "Target Notes"
+					]
 				}
 			},
 			{
 				"box": {
-					"id": "obj-7",
+					"id": "obj-6",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -521,8 +419,8 @@
 						""
 					],
 					"patching_rect": [
-						0.0,
-						430.0,
+						720.0,
+						550.0,
 						110.0,
 						20.0
 					],
@@ -531,13 +429,12 @@
 			},
 			{
 				"box": {
-					"appearance": 0,
-					"showname": 0,
-					"shownumber": 0,
-					"annotation_name": "Tempo zmian drabiny",
 					"annotation": "Określa, co ile taktów zmienia się liczba aktywnych nut: od 1 do 16. Wartość 1 oznacza zmianę co takt, a 2 — co dwa takty.",
-					"id": "obj-8",
+					"annotation_name": "Tempo zmian drabiny",
+					"appearance": 0,
+					"id": "dial-7",
 					"maxclass": "live.dial",
+					"needlemode": 1,
 					"numinlets": 1,
 					"numoutlets": 2,
 					"outlettype": [
@@ -547,21 +444,18 @@
 					"parameter_enable": 1,
 					"patching_rect": [
 						258.0,
-						330.0,
-						44.0,
-						44.0
+						360.0,
+						48.0,
+						47.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						435.0,
-						31.0,
-						44.0,
-						44.0
+						443.0,
+						8.0,
+						50.0,
+						47.0
 					],
 					"saved_attribute_attributes": {
-						"tricolor": {
-							"expression": ""
-						},
 						"valueof": {
 							"parameter_initial": [
 								2
@@ -569,76 +463,38 @@
 							"parameter_initial_enable": 1,
 							"parameter_longname": "Evolve Bars",
 							"parameter_modmode": 0,
-							"parameter_mmin": 1,
-							"parameter_mmax": 16,
+							"parameter_mmin": 1.0,
+							"parameter_mmax": 16.0,
 							"parameter_order": 3,
 							"parameter_shortname": "Evolve",
 							"parameter_type": 1,
-							"parameter_unitstyle": 0
+							"parameter_unitstyle": 0.0
+						},
+						"dialcolor": {
+							"expression": "themecolor.live_control_fg_off_zombie"
+						},
+						"activedialcolor": {
+							"expression": "themecolor.live_control_fg_off_zombie"
 						}
 					},
-					"activedialcolor": [
-						1.0,
-						0.678431,
-						0.337255,
-						1.0
-					],
-					"activefgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activeneedlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
+					"varname": "param_evolvebars",
 					"dialcolor": [
-						1.0,
-						0.678431,
-						0.337255,
+						0.42,
+						0.42,
+						0.42,
 						1.0
 					],
-					"fgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+					"activedialcolor": [
+						0.42,
+						0.42,
+						0.42,
 						1.0
-					],
-					"needlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"needlemode": 1,
-					"textcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"bordercolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"triangle": 1,
-					"tricolor": [
-						0.0,
-						0.0,
-						0.0,
-						0.0
-					],
-					"varname": "Evolve Bars"
+					]
 				}
 			},
 			{
 				"box": {
-					"id": "obj-9",
+					"id": "obj-8",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -646,8 +502,8 @@
 						""
 					],
 					"patching_rect": [
-						0.0,
-						430.0,
+						1000.0,
+						598.0,
 						110.0,
 						20.0
 					],
@@ -656,13 +512,12 @@
 			},
 			{
 				"box": {
-					"appearance": 0,
-					"showname": 0,
-					"shownumber": 0,
-					"annotation_name": "Interwał dryfu fazy",
 					"annotation": "Ustawia, co ile taktów głos B przesuwa fazę o wartość Drift Steps: od 0 do 16. Wartość 0 wyłącza dryf fazy, a 1 przesuwa głos B co takt.",
-					"id": "obj-10",
+					"annotation_name": "Interwał dryfu fazy",
+					"appearance": 0,
+					"id": "dial-9",
 					"maxclass": "live.dial",
+					"needlemode": 1,
 					"numinlets": 1,
 					"numoutlets": 2,
 					"outlettype": [
@@ -672,21 +527,18 @@
 					"parameter_enable": 1,
 					"patching_rect": [
 						334.0,
-						330.0,
-						44.0,
-						44.0
+						360.0,
+						48.0,
+						47.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						488.0,
-						31.0,
-						44.0,
-						44.0
+						508.0,
+						8.0,
+						50.0,
+						47.0
 					],
 					"saved_attribute_attributes": {
-						"tricolor": {
-							"expression": ""
-						},
 						"valueof": {
 							"parameter_initial": [
 								4
@@ -694,76 +546,38 @@
 							"parameter_initial_enable": 1,
 							"parameter_longname": "Drift Bars",
 							"parameter_modmode": 0,
-							"parameter_mmin": 0,
-							"parameter_mmax": 16,
+							"parameter_mmin": 0.0,
+							"parameter_mmax": 16.0,
 							"parameter_order": 4,
 							"parameter_shortname": "Drift Bars",
 							"parameter_type": 1,
-							"parameter_unitstyle": 0
+							"parameter_unitstyle": 0.0
+						},
+						"dialcolor": {
+							"expression": "themecolor.live_control_fg_off_zombie"
+						},
+						"activedialcolor": {
+							"expression": "themecolor.live_control_fg_off_zombie"
 						}
 					},
-					"activedialcolor": [
-						1.0,
-						0.678431,
-						0.337255,
-						1.0
-					],
-					"activefgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activeneedlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
+					"varname": "param_driftbars",
 					"dialcolor": [
-						1.0,
-						0.678431,
-						0.337255,
+						0.42,
+						0.42,
+						0.42,
 						1.0
 					],
-					"fgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+					"activedialcolor": [
+						0.42,
+						0.42,
+						0.42,
 						1.0
-					],
-					"needlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"needlemode": 1,
-					"textcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"bordercolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"triangle": 1,
-					"tricolor": [
-						0.0,
-						0.0,
-						0.0,
-						0.0
-					],
-					"varname": "Drift Bars"
+					]
 				}
 			},
 			{
 				"box": {
-					"id": "obj-11",
+					"id": "obj-10",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -771,8 +585,8 @@
 						""
 					],
 					"patching_rect": [
-						0.0,
-						430.0,
+						160.0,
+						646.0,
 						110.0,
 						20.0
 					],
@@ -781,13 +595,12 @@
 			},
 			{
 				"box": {
-					"appearance": 0,
-					"showname": 0,
-					"shownumber": 0,
-					"annotation_name": "Krok dryfu fazy",
 					"annotation": "Określa, o ile kroków wzorca głos B przesuwa się przy każdym dryfie: od 1 do 8. Większa wartość mocniej rozsuwa głosy A i B.",
-					"id": "obj-12",
+					"annotation_name": "Krok dryfu fazy",
+					"appearance": 0,
+					"id": "dial-11",
 					"maxclass": "live.dial",
+					"needlemode": 1,
 					"numinlets": 1,
 					"numoutlets": 2,
 					"outlettype": [
@@ -797,21 +610,18 @@
 					"parameter_enable": 1,
 					"patching_rect": [
 						410.0,
-						330.0,
-						44.0,
-						44.0
+						360.0,
+						48.0,
+						47.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						541.0,
-						31.0,
-						44.0,
-						44.0
+						573.0,
+						8.0,
+						50.0,
+						47.0
 					],
 					"saved_attribute_attributes": {
-						"tricolor": {
-							"expression": ""
-						},
 						"valueof": {
 							"parameter_initial": [
 								1
@@ -819,76 +629,38 @@
 							"parameter_initial_enable": 1,
 							"parameter_longname": "Drift Steps",
 							"parameter_modmode": 0,
-							"parameter_mmin": 1,
-							"parameter_mmax": 8,
+							"parameter_mmin": 1.0,
+							"parameter_mmax": 8.0,
 							"parameter_order": 5,
 							"parameter_shortname": "Drift Steps",
 							"parameter_type": 1,
-							"parameter_unitstyle": 0
+							"parameter_unitstyle": 0.0
+						},
+						"dialcolor": {
+							"expression": "themecolor.live_control_fg_off_zombie"
+						},
+						"activedialcolor": {
+							"expression": "themecolor.live_control_fg_off_zombie"
 						}
 					},
-					"activedialcolor": [
-						1.0,
-						0.678431,
-						0.337255,
-						1.0
-					],
-					"activefgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activeneedlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
+					"varname": "param_driftsteps",
 					"dialcolor": [
-						1.0,
-						0.678431,
-						0.337255,
+						0.42,
+						0.42,
+						0.42,
 						1.0
 					],
-					"fgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+					"activedialcolor": [
+						0.42,
+						0.42,
+						0.42,
 						1.0
-					],
-					"needlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"needlemode": 1,
-					"textcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"bordercolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"triangle": 1,
-					"tricolor": [
-						0.0,
-						0.0,
-						0.0,
-						0.0
-					],
-					"varname": "Drift Steps"
+					]
 				}
 			},
 			{
 				"box": {
-					"id": "obj-13",
+					"id": "obj-12",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -896,8 +668,8 @@
 						""
 					],
 					"patching_rect": [
-						0.0,
-						430.0,
+						440.0,
+						694.0,
 						110.0,
 						20.0
 					],
@@ -906,11 +678,10 @@
 			},
 			{
 				"box": {
-					"appearance": 0,
-					"rounded": 2.0,
-					"annotation_name": "Głos A",
 					"annotation": "Włącza lub wyłącza głos A. Wyłączenie natychmiast zwalnia jego brzmiące nuty, a ustawienia głosu pozostają zapamiętane.",
-					"id": "obj-14",
+					"annotation_name": "Głos A",
+					"appearance": 0,
+					"id": "toggle-13",
 					"maxclass": "live.toggle",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -920,29 +691,44 @@
 					"parameter_enable": 1,
 					"patching_rect": [
 						486.0,
-						330.0,
+						360.0,
 						22.0,
 						22.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						610.0,
-						42.0,
+						273.0,
+						76.0,
 						22.0,
 						22.0
 					],
-					"bgcolor": [
-						0.165,
-						0.165,
-						0.165,
-						1.0
-					],
-					"activebgcolor": [
-						0.165,
-						0.165,
-						0.165,
-						1.0
-					],
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_initial": [
+								1
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "A On",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0.0,
+							"parameter_mmax": 1.0,
+							"parameter_order": 6,
+							"parameter_shortname": "A On",
+							"parameter_type": 2,
+							"parameter_unitstyle": 0.0,
+							"parameter_enum": [
+								"Off",
+								"On"
+							]
+						},
+						"bgoncolor": {
+							"expression": "themecolor.live_lcd_control_fg"
+						},
+						"activebgoncolor": {
+							"expression": "themecolor.live_lcd_control_fg"
+						}
+					},
+					"varname": "param_aon",
 					"bgoncolor": [
 						1.0,
 						0.678431,
@@ -954,51 +740,12 @@
 						0.678431,
 						0.337255,
 						1.0
-					],
-					"bordercolor": [
-						0.247,
-						0.247,
-						0.247,
-						1.0
-					],
-					"focusbordercolor": [
-						1.0,
-						0.678431,
-						0.337255,
-						1.0
-					],
-					"saved_attribute_attributes": {
-						"bgcolor": {
-							"expression": ""
-						},
-						"bgoncolor": {
-							"expression": ""
-						},
-						"valueof": {
-							"parameter_initial": [
-								1
-							],
-							"parameter_initial_enable": 1,
-							"parameter_longname": "A On",
-							"parameter_modmode": 0,
-							"parameter_mmin": 0,
-							"parameter_mmax": 1,
-							"parameter_order": 6,
-							"parameter_shortname": "A On",
-							"parameter_type": 2,
-							"parameter_unitstyle": 0,
-							"parameter_enum": [
-								"Off",
-								"On"
-							]
-						}
-					},
-					"varname": "A On"
+					]
 				}
 			},
 			{
 				"box": {
-					"id": "obj-15",
+					"id": "obj-14",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -1006,8 +753,8 @@
 						""
 					],
 					"patching_rect": [
-						0.0,
-						430.0,
+						720.0,
+						742.0,
 						110.0,
 						20.0
 					],
@@ -1016,12 +763,12 @@
 			},
 			{
 				"box": {
+					"annotation": "Wybiera podstawową długość kroku głosu A: 1/32, 1/16, 1/8, 1/4 lub 1/2. Wariant rytmiczny — prosty, triolowy lub z kropką — ustawia sąsiedni przełącznik A Rate Mode.",
+					"annotation_name": "Długość kroku głosu A",
 					"appearance": 0,
 					"fontname": "Ableton Sans Small",
 					"fontsize": 10.0,
-					"annotation_name": "Długość kroku głosu A",
-					"annotation": "Wybiera podstawową długość kroku głosu A: 1/32, 1/16, 1/8, 1/4 lub 1/2. Wariant rytmiczny — prosty, triolowy lub z kropką — ustawia sąsiedni przełącznik A Rate Mode.",
-					"id": "obj-16",
+					"id": "menu-15",
 					"maxclass": "live.menu",
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -1033,69 +780,18 @@
 					"parameter_enable": 1,
 					"patching_rect": [
 						562.0,
-						330.0,
-						60.0,
+						360.0,
+						52.0,
 						20.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						642.0,
-						43.0,
-						56.0,
+						310.0,
+						77.0,
+						52.0,
 						20.0
 					],
-					"bgcolor": [
-						0.149,
-						0.149,
-						0.149,
-						1.0
-					],
-					"activebgcolor": [
-						0.149,
-						0.149,
-						0.149,
-						1.0
-					],
-					"bordercolor": [
-						0.247,
-						0.247,
-						0.247,
-						1.0
-					],
-					"focusbordercolor": [
-						1.0,
-						0.678431,
-						0.337255,
-						1.0
-					],
-					"textcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"tricolor": [
-						1.0,
-						0.678431,
-						0.337255,
-						1.0
-					],
-					"hltcolor": [
-						1.0,
-						0.678431,
-						0.337255,
-						1.0
-					],
-					"hlttextcolor": [
-						0.059,
-						0.059,
-						0.059,
-						1.0
-					],
 					"saved_attribute_attributes": {
-						"tricolor": {
-							"expression": ""
-						},
 						"valueof": {
 							"parameter_initial": [
 								2
@@ -1103,12 +799,12 @@
 							"parameter_initial_enable": 1,
 							"parameter_longname": "A Rate",
 							"parameter_modmode": 0,
-							"parameter_mmin": 0,
-							"parameter_mmax": 4,
+							"parameter_mmin": 0.0,
+							"parameter_mmax": 4.0,
 							"parameter_order": 7,
 							"parameter_shortname": "A Rate",
 							"parameter_type": 2,
-							"parameter_unitstyle": 0,
+							"parameter_unitstyle": 0.0,
 							"parameter_enum": [
 								"1/32",
 								"1/16",
@@ -1116,14 +812,32 @@
 								"1/4",
 								"1/2"
 							]
+						},
+						"tricolor": {
+							"expression": "themecolor.live_lcd_control_fg"
+						},
+						"focusbordercolor": {
+							"expression": "themecolor.live_lcd_control_fg"
 						}
 					},
-					"varname": "A Rate"
+					"varname": "param_arate",
+					"tricolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					],
+					"focusbordercolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					]
 				}
 			},
 			{
 				"box": {
-					"id": "obj-17",
+					"id": "obj-16",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -1131,8 +845,8 @@
 						""
 					],
 					"patching_rect": [
-						0.0,
-						430.0,
+						1000.0,
+						790.0,
 						110.0,
 						20.0
 					],
@@ -1141,11 +855,17 @@
 			},
 			{
 				"box": {
-					"annotation_name": "Tryb długości kroku głosu A",
 					"annotation": "Wybiera wariant rytmiczny podstawowej długości kroku głosu A: Straight (prosty), Triplet (triola, 2/3 wartości) lub Dotted (z kropką, 1,5× wartości). Na przykład 1/8 z trybem Triplet daje 1/8T.",
+					"annotation_name": "Tryb długości kroku głosu A",
 					"appearance": 0,
-					"id": "obj-18",
+					"fontname": "Ableton Sans Small",
+					"fontsize": 8.0,
+					"id": "tab-17",
 					"maxclass": "live.tab",
+					"mode": 0,
+					"multiline": 0,
+					"num_lines_patching": 1,
+					"num_lines_presentation": 1,
 					"numinlets": 1,
 					"numoutlets": 3,
 					"outlettype": [
@@ -1156,38 +876,54 @@
 					"parameter_enable": 1,
 					"patching_rect": [
 						160.0,
-						400.0,
+						424.0,
 						108.0,
 						20.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						702.0,
-						43.0,
+						377.0,
+						77.0,
 						108.0,
 						20.0
 					],
-					"fontname": "Ableton Sans Small",
-					"fontsize": 8.5,
-					"mode": 0,
-					"multiline": 0,
-					"num_lines_patching": 1,
-					"num_lines_presentation": 1,
+					"rounded": 2.0,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_initial": [
+								0
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "A Rate Mode",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0.0,
+							"parameter_mmax": 2.0,
+							"parameter_order": 8,
+							"parameter_shortname": "A Rate Mode",
+							"parameter_type": 2,
+							"parameter_unitstyle": 0.0,
+							"parameter_enum": [
+								"Straight",
+								"Triplet",
+								"Dotted"
+							]
+						},
+						"bgoncolor": {
+							"expression": "themecolor.live_lcd_control_fg"
+						},
+						"activebgoncolor": {
+							"expression": "themecolor.live_lcd_control_fg"
+						},
+						"focusbordercolor": {
+							"expression": "themecolor.live_lcd_control_fg"
+						},
+						"textoncolor": {
+							"expression": "themecolor.live_lcd_bg"
+						}
+					},
 					"spacing_x": 0.0,
 					"spacing_y": 0.0,
-					"rounded": 2.0,
-					"bgcolor": [
-						0.165,
-						0.165,
-						0.165,
-						1.0
-					],
-					"activebgcolor": [
-						0.165,
-						0.165,
-						0.165,
-						1.0
-					],
+					"varname": "param_aratemode",
 					"bgoncolor": [
 						1.0,
 						0.678431,
@@ -1200,10 +936,10 @@
 						0.337255,
 						1.0
 					],
-					"textcolor": [
-						0.667,
-						0.667,
-						0.667,
+					"focusbordercolor": [
+						1.0,
+						0.678431,
+						0.337255,
 						1.0
 					],
 					"textoncolor": [
@@ -1211,46 +947,12 @@
 						0.059,
 						0.059,
 						1.0
-					],
-					"bordercolor": [
-						0.247,
-						0.247,
-						0.247,
-						1.0
-					],
-					"focusbordercolor": [
-						1.0,
-						0.678431,
-						0.337255,
-						1.0
-					],
-					"saved_attribute_attributes": {
-						"valueof": {
-							"parameter_initial": [
-								0
-							],
-							"parameter_initial_enable": 1,
-							"parameter_longname": "A Rate Mode",
-							"parameter_modmode": 0,
-							"parameter_mmin": 0,
-							"parameter_mmax": 2,
-							"parameter_order": 8,
-							"parameter_shortname": "A Rate Mode",
-							"parameter_type": 2,
-							"parameter_unitstyle": 0,
-							"parameter_enum": [
-								"Straight",
-								"Triplet",
-								"Dotted"
-							]
-						}
-					},
-					"varname": "A Rate Mode"
+					]
 				}
 			},
 			{
 				"box": {
-					"id": "obj-19",
+					"id": "obj-18",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -1258,8 +960,8 @@
 						""
 					],
 					"patching_rect": [
-						0.0,
-						430.0,
+						160.0,
+						838.0,
 						110.0,
 						20.0
 					],
@@ -1268,12 +970,12 @@
 			},
 			{
 				"box": {
+					"annotation": "Wybiera kształt konturu głosu A: Up, Down, UpDown, DownUp, OutIn, InOut, Trill, Wave, Rock, Pedal, Fifth lub Block. Trill, Wave, Rock, Pedal i Fifth skupiają się na wybranych stopniach, a Block gra naprzemiennie dolną parę i górny blok (do 3 nut).",
+					"annotation_name": "Kształt konturu głosu A",
 					"appearance": 0,
 					"fontname": "Ableton Sans Small",
 					"fontsize": 10.0,
-					"annotation_name": "Kształt konturu głosu A",
-					"annotation": "Wybiera kształt konturu głosu A: Up, Down, UpDown, DownUp, OutIn, InOut, Trill, Wave, Rock, Pedal, Fifth lub Block. Trill, Wave, Rock, Pedal i Fifth skupiają się na wybranych stopniach, a Block gra naprzemiennie dolną parę i górny blok (do 3 nut).",
-					"id": "obj-20",
+					"id": "menu-19",
 					"maxclass": "live.menu",
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -1285,69 +987,18 @@
 					"parameter_enable": 1,
 					"patching_rect": [
 						714.0,
-						330.0,
-						60.0,
+						360.0,
+						64.0,
 						20.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						816.0,
-						43.0,
-						68.0,
+						500.0,
+						77.0,
+						64.0,
 						20.0
 					],
-					"bgcolor": [
-						0.149,
-						0.149,
-						0.149,
-						1.0
-					],
-					"activebgcolor": [
-						0.149,
-						0.149,
-						0.149,
-						1.0
-					],
-					"bordercolor": [
-						0.247,
-						0.247,
-						0.247,
-						1.0
-					],
-					"focusbordercolor": [
-						1.0,
-						0.678431,
-						0.337255,
-						1.0
-					],
-					"textcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"tricolor": [
-						1.0,
-						0.678431,
-						0.337255,
-						1.0
-					],
-					"hltcolor": [
-						1.0,
-						0.678431,
-						0.337255,
-						1.0
-					],
-					"hlttextcolor": [
-						0.059,
-						0.059,
-						0.059,
-						1.0
-					],
 					"saved_attribute_attributes": {
-						"tricolor": {
-							"expression": ""
-						},
 						"valueof": {
 							"parameter_initial": [
 								0
@@ -1355,12 +1006,12 @@
 							"parameter_initial_enable": 1,
 							"parameter_longname": "A Shape",
 							"parameter_modmode": 0,
-							"parameter_mmin": 0,
-							"parameter_mmax": 11,
+							"parameter_mmin": 0.0,
+							"parameter_mmax": 11.0,
 							"parameter_order": 9,
 							"parameter_shortname": "A Shape",
 							"parameter_type": 2,
-							"parameter_unitstyle": 0,
+							"parameter_unitstyle": 0.0,
 							"parameter_enum": [
 								"Up",
 								"Down",
@@ -1375,14 +1026,32 @@
 								"Fifth",
 								"Block"
 							]
+						},
+						"tricolor": {
+							"expression": "themecolor.live_lcd_control_fg"
+						},
+						"focusbordercolor": {
+							"expression": "themecolor.live_lcd_control_fg"
 						}
 					},
-					"varname": "A Shape"
+					"varname": "param_ashape",
+					"tricolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					],
+					"focusbordercolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					]
 				}
 			},
 			{
 				"box": {
-					"id": "obj-21",
+					"id": "obj-20",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -1390,8 +1059,8 @@
 						""
 					],
 					"patching_rect": [
-						0.0,
-						430.0,
+						440.0,
+						886.0,
 						110.0,
 						20.0
 					],
@@ -1400,13 +1069,12 @@
 			},
 			{
 				"box": {
-					"appearance": 0,
-					"showname": 0,
-					"shownumber": 0,
-					"annotation_name": "Przesunięcie fazy głosu A",
 					"annotation": "Ustawia stałe przesunięcie głosu A w krokach wzorca: od 0 do 15. Wartość 0 zaczyna kontur od pierwszego kroku, a większe wartości przesuwają go w przód.",
-					"id": "obj-22",
+					"annotation_name": "Przesunięcie fazy głosu A",
+					"appearance": 0,
+					"id": "dial-21",
 					"maxclass": "live.dial",
+					"needlemode": 1,
 					"numinlets": 1,
 					"numoutlets": 2,
 					"outlettype": [
@@ -1416,21 +1084,18 @@
 					"parameter_enable": 1,
 					"patching_rect": [
 						30.0,
-						400.0,
-						44.0,
-						44.0
+						424.0,
+						48.0,
+						47.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						892.0,
-						31.0,
-						44.0,
-						44.0
+						579.0,
+						60.0,
+						48.0,
+						47.0
 					],
 					"saved_attribute_attributes": {
-						"tricolor": {
-							"expression": ""
-						},
 						"valueof": {
 							"parameter_initial": [
 								0
@@ -1438,76 +1103,38 @@
 							"parameter_initial_enable": 1,
 							"parameter_longname": "A Phase",
 							"parameter_modmode": 0,
-							"parameter_mmin": 0,
-							"parameter_mmax": 15,
+							"parameter_mmin": 0.0,
+							"parameter_mmax": 15.0,
 							"parameter_order": 10,
-							"parameter_shortname": "A Phase",
+							"parameter_shortname": "Phase",
 							"parameter_type": 1,
-							"parameter_unitstyle": 0
+							"parameter_unitstyle": 0.0
+						},
+						"dialcolor": {
+							"expression": "themecolor.live_lcd_control_fg"
+						},
+						"activedialcolor": {
+							"expression": "themecolor.live_lcd_control_fg"
 						}
 					},
-					"activedialcolor": [
-						1.0,
-						0.678431,
-						0.337255,
-						1.0
-					],
-					"activefgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activeneedlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
+					"varname": "param_aphase",
 					"dialcolor": [
 						1.0,
 						0.678431,
 						0.337255,
 						1.0
 					],
-					"fgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+					"activedialcolor": [
+						1.0,
+						0.678431,
+						0.337255,
 						1.0
-					],
-					"needlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"needlemode": 1,
-					"textcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"bordercolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"triangle": 1,
-					"tricolor": [
-						0.0,
-						0.0,
-						0.0,
-						0.0
-					],
-					"varname": "A Phase"
+					]
 				}
 			},
 			{
 				"box": {
-					"id": "obj-23",
+					"id": "obj-22",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -1515,8 +1142,8 @@
 						""
 					],
 					"patching_rect": [
-						0.0,
-						430.0,
+						720.0,
+						454.0,
 						110.0,
 						20.0
 					],
@@ -1525,13 +1152,12 @@
 			},
 			{
 				"box": {
-					"appearance": 0,
-					"showname": 0,
-					"shownumber": 0,
-					"annotation_name": "Długość nut głosu A",
 					"annotation": "Ustawia długość nut głosu A jako procent kroku: od 5 do 200%. Wartości powyżej 100% powodują nakładanie się kolejnych nut (legato).",
-					"id": "obj-24",
+					"annotation_name": "Długość nut głosu A",
+					"appearance": 0,
+					"id": "dial-23",
 					"maxclass": "live.dial",
+					"needlemode": 1,
 					"numinlets": 1,
 					"numoutlets": 2,
 					"outlettype": [
@@ -1541,21 +1167,18 @@
 					"parameter_enable": 1,
 					"patching_rect": [
 						106.0,
-						400.0,
-						44.0,
-						44.0
+						424.0,
+						48.0,
+						47.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						940.0,
-						31.0,
-						44.0,
-						44.0
+						642.0,
+						60.0,
+						48.0,
+						47.0
 					],
 					"saved_attribute_attributes": {
-						"tricolor": {
-							"expression": ""
-						},
 						"valueof": {
 							"parameter_initial": [
 								70
@@ -1563,76 +1186,38 @@
 							"parameter_initial_enable": 1,
 							"parameter_longname": "A Gate",
 							"parameter_modmode": 0,
-							"parameter_mmin": 5,
-							"parameter_mmax": 200,
+							"parameter_mmin": 5.0,
+							"parameter_mmax": 200.0,
 							"parameter_order": 11,
-							"parameter_shortname": "A Gate",
+							"parameter_shortname": "Gate",
 							"parameter_type": 1,
-							"parameter_unitstyle": 0
+							"parameter_unitstyle": 5.0
+						},
+						"dialcolor": {
+							"expression": "themecolor.live_lcd_control_fg"
+						},
+						"activedialcolor": {
+							"expression": "themecolor.live_lcd_control_fg"
 						}
 					},
-					"activedialcolor": [
-						1.0,
-						0.678431,
-						0.337255,
-						1.0
-					],
-					"activefgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activeneedlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
+					"varname": "param_agate",
 					"dialcolor": [
 						1.0,
 						0.678431,
 						0.337255,
 						1.0
 					],
-					"fgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+					"activedialcolor": [
+						1.0,
+						0.678431,
+						0.337255,
 						1.0
-					],
-					"needlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"needlemode": 1,
-					"textcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"bordercolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"triangle": 1,
-					"tricolor": [
-						0.0,
-						0.0,
-						0.0,
-						0.0
-					],
-					"varname": "A Gate"
+					]
 				}
 			},
 			{
 				"box": {
-					"id": "obj-25",
+					"id": "obj-24",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -1640,8 +1225,8 @@
 						""
 					],
 					"patching_rect": [
-						0.0,
-						430.0,
+						1000.0,
+						502.0,
 						110.0,
 						20.0
 					],
@@ -1650,13 +1235,12 @@
 			},
 			{
 				"box": {
-					"appearance": 0,
-					"showname": 0,
-					"shownumber": 0,
-					"annotation_name": "Transpozycja oktawowa głosu A",
 					"annotation": "Przesuwa głos A w górę lub w dół o wybraną liczbę oktaw: od -2 do +2. Wartość 0 pozostawia nuty na pierwotnej wysokości.",
-					"id": "obj-26",
+					"annotation_name": "Transpozycja oktawowa głosu A",
+					"appearance": 0,
+					"id": "dial-25",
 					"maxclass": "live.dial",
+					"needlemode": 2,
 					"numinlets": 1,
 					"numoutlets": 2,
 					"outlettype": [
@@ -1666,21 +1250,18 @@
 					"parameter_enable": 1,
 					"patching_rect": [
 						182.0,
-						400.0,
-						44.0,
-						44.0
+						424.0,
+						48.0,
+						47.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						988.0,
-						31.0,
-						44.0,
-						44.0
+						705.0,
+						60.0,
+						48.0,
+						47.0
 					],
 					"saved_attribute_attributes": {
-						"tricolor": {
-							"expression": ""
-						},
 						"valueof": {
 							"parameter_initial": [
 								0
@@ -1688,76 +1269,38 @@
 							"parameter_initial_enable": 1,
 							"parameter_longname": "A Octave",
 							"parameter_modmode": 0,
-							"parameter_mmin": -2,
-							"parameter_mmax": 2,
+							"parameter_mmin": -2.0,
+							"parameter_mmax": 2.0,
 							"parameter_order": 12,
-							"parameter_shortname": "A Octave",
+							"parameter_shortname": "Octave",
 							"parameter_type": 1,
-							"parameter_unitstyle": 0
+							"parameter_unitstyle": 0.0
+						},
+						"dialcolor": {
+							"expression": "themecolor.live_lcd_control_fg"
+						},
+						"activedialcolor": {
+							"expression": "themecolor.live_lcd_control_fg"
 						}
 					},
-					"activedialcolor": [
-						1.0,
-						0.678431,
-						0.337255,
-						1.0
-					],
-					"activefgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activeneedlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
+					"varname": "param_aoct",
 					"dialcolor": [
 						1.0,
 						0.678431,
 						0.337255,
 						1.0
 					],
-					"fgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+					"activedialcolor": [
+						1.0,
+						0.678431,
+						0.337255,
 						1.0
-					],
-					"needlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"needlemode": 2,
-					"textcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"bordercolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"triangle": 1,
-					"tricolor": [
-						0.0,
-						0.0,
-						0.0,
-						0.0
-					],
-					"varname": "A Octave"
+					]
 				}
 			},
 			{
 				"box": {
-					"id": "obj-27",
+					"id": "obj-26",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -1765,8 +1308,8 @@
 						""
 					],
 					"patching_rect": [
-						0.0,
-						430.0,
+						160.0,
+						550.0,
 						110.0,
 						20.0
 					],
@@ -1775,11 +1318,10 @@
 			},
 			{
 				"box": {
-					"appearance": 0,
-					"rounded": 2.0,
-					"annotation_name": "Głos B",
 					"annotation": "Włącza lub wyłącza głos B, czyli głos fazowy. Wyłączenie natychmiast zwalnia jego nuty, a ustawienia głosu pozostają zapamiętane.",
-					"id": "obj-28",
+					"annotation_name": "Głos B",
+					"appearance": 0,
+					"id": "toggle-27",
 					"maxclass": "live.toggle",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -1789,29 +1331,44 @@
 					"parameter_enable": 1,
 					"patching_rect": [
 						258.0,
-						400.0,
+						424.0,
 						22.0,
 						22.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						274.0,
-						129.0,
+						273.0,
+						128.0,
 						22.0,
 						22.0
 					],
-					"bgcolor": [
-						0.165,
-						0.165,
-						0.165,
-						1.0
-					],
-					"activebgcolor": [
-						0.165,
-						0.165,
-						0.165,
-						1.0
-					],
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_initial": [
+								1
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "B On",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0.0,
+							"parameter_mmax": 1.0,
+							"parameter_order": 13,
+							"parameter_shortname": "B On",
+							"parameter_type": 2,
+							"parameter_unitstyle": 0.0,
+							"parameter_enum": [
+								"Off",
+								"On"
+							]
+						},
+						"bgoncolor": {
+							"expression": "themecolor.live_lcd_control_fg_alt"
+						},
+						"activebgoncolor": {
+							"expression": "themecolor.live_lcd_control_fg_alt"
+						}
+					},
+					"varname": "param_bon",
 					"bgoncolor": [
 						0.011765,
 						0.764706,
@@ -1823,51 +1380,12 @@
 						0.764706,
 						0.835294,
 						1.0
-					],
-					"bordercolor": [
-						0.247,
-						0.247,
-						0.247,
-						1.0
-					],
-					"focusbordercolor": [
-						0.011765,
-						0.764706,
-						0.835294,
-						1.0
-					],
-					"saved_attribute_attributes": {
-						"bgcolor": {
-							"expression": ""
-						},
-						"bgoncolor": {
-							"expression": ""
-						},
-						"valueof": {
-							"parameter_initial": [
-								1
-							],
-							"parameter_initial_enable": 1,
-							"parameter_longname": "B On",
-							"parameter_modmode": 0,
-							"parameter_mmin": 0,
-							"parameter_mmax": 1,
-							"parameter_order": 13,
-							"parameter_shortname": "B On",
-							"parameter_type": 2,
-							"parameter_unitstyle": 0,
-							"parameter_enum": [
-								"Off",
-								"On"
-							]
-						}
-					},
-					"varname": "B On"
+					]
 				}
 			},
 			{
 				"box": {
-					"id": "obj-29",
+					"id": "obj-28",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -1875,8 +1393,8 @@
 						""
 					],
 					"patching_rect": [
-						0.0,
-						430.0,
+						440.0,
+						598.0,
 						110.0,
 						20.0
 					],
@@ -1885,12 +1403,12 @@
 			},
 			{
 				"box": {
+					"annotation": "Wybiera podstawową długość kroku głosu B: 1/32, 1/16, 1/8, 1/4 lub 1/2. Wariant rytmiczny ustawia sąsiedni przełącznik B Rate Mode, niezależnie od głosu A.",
+					"annotation_name": "Długość kroku głosu B",
 					"appearance": 0,
 					"fontname": "Ableton Sans Small",
 					"fontsize": 10.0,
-					"annotation_name": "Długość kroku głosu B",
-					"annotation": "Wybiera podstawową długość kroku głosu B: 1/32, 1/16, 1/8, 1/4 lub 1/2. Wariant rytmiczny ustawia sąsiedni przełącznik B Rate Mode, niezależnie od głosu A.",
-					"id": "obj-30",
+					"id": "menu-29",
 					"maxclass": "live.menu",
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -1902,69 +1420,18 @@
 					"parameter_enable": 1,
 					"patching_rect": [
 						334.0,
-						400.0,
-						60.0,
+						424.0,
+						52.0,
 						20.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						306.0,
-						130.0,
-						56.0,
+						310.0,
+						129.0,
+						52.0,
 						20.0
 					],
-					"bgcolor": [
-						0.149,
-						0.149,
-						0.149,
-						1.0
-					],
-					"activebgcolor": [
-						0.149,
-						0.149,
-						0.149,
-						1.0
-					],
-					"bordercolor": [
-						0.247,
-						0.247,
-						0.247,
-						1.0
-					],
-					"focusbordercolor": [
-						0.011765,
-						0.764706,
-						0.835294,
-						1.0
-					],
-					"textcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"tricolor": [
-						0.011765,
-						0.764706,
-						0.835294,
-						1.0
-					],
-					"hltcolor": [
-						0.011765,
-						0.764706,
-						0.835294,
-						1.0
-					],
-					"hlttextcolor": [
-						0.059,
-						0.059,
-						0.059,
-						1.0
-					],
 					"saved_attribute_attributes": {
-						"tricolor": {
-							"expression": ""
-						},
 						"valueof": {
 							"parameter_initial": [
 								1
@@ -1972,12 +1439,12 @@
 							"parameter_initial_enable": 1,
 							"parameter_longname": "B Rate",
 							"parameter_modmode": 0,
-							"parameter_mmin": 0,
-							"parameter_mmax": 4,
+							"parameter_mmin": 0.0,
+							"parameter_mmax": 4.0,
 							"parameter_order": 14,
 							"parameter_shortname": "B Rate",
 							"parameter_type": 2,
-							"parameter_unitstyle": 0,
+							"parameter_unitstyle": 0.0,
 							"parameter_enum": [
 								"1/32",
 								"1/16",
@@ -1985,14 +1452,32 @@
 								"1/4",
 								"1/2"
 							]
+						},
+						"tricolor": {
+							"expression": "themecolor.live_lcd_control_fg_alt"
+						},
+						"focusbordercolor": {
+							"expression": "themecolor.live_lcd_control_fg_alt"
 						}
 					},
-					"varname": "B Rate"
+					"varname": "param_brate",
+					"tricolor": [
+						0.011765,
+						0.764706,
+						0.835294,
+						1.0
+					],
+					"focusbordercolor": [
+						0.011765,
+						0.764706,
+						0.835294,
+						1.0
+					]
 				}
 			},
 			{
 				"box": {
-					"id": "obj-31",
+					"id": "obj-30",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -2000,8 +1485,8 @@
 						""
 					],
 					"patching_rect": [
-						0.0,
-						430.0,
+						720.0,
+						646.0,
 						110.0,
 						20.0
 					],
@@ -2010,11 +1495,17 @@
 			},
 			{
 				"box": {
-					"annotation_name": "Tryb długości kroku głosu B",
 					"annotation": "Wybiera wariant rytmiczny podstawowej długości kroku głosu B: Straight (prosty), Triplet (triola, 2/3 wartości) lub Dotted (z kropką, 1,5× wartości). Różne tryby głosów A i B tworzą polirytmię.",
+					"annotation_name": "Tryb długości kroku głosu B",
 					"appearance": 0,
-					"id": "obj-32",
+					"fontname": "Ableton Sans Small",
+					"fontsize": 8.0,
+					"id": "tab-31",
 					"maxclass": "live.tab",
+					"mode": 0,
+					"multiline": 0,
+					"num_lines_patching": 1,
+					"num_lines_presentation": 1,
 					"numinlets": 1,
 					"numoutlets": 3,
 					"outlettype": [
@@ -2025,38 +1516,54 @@
 					"parameter_enable": 1,
 					"patching_rect": [
 						160.0,
-						470.0,
+						488.0,
 						108.0,
 						20.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						366.0,
-						130.0,
+						377.0,
+						129.0,
 						108.0,
 						20.0
 					],
-					"fontname": "Ableton Sans Small",
-					"fontsize": 8.5,
-					"mode": 0,
-					"multiline": 0,
-					"num_lines_patching": 1,
-					"num_lines_presentation": 1,
+					"rounded": 2.0,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_initial": [
+								0
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "B Rate Mode",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0.0,
+							"parameter_mmax": 2.0,
+							"parameter_order": 15,
+							"parameter_shortname": "B Rate Mode",
+							"parameter_type": 2,
+							"parameter_unitstyle": 0.0,
+							"parameter_enum": [
+								"Straight",
+								"Triplet",
+								"Dotted"
+							]
+						},
+						"bgoncolor": {
+							"expression": "themecolor.live_lcd_control_fg_alt"
+						},
+						"activebgoncolor": {
+							"expression": "themecolor.live_lcd_control_fg_alt"
+						},
+						"focusbordercolor": {
+							"expression": "themecolor.live_lcd_control_fg_alt"
+						},
+						"textoncolor": {
+							"expression": "themecolor.live_lcd_bg"
+						}
+					},
 					"spacing_x": 0.0,
 					"spacing_y": 0.0,
-					"rounded": 2.0,
-					"bgcolor": [
-						0.165,
-						0.165,
-						0.165,
-						1.0
-					],
-					"activebgcolor": [
-						0.165,
-						0.165,
-						0.165,
-						1.0
-					],
+					"varname": "param_bratemode",
 					"bgoncolor": [
 						0.011765,
 						0.764706,
@@ -2069,10 +1576,10 @@
 						0.835294,
 						1.0
 					],
-					"textcolor": [
-						0.667,
-						0.667,
-						0.667,
+					"focusbordercolor": [
+						0.011765,
+						0.764706,
+						0.835294,
 						1.0
 					],
 					"textoncolor": [
@@ -2080,46 +1587,12 @@
 						0.059,
 						0.059,
 						1.0
-					],
-					"bordercolor": [
-						0.247,
-						0.247,
-						0.247,
-						1.0
-					],
-					"focusbordercolor": [
-						0.011765,
-						0.764706,
-						0.835294,
-						1.0
-					],
-					"saved_attribute_attributes": {
-						"valueof": {
-							"parameter_initial": [
-								0
-							],
-							"parameter_initial_enable": 1,
-							"parameter_longname": "B Rate Mode",
-							"parameter_modmode": 0,
-							"parameter_mmin": 0,
-							"parameter_mmax": 2,
-							"parameter_order": 15,
-							"parameter_shortname": "B Rate Mode",
-							"parameter_type": 2,
-							"parameter_unitstyle": 0,
-							"parameter_enum": [
-								"Straight",
-								"Triplet",
-								"Dotted"
-							]
-						}
-					},
-					"varname": "B Rate Mode"
+					]
 				}
 			},
 			{
 				"box": {
-					"id": "obj-33",
+					"id": "obj-32",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -2127,8 +1600,8 @@
 						""
 					],
 					"patching_rect": [
-						0.0,
-						430.0,
+						1000.0,
+						694.0,
 						110.0,
 						20.0
 					],
@@ -2137,12 +1610,12 @@
 			},
 			{
 				"box": {
+					"annotation": "Wybiera kształt konturu głosu B: Up, Down, UpDown, DownUp, OutIn, InOut, Trill, Wave, Rock, Pedal, Fifth lub Block. Kształt działa na tej samej drabinie co głos A, ale z własną fazą; Block może grać kilka nut w jednym kroku.",
+					"annotation_name": "Kształt konturu głosu B",
 					"appearance": 0,
 					"fontname": "Ableton Sans Small",
 					"fontsize": 10.0,
-					"annotation_name": "Kształt konturu głosu B",
-					"annotation": "Wybiera kształt konturu głosu B: Up, Down, UpDown, DownUp, OutIn, InOut, Trill, Wave, Rock, Pedal, Fifth lub Block. Kształt działa na tej samej drabinie co głos A, ale z własną fazą; Block może grać kilka nut w jednym kroku.",
-					"id": "obj-34",
+					"id": "menu-33",
 					"maxclass": "live.menu",
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -2154,69 +1627,18 @@
 					"parameter_enable": 1,
 					"patching_rect": [
 						486.0,
-						400.0,
-						60.0,
+						424.0,
+						64.0,
 						20.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						480.0,
-						130.0,
-						68.0,
+						500.0,
+						129.0,
+						64.0,
 						20.0
 					],
-					"bgcolor": [
-						0.149,
-						0.149,
-						0.149,
-						1.0
-					],
-					"activebgcolor": [
-						0.149,
-						0.149,
-						0.149,
-						1.0
-					],
-					"bordercolor": [
-						0.247,
-						0.247,
-						0.247,
-						1.0
-					],
-					"focusbordercolor": [
-						0.011765,
-						0.764706,
-						0.835294,
-						1.0
-					],
-					"textcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"tricolor": [
-						0.011765,
-						0.764706,
-						0.835294,
-						1.0
-					],
-					"hltcolor": [
-						0.011765,
-						0.764706,
-						0.835294,
-						1.0
-					],
-					"hlttextcolor": [
-						0.059,
-						0.059,
-						0.059,
-						1.0
-					],
 					"saved_attribute_attributes": {
-						"tricolor": {
-							"expression": ""
-						},
 						"valueof": {
 							"parameter_initial": [
 								2
@@ -2224,12 +1646,12 @@
 							"parameter_initial_enable": 1,
 							"parameter_longname": "B Shape",
 							"parameter_modmode": 0,
-							"parameter_mmin": 0,
-							"parameter_mmax": 11,
+							"parameter_mmin": 0.0,
+							"parameter_mmax": 11.0,
 							"parameter_order": 16,
 							"parameter_shortname": "B Shape",
 							"parameter_type": 2,
-							"parameter_unitstyle": 0,
+							"parameter_unitstyle": 0.0,
 							"parameter_enum": [
 								"Up",
 								"Down",
@@ -2244,14 +1666,32 @@
 								"Fifth",
 								"Block"
 							]
+						},
+						"tricolor": {
+							"expression": "themecolor.live_lcd_control_fg_alt"
+						},
+						"focusbordercolor": {
+							"expression": "themecolor.live_lcd_control_fg_alt"
 						}
 					},
-					"varname": "B Shape"
+					"varname": "param_bshape",
+					"tricolor": [
+						0.011765,
+						0.764706,
+						0.835294,
+						1.0
+					],
+					"focusbordercolor": [
+						0.011765,
+						0.764706,
+						0.835294,
+						1.0
+					]
 				}
 			},
 			{
 				"box": {
-					"id": "obj-35",
+					"id": "obj-34",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -2259,8 +1699,8 @@
 						""
 					],
 					"patching_rect": [
-						0.0,
-						430.0,
+						160.0,
+						742.0,
 						110.0,
 						20.0
 					],
@@ -2269,13 +1709,12 @@
 			},
 			{
 				"box": {
-					"appearance": 0,
-					"showname": 0,
-					"shownumber": 0,
-					"annotation_name": "Początkowa faza głosu B",
 					"annotation": "Ustawia początkową fazę głosu B w krokach wzorca: od 0 do 15. Do tej wartości co Drift Bars taktów dodawany jest dryf fazy.",
-					"id": "obj-36",
+					"annotation_name": "Początkowa faza głosu B",
+					"appearance": 0,
+					"id": "dial-35",
 					"maxclass": "live.dial",
+					"needlemode": 1,
 					"numinlets": 1,
 					"numoutlets": 2,
 					"outlettype": [
@@ -2285,21 +1724,18 @@
 					"parameter_enable": 1,
 					"patching_rect": [
 						562.0,
-						400.0,
-						44.0,
-						44.0
+						424.0,
+						48.0,
+						47.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						556.0,
-						118.0,
-						44.0,
-						44.0
+						579.0,
+						112.0,
+						48.0,
+						47.0
 					],
 					"saved_attribute_attributes": {
-						"tricolor": {
-							"expression": ""
-						},
 						"valueof": {
 							"parameter_initial": [
 								0
@@ -2307,76 +1743,38 @@
 							"parameter_initial_enable": 1,
 							"parameter_longname": "B Phase",
 							"parameter_modmode": 0,
-							"parameter_mmin": 0,
-							"parameter_mmax": 15,
+							"parameter_mmin": 0.0,
+							"parameter_mmax": 15.0,
 							"parameter_order": 17,
-							"parameter_shortname": "B Phase",
+							"parameter_shortname": "Phase",
 							"parameter_type": 1,
-							"parameter_unitstyle": 0
+							"parameter_unitstyle": 0.0
+						},
+						"dialcolor": {
+							"expression": "themecolor.live_lcd_control_fg_alt"
+						},
+						"activedialcolor": {
+							"expression": "themecolor.live_lcd_control_fg_alt"
 						}
 					},
-					"activedialcolor": [
-						0.011765,
-						0.764706,
-						0.835294,
-						1.0
-					],
-					"activefgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activeneedlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
+					"varname": "param_bphase",
 					"dialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
 						1.0
 					],
-					"fgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+					"activedialcolor": [
+						0.011765,
+						0.764706,
+						0.835294,
 						1.0
-					],
-					"needlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"needlemode": 1,
-					"textcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"bordercolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"triangle": 1,
-					"tricolor": [
-						0.0,
-						0.0,
-						0.0,
-						0.0
-					],
-					"varname": "B Phase"
+					]
 				}
 			},
 			{
 				"box": {
-					"id": "obj-37",
+					"id": "obj-36",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -2384,8 +1782,8 @@
 						""
 					],
 					"patching_rect": [
-						0.0,
-						430.0,
+						440.0,
+						790.0,
 						110.0,
 						20.0
 					],
@@ -2394,13 +1792,12 @@
 			},
 			{
 				"box": {
-					"appearance": 0,
-					"showname": 0,
-					"shownumber": 0,
-					"annotation_name": "Długość nut głosu B",
 					"annotation": "Ustawia długość nut głosu B jako procent kroku: od 5 do 200%. Wartości powyżej 100% powodują nakładanie się kolejnych nut (legato).",
-					"id": "obj-38",
+					"annotation_name": "Długość nut głosu B",
+					"appearance": 0,
+					"id": "dial-37",
 					"maxclass": "live.dial",
+					"needlemode": 1,
 					"numinlets": 1,
 					"numoutlets": 2,
 					"outlettype": [
@@ -2410,21 +1807,18 @@
 					"parameter_enable": 1,
 					"patching_rect": [
 						638.0,
-						400.0,
-						44.0,
-						44.0
+						424.0,
+						48.0,
+						47.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						604.0,
-						118.0,
-						44.0,
-						44.0
+						642.0,
+						112.0,
+						48.0,
+						47.0
 					],
 					"saved_attribute_attributes": {
-						"tricolor": {
-							"expression": ""
-						},
 						"valueof": {
 							"parameter_initial": [
 								55
@@ -2432,76 +1826,38 @@
 							"parameter_initial_enable": 1,
 							"parameter_longname": "B Gate",
 							"parameter_modmode": 0,
-							"parameter_mmin": 5,
-							"parameter_mmax": 200,
+							"parameter_mmin": 5.0,
+							"parameter_mmax": 200.0,
 							"parameter_order": 18,
-							"parameter_shortname": "B Gate",
+							"parameter_shortname": "Gate",
 							"parameter_type": 1,
-							"parameter_unitstyle": 0
+							"parameter_unitstyle": 5.0
+						},
+						"dialcolor": {
+							"expression": "themecolor.live_lcd_control_fg_alt"
+						},
+						"activedialcolor": {
+							"expression": "themecolor.live_lcd_control_fg_alt"
 						}
 					},
-					"activedialcolor": [
-						0.011765,
-						0.764706,
-						0.835294,
-						1.0
-					],
-					"activefgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activeneedlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
+					"varname": "param_bgate",
 					"dialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
 						1.0
 					],
-					"fgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+					"activedialcolor": [
+						0.011765,
+						0.764706,
+						0.835294,
 						1.0
-					],
-					"needlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"needlemode": 1,
-					"textcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"bordercolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"triangle": 1,
-					"tricolor": [
-						0.0,
-						0.0,
-						0.0,
-						0.0
-					],
-					"varname": "B Gate"
+					]
 				}
 			},
 			{
 				"box": {
-					"id": "obj-39",
+					"id": "obj-38",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -2509,8 +1865,8 @@
 						""
 					],
 					"patching_rect": [
-						0.0,
-						430.0,
+						720.0,
+						838.0,
 						110.0,
 						20.0
 					],
@@ -2519,13 +1875,12 @@
 			},
 			{
 				"box": {
-					"appearance": 0,
-					"showname": 0,
-					"shownumber": 0,
-					"annotation_name": "Transpozycja oktawowa głosu B",
 					"annotation": "Przesuwa głos B w górę lub w dół o wybraną liczbę oktaw: od -2 do +2. Wartość 0 pozostawia nuty na pierwotnej wysokości.",
-					"id": "obj-40",
+					"annotation_name": "Transpozycja oktawowa głosu B",
+					"appearance": 0,
+					"id": "dial-39",
 					"maxclass": "live.dial",
+					"needlemode": 2,
 					"numinlets": 1,
 					"numoutlets": 2,
 					"outlettype": [
@@ -2535,21 +1890,18 @@
 					"parameter_enable": 1,
 					"patching_rect": [
 						714.0,
-						400.0,
-						44.0,
-						44.0
+						424.0,
+						48.0,
+						47.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						652.0,
-						118.0,
-						44.0,
-						44.0
+						705.0,
+						112.0,
+						48.0,
+						47.0
 					],
 					"saved_attribute_attributes": {
-						"tricolor": {
-							"expression": ""
-						},
 						"valueof": {
 							"parameter_initial": [
 								0
@@ -2557,76 +1909,38 @@
 							"parameter_initial_enable": 1,
 							"parameter_longname": "B Octave",
 							"parameter_modmode": 0,
-							"parameter_mmin": -2,
-							"parameter_mmax": 2,
+							"parameter_mmin": -2.0,
+							"parameter_mmax": 2.0,
 							"parameter_order": 19,
-							"parameter_shortname": "B Octave",
+							"parameter_shortname": "Octave",
 							"parameter_type": 1,
-							"parameter_unitstyle": 0
+							"parameter_unitstyle": 0.0
+						},
+						"dialcolor": {
+							"expression": "themecolor.live_lcd_control_fg_alt"
+						},
+						"activedialcolor": {
+							"expression": "themecolor.live_lcd_control_fg_alt"
 						}
 					},
-					"activedialcolor": [
-						0.011765,
-						0.764706,
-						0.835294,
-						1.0
-					],
-					"activefgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activeneedlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
+					"varname": "param_boct",
 					"dialcolor": [
 						0.011765,
 						0.764706,
 						0.835294,
 						1.0
 					],
-					"fgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+					"activedialcolor": [
+						0.011765,
+						0.764706,
+						0.835294,
 						1.0
-					],
-					"needlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"needlemode": 2,
-					"textcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"bordercolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"triangle": 1,
-					"tricolor": [
-						0.0,
-						0.0,
-						0.0,
-						0.0
-					],
-					"varname": "B Octave"
+					]
 				}
 			},
 			{
 				"box": {
-					"id": "obj-41",
+					"id": "obj-40",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -2634,8 +1948,8 @@
 						""
 					],
 					"patching_rect": [
-						0.0,
-						430.0,
+						1000.0,
+						886.0,
 						110.0,
 						20.0
 					],
@@ -2644,13 +1958,12 @@
 			},
 			{
 				"box": {
-					"appearance": 0,
-					"showname": 0,
-					"shownumber": 0,
-					"annotation_name": "Bazowe velocity nut",
 					"annotation": "Ustawia podstawowe velocity generowanych nut: od 1 do 127. Do tej wartości dodawany jest Accent, gdy nuta wypada na pierwszym stopniu drabiny.",
-					"id": "obj-42",
+					"annotation_name": "Bazowe velocity nut",
+					"appearance": 0,
+					"id": "dial-41",
 					"maxclass": "live.dial",
+					"needlemode": 1,
 					"numinlets": 1,
 					"numoutlets": 2,
 					"outlettype": [
@@ -2660,21 +1973,18 @@
 					"parameter_enable": 1,
 					"patching_rect": [
 						30.0,
-						470.0,
-						44.0,
-						44.0
+						488.0,
+						48.0,
+						47.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						724.0,
-						118.0,
-						44.0,
-						44.0
+						638.0,
+						8.0,
+						50.0,
+						47.0
 					],
 					"saved_attribute_attributes": {
-						"tricolor": {
-							"expression": ""
-						},
 						"valueof": {
 							"parameter_initial": [
 								96
@@ -2682,76 +1992,38 @@
 							"parameter_initial_enable": 1,
 							"parameter_longname": "Velocity",
 							"parameter_modmode": 0,
-							"parameter_mmin": 1,
-							"parameter_mmax": 127,
+							"parameter_mmin": 1.0,
+							"parameter_mmax": 127.0,
 							"parameter_order": 20,
 							"parameter_shortname": "Velocity",
 							"parameter_type": 1,
-							"parameter_unitstyle": 0
+							"parameter_unitstyle": 0.0
+						},
+						"dialcolor": {
+							"expression": "themecolor.live_control_fg_off_zombie"
+						},
+						"activedialcolor": {
+							"expression": "themecolor.live_control_fg_off_zombie"
 						}
 					},
-					"activedialcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"activefgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activeneedlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
+					"varname": "param_velocity",
 					"dialcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
+						0.42,
+						0.42,
+						0.42,
 						1.0
 					],
-					"fgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+					"activedialcolor": [
+						0.42,
+						0.42,
+						0.42,
 						1.0
-					],
-					"needlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"needlemode": 1,
-					"textcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"bordercolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"triangle": 1,
-					"tricolor": [
-						0.0,
-						0.0,
-						0.0,
-						0.0
-					],
-					"varname": "Velocity"
+					]
 				}
 			},
 			{
 				"box": {
-					"id": "obj-43",
+					"id": "obj-42",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -2759,8 +2031,8 @@
 						""
 					],
 					"patching_rect": [
-						0.0,
-						430.0,
+						160.0,
+						454.0,
 						110.0,
 						20.0
 					],
@@ -2769,13 +2041,12 @@
 			},
 			{
 				"box": {
-					"appearance": 0,
-					"showname": 0,
-					"shownumber": 0,
-					"annotation_name": "Akcent pierwszego stopnia",
 					"annotation": "Ustawia wartość dodawaną do velocity, gdy grany jest pierwszy stopień drabiny: od 0 do 40. Wartość 0 wyłącza akcentowanie.",
-					"id": "obj-44",
+					"annotation_name": "Akcent pierwszego stopnia",
+					"appearance": 0,
+					"id": "dial-43",
 					"maxclass": "live.dial",
+					"needlemode": 1,
 					"numinlets": 1,
 					"numoutlets": 2,
 					"outlettype": [
@@ -2785,21 +2056,18 @@
 					"parameter_enable": 1,
 					"patching_rect": [
 						106.0,
-						470.0,
-						44.0,
-						44.0
+						488.0,
+						48.0,
+						47.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						778.0,
-						118.0,
-						44.0,
-						44.0
+						703.0,
+						8.0,
+						50.0,
+						47.0
 					],
 					"saved_attribute_attributes": {
-						"tricolor": {
-							"expression": ""
-						},
 						"valueof": {
 							"parameter_initial": [
 								12
@@ -2807,71 +2075,834 @@
 							"parameter_initial_enable": 1,
 							"parameter_longname": "Accent",
 							"parameter_modmode": 0,
-							"parameter_mmin": 0,
-							"parameter_mmax": 40,
+							"parameter_mmin": 0.0,
+							"parameter_mmax": 40.0,
 							"parameter_order": 21,
 							"parameter_shortname": "Accent",
 							"parameter_type": 1,
-							"parameter_unitstyle": 0
+							"parameter_unitstyle": 0.0
+						},
+						"dialcolor": {
+							"expression": "themecolor.live_control_fg_off_zombie"
+						},
+						"activedialcolor": {
+							"expression": "themecolor.live_control_fg_off_zombie"
 						}
 					},
-					"activedialcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"activefgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
-						1.0
-					],
-					"activeneedlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
+					"varname": "param_accent",
 					"dialcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
+						0.42,
+						0.42,
+						0.42,
 						1.0
 					],
-					"fgdialcolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+					"activedialcolor": [
+						0.42,
+						0.42,
+						0.42,
 						1.0
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-44",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
 					],
-					"needlecolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
+					"patching_rect": [
+						440.0,
+						502.0,
+						110.0,
+						20.0
 					],
-					"needlemode": 1,
+					"text": "prepend accent"
+				}
+			},
+			{
+				"box": {
+					"fontname": "Ableton Sans Small Bold",
+					"fontsize": 11.0,
+					"id": "cap_a_on",
+					"maxclass": "live.comment",
+					"numinlets": 0,
+					"numoutlets": 0,
+					"patching_rect": [
+						248.0,
+						520.0,
+						10.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						248.0,
+						79.0,
+						10.0,
+						16.0
+					],
+					"saved_attribute_attributes": {
+						"textcolor": {
+							"expression": "themecolor.live_control_fg"
+						}
+					},
+					"suppressinlet": 1,
+					"text": "A",
 					"textcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
+						0.71,
+						0.71,
+						0.71,
+						1.0
+					],
+					"textjustification": 0,
+					"varname": "cap_a_on"
+				}
+			},
+			{
+				"box": {
+					"fontname": "Ableton Sans Small",
+					"fontsize": 9.0,
+					"id": "cap_a_rate",
+					"maxclass": "live.comment",
+					"numinlets": 0,
+					"numoutlets": 0,
+					"patching_rect": [
+						310.0,
+						540.0,
+						52.0,
+						14.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						310.0,
+						61.0,
+						52.0,
+						14.0
+					],
+					"saved_attribute_attributes": {
+						"textcolor": {
+							"expression": "themecolor.live_control_fg"
+						}
+					},
+					"suppressinlet": 1,
+					"text": "Rate",
+					"textcolor": [
+						0.71,
+						0.71,
+						0.71,
+						1.0
+					],
+					"textjustification": 0,
+					"varname": "cap_a_rate"
+				}
+			},
+			{
+				"box": {
+					"fontname": "Ableton Sans Small",
+					"fontsize": 9.0,
+					"id": "cap_a_mode",
+					"maxclass": "live.comment",
+					"numinlets": 0,
+					"numoutlets": 0,
+					"patching_rect": [
+						377.0,
+						560.0,
+						108.0,
+						14.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						377.0,
+						61.0,
+						108.0,
+						14.0
+					],
+					"saved_attribute_attributes": {
+						"textcolor": {
+							"expression": "themecolor.live_control_fg"
+						}
+					},
+					"suppressinlet": 1,
+					"text": "Mode",
+					"textcolor": [
+						0.71,
+						0.71,
+						0.71,
+						1.0
+					],
+					"textjustification": 0,
+					"varname": "cap_a_mode"
+				}
+			},
+			{
+				"box": {
+					"fontname": "Ableton Sans Small",
+					"fontsize": 9.0,
+					"id": "cap_a_shape",
+					"maxclass": "live.comment",
+					"numinlets": 0,
+					"numoutlets": 0,
+					"patching_rect": [
+						500.0,
+						580.0,
+						64.0,
+						14.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						500.0,
+						61.0,
+						64.0,
+						14.0
+					],
+					"saved_attribute_attributes": {
+						"textcolor": {
+							"expression": "themecolor.live_control_fg"
+						}
+					},
+					"suppressinlet": 1,
+					"text": "Shape",
+					"textcolor": [
+						0.71,
+						0.71,
+						0.71,
+						1.0
+					],
+					"textjustification": 0,
+					"varname": "cap_a_shape"
+				}
+			},
+			{
+				"box": {
+					"fontname": "Ableton Sans Small Bold",
+					"fontsize": 11.0,
+					"id": "cap_b_on",
+					"maxclass": "live.comment",
+					"numinlets": 0,
+					"numoutlets": 0,
+					"patching_rect": [
+						248.0,
+						600.0,
+						10.0,
+						16.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						248.0,
+						131.0,
+						10.0,
+						16.0
+					],
+					"saved_attribute_attributes": {
+						"textcolor": {
+							"expression": "themecolor.live_control_fg"
+						}
+					},
+					"suppressinlet": 1,
+					"text": "B",
+					"textcolor": [
+						0.71,
+						0.71,
+						0.71,
+						1.0
+					],
+					"textjustification": 0,
+					"varname": "cap_b_on"
+				}
+			},
+			{
+				"box": {
+					"fontname": "Ableton Sans Small",
+					"fontsize": 9.0,
+					"id": "cap_b_rate",
+					"maxclass": "live.comment",
+					"numinlets": 0,
+					"numoutlets": 0,
+					"patching_rect": [
+						310.0,
+						620.0,
+						52.0,
+						14.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						310.0,
+						113.0,
+						52.0,
+						14.0
+					],
+					"saved_attribute_attributes": {
+						"textcolor": {
+							"expression": "themecolor.live_control_fg"
+						}
+					},
+					"suppressinlet": 1,
+					"text": "Rate",
+					"textcolor": [
+						0.71,
+						0.71,
+						0.71,
+						1.0
+					],
+					"textjustification": 0,
+					"varname": "cap_b_rate"
+				}
+			},
+			{
+				"box": {
+					"fontname": "Ableton Sans Small",
+					"fontsize": 9.0,
+					"id": "cap_b_mode",
+					"maxclass": "live.comment",
+					"numinlets": 0,
+					"numoutlets": 0,
+					"patching_rect": [
+						377.0,
+						640.0,
+						108.0,
+						14.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						377.0,
+						113.0,
+						108.0,
+						14.0
+					],
+					"saved_attribute_attributes": {
+						"textcolor": {
+							"expression": "themecolor.live_control_fg"
+						}
+					},
+					"suppressinlet": 1,
+					"text": "Mode",
+					"textcolor": [
+						0.71,
+						0.71,
+						0.71,
+						1.0
+					],
+					"textjustification": 0,
+					"varname": "cap_b_mode"
+				}
+			},
+			{
+				"box": {
+					"fontname": "Ableton Sans Small",
+					"fontsize": 9.0,
+					"id": "cap_b_shape",
+					"maxclass": "live.comment",
+					"numinlets": 0,
+					"numoutlets": 0,
+					"patching_rect": [
+						500.0,
+						660.0,
+						64.0,
+						14.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						500.0,
+						113.0,
+						64.0,
+						14.0
+					],
+					"saved_attribute_attributes": {
+						"textcolor": {
+							"expression": "themecolor.live_control_fg"
+						}
+					},
+					"suppressinlet": 1,
+					"text": "Shape",
+					"textcolor": [
+						0.71,
+						0.71,
+						0.71,
+						1.0
+					],
+					"textjustification": 0,
+					"varname": "cap_b_shape"
+				}
+			},
+			{
+				"box": {
+					"border": 1.0,
+					"id": "sep_process_voice_a",
+					"ignoreclick": 1,
+					"justification": 1,
+					"linecolor": [
+						0.3,
+						0.3,
+						0.3,
+						1.0
+					],
+					"maxclass": "live.line",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"orientation": 1,
+					"patching_rect": [
+						248.0,
+						608.0,
+						505.0,
+						1.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						248.0,
+						57.0,
+						505.0,
+						1.0
+					],
+					"saved_attribute_attributes": {
+						"linecolor": {
+							"expression": "themecolor.live_surface_frame"
+						}
+					},
+					"varname": "sep_process_voice_a"
+				}
+			},
+			{
+				"box": {
+					"border": 1.0,
+					"id": "sep_voice_a_b",
+					"ignoreclick": 1,
+					"justification": 1,
+					"linecolor": [
+						0.3,
+						0.3,
+						0.3,
+						1.0
+					],
+					"maxclass": "live.line",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"orientation": 1,
+					"patching_rect": [
+						248.0,
+						608.0,
+						505.0,
+						1.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						248.0,
+						109.0,
+						505.0,
+						1.0
+					],
+					"saved_attribute_attributes": {
+						"linecolor": {
+							"expression": "themecolor.live_surface_frame"
+						}
+					},
+					"varname": "sep_voice_a_b"
+				}
+			},
+			{
+				"box": {
+					"border": 1.0,
+					"id": "sep_below_voice_b",
+					"ignoreclick": 1,
+					"justification": 1,
+					"linecolor": [
+						0.3,
+						0.3,
+						0.3,
+						1.0
+					],
+					"maxclass": "live.line",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"orientation": 1,
+					"patching_rect": [
+						248.0,
+						608.0,
+						505.0,
+						1.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						248.0,
+						161.0,
+						505.0,
+						1.0
+					],
+					"saved_attribute_attributes": {
+						"linecolor": {
+							"expression": "themecolor.live_surface_frame"
+						}
+					},
+					"varname": "sep_below_voice_b"
+				}
+			},
+			{
+				"box": {
+					"border": 2.0,
+					"id": "bar_voice_a",
+					"ignoreclick": 1,
+					"justification": 1,
+					"linecolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					],
+					"maxclass": "live.line",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"orientation": 0,
+					"patching_rect": [
+						241.0,
+						608.0,
+						2.0,
+						45.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						241.0,
+						61.0,
+						2.0,
+						45.0
+					],
+					"saved_attribute_attributes": {
+						"linecolor": {
+							"expression": "themecolor.live_lcd_control_fg"
+						}
+					},
+					"varname": "bar_voice_a"
+				}
+			},
+			{
+				"box": {
+					"border": 2.0,
+					"id": "bar_voice_b",
+					"ignoreclick": 1,
+					"justification": 1,
+					"linecolor": [
+						0.011765,
+						0.764706,
+						0.835294,
+						1.0
+					],
+					"maxclass": "live.line",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"orientation": 0,
+					"patching_rect": [
+						241.0,
+						608.0,
+						2.0,
+						45.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						241.0,
+						113.0,
+						2.0,
+						45.0
+					],
+					"saved_attribute_attributes": {
+						"linecolor": {
+							"expression": "themecolor.live_lcd_control_fg_alt"
+						}
+					},
+					"varname": "bar_voice_b"
+				}
+			},
+			{
+				"box": {
+					"annotation": "Przełącza panel na drabinę akordu z aktywnymi stopniami i znacznikami ostatnio zagranych nut głosów A i B.",
+					"annotation_name": "Widok drabiny",
+					"appearance": 0,
+					"fontname": "Ableton Sans Small",
+					"fontsize": 9.0,
+					"id": "view_ladder",
+					"maxclass": "live.text",
+					"mode": 1,
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						""
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						440.0,
+						500.0,
+						56.0,
+						18.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						16.0,
+						14.0,
+						56.0,
+						18.0
+					],
+					"rounded": 0.0,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "View Ladder",
+							"parameter_shortname": "Ladder",
+							"parameter_type": 2,
+							"parameter_mmin": 0.0,
+							"parameter_mmax": 1.0,
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								1
+							],
+							"parameter_order": 22,
+							"parameter_modmode": 0,
+							"parameter_unitstyle": 0.0,
+							"parameter_enum": [
+								"Off",
+								"On"
+							],
+							"parameter_invisible": 1
+						},
+						"bgcolor": {
+							"expression": "themecolor.live_lcd_bg"
+						},
+						"activebgcolor": {
+							"expression": "themecolor.live_lcd_bg"
+						},
+						"bgoncolor": {
+							"expression": "themecolor.live_lcd_bg"
+						},
+						"activebgoncolor": {
+							"expression": "themecolor.live_lcd_bg"
+						},
+						"bordercolor": {
+							"expression": "themecolor.live_lcd_bg"
+						},
+						"focusbordercolor": {
+							"expression": "themecolor.live_lcd_frame"
+						},
+						"textcolor": {
+							"expression": "themecolor.live_lcd_title"
+						},
+						"activetextcolor": {
+							"expression": "themecolor.live_lcd_title"
+						},
+						"textoffcolor": {
+							"expression": "themecolor.live_lcd_title"
+						},
+						"activetextoncolor": {
+							"expression": "themecolor.live_lcd_control_fg"
+						}
+					},
+					"text": "Ladder",
+					"texton": "Ladder",
+					"varname": "view_ladder",
+					"bgcolor": [
+						0.059,
+						0.059,
+						0.059,
+						1.0
+					],
+					"activebgcolor": [
+						0.059,
+						0.059,
+						0.059,
+						1.0
+					],
+					"bgoncolor": [
+						0.059,
+						0.059,
+						0.059,
+						1.0
+					],
+					"activebgoncolor": [
+						0.059,
+						0.059,
+						0.059,
 						1.0
 					],
 					"bordercolor": [
-						0.298039,
-						0.298039,
-						0.298039,
+						0.059,
+						0.059,
+						0.059,
 						1.0
 					],
-					"triangle": 1,
-					"tricolor": [
-						0.0,
-						0.0,
-						0.0,
-						0.0
+					"focusbordercolor": [
+						0.243,
+						0.243,
+						0.243,
+						1.0
 					],
-					"varname": "Accent"
+					"textcolor": [
+						0.71,
+						0.71,
+						0.71,
+						1.0
+					],
+					"activetextcolor": [
+						0.71,
+						0.71,
+						0.71,
+						1.0
+					],
+					"textoffcolor": [
+						0.71,
+						0.71,
+						0.71,
+						1.0
+					],
+					"activetextoncolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					]
+				}
+			},
+			{
+				"box": {
+					"annotation": "Przełącza panel na przebieg generowanych nut w czasie: historię i podgląd kroków głosów A i B, wysokości i długości nut, aktywne stopnie procesu oraz fazę głosu B.",
+					"annotation_name": "Widok przebiegu",
+					"appearance": 0,
+					"fontname": "Ableton Sans Small",
+					"fontsize": 9.0,
+					"id": "view_pattern",
+					"maxclass": "live.text",
+					"mode": 1,
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						""
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						440.0,
+						500.0,
+						56.0,
+						18.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						76.0,
+						14.0,
+						56.0,
+						18.0
+					],
+					"rounded": 0.0,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "View Pattern",
+							"parameter_shortname": "Pattern",
+							"parameter_type": 2,
+							"parameter_mmin": 0.0,
+							"parameter_mmax": 1.0,
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								0
+							],
+							"parameter_order": 23,
+							"parameter_modmode": 0,
+							"parameter_unitstyle": 0.0,
+							"parameter_enum": [
+								"Off",
+								"On"
+							],
+							"parameter_invisible": 1
+						},
+						"bgcolor": {
+							"expression": "themecolor.live_lcd_bg"
+						},
+						"activebgcolor": {
+							"expression": "themecolor.live_lcd_bg"
+						},
+						"bgoncolor": {
+							"expression": "themecolor.live_lcd_bg"
+						},
+						"activebgoncolor": {
+							"expression": "themecolor.live_lcd_bg"
+						},
+						"bordercolor": {
+							"expression": "themecolor.live_lcd_bg"
+						},
+						"focusbordercolor": {
+							"expression": "themecolor.live_lcd_frame"
+						},
+						"textcolor": {
+							"expression": "themecolor.live_lcd_title"
+						},
+						"activetextcolor": {
+							"expression": "themecolor.live_lcd_title"
+						},
+						"textoffcolor": {
+							"expression": "themecolor.live_lcd_title"
+						},
+						"activetextoncolor": {
+							"expression": "themecolor.live_lcd_control_fg"
+						}
+					},
+					"text": "Pattern",
+					"texton": "Pattern",
+					"varname": "view_pattern",
+					"bgcolor": [
+						0.059,
+						0.059,
+						0.059,
+						1.0
+					],
+					"activebgcolor": [
+						0.059,
+						0.059,
+						0.059,
+						1.0
+					],
+					"bgoncolor": [
+						0.059,
+						0.059,
+						0.059,
+						1.0
+					],
+					"activebgoncolor": [
+						0.059,
+						0.059,
+						0.059,
+						1.0
+					],
+					"bordercolor": [
+						0.059,
+						0.059,
+						0.059,
+						1.0
+					],
+					"focusbordercolor": [
+						0.243,
+						0.243,
+						0.243,
+						1.0
+					],
+					"textcolor": [
+						0.71,
+						0.71,
+						0.71,
+						1.0
+					],
+					"activetextcolor": [
+						0.71,
+						0.71,
+						0.71,
+						1.0
+					],
+					"textoffcolor": [
+						0.71,
+						0.71,
+						0.71,
+						1.0
+					],
+					"activetextoncolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					]
 				}
 			},
 			{
@@ -2884,202 +2915,12 @@
 						""
 					],
 					"patching_rect": [
-						0.0,
-						430.0,
+						580.0,
+						526.0,
 						110.0,
 						20.0
 					],
-					"text": "prepend accent"
-				}
-			},
-			{
-				"box": {
-					"annotation": "Pokazuje drabinę akordu z aktywnymi stopniami i znacznikami ostatnio zagranych nut głosów A i B.",
-					"annotation_name": "Widok drabiny",
-					"appearance": 0,
-					"activebgcolor": [
-						0.114,
-						0.114,
-						0.114,
-						1.0
-					],
-					"activebgoncolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"activetextcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"activetextoncolor": [
-						0.059,
-						0.059,
-						0.059,
-						1.0
-					],
-					"bgcolor": [
-						0.114,
-						0.114,
-						0.114,
-						1.0
-					],
-					"bgoncolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"bordercolor": [
-						0.247,
-						0.247,
-						0.247,
-						1.0
-					],
-					"focusbordercolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"fontname": "Ableton Sans Small",
-					"fontsize": 9.0,
-					"id": "view_ladder",
-					"maxclass": "live.text",
-					"mode": 0,
-					"numinlets": 1,
-					"numoutlets": 2,
-					"outlettype": [
-						"",
-						""
-					],
-					"parameter_enable": 0,
-					"patching_rect": [
-						510.0,
-						470.0,
-						60.0,
-						20.0
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						18.0,
-						10.0,
-						56.0,
-						18.0
-					],
-					"rounded": 0.0,
-					"text": "Ladder",
-					"textcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"textoffcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"texton": "Ladder"
-				}
-			},
-			{
-				"box": {
-					"annotation": "Pokazuje przebieg generowanych nut w czasie: historię i podgląd nadchodzących kroków głosów A i B, wysokości i długości nut, aktywne stopnie procesu oraz fazę głosu B.",
-					"annotation_name": "Widok przebiegu",
-					"appearance": 0,
-					"activebgcolor": [
-						0.114,
-						0.114,
-						0.114,
-						1.0
-					],
-					"activebgoncolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"activetextcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"activetextoncolor": [
-						0.059,
-						0.059,
-						0.059,
-						1.0
-					],
-					"bgcolor": [
-						0.114,
-						0.114,
-						0.114,
-						1.0
-					],
-					"bgoncolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"bordercolor": [
-						0.247,
-						0.247,
-						0.247,
-						1.0
-					],
-					"focusbordercolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"fontname": "Ableton Sans Small",
-					"fontsize": 9.0,
-					"id": "view_pattern",
-					"maxclass": "live.text",
-					"mode": 0,
-					"numinlets": 1,
-					"numoutlets": 2,
-					"outlettype": [
-						"",
-						""
-					],
-					"parameter_enable": 0,
-					"patching_rect": [
-						510.0,
-						470.0,
-						60.0,
-						20.0
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						78.0,
-						10.0,
-						60.0,
-						18.0
-					],
-					"rounded": 0.0,
-					"text": "Pattern",
-					"textcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"textoffcolor": [
-						0.847059,
-						0.847059,
-						0.847059,
-						1.0
-					],
-					"texton": "Pattern"
+					"text": "prepend viewladder"
 				}
 			},
 			{
@@ -3092,17 +2933,163 @@
 						""
 					],
 					"patching_rect": [
-						0.0,
-						430.0,
+						720.0,
+						550.0,
 						110.0,
 						20.0
 					],
-					"text": "prepend viewladder"
+					"text": "prepend viewpattern"
 				}
 			},
 			{
 				"box": {
-					"id": "obj-47",
+					"id": "sel_view_ladder",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						""
+					],
+					"patching_rect": [
+						640.0,
+						640.0,
+						90.0,
+						20.0
+					],
+					"text": "select 0 1"
+				}
+			},
+			{
+				"box": {
+					"id": "sel_view_pattern",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						""
+					],
+					"patching_rect": [
+						740.0,
+						640.0,
+						90.0,
+						20.0
+					],
+					"text": "select 0 1"
+				}
+			},
+			{
+				"box": {
+					"id": "msg_view_ladder_restore",
+					"maxclass": "message",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						730.0,
+						840.0,
+						80.0,
+						20.0
+					],
+					"text": "set 1"
+				}
+			},
+			{
+				"box": {
+					"id": "msg_view_pattern_off",
+					"maxclass": "message",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						730.0,
+						840.0,
+						80.0,
+						20.0
+					],
+					"text": "set 0"
+				}
+			},
+			{
+				"box": {
+					"id": "msg_view_pattern_restore",
+					"maxclass": "message",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						730.0,
+						840.0,
+						80.0,
+						20.0
+					],
+					"text": "set 1"
+				}
+			},
+			{
+				"box": {
+					"id": "msg_view_ladder_off",
+					"maxclass": "message",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						730.0,
+						840.0,
+						80.0,
+						20.0
+					],
+					"text": "set 0"
+				}
+			},
+			{
+				"box": {
+					"id": "msg_init_view_ladder",
+					"maxclass": "message",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						730.0,
+						840.0,
+						80.0,
+						20.0
+					],
+					"text": "set 1"
+				}
+			},
+			{
+				"box": {
+					"id": "msg_init_view_pattern",
+					"maxclass": "message",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						730.0,
+						840.0,
+						80.0,
+						20.0
+					],
+					"text": "set 0"
+				}
+			},
+			{
+				"box": {
+					"id": "view_init_delay",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -3110,12 +3097,12 @@
 						""
 					],
 					"patching_rect": [
-						0.0,
-						430.0,
-						110.0,
+						1180.0,
+						630.0,
+						70.0,
 						20.0
 					],
-					"text": "prepend viewpattern"
+					"text": "delay 30"
 				}
 			}
 		],
@@ -3159,7 +3146,43 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-3",
+						"hero_ui",
+						0
+					],
+					"source": [
+						"engine_js",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"hero_ui",
+						0
+					],
+					"source": [
+						"livecolors_obj",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-2",
+						0
+					],
+					"source": [
+						"dial-1",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"engine_js",
 						0
 					],
 					"source": [
@@ -3171,11 +3194,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"engine_js",
+						"obj-4",
 						0
 					],
 					"source": [
-						"obj-3",
+						"dial-3",
 						0
 					]
 				}
@@ -3183,7 +3206,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-5",
+						"engine_js",
 						0
 					],
 					"source": [
@@ -3195,11 +3218,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"engine_js",
+						"obj-6",
 						0
 					],
 					"source": [
-						"obj-5",
+						"dial-5",
 						0
 					]
 				}
@@ -3207,7 +3230,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-7",
+						"engine_js",
 						0
 					],
 					"source": [
@@ -3219,11 +3242,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"engine_js",
+						"obj-8",
 						0
 					],
 					"source": [
-						"obj-7",
+						"dial-7",
 						0
 					]
 				}
@@ -3231,7 +3254,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-9",
+						"engine_js",
 						0
 					],
 					"source": [
@@ -3243,11 +3266,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"engine_js",
+						"obj-10",
 						0
 					],
 					"source": [
-						"obj-9",
+						"dial-9",
 						0
 					]
 				}
@@ -3255,7 +3278,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-11",
+						"engine_js",
 						0
 					],
 					"source": [
@@ -3267,11 +3290,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"engine_js",
+						"obj-12",
 						0
 					],
 					"source": [
-						"obj-11",
+						"dial-11",
 						0
 					]
 				}
@@ -3279,7 +3302,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-13",
+						"engine_js",
 						0
 					],
 					"source": [
@@ -3291,11 +3314,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"engine_js",
+						"obj-14",
 						0
 					],
 					"source": [
-						"obj-13",
+						"toggle-13",
 						0
 					]
 				}
@@ -3303,7 +3326,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-15",
+						"engine_js",
 						0
 					],
 					"source": [
@@ -3315,11 +3338,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"engine_js",
+						"obj-16",
 						0
 					],
 					"source": [
-						"obj-15",
+						"menu-15",
 						0
 					]
 				}
@@ -3327,7 +3350,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-17",
+						"engine_js",
 						0
 					],
 					"source": [
@@ -3339,11 +3362,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"engine_js",
+						"obj-18",
 						0
 					],
 					"source": [
-						"obj-17",
+						"tab-17",
 						0
 					]
 				}
@@ -3351,7 +3374,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-19",
+						"engine_js",
 						0
 					],
 					"source": [
@@ -3363,11 +3386,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"engine_js",
+						"obj-20",
 						0
 					],
 					"source": [
-						"obj-19",
+						"menu-19",
 						0
 					]
 				}
@@ -3375,7 +3398,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-21",
+						"engine_js",
 						0
 					],
 					"source": [
@@ -3387,11 +3410,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"engine_js",
+						"obj-22",
 						0
 					],
 					"source": [
-						"obj-21",
+						"dial-21",
 						0
 					]
 				}
@@ -3399,7 +3422,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-23",
+						"engine_js",
 						0
 					],
 					"source": [
@@ -3411,11 +3434,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"engine_js",
+						"obj-24",
 						0
 					],
 					"source": [
-						"obj-23",
+						"dial-23",
 						0
 					]
 				}
@@ -3423,7 +3446,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-25",
+						"engine_js",
 						0
 					],
 					"source": [
@@ -3435,11 +3458,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"engine_js",
+						"obj-26",
 						0
 					],
 					"source": [
-						"obj-25",
+						"dial-25",
 						0
 					]
 				}
@@ -3447,7 +3470,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-27",
+						"engine_js",
 						0
 					],
 					"source": [
@@ -3459,11 +3482,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"engine_js",
+						"obj-28",
 						0
 					],
 					"source": [
-						"obj-27",
+						"toggle-27",
 						0
 					]
 				}
@@ -3471,7 +3494,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-29",
+						"engine_js",
 						0
 					],
 					"source": [
@@ -3483,11 +3506,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"engine_js",
+						"obj-30",
 						0
 					],
 					"source": [
-						"obj-29",
+						"menu-29",
 						0
 					]
 				}
@@ -3495,7 +3518,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-31",
+						"engine_js",
 						0
 					],
 					"source": [
@@ -3507,11 +3530,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"engine_js",
+						"obj-32",
 						0
 					],
 					"source": [
-						"obj-31",
+						"tab-31",
 						0
 					]
 				}
@@ -3519,7 +3542,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-33",
+						"engine_js",
 						0
 					],
 					"source": [
@@ -3531,11 +3554,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"engine_js",
+						"obj-34",
 						0
 					],
 					"source": [
-						"obj-33",
+						"menu-33",
 						0
 					]
 				}
@@ -3543,7 +3566,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-35",
+						"engine_js",
 						0
 					],
 					"source": [
@@ -3555,11 +3578,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"engine_js",
+						"obj-36",
 						0
 					],
 					"source": [
-						"obj-35",
+						"dial-35",
 						0
 					]
 				}
@@ -3567,7 +3590,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-37",
+						"engine_js",
 						0
 					],
 					"source": [
@@ -3579,11 +3602,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"engine_js",
+						"obj-38",
 						0
 					],
 					"source": [
-						"obj-37",
+						"dial-37",
 						0
 					]
 				}
@@ -3591,7 +3614,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-39",
+						"engine_js",
 						0
 					],
 					"source": [
@@ -3603,11 +3626,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"engine_js",
+						"obj-40",
 						0
 					],
 					"source": [
-						"obj-39",
+						"dial-39",
 						0
 					]
 				}
@@ -3615,7 +3638,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-41",
+						"engine_js",
 						0
 					],
 					"source": [
@@ -3627,11 +3650,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"engine_js",
+						"obj-42",
 						0
 					],
 					"source": [
-						"obj-41",
+						"dial-41",
 						0
 					]
 				}
@@ -3639,7 +3662,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-43",
+						"engine_js",
 						0
 					],
 					"source": [
@@ -3651,11 +3674,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"engine_js",
+						"obj-44",
 						0
 					],
 					"source": [
-						"obj-43",
+						"dial-43",
 						0
 					]
 				}
@@ -3663,7 +3686,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-45",
+						"engine_js",
 						0
 					],
 					"source": [
@@ -3675,19 +3698,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"engine_js",
-						0
-					],
-					"source": [
-						"obj-45",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"destination": [
-						"obj-46",
+						"sel_view_ladder",
 						0
 					],
 					"source": [
@@ -3699,7 +3710,67 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-47",
+						"msg_view_ladder_restore",
+						0
+					],
+					"source": [
+						"sel_view_ladder",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"view_ladder",
+						0
+					],
+					"source": [
+						"msg_view_ladder_restore",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"msg_view_pattern_off",
+						0
+					],
+					"source": [
+						"sel_view_ladder",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"view_pattern",
+						0
+					],
+					"source": [
+						"msg_view_pattern_off",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-45",
+						0
+					],
+					"source": [
+						"sel_view_ladder",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"sel_view_pattern",
 						0
 					],
 					"source": [
@@ -3711,7 +3782,79 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-1",
+						"msg_view_pattern_restore",
+						0
+					],
+					"source": [
+						"sel_view_pattern",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"view_pattern",
+						0
+					],
+					"source": [
+						"msg_view_pattern_restore",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"msg_view_ladder_off",
+						0
+					],
+					"source": [
+						"sel_view_pattern",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"view_ladder",
+						0
+					],
+					"source": [
+						"msg_view_ladder_off",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-46",
+						0
+					],
+					"source": [
+						"sel_view_pattern",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"hero_ui",
+						0
+					],
+					"source": [
+						"obj-45",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"hero_ui",
 						0
 					],
 					"source": [
@@ -3723,11 +3866,11 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-1",
+						"view_init_delay",
 						0
 					],
 					"source": [
-						"obj-47",
+						"thisdev_obj",
 						0
 					]
 				}
@@ -3735,12 +3878,48 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-1",
+						"msg_init_view_ladder",
 						0
 					],
 					"source": [
-						"engine_js",
-						1
+						"view_init_delay",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"msg_init_view_pattern",
+						0
+					],
+					"source": [
+						"view_init_delay",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"view_ladder",
+						0
+					],
+					"source": [
+						"msg_init_view_ladder",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"view_pattern",
+						0
+					],
+					"source": [
+						"msg_init_view_pattern",
+						0
 					]
 				}
 			}

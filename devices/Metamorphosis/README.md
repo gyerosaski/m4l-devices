@@ -8,7 +8,9 @@
 
 **Analiza źródeł kształtów:** [docs/analiza_midi_glass.md](docs/analiza_midi_glass.md) — metodyka, statystyki pięciu transkrypcji i mapowanie obserwacji na nowe opcje `Shape`.
 
-**Panel Pattern (w samym urządzeniu):** lewy well ma dwie zakładki — `Ladder` (drabina i znaczniki ostatnio zagranych nut A/B) oraz `Pattern` (przebieg generowanych nut w czasie: historia + podgląd, pasmo procesu, dryf fazy, playhead). Szczegóły w sekcji „Panel Pattern”.
+**Presety `.adv`:** 12 natywnych presetów Ableton Live 12.4.17 (`01 Pulse Trill` … `12 Glass Finale`) w `presets/`, generowanych z `presets.json` przez `build_presets.py` — szczegóły i tabela w sekcji „Presety `.adv` (12)”.
+
+**Panel Pattern (w samym urządzeniu):** lewy well LCD ma dwa płaskie widoki — `Ladder` (drabina i znaczniki ostatnio zagranych nut A/B) oraz `Pattern` (przebieg generowanych nut w czasie: historia + podgląd, pasmo procesu, dryf fazy, playhead). Szczegóły w sekcji „Panel Pattern”.
 
 ## Pliki
 
@@ -16,20 +18,25 @@
 Metamorphosis.amxd        # device Max for Live (MIDI Effect, typ mmmm), produkt buildu
 Metamorphosis.maxpat      # ten sam patcher do otwarcia w Max (debug), produkt buildu
 build_device.py           # generator .amxd/.maxpat z kodu + walidacja patchera (Python 3)
+build_presets.py          # generator natywnych presetow .adv z presets.json + --check/--install (Python 3)
+presets.json              # definicje 12 presetow (nazwa, opis, 22 parametry)
+presets/                  # _template.adv.tmpl (szablon Live 12.4.17) + 12 gotowych plikow .adv
 metamorphosis.js          # silnik Max js (ES5): parser MIDI, scheduler, proces addytywny/fazowy, stepInfo, historia/podglad Pattern, stan UI
-metamorphosis_ui.js       # panel jsui/mgraphics: powierzchnie #0f0f0f / #343434, drabina Ladder, panel Pattern, znaczniki A/B, etykiety i wartosci
+metamorphosis_hero.js     # hero v8ui/mgraphics: tylko well LCD (Ladder/Pattern), kolory z tokenów motywu Live w paint()
 test_metamorphosis.js     # testy headless silnika (Node, bez zaleznosci): logika + scheduler + panic + stepInfo/trace/preview
 test_metamorphosis_docs.js # test zgodnosci modelu dokumentacji z prawdziwym silnikiem (w tym state Pattern)
+test_metamorphosis_presets.js # test natywnych presetow .adv: XML, 22 parametry, wartosci, referencje, Block/akcent
 docs/
   index.html              # interaktywna dokumentacja (offline, bez zależności)
   styles.css              # wygląd strony w palecie urządzenia
   model.js                # czysty model: reguły + deterministyczny symulator (UMD)
   app.js                  # UI symulatora, wizualizacje, dźwięk demo Web Audio
   analiza_midi_glass.md   # analiza MIDI będąca podstawą nowych kształtów Shape
+screenshots/              # dowód wizualny z Live: dark.png (układ finalny), infoview.png (polskie Info View)
 README.md                 # ten plik
 ```
 
-`Metamorphosis.amxd`, `metamorphosis.js` i `metamorphosis_ui.js` **muszą leżeć w tym samym folderze** — Live ładuje pliki JS obok urządzenia.
+`Metamorphosis.amxd`, `metamorphosis.js` i `metamorphosis_hero.js` **muszą leżeć w tym samym folderze** — Live ładuje pliki JS obok urządzenia.
 
 Wymagania: Ableton Live 12 Suite (Max for Live). Do builda: Python 3; do testów: Node.js.
 
@@ -39,6 +46,7 @@ Wymagania: Ableton Live 12 Suite (Max for Live). Do builda: Python 3; do testów
 2. Przeciągnij **`Metamorphosis.amxd`** na ścieżkę **MIDI** (to MIDI Effect — musi stać **przed** instrumentem, np. Drift).
 3. Wgraj akord lub pad MIDI do slotu i odpal klip. Trzymany akord uruchamia proces; zmiana akordu nie resetuje fazy ani licznika taktów.
 4. Ustaw parametry w urządzeniu (albo automatyzuj je w Live). Wartości zapisują się w Secie i presetach.
+5. Presety `.adv`: w Live rozwiń `User Library → Presets → MIDI Effects → Max MIDI Effect → Metamorphosis` i wybierz jeden z 12 plików `01 …`–`12 …` (albo przeciągnij `.adv` na ścieżkę MIDI). Presety leżą w folderze urządzenia obok `Metamorphosis.amxd`; instaluje się je komendą `python build_presets.py --install`.
 
 ### Szybki start
 
@@ -48,6 +56,42 @@ Wymagania: Ableton Live 12 Suite (Max for Live). Do builda: Python 3; do testów
 - **Puls Glassa (One/Five):** `Octaves 1`, `Start 4 = Target 4`, `Drift Bars 0`; A `1/8 Straight Trill`, `Gate 70%`; B `1/2 Straight Pedal`, `Gate 200%`, `Octave −1` — górny trill i trzymany bas. Dla akordu Em `[52,55,59,64,…]` para środkowa to G–B, a B gra E oktawę niżej.
 - **Fala (Two):** `Octaves 1`, `Start 5 = Target 5`, `Drift Bars 0`; A `1/8 Straight Wave`, `Gate 70%`; B `1/2 Straight Pedal`, `Gate 200%`, `Octave −1` — trójstopniowa fala sąsiedztwa nad pedałem.
 - **Blok (Three/Four):** `Octaves 1`, `Start 3 = Target 3`, `Drift Bars 0`; A `1/8 Straight Block`, `Gate 55%`; B wyłączony lub `1/2 Straight Pedal`, `Gate 200%`, `Octave −1` — dla trójdźwięku Dm–F–A (lub C–E♭–G) A gra naprzemiennie `[D+F]` i `A` (`[0+1]` i `[2]`), dokładnie jak w otwarciach Three/Four.
+
+## Presety `.adv` (12)
+
+W `presets/` leży 12 natywnych presetów Ableton Live 12.4.17 (`MxDeviceMidiEffect`, gzip + XML) oraz szablon `presets/_template.adv.tmpl` (preset zapisany przez Live dla tego urządzenia). Pliki `.adv` są generowane z tego szablonu i definicji w `presets.json`. Generator `build_presets.py` podmienia wartości wszystkich 22 parametrów (`Timeable/Manual`), wpisy `PatchSlot`/`LastPresetRef` i `UserName`; zmienia też rozmiar/`LastModDate` referencji `.amxd`. Pliki `.adv` są instalowane w `User Library/Presets/MIDI Effects/Max MIDI Effect/Metamorphosis/` obok `Metamorphosis.amxd` (tak jak fabryczne presety M4L); istniejący `Metamorphosis.adv` w katalogu nadrzędnym nie jest ruszany.
+
+Legenda: `T` = Triplet, `.` = Dotted, `G` = Gate w %, `Oct` = Octaves, `E` = Evolve Bars, `D` = Drift Bars/Steps, `V/A` = Velocity/Accent. O ile nie podano inaczej: tryb Straight, Phase 0, Octave 0 dla obu głosów, `Start=Target` jako `N=N`.
+
+| # | Nazwa | Głos A | Głos B | Proces / globalne | Charakter |
+|---:|---|---|---|---|---|
+| 01 | `Pulse Trill` | `1/8 Trill`, G70 | `1/2 Pedal`, G200, Oct −1 | Oct 1; `4=4`; E1; D0/1; V96/A14 | One/Five: środkowy trill nad trzymanym basem |
+| 02 | `Wave Pedal` | `1/8 Wave`, G70 | `1/2 Pedal`, G200, Oct −1 | Oct 1; `5=5`; E1; D0/1; V96/A14 | Two: trójstopniowa fala sąsiedztwa nad pedałem |
+| 03 | `Block Etude` | `1/8 Block`, G55 | Off | Oct 1; `3=3`; E1; D0/1; V96/A12 | Three/Four: dosłowny `[0+1] ↔ [2]` (`[D+F] ↔ A`) |
+| 04 | `Block Chorus` | `1/8 Block`, G50 | `1/2 Fifth`, G100, Oct −1 | Oct 2; `6=6`; E1; D0/1; V92/A14 | Większy Block: dolna para ↔ górne trio + bas root↔kwinta |
+| 05 | `Rock Toccata` | `1/16 Rock`, G50 | `1/2 Pedal`, G200, Oct −1 | Oct 2; `5=5`; E1; D0/1; V92/A14 | Szybki ostinatowy Rock z basem pedałowym |
+| 06 | `Triplet Wave` | `1/8T Wave`, G70 | `1/2 Pedal`, G200, Oct −1 | Oct 2; `5=5`; E1; D0/1; V92/A14 | Triolowa fala nad spokojnym pedałem |
+| 07 | `Dotted Steps` | `1/8. Up`, G70 | `1/8. DownUp`, G70, Phase 2 | Oct 2; `4=4`; E1; D2/1; V94/A12 | Dotted 1/8. z fazą B 2 i dryfem co 2 takty |
+| 08 | `Phase Canon` | `1/16 Up`, G60 | `1/16 Up`, G60 | Oct 1; `4=4`; E1; D1/1; V96/A12 | Klasyczny kanon fazowy: B dryfuje o krok co takt |
+| 09 | `Additive Bloom` | `1/8 Up`, G75 | `1/8 UpDown`, G70 | Oct 2; `2→6`; E2; D2/1; V96/A12 | Proces addytywny 2→6 co 2 takty + dryf B |
+| 10 | `Subtractive Tide` | `1/8 Down`, G80 | `1/16 OutIn`, G55 | Oct 2; `6→2`; E1; D4/1; V96/A14 | Proces subtrakcyjny 6→2 co takt |
+| 11 | `Inner Mirror` | `1/8 InOut`, G70 | `1/4T OutIn`, G120 | Oct 2; `6=6`; E1; D0/1; V94/A14 | Hemiola 4:3 wokół środka drabiny (InOut vs OutIn) |
+| 12 | `Glass Finale` | `1/8. Block`, G60 | `1/4T Fifth`, G80, Oct −1 | Oct 3; `8=8`; E1; D4/1; V92/A14 | Trzy oktawy, `A=8`: Block dolna para ↔ górne trio + triolowy Fifth |
+
+Uwagi:
+
+- Presety działają z dowolnym trzymanym akordem; `Start`/`Target` określają liczbę aktywnych stopni drabiny (np. `4=4` przy 4-dźwiękowym akordzie i `Octaves 1`; przy krótszym akordzie liczba aktywnych stopni ogranicza się do długości drabiny). `03 Block Etude` najlepiej sprawdza się na trójdźwięku (np. D–F–A), a `04 Block Chorus` i `12 Glass Finale` potrzebują większej drabiny (`A=6` / `A=8`), żeby `Block` pokazał górny blok trójbrzmieniowy.
+- Bank pokrywa wszystkie 12 kształtów `Shape`, wszystkie 3 tryby `Rate Mode` (Straight/Triplet/Dotted), dryf fazy, proces addytywny/subtrakcyjny, `Block` oraz akcent tylko na indeksie 0 (`Accent` nie trafia do pozostałych nut bloku).
+
+```powershell
+# z katalogu devices/Metamorphosis lub repo
+python build_presets.py                 # generuje presets/*.adv z presets.json
+python build_presets.py --check         # sprawdza, czy pliki .adv są aktualne (bajt w bajt)
+python build_presets.py --install       # generuje i kopiuje 12 .adv do User Library obok .amxd
+python build_presets.py --user-library "D:/Ableton/User Library" --install
+```
+
+`presets/_template.adv.tmpl` to szablon Live 12.4.17; po zmianie schematu parametrów w `build_device.py` odśwież go z Live i uruchom `build_presets.py --install`. `Metamorphosis.amxd`, `metamorphosis.js` i `metamorphosis_hero.js` nadal muszą leżeć razem w folderze urządzenia; pliki `.adv` mogą leżeć w tym samym folderze (`Presets/.../Metamorphosis/`).
 
 ## Jak działa urządzenie
 
@@ -125,13 +169,15 @@ Przypadki brzegowe i zasady:
 - `contourIndices(shape, k, A)` zwraca pełną listę indeksów kroku (dla kształtów 0–10 zawsze jednoelementową); `contourIndex(...)` pozostaje zgodnym wrapperem zwracającym pierwszy indeks.
 
 ### Panel Pattern (przebieg w czasie, wewnątrz urządzenia)
-Lewy well (258×146) ma dwie zakładki: `Ladder` (domyślny, drabina i znaczniki A/B) oraz `Pattern` (przebieg generowanych nut). Zakładki to nieparametryczne przyciski `live.text` w nagłówku wella (56×18 i 60×18, polskie Info View); wysyłają `viewladder` / `viewpattern` prosto do jsui — nie dotykają MIDI, fazy ani 22 parametrów. Aktywne podkreślenie (2 px `#d8d8d8`) rysuje jsui.
+Lewy well LCD (228×152) ma dwa płaskie widoki: `Ladder` (domyślny, drabina i znaczniki A/B) oraz `Pattern` (przebieg generowanych nut). Widoki przełącza para płaskich zakładek `live.text` (56×18, `rounded: 0`) wtopionych w nagłówek wella przez dynamiczne kolory LCD; aktywna zakładka ma etykietę w kolorze akcentu LCD (`live_lcd_control_fg`), a nieaktywna w `live_lcd_title` — bez podkreślenia. Mają polskie Info View i wysyłają `viewladder` / `viewpattern` prosto do hero `v8ui` — nie dotykają MIDI, fazy ani 22 parametrów. Nagłówek nie zawiera statusu — jest on tylko w stopce wella (`Idle` albo `Run · BPM` + licznik taktów `intro k/pre` / `bar c/L` w miejscu dawnego `beat`).
+
+`Ladder` pokazuje kafle drabiny dopiero, gdy do urządzenia dociera MIDI (akord); bez akordu wyświetla ten sam placeholder `Hold a chord` co `Pattern`, a przy obu głosach wyłączonych `Voices off`.
 
 `Pattern` pokazuje okno **2 taktów** wg `beatsPerBar` z Live:
 - **idle:** deterministyczny podgląd od taktu 0 z bieżących parametrów i trzymanego akordu (bez akordu — `Hold a chord`, oba głosy wyłączone — `Voices off`);
 - **running:** okno `[beat − beatsPerBar, beat + beatsPerBar]` — lewa połowa to historia faktycznie wysłanych nut, prawa to reszta bieżącego taktu i następny takt jako półprzezroczysty ghost; playhead w środku.
 
-Warstwy: bloki nut na osi MIDI pitch (auto-zakres z minimum 12 półtonów jak w docs), szerokość = Gate (`durationBeats`, min. 2 px), pomarańcz A / cyjan B, alpha od velocity, akcent (`idx = 0`) jako jaśniejszy początek; kolejność nut (kontur) wynika z położenia bloków (bez łączenia ich liniami); pasmo efektywnie aktywnych stopni per takt (`effA/K`); dryf B widoczny na wspólnej osi; legenda `A ● B ● drift +n / bars` i `active effA/K`. W `Block` wszystkie nuty kroku (dolna para lub górny blok) są osobnymi zdarzeniami o tym samym `k` i `beat`, więc panel rysuje je jako stos bloków w tej samej kolumnie; znacznik Ladder podąża za pierwszą grywalną nutą kroku.
+Warstwy: bloki nut na osi MIDI pitch (auto-zakres z minimum 12 półtonów jak w docs), szerokość = Gate (`durationBeats`, min. 2 px), pomarańcz A / cyjan B, alpha od velocity, akcent (`idx = 0`) jako jaśniejszy początek; kolejność nut (kontur) wynika z położenia bloków (bez łączenia ich liniami); pasmo efektywnie aktywnych stopni per takt (`effA/K`); dryf B widoczny na wspólnej osi. W `Pattern` nie ma wiersza legendy — wykres zajmuje całą przestrzeń między nagłówkiem a stopką. W `Block` wszystkie nuty kroku (dolna para lub górny blok) są osobnymi zdarzeniami o tym samym `k` i `beat`, więc panel rysuje je jako stos bloków w tej samej kolumnie; znacznik Ladder podąża za pierwszą grywalną nutą kroku.
 
 Dane w `state <json>` (dotychczasowe pola bez zmian):
 - `lad` — aktualne wysokości drabiny (do pasma aktywnych stopni),
@@ -183,20 +229,20 @@ Pierwsze `pre` taktów to dojście Start→Target (nie należy do cyklu); od tak
 | | `A Rate` | `A Rate` | 1/32, 1/16, 1/8, 1/4, 1/2 | 1/8 |
 | | `A Rate Mode` | `A Rate Mode` | Straight, Triplet, Dotted | Straight |
 | | `A Shape` | `A Shape` | Up, Down, UpDown, DownUp, OutIn, InOut, Trill, Wave, Rock, Pedal, Fifth, Block | Up |
-| | `A Phase` | `A Phase` | 0–15 | 0 |
-| | `A Gate` | `A Gate` | 5–200% | 70 |
-| | `A Octave` | `A Octave` | −2…+2 | 0 |
+| | `Phase` | `A Phase` | 0–15 | 0 |
+| | `Gate` | `A Gate` | 5–200% | 70 |
+| | `Octave` | `A Octave` | −2…+2 | 0 |
 | Voice B | `B On` | `B On` | Off/On | On |
 | | `B Rate` | `B Rate` | 1/32, 1/16, 1/8, 1/4, 1/2 | 1/16 |
 | | `B Rate Mode` | `B Rate Mode` | Straight, Triplet, Dotted | Straight |
 | | `B Shape` | `B Shape` | jak A | UpDown |
-| | `B Phase` | `B Phase` | 0–15 | 0 |
-| | `B Gate` | `B Gate` | 5–200% | 55 |
-| | `B Octave` | `B Octave` | −2…+2 | 0 |
+| | `Phase` | `B Phase` | 0–15 | 0 |
+| | `Gate` | `B Gate` | 5–200% | 55 |
+| | `Octave` | `B Octave` | −2…+2 | 0 |
 | Output | `Velocity` | `Velocity` | 1–127 | 96 |
 | | `Accent` | `Accent` | 0–40 | 12 |
 
-`parameter_longname` to krótka, unikalna nazwa automatyzacji (maks. 12 znaków), a nie opis. `parameter_shortname` pozostaje stabilny dla LOM/API.
+`parameter_longname` to krótka, unikalna nazwa automatyzacji (maks. 12 znaków), a nie opis. Widoczne `parameter_shortname` diali w wierszach głosów to `Phase`, `Gate`, `Octave` — kontekst A/B wynika z pojedynczej litery przy toggle; `parameter_longname` zachowuje prefiks A/B i pozostaje unikalny dla automatyzacji/LOM.
 
 ### Info View po polsku (`annotation_name` + `annotation`)
 
@@ -227,37 +273,41 @@ Każda kontrolka ma polski tytuł (`annotation_name`, pogrubiona pierwsza linia)
 | `Velocity` | Bazowe velocity nut | Ustawia podstawowe velocity generowanych nut: od 1 do 127. Do tej wartości dodawany jest Accent, gdy nuta wypada na pierwszym stopniu drabiny. |
 | `Accent` | Akcent pierwszego stopnia | Ustawia wartość dodawaną do velocity, gdy grany jest pierwszy stopień drabiny: od 0 do 40. Wartość 0 wyłącza akcentowanie. |
 
-## Wygląd i routing (Live 12)
+## Wygląd i routing (Live 12, native-first)
 
-- **Powierzchnie:** baza `#0f0f0f`, pięć modułów charcoal `#343434` (`Process`, `Voice A`, `Voice B`, `Output`, `Flow`) z ramką `#404040`; panel `Ladder` to well `#0f0f0f` z ramką `#242424`. Akcenty: `#ffad56` (Process, Voice A), `#03c3d5` (Voice B), `#d8d8d8` (Output, aktywne stopnie, igła diala), etykiety `#aaaaaa`.
-- **Typografia:** `Ableton Sans Small` (etykiety 9,6 px, menu 10 px) i `Ableton Sans Small Bold` (nagłówki 10,8 px, wartości 10,2 px).
-- **Kontrolki:** 14 `live.dial` w trybie Free (`appearance 0`, `showname 0`, `shownumber 0`, własne kolory łuku/igły), 4 ciemne `live.menu` `#262626` z akcentową strzałką (w tym oba menu `Shape` z 12 opcjami; najdłuższe etykiety mają 6 znaków, więc mieszczą się w dotychczasowych 68 px), 2 `live.toggle` 22×22 (A pomarańczowy, B cyjanowy) oraz 2 poziome `live.tab` 108×20 (`A Rate Mode`, `B Rate Mode`) z trzema segmentami `Straight | Triplet | Dotted` (aktywny segment w kolorze głosu, ciemny tekst). Etykiety i wartości (`Gate` w `%`, `Octave` w `st`, `Mode` nad przełącznikiem) rysuje `metamorphosis_ui.js`; panel Ladder/Pattern pokazuje złożoną etykietę, np. `1/8T`.
-- **Gęstość 1054×176:** moduły górnego rzędu `y=6..90`, dolnego `y=95..170`, odstęp między rzędami 5 px i marginesy zewnętrzne po 6 px; lewy well `y=8..170` jest wyrównany do dołu modułów. Środki diali `cy=53` i `cy=140` (pitch 87 px), wartości na baseline 81/165. Przełączniki trybu leżą bezpośrednio na prawo od dropdownów `Rate`: Voice A `[702, 43, 108, 20]`, Voice B `[366, 130, 108, 20]`; `Shape`, diale głosu, `Output` i `Flow` są przesunięte o 110 px względem układu 944 px. Wysokość 176 px wypełnia dolny pas lanego urządzeń Live bez pustego marginesu pod panelem.
-- **Drabina:** jasne bloki = aktywne stopnie, ciemne = nieaktywne; pomarańczowy pasek **pod** blokiem = ostatnio zagrany indeks A, cyjanowy **nad** blokiem = ostatnio zagrany indeks B.
-- **Zakładki `Ladder` / `Pattern`:** dwa nieparametryczne `live.text` (`parameter_enable: 0`) w nagłówku wella — `[18, 10, 56, 18]` i `[78, 10, 60, 18]`; styl neutralny `#1d1d1d` / ramka `#3f3f3f` / tekst `#d8d8d8`, wciśnięcie `#d8d8d8` z ciemnym tekstem; polskie `annotation_name` + `annotation` w Info View. Routing: przycisk → `prepend viewladder` / `prepend viewpattern` → jsui.
-- **Routing zdarzeń:** panel jsui jest **pierwszym boxem** patchera z `background: 1` i `ignoreclick: 1`, więc leży pod kontrolkami; kontrolki nad nim odbierają kliknięcia i pokazują Info View. Jeśli jsui trafi na koniec listy boxów bez `background 1`, kontrolki przestają reagować na mysz mimo poprawnego rysowania.
+- **Układ 761×168:** po lewej hero LCD `v8ui` 228×152 (`x=8..236`); po prawej trzy pasma po 47 px (`x=248..753`): złączony neutralny górny rząd 8 diali 50×47 (`Octaves`, `Start`, `Target`, `Evolve`, `Drift Bars`, `Drift Steps`, `Velocity`, `Accent`; `y=8..55`, bez nagłówków `Process`/`Output`), wiersz A (`y=60..107`) i wiersz B (`y=112..159`). Wszystkie trzy wiersze mają wspólne krawędzie i jednakowe **15 px odstępy** między sąsiednimi elementami; w wierszu głosu kolejno: litera `A`/`B` (pierwszy element), toggle, menu `Rate`, tab `Mode`, menu `Shape` i trzy diale 48×47. Wszystkie 22 parametry są widoczne od razu — bez tabów stron, bez kafelka `Flow`.
+- **Color code głosów i separatory:** górny rząd jest neutralny (szare łuki diali przez dynamiczny token `live_control_fg_off_zombie`); `Voice A` używa dynamicznego akcentu `live_lcd_control_fg`, `Voice B` — `live_lcd_control_fg_alt` (łuki diali, aktywne menu/taby, toggle). Cienkie neutralne linie `live.line` (`live_surface_frame`) leżą między górnym rzędem a `Voice A`, między `Voice A` a `Voice B` oraz 2 px pod `Voice B` (3 poziome separatory, wyśrodkowane w odstępach), a przy każdym głosie stoi pionowy pasek w kolorze akcentu (`live.line` 2×45 px, po 3 px prześwitu od linii).
+- **Kontrolki:** 14 `live.dial` z natywnymi etykietami i wartościami (`showname`/`shownumber` domyślne, jawne `needlemode`, `Gate` w `%`), 4 `live.menu` (w tym oba `Shape` z 12 opcjami), 2 `live.toggle` 22×22 i 2 `live.tab` 108×20 (`Straight | Triplet | Dotted`, aktywny segment w kolorze głosu z ciemnym tekstem). Diale głosów pokazują krótkie etykiety `Phase`, `Gate`, `Octave`; pierwszym elementem wiersza jest pogrubiona litera `A` / `B` (11 px) przed togglem (bez nagłówków `Voice A` / `Voice B` i bez `On/Off`), a `Rate`, `Mode`, `Shape` to pojedyncze captions `live.comment` umieszczone **nad** swoimi kontrolkami, z dynamicznym `textcolor = themecolor.live_control_fg`; górny rząd nie ma nagłówków.
+- **Hero `v8ui` (`metamorphosis_hero.js`):** rysuje wyłącznie well LCD (bez tła całego urządzenia). Kolory czytane są w `paint()` przez `max.getcolor("live_…")`: `lcd_bg`, `lcd_frame`, `lcd_control_fg` (A), `lcd_control_fg_alt` (B), `lcd_title`, `display_scale_text`, `spectrum_grid_lines`; `live.colors` (prawy outlet) odświeża rysunek po zmianie motywu.
+- **Drabina:** jasne bloki = aktywne stopnie, ciemne = nieaktywne; pomarańczowy pasek **pod** blokiem = ostatnio zagrany indeks A, cyjanowy **nad** blokiem = ostatnio zagrany indeks B. W widoku `Ladder` pod kaflami nie ma żadnych tekstów podsumowania (`Notes`, `A`, `B`, `Drift` — te wartości są na kontrolkach); bez akordu (brak MIDI) zamiast kafli jest placeholder `Hold a chord`, a przy obu głosach wyłączonych `Voices off`. Status (`Idle` albo `Run · BPM` + licznik taktów `intro k/pre` / `bar c/L`) jest tylko w stopce; w idle stopka nie powtarza `hold a chord to start`.
+- **Widoki `Ladder` / `Pattern`:** dwie płaskie zakładki `live.text` (`mode: 1`, `rounded: 0`) w nagłówku hero — `[16, 14, 56, 18]` i `[76, 14, 56, 18]`; wszystkie kolory powierzchni/obramowania są związane z tokenami LCD, więc przyciski wtopione są w well i wyglądają jak płaskie napisy (bez zaokrąglonych pigułek). Aktywna zakładka świeci etykietą w kolorze `live_lcd_control_fg` (stan „on” `live.text`), nieaktywna zostaje w `live_lcd_title`. Aby stan „on” aktualizował się z komunikatów, obiekty mają `parameter_enable: 1` z `parameter_invisible: 1` w `valueof` (Parameter Visibility Hidden) — nie są widoczne jako parametry Live (lista nadal ma 22 parametry + Device On). Radio-logika (`select 0 1` + `set 0/1`) pilnuje, żeby zawsze aktywna była dokładnie jedna zakładka; stan startowy (`Ladder` on, `Pattern` off) ustawia `live.thisdevice → delay 30 → set 1/0`. Mają polskie Info View; routing: `prepend viewladder` / `prepend viewpattern` → hero.
+- **Routing zdarzeń:** hero `v8ui` jest **pierwszym boxem** patchera z `background: 1`, przezroczystym `bgcolor`, `border: 0` i `ignoreclick: 1`; kontrolki nad nim odbierają kliknięcia i pokazują Info View. Silnik wysyła `state <json>` z outletu 1 do hero; `live.colors` i przyciski widoku wchodzą do tego samego inletu.
 
 ## Build, testy i audyt
 
 ```powershell
 # z katalogu repo m4l-devices
 python tools/build_all.py Metamorphosis    # przebudowuje Metamorphosis.amxd/.maxpat + walidacja
-python tools/test_all.py Metamorphosis     # testy headless (node test_metamorphosis.js)
+python tools/test_all.py Metamorphosis     # testy headless: 3 pliki Node (silnik, model docs, presety .adv)
 # bezpośrednio w folderze device'a:
 python build_device.py
+python build_presets.py --check
 node test_metamorphosis.js
+node test_metamorphosis_presets.js
 ```
 
-`build_device.py` działa z dowolnego katalogu, pisze wyłącznie obok siebie (`Path(__file__).resolve().parent`) i przed zapisem waliduje: unikalne id, poprawność patchline'ów (istnienie boxów i indeksów inlet/outlet), jsui jako pierwszy box z `background 1`/`ignoreclick 1`, 22 parametry w stałej kolejności, 2 nieparametryczne zakładki widoku z polskim Info View i routingiem do jsui, polskie `annotation_name` + `annotation` na każdej kontrolce, brak `hint`, styl diali/menu/toggle/tab, zgodność obu `Rate` (5 wartości bazowych) i `Rate Mode` (3 stany, domyślnie Straight, aktywny kolor akcentu głosu, przełącznik 4 px na prawo od dropdownu) oraz oba menu `Shape` (12 opcji `SHAPE_OPTIONS`, domyślnie A=Up, B=UpDown, etykiety ≤ 6 znaków). Chunk `.amxd` to `mmmm` (MIDI Effect); `aaaa` spowodowałoby załadowanie jako Audio Effect za instrumentem.
+`build_device.py` działa z dowolnego katalogu, pisze wyłącznie obok siebie (`Path(__file__).resolve().parent`) i przed zapisem waliduje: unikalne id, poprawność patchline'ów (istnienie boxów i indeksów inlet/outlet), hero `v8ui` jako pierwszy box z `background 1`/`ignoreclick 1`, brak `jsui`, 22 parametry w stałej kolejności (ukryte parametry zakładek widoku z `parameter_invisible: 1` nie są liczone), 2 płaskie zakładki widoku z polskim Info View, radio-logiką i routingiem do hero, polskie `annotation_name` + `annotation` na każdej kontrolce, brak `hint`, brak stałych kolorów (wszystkie atrybuty kolorów mają dynamiczne wyrażenia `themecolor.live_*`), neutralne łuki górnego rzędu (Process/Output połączone, bez nagłówków), równy grid 15 px i szerokość 761 px, akcenty A/B, 5 separatorów `live.line` z dynamicznymi kolorami (3 poziome + 2 pionowe paski głosów), zgodność obu `Rate` (5 wartości bazowych), `Rate Mode` (3 stany, domyślnie Straight) oraz oba menu `Shape` (12 opcji `SHAPE_OPTIONS`, domyślnie A=Up, B=UpDown). Chunk `.amxd` to `mmmm` (MIDI Effect); `aaaa` spowodowałoby załadowanie jako Audio Effect za instrumentem.
 
 Testy `test_metamorphosis.js` uruchamiają prawdziwy `metamorphosis.js` w `vm` Node z podstawionymi `Task`/`LiveAPI`/`outlet`: sprawdzają `activeCountAtBar` (2→6, 6→2, static), `driftAtBar`, wszystkie 12 konturów (sekwencje, przypadki brzegowe `A=1,2`, listy `contourIndices`, minimalne okresy), `buildLadder`, pełną tabelę 15 kombinacji `Rate` × `Mode` (etykiety, długości, clamping), scheduler 6 taktów głosu A (48 nut, 2→3→4 nuty, akcent), niezależny scheduler `1/16T` + `1/8.` z Gate, `panic()`, a także `stepInfo` z listą `notes`, `Block` (dyady/górne tria, akcent tylko na indeksie 0, równoczesne Note On/Off, pomijanie nut spoza zakresu), historię `tr`, podgląd `pv` (running/idle, triplet/dotted, voice off, zmiana parametrów, panic, wielonutowe zdarzenia), `sequenceCycle` z dokładnymi triolami/kropkami i kształtami do `Block` włącznie.
 
 `test_metamorphosis_docs.js` (uruchamiany również przez `python tools/test_all.py Metamorphosis`) ładuje `docs/model.js` i porównuje go z prawdziwym silnikiem: wszystkie kombinacje Start/Target/Evolve, Drift Bars/Steps, 12 konturów (w tym listy `contourIndices` i okresy), drabinę, tabelę etykiet i `stepMs` dla 15 kombinacji `Rate` × `Mode`, strumienie zdarzeń MIDI symulatora (zmiany akordu, 220 ms tolerancji, wyłączanie głosów, zmiana `Rate` i `Rate Mode`, panic, różne tempa i metrum), `stepInfo` z `evaluateStep` (również lista `notes`), stan Pattern (`lad`, `tr`, `pv`), `cyc` i `sequenceCycle` (w tym dokładny okres dla triol i wartości z kropką) oraz zgodność modelu i silnika dla wielodźwiękowego `Block` (strumień Note On, historia i podgląd). Model dokumentacji nie zależy od DOM, więc działa też w Node. Strona w `docs/` nie zmienia urządzenia — jej dźwięk jest wyłącznie ilustracją Web Audio (domyślnie wyłączony); sekcja konturów pokazuje wszystkie 12 kształtów, komórki `0+1` dla `Block` i wielonutowy kalkulator kroku.
 
+`test_metamorphosis_presets.js` (również przez `python tools/test_all.py Metamorphosis`) sprawdza `presets.json`, 12 plików `.adv` (gzip + XML `MxDeviceMidiEffect`, 22 parametry w kolejności, zgodność `Name`/`ShortName`/zakresów/enumów z `docs/model.js`, wartości `Manual`, `PatchSlot`, `LastPresetRef`, `UserName`, rozmiar `.amxd`) oraz pokrycie wszystkich 12 kształtów i 3 trybów rytmu. Testuje też zachowanie muzyczne przez `docs/model.js`: grywalność nut, akcent tylko na indeksie 0, `Block Etude` (`A=3`: `[0+1] ↔ [2]`), `Block Chorus` (`A=6`: `[0+1] ↔ [3+4+5]`), procesy `Additive Bloom` (2→6) i `Subtractive Tide` (6→2) oraz dryf `Phase Canon`. `python build_presets.py --check` dodatkowo porównuje wygenerowane bajty `.adv` z definicjami.
+
 Audyt stylu (opcjonalnie, jeśli skill jest zainstalowany):
 
 ```powershell
-python "$env:USERPROFILE\.config\opencode\skills\max-for-live-design-principles\scripts\audit_amxd.py" devices\Metamorphosis\Metamorphosis.amxd
+python "$env:USERPROFILE\.config\opencode\skills\max-for-live-design-principles\scripts\audit_amxd.py" devices\Metamorphosis\Metamorphosis.amxd --native-first
 ```
 
 ## Ograniczenia
@@ -267,5 +317,5 @@ python "$env:USERPROFILE\.config\opencode\skills\max-for-live-design-principles\
 - `Evolve` i `Drift Bars` liczą takty wg metrum Live (dla 6/8 `beatsPerBar = 3`).
 - Kształty `Trill`, `Wave`, `Rock`, `Pedal` i `Fifth` używają tylko wybranych stopni aktywnej drabiny (świadome skupienie na fakturze Glassa), a `Block` przy `A>5` pomija stopnie między dolną parą a górnym blokiem; nie należy tego traktować jako błędu procesu addytywnego.
 - `Block` zwiększa gęstość nut (2–3 nuty na krok) i zdarzeń w panelu Pattern (limit historii 192 zdarzenia dotyczy pojedynczych nut, nie kroków).
-- Brak osobnych presetów `.adv`; konfiguracje są parametrami Live zapisywanymi w Secie.
+- Presety `.adv` odwołują się ścieżką względną do `Presets/MIDI Effects/Max MIDI Effect/Metamorphosis/Metamorphosis.amxd` w User Library; po zmianie położenia/nazwy folderu urządzenia uruchom ponownie `python build_presets.py --install` (albo popraw `--user-library`). Zmiana schematu parametrów w `build_device.py` wymaga odświeżenia `presets/_template.adv.tmpl` z Live; test presetów wykryje rozjazd nazw, zakresów lub enumów.
 - Format `.amxd`: legacy `ampf/ptch` (Max 7+), sprawdzony w Live 12.4.17 Suite.
