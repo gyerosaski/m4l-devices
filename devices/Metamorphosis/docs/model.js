@@ -12,8 +12,13 @@
 }(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
 
-  var RATES = [0.125, 0.25, 0.5, 1.0, 2.0]; // 1/32, 1/16, 1/8, 1/4, 1/2 (w beatach)
-  var RATE_LABELS = ['1/32', '1/16', '1/8', '1/4', '1/2'];
+  var BASE_RATES = [0.125, 0.25, 0.5, 1.0, 2.0]; // 1/32, 1/16, 1/8, 1/4, 1/2 (w beatach)
+  var BASE_RATE_LABELS = ['1/32', '1/16', '1/8', '1/4', '1/2'];
+  var RATE_MULTIPLIERS = [1.0, 2.0 / 3.0, 1.5]; // Straight, Triplet, Dotted
+  var RATE_MODE_LABELS = ['Straight', 'Triplet', 'Dotted'];
+  var RATE_SUFFIXES = ['', 'T', '.'];
+  var BASE_RATE_MAX = BASE_RATES.length - 1;
+  var RATE_MODE_MAX = RATE_MODE_LABELS.length - 1;
   var SHAPE_LABELS = ['Up', 'Down', 'UpDown', 'DownUp', 'OutIn', 'InOut'];
   var NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -25,8 +30,8 @@
   var DEFAULTS = {
     octaves: 2, startnotes: 2, targetnotes: 6, evolvebars: 2,
     driftbars: 4, driftsteps: 1,
-    aon: 1, arate: 2, ashape: 0, aphase: 0, agate: 70, aoct: 0,
-    bon: 1, brate: 1, bshape: 2, bphase: 0, bgate: 55, boct: 0,
+    aon: 1, arate: 2, aratemode: 0, ashape: 0, aphase: 0, agate: 70, aoct: 0,
+    bon: 1, brate: 1, bratemode: 0, bshape: 2, bphase: 0, bgate: 55, boct: 0,
     velocity: 96, accent: 12
   };
 
@@ -70,8 +75,14 @@
     {
       key: 'arate', label: 'Rate', title: 'Długość kroku głosu A', group: 'voiceA',
       shortname: 'A Rate', longname: 'A Rate', kind: 'select', min: 0, max: 4, def: 2,
-      options: RATE_LABELS,
-      annotation: 'Wybiera długość kroku głosu A: 1/32, 1/16, 1/8, 1/4 lub 1/2. Krótsze wartości dają szybsze arpeggio, a dłuższe — wolniejsze.'
+      options: BASE_RATE_LABELS,
+      annotation: 'Wybiera podstawową długość kroku głosu A: 1/32, 1/16, 1/8, 1/4 lub 1/2. Wariant rytmiczny — prosty, triolowy lub z kropką — ustawia sąsiedni przełącznik A Rate Mode.'
+    },
+    {
+      key: 'aratemode', label: 'Mode', title: 'Tryb długości kroku głosu A', group: 'voiceA',
+      shortname: 'A Rate Mode', longname: 'A Rate Mode', kind: 'segmented', min: 0, max: 2, def: 0,
+      options: RATE_MODE_LABELS,
+      annotation: 'Wybiera wariant rytmiczny podstawowej długości kroku głosu A: Straight (prosty), Triplet (triola, 2/3 wartości) lub Dotted (z kropką, 1,5× wartości). Na przykład 1/8 z trybem Triplet daje 1/8T.'
     },
     {
       key: 'ashape', label: 'Shape', title: 'Kształt konturu głosu A', group: 'voiceA',
@@ -102,8 +113,14 @@
     {
       key: 'brate', label: 'Rate', title: 'Długość kroku głosu B', group: 'voiceB',
       shortname: 'B Rate', longname: 'B Rate', kind: 'select', min: 0, max: 4, def: 1,
-      options: RATE_LABELS,
-      annotation: 'Wybiera długość kroku głosu B: 1/32, 1/16, 1/8, 1/4 lub 1/2. Głos B może mieć inną długość kroku niż głos A, tworząc polirytmię.'
+      options: BASE_RATE_LABELS,
+      annotation: 'Wybiera podstawową długość kroku głosu B: 1/32, 1/16, 1/8, 1/4 lub 1/2. Wariant rytmiczny ustawia sąsiedni przełącznik B Rate Mode, niezależnie od głosu A.'
+    },
+    {
+      key: 'bratemode', label: 'Mode', title: 'Tryb długości kroku głosu B', group: 'voiceB',
+      shortname: 'B Rate Mode', longname: 'B Rate Mode', kind: 'segmented', min: 0, max: 2, def: 0,
+      options: RATE_MODE_LABELS,
+      annotation: 'Wybiera wariant rytmiczny podstawowej długości kroku głosu B: Straight (prosty), Triplet (triola, 2/3 wartości) lub Dotted (z kropką, 1,5× wartości). Różne tryby głosów A i B tworzą polirytmię.'
     },
     {
       key: 'bshape', label: 'Shape', title: 'Kształt konturu głosu B', group: 'voiceB',
@@ -165,7 +182,8 @@
   function formatParam(key, value) {
     if (key === 'aon' || key === 'bon') return value ? 'On' : 'Off';
     if (key === 'driftbars') return Number(value) > 0 ? String(value) : 'Off';
-    if (key === 'arate' || key === 'brate') return RATE_LABELS[clampInt(value, 0, 4)];
+    if (key === 'arate' || key === 'brate') return BASE_RATE_LABELS[clampInt(value, 0, BASE_RATE_MAX)];
+    if (key === 'aratemode' || key === 'bratemode') return RATE_MODE_LABELS[clampInt(value, 0, RATE_MODE_MAX)];
     if (key === 'ashape' || key === 'bshape') return SHAPE_LABELS[clampInt(value, 0, 5)];
     if (key === 'agate' || key === 'bgate') return String(value) + '%';
     if (key === 'aoct' || key === 'boct') return signed(value) + ' st';
@@ -173,8 +191,17 @@
   }
 
   // ---------------------------------------------------------------- pure rules
-  function stepMs(rateIdx, bpm) {
-    return RATES[clampInt(rateIdx, 0, 4)] * 60000.0 / bpm;
+  function rateBeats(rateIdx, modeIdx) {
+    return BASE_RATES[clampInt(rateIdx, 0, BASE_RATE_MAX)] *
+      RATE_MULTIPLIERS[clampInt(modeIdx, 0, RATE_MODE_MAX)];
+  }
+  function rateLabel(rateIdx, modeIdx) {
+    var r = clampInt(rateIdx, 0, BASE_RATE_MAX);
+    var m = clampInt(modeIdx, 0, RATE_MODE_MAX);
+    return BASE_RATE_LABELS[r] + RATE_SUFFIXES[m];
+  }
+  function stepMs(rateIdx, modeIdx, bpm) {
+    return rateBeats(rateIdx, modeIdx) * 60000.0 / bpm;
   }
 
   function buildLadder(pitches, octaves) {
@@ -274,16 +301,17 @@
     if (Math.min(K, s) !== targetEff) {
       pre = (s < t) ? Math.max(0, (targetEff - s) * e) : Math.max(0, (s - targetEff) * e);
     }
-    var SCALE = 1024;
+    // 48 * 1024: dokładne jednostki całkowite dla baz, trybów (2/3, 3/2) i metrum.
+    var SCALE = 49152;
     var D = Math.round(bpb * SCALE);
     var L = 1;
     if (aOn) {
-      var rA = Math.round(RATES[clampInt(params.arate, 0, 4)] * SCALE);
+      var rA = Math.round(rateBeats(params.arate, params.aratemode) * SCALE);
       var pA = contourPeriod(clampInt(params.ashape, 0, 5), targetEff);
       L = lcmInt(L, (rA * pA) / gcdInt(rA * pA, D));
     }
     if (bOn) {
-      var rB = Math.round(RATES[clampInt(params.brate, 0, 4)] * SCALE);
+      var rB = Math.round(rateBeats(params.brate, params.bratemode) * SCALE);
       var pB = contourPeriod(clampInt(params.bshape, 0, 5), targetEff);
       var db = clampInt(params.driftbars, 0, 16);
       var ds = clampInt(params.driftsteps, 1, 8);
@@ -320,12 +348,13 @@
    */
   function evaluateStep(params, pitches, voice, k, bpm, beatsPerBar) {
     var isA = (voice === 'A');
-    var rateIdx = clampInt(isA ? params.arate : params.brate, 0, 4);
+    var rateIdx = clampInt(isA ? params.arate : params.brate, 0, BASE_RATE_MAX);
+    var modeIdx = clampInt(isA ? params.aratemode : params.bratemode, 0, RATE_MODE_MAX);
     var shape = clampInt(isA ? params.ashape : params.bshape, 0, 5);
     var gate = clamp(Number(isA ? params.agate : params.bgate), 5, 200);
     var oct = clampInt(isA ? params.aoct : params.boct, -2, 2);
 
-    var stepBeats = RATES[rateIdx];
+    var stepBeats = rateBeats(rateIdx, modeIdx);
     var beats = k * stepBeats;
     var bar = Math.floor(beats / beatsPerBar + 1e-9);
     var ladder = buildLadder(pitches, params.octaves);
@@ -348,7 +377,7 @@
     var accentApplied = idx === 0 ? clampInt(params.accent, 0, 40) : 0;
     var velocity = clampInt(baseVelocity + accentApplied, 1, 127);
 
-    var stepDurationMs = stepMs(rateIdx, bpm);
+    var stepDurationMs = stepMs(rateIdx, modeIdx, bpm);
     var rawDurationMs = stepDurationMs * gate / 100.0;
     var durationMs = Math.max(8, rawDurationMs);
     var msPerBeat = 60000.0 / bpm;
@@ -356,7 +385,8 @@
 
     return {
       voice: voice, isA: isA, k: k,
-      rateIdx: rateIdx, rateLabel: RATE_LABELS[rateIdx], shape: shape, shapeLabel: SHAPE_LABELS[shape],
+      rateIdx: rateIdx, rateMode: modeIdx, rateModeLabel: RATE_MODE_LABELS[modeIdx],
+      rateLabel: rateLabel(rateIdx, modeIdx), shape: shape, shapeLabel: SHAPE_LABELS[shape],
       gate: gate, octave: oct, stepBeats: stepBeats, beats: beats, bar: bar,
       bpm: bpm, beatsPerBar: beatsPerBar,
       ladder: ladder.slice(), ladderLen: ladder.length,
@@ -444,7 +474,8 @@
         if (!n && P.aon) this.releaseVoice('A', now, 'voice-off');
         P.aon = n;
         break;
-      case 'arate': P.arate = clampInt(v, 0, 4); break;
+      case 'arate': P.arate = clampInt(v, 0, BASE_RATE_MAX); break;
+      case 'aratemode': P.aratemode = clampInt(v, 0, RATE_MODE_MAX); break;
       case 'ashape': P.ashape = clampInt(v, 0, 5); break;
       case 'aphase': P.aphase = clampInt(v, 0, 15); break;
       case 'agate': P.agate = clamp(Number(v), 5, 200); break;
@@ -454,7 +485,8 @@
         if (!n && P.bon) this.releaseVoice('B', now, 'voice-off');
         P.bon = n;
         break;
-      case 'brate': P.brate = clampInt(v, 0, 4); break;
+      case 'brate': P.brate = clampInt(v, 0, BASE_RATE_MAX); break;
+      case 'bratemode': P.bratemode = clampInt(v, 0, RATE_MODE_MAX); break;
       case 'bshape': P.bshape = clampInt(v, 0, 5); break;
       case 'bphase': P.bphase = clampInt(v, 0, 15); break;
       case 'bgate': P.bgate = clamp(Number(v), 5, 200); break;
@@ -537,8 +569,8 @@
 
       if (now >= this.startMs) {
         var P = this.P;
-        var sA = stepMs(P.arate, this.bpm);
-        var sB = stepMs(P.brate, this.bpm);
+        var sA = stepMs(P.arate, P.aratemode, this.bpm);
+        var sB = stepMs(P.brate, P.bratemode, this.bpm);
         if (P.aon) { while (this.startMs + this.nextA * sA < now - LATE_SKIP_MS) this.nextA++; }
         if (P.bon) { while (this.startMs + this.nextB * sB < now - LATE_SKIP_MS) this.nextB++; }
 
@@ -645,7 +677,7 @@
   Sim.prototype.state = function (now) {
     var P = this.P;
     var beat = this.running ? Math.max(0, (now - this.startMs) * this.bpm / 60000.0) : 0;
-    var bar = this.running ? Math.floor(beat / this.beatsPerBar) : 0;
+    var bar = this.running ? Math.floor(beat / this.beatsPerBar + 1e-9) : 0;
     var ladder = buildLadder(this.chordPitches(), P.octaves);
     var k = ladder.length;
     var nomA = activeCountAtBar(P, bar);
@@ -660,7 +692,9 @@
       agate: P.agate, bgate: P.bgate, aoct: P.aoct, boct: P.boct,
       velocity: P.velocity, accent: P.accent,
       aOn: P.aon, bOn: P.bon,
-      aRate: RATE_LABELS[clampInt(P.arate, 0, 4)], bRate: RATE_LABELS[clampInt(P.brate, 0, 4)],
+      aRate: rateLabel(P.arate, P.aratemode), bRate: rateLabel(P.brate, P.bratemode),
+      aRateMode: RATE_MODE_LABELS[clampInt(P.aratemode, 0, RATE_MODE_MAX)],
+      bRateMode: RATE_MODE_LABELS[clampInt(P.bratemode, 0, RATE_MODE_MAX)],
       aShape: SHAPE_LABELS[clampInt(P.ashape, 0, 5)], bShape: SHAPE_LABELS[clampInt(P.bshape, 0, 5)],
       aPhase: P.aphase, bPhase: P.bphase + drift, bPhaseStatic: P.bphase,
       aLast: this.lastIdxA, bLast: this.lastIdxB,
@@ -672,12 +706,14 @@
   };
 
   return {
-    RATES: RATES, RATE_LABELS: RATE_LABELS, SHAPE_LABELS: SHAPE_LABELS,
+    BASE_RATES: BASE_RATES, BASE_RATE_LABELS: BASE_RATE_LABELS,
+    RATE_MULTIPLIERS: RATE_MULTIPLIERS, RATE_MODE_LABELS: RATE_MODE_LABELS,
+    RATE_SUFFIXES: RATE_SUFFIXES, SHAPE_LABELS: SHAPE_LABELS,
     TICK_MS: TICK_MS, START_DELAY_MS: START_DELAY_MS, GRACE_MS: GRACE_MS, LATE_SKIP_MS: LATE_SKIP_MS,
     DEFAULTS: DEFAULTS, PARAMS: PARAMS, GROUP_LABELS: GROUP_LABELS,
     clamp: clamp, clampInt: clampInt, cloneDefaults: cloneDefaults,
     midiName: midiName, signed: signed, formatParam: formatParam,
-    stepMs: stepMs, buildLadder: buildLadder,
+    rateBeats: rateBeats, rateLabel: rateLabel, stepMs: stepMs, buildLadder: buildLadder,
     activeCountAtBar: activeCountAtBar, driftAtBar: driftAtBar,
     contourIndex: contourIndex, contourPeriod: contourPeriod, contourDescription: contourDescription,
     sequenceCycle: sequenceCycle,

@@ -97,6 +97,25 @@ test('pitch ladder: octaves + sorted dedup', () => {
   eq(sb.buildLadder([60, 64, 60], 1), [60, 64]);
   eq(sb.buildLadder([60, 64], 2), [60, 64, 72, 76]);
 });
+test('rate modes: 5 base values x Straight/Triplet/Dotted (labels, beats, clamping)', () => {
+  const { sb } = loadEngine();
+  const labels = [];
+  for (let base = 0; base <= 4; base++) {
+    for (let mode = 0; mode <= 2; mode++) {
+      const mult = [1, 2 / 3, 3 / 2][mode];
+      eq(sb.rateBeats(base, mode), [0.125, 0.25, 0.5, 1, 2][base] * mult);
+      assert(Math.abs(sb.stepMs(base, mode) - [0.125, 0.25, 0.5, 1, 2][base] * mult * 500) < 1e-9);
+      labels.push(sb.rateLabel(base, mode));
+    }
+  }
+  eq(labels, [
+    '1/32', '1/32T', '1/32.', '1/16', '1/16T', '1/16.', '1/8', '1/8T', '1/8.',
+    '1/4', '1/4T', '1/4.', '1/2', '1/2T', '1/2.'
+  ]);
+  sb.arate(99); sb.aratemode(99); sb.brate(-5); sb.bratemode(-1);
+  eq([sb.P.arate, sb.P.aratemode, sb.P.brate, sb.P.bratemode], [4, 2, 0, 0], 'setters clamp indices');
+  sb.aratemode('1'); eq(sb.P.aratemode, 1);
+});
 
 // --- 2. scheduler: real tick() over 6 bars, voice A only, 1/8 Up, 2->4 every 2 bars
 test('scheduler: voice A grows 2 -> 3 -> 4 notes and accents root', () => {
@@ -271,6 +290,40 @@ test('Pattern idle preview: deterministic 2 bars from held chord when not runnin
   eq([st.pv.b.length, st.pv.b[0][2], st.pv.b[1][2], st.pv.b[0][0], st.pv.b[st.pv.b.length - 1][0]],
      [32, 60, 64, 0, 31], 'B 1/16 over 2 bars -> 32 steps, horizon excludes beat 8');
 });
+test('Pattern idle preview: Triplet and Dotted rates shorten/extend steps and Gate', () => {
+  const { sb, display } = loadEngine();
+  setParams(sb, { octaves: 1, startnotes: 1, targetnotes: 1, evolvebars: 1, driftbars: 0, driftsteps: 1,
+    aon: 1, arate: 2, aratemode: 1, ashape: 0, aphase: 0, agate: 100, aoct: 0,
+    bon: 1, brate: 2, bratemode: 2, bshape: 0, bphase: 0, bgate: 50, boct: 0, velocity: 96, accent: 12 });
+  sb.held[60] = true; sb.held[64] = true;
+  sb.ashape(0);
+  const st = lastState(display);
+  eq([st.aRate, st.bRate, st.aRateMode, st.bRateMode], ['1/8T', '1/8.', 'Triplet', 'Dotted']);
+  eq(st.pv.a.length, 24, 'A 1/8T (1/3 beat) over 8 beats -> 24 steps');
+  eq(st.pv.b.length, 11, 'B 1/8. (3/4 beat) over 8 beats -> 11 steps');
+  eq([st.pv.a[0][1], round4(st.pv.a[0][3]), st.pv.b[0][1], round4(st.pv.b[0][3])],
+     [0, 0.3333, 0, 0.375], 'beats/durations follow effective rate; Gate 50% on dotted B');
+  eq([st.pv.a[st.pv.a.length - 1][0], round4(st.pv.a[st.pv.a.length - 1][1])], [23, 7.6667]);
+  eq([st.pv.b[st.pv.b.length - 1][0], round4(st.pv.b[st.pv.b.length - 1][1])], [10, 7.5]);
+});
+test('scheduler: Triplet A + Dotted B run independently with exact effective step lengths', () => {
+  const { sb, midi } = loadEngine();
+  setParams(sb, { octaves: 1, startnotes: 1, targetnotes: 1, evolvebars: 1, driftbars: 0, driftsteps: 1,
+    aon: 1, arate: 1, aratemode: 1, ashape: 0, aphase: 0, agate: 100, aoct: 0,   // 1/16T = 1/6 beat = 83.33 ms
+    bon: 1, brate: 2, bratemode: 2, bshape: 0, bphase: 0, bgate: 100, boct: 1,   // 1/8.  = 3/4 beat = 375 ms
+    velocity: 96, accent: 0 });
+  let fakeNow = 0; sb.nowMs = function () { return fakeNow; };
+  sb.noteOn(60, 100, 0); sb.noteOn(64, 100, 0);
+  const START_MS = 25, END = START_MS + 8 * 500 - 1;
+  for (fakeNow = 0; fakeNow <= END; fakeNow += 4) sb.tick();
+  const ons = midi.filter(m => m.length === 3 && (m[0] & 0xF0) === 0x90 && m[2] > 0);
+  const a = ons.filter(m => m[1] === 60), b = ons.filter(m => m[1] === 72);
+  eq(a.length, 48, 'A 1/16T over 8 beats -> 48 steps');
+  eq(b.length, 11, 'B 1/8. over 8 beats -> 11 steps');
+  // Bar boundary: 24 steps of 1/16T (4 beats) -> step 24 starts bar 1, not bar 0.
+  eq([sb.stepInfo('A', 23).bar, sb.stepInfo('A', 24).bar], [0, 1]);
+  eq([round4(sb.stepInfo('A', 0).durationBeats), round4(sb.stepInfo('B', 0).durationBeats)], [0.1667, 0.75]);
+});
 
 // --- 4. cykl powtarzania calej sekwencji
 function cycleOf(params, chord, bpb) {
@@ -317,9 +370,21 @@ test('sequenceCycle: curated scenarios (prelude + cycle bars)', () => {
   // Meter changes the bar grid: 6/8 (bpb=3) for A only Up6, 1/8: 3L/0.5 divisible by 6 -> L=1
   eq(cycleOf({ octaves: 2, startnotes: 2, targetnotes: 6, evolvebars: 2,
     aon: 1, arate: 2, ashape: 0, bon: 0 }, [53, 57, 60, 65, 69, 72], 3), { pre: 8, len: 1 });
-  // 7/8 (bpb=3.5): D=3584; rA*pA=1024*? use Up6 1/8 (512*6=3072): gcd(3072,3584)=512 -> L=6
+  // 7/8 (bpb=3.5): w jednostkach SCALE=49152 D=172032, rA*pA=24576*6=147456, gcd=24576 -> L=6
   eq(cycleOf({ octaves: 2, startnotes: 2, targetnotes: 6, evolvebars: 2,
     aon: 1, arate: 2, ashape: 0, bon: 0 }, [53, 57, 60, 65, 69, 72], 3.5), { pre: 8, len: 6 });
+  // Exact triplet/dotted grid: Up5, 1/8T (1/3 beat) -> 12 steps/bar aligned with period 5 -> 5 bars.
+  eq(cycleOf({ octaves: 1, startnotes: 5, targetnotes: 5, evolvebars: 1, driftbars: 0, driftsteps: 1,
+    aon: 1, arate: 2, aratemode: 1, ashape: 0, bon: 0 }, [60, 62, 64, 65, 67]), { pre: 0, len: 5 });
+  // Up5, 1/8. (3/4 beat): L*16/3 steps must be divisible by 5 -> first L = 15 bars.
+  eq(cycleOf({ octaves: 1, startnotes: 5, targetnotes: 5, evolvebars: 1, driftbars: 0, driftsteps: 1,
+    aon: 1, arate: 2, aratemode: 2, ashape: 0, bon: 0 }, [60, 62, 64, 65, 67]), { pre: 0, len: 15 });
+  // A only 1/16T (1/6 beat) Up4 -> 24 steps/bar aligned with period 4 -> 1 bar.
+  eq(cycleOf({ octaves: 1, startnotes: 4, targetnotes: 4, evolvebars: 1,
+    aon: 1, arate: 1, aratemode: 1, ashape: 0, bon: 0 }, [60, 62, 64, 65]), { pre: 0, len: 1 });
+  // Mode change changes the cycle: the same Up5 with Straight 1/8 (8 steps/bar) -> 5 bars, not 15.
+  eq(cycleOf({ octaves: 1, startnotes: 5, targetnotes: 5, evolvebars: 1,
+    aon: 1, arate: 2, aratemode: 0, ashape: 0, bon: 0 }, [60, 62, 64, 65, 67]), { pre: 0, len: 5 });
 });
 test('contourPeriod: matches contourIndex periodicity for all shapes and A', () => {
   const { sb } = loadEngine();
@@ -365,8 +430,8 @@ test('sequenceCycle: random configs match brute-force minimality', () => {
     const P = {
       octaves: int(1, 3), startnotes: int(1, 8), targetnotes: int(1, 8), evolvebars: int(1, 3),
       driftbars: int(0, 3), driftsteps: int(1, 4),
-      aon: rnd() < 0.8 ? 1 : 0, arate: int(0, 2), ashape: int(0, 4), aphase: int(0, 5),
-      bon: rnd() < 0.8 ? 1 : 0, brate: int(0, 2), bshape: int(0, 4), bphase: int(0, 5)
+      aon: rnd() < 0.8 ? 1 : 0, arate: int(0, 2), aratemode: int(0, 2), ashape: int(0, 4), aphase: int(0, 5),
+      bon: rnd() < 0.8 ? 1 : 0, brate: int(0, 2), bratemode: int(0, 2), bshape: int(0, 4), bphase: int(0, 5)
     };
     if (!P.aon && !P.bon) continue;
     const chord = [int(55, 60), int(62, 67), int(68, 72)];
@@ -385,8 +450,9 @@ test('sequenceCycle: random configs match brute-force minimality', () => {
       if (voice === 'A' && !P.aon) continue;
       if (voice === 'B' && !P.bon) continue;
       const rateIdx = voice === 'A' ? P.arate : P.brate;
+      const modeIdx = voice === 'A' ? P.aratemode : P.bratemode;
       const shape = voice === 'A' ? P.ashape : P.bshape;
-      const r = sb.RATES ? sb.RATES[rateIdx] : [0.125, 0.25, 0.5, 1, 2][rateIdx];
+      const r = sb.rateBeats(rateIdx, modeIdx);
       const T = cyc.len * bpb;
       const n = Math.round(T / r);
       assert(Math.abs(T / r - n) < 1e-7, 'period must align with step grid');

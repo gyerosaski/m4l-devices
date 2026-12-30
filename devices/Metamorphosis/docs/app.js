@@ -478,6 +478,15 @@
       return '<label class="ctl" for="' + domId + '"><span class="ctl-label">' + p.label + '</span>' +
         '<select id="' + domId + '" data-param="' + p.key + '" aria-label="' + escAttr(p.title) + '">' + opts + '</select></label>';
     }
+    if (p.kind === 'segmented') {
+      var segs = '';
+      for (var si = 0; si < p.options.length; si++) {
+        segs += '<label><input type="radio" name="' + domId + '" data-param="' + p.key + '" value="' + si + '"' +
+          (si === p.def ? ' checked' : '') + '><span>' + p.options[si] + '</span></label>';
+      }
+      return '<div class="ctl ctl-segmented"><span class="ctl-label">' + p.label + '</span>' +
+        '<div class="segmented" role="radiogroup" aria-label="' + escAttr(p.title) + '">' + segs + '</div></div>';
+    }
     return '<div class="ctl ctl-toggle">' +
       '<span class="ctl-head"><span class="ctl-label">' + p.label + '</span>' +
       '<output data-out="' + p.key + '" for="' + domId + '">' + M.formatParam(p.key, p.def) + '</output></span>' +
@@ -515,6 +524,7 @@
       var el = inputs[i], key = el.dataset.param, p = paramByKey[key];
       if (!p) continue;
       if (p.kind === 'toggle') el.checked = !!P[key];
+      else if (p.kind === 'segmented') el.checked = Number(el.value) === Number(P[key]);
       else el.value = P[key];
       if (el.type === 'range') paintRange(el);
     }
@@ -530,7 +540,7 @@
       (function (el) {
         if (el.dataset.bound === '1') return;
         el.dataset.bound = '1';
-        var evt = (el.tagName === 'SELECT' || el.type === 'checkbox') ? 'change' : 'input';
+        var evt = (el.tagName === 'SELECT' || el.type === 'checkbox' || el.type === 'radio') ? 'change' : 'input';
         el.addEventListener(evt, function () { onParamInput(el); });
         if (el.type === 'range') paintRange(el);
       })(inputs[i]);
@@ -539,6 +549,7 @@
   function onParamInput(el) {
     var p = paramByKey[el.dataset.param];
     if (!p) return;
+    if (p.kind === 'segmented' && !el.checked) return;
     var v = p.kind === 'toggle' ? (el.checked ? 1 : 0) : Number(el.value);
     sim.setParam(p.key, v, simNow());
     syncParams();
@@ -990,7 +1001,8 @@
     var events = [];
     ['A', 'B'].forEach(function (voice) {
       var rateIdx = M.clampInt(voice === 'A' ? localP.arate : localP.brate, 0, 4);
-      var sb = M.RATES[rateIdx];
+      var modeIdx = M.clampInt(voice === 'A' ? localP.aratemode : localP.bratemode, 0, 2);
+      var sb = M.rateBeats(rateIdx, modeIdx);
       for (var k = 0; k < 1024; k++) {
         if (k * sb >= spanBeats - 1e-9) break;
         var ev = M.evaluateStep(localP, chord, voice, k, as.bpm, as.bpb);
@@ -1299,12 +1311,12 @@
       if (disp.nomA > disp.k) summaryText += ' · żądane obcięte do długości drabiny';
       if (disp.preview) summaryText += ' · podgląd';
     }
-    var aText = M.RATE_LABELS[M.clampInt(P.arate, 0, 4)] + ' · ' + M.SHAPE_LABELS[M.clampInt(P.ashape, 0, 5)] +
+    var aText = M.rateLabel(P.arate, P.aratemode) + ' · ' + M.SHAPE_LABELS[M.clampInt(P.ashape, 0, 5)] +
       ' · faza ' + P.aphase + ' · Gate ' + P.agate + '% · okt ' + fmtSigned(P.aoct) + ' st' + (P.aon ? '' : ' · wyłączony');
     var driftTxt = P.driftbars > 0
       ? 'faza ' + disp.bPhase + ' = ' + P.bphase + ' + dryf ' + disp.drift
       : 'faza ' + P.bphase + ' (dryf wyłączony)';
-    var bText = M.RATE_LABELS[M.clampInt(P.brate, 0, 4)] + ' · ' + M.SHAPE_LABELS[M.clampInt(P.bshape, 0, 5)] +
+    var bText = M.rateLabel(P.brate, P.bratemode) + ' · ' + M.SHAPE_LABELS[M.clampInt(P.bshape, 0, 5)] +
       ' · ' + driftTxt + ' · Gate ' + P.bgate + '% · okt ' + fmtSigned(P.boct) + ' st' + (P.bon ? '' : ' · wyłączony');
     var showPrev = !!(disp.preview && !disp.running);
     var key = badgeClass + '|' + badgeText + '|' + summaryText + '|' + (P.aon ? 1 : 0) + aText + '|' + (P.bon ? 1 : 0) + bText + '|' + (showPrev ? 1 : 0) + '|' + (playing ? 1 : 0);
@@ -1556,7 +1568,7 @@
 
   function rangeText(p) {
     if (p.kind === 'toggle') return 'Off / On';
-    if (p.kind === 'select') return p.options.join(' · ');
+    if (p.kind === 'select' || p.kind === 'segmented') return p.options.join(' · ');
     var unit = p.unit || '';
     if (unit === '%') return p.min + '–' + p.max + '%';
     if (unit === 'st') return (p.min > 0 ? '+' : '') + String(p.min).replace('-', '−') + '…' + (p.max > 0 ? '+' : '') + p.max + ' st';

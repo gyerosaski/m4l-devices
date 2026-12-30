@@ -43,7 +43,7 @@
 		"boxanimatetime": 500,
 		"enablehscroll": 1,
 		"enablevscroll": 1,
-		"devicewidth": 944.0,
+		"devicewidth": 1054.0,
 		"description": "Metamorphosis — additive and phase-shifting arpeggiator (Philip Glass-inspired)",
 		"digest": "",
 		"tags": "",
@@ -69,14 +69,14 @@
 					"patching_rect": [
 						40.0,
 						160.0,
-						944.0,
+						1054.0,
 						162.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
 						0.0,
 						0.0,
-						944.0,
+						1054.0,
 						162.0
 					]
 				}
@@ -1020,7 +1020,7 @@
 					"fontname": "Ableton Sans Small",
 					"fontsize": 10.0,
 					"annotation_name": "Długość kroku głosu A",
-					"annotation": "Wybiera długość kroku głosu A: 1/32, 1/16, 1/8, 1/4 lub 1/2. Krótsze wartości dają szybsze arpeggio, a dłuższe — wolniejsze.",
+					"annotation": "Wybiera podstawową długość kroku głosu A: 1/32, 1/16, 1/8, 1/4 lub 1/2. Wariant rytmiczny — prosty, triolowy lub z kropką — ustawia sąsiedni przełącznik A Rate Mode.",
 					"id": "obj-16",
 					"maxclass": "live.menu",
 					"numinlets": 1,
@@ -1141,12 +1141,139 @@
 			},
 			{
 				"box": {
+					"annotation_name": "Tryb długości kroku głosu A",
+					"annotation": "Wybiera wariant rytmiczny podstawowej długości kroku głosu A: Straight (prosty), Triplet (triola, 2/3 wartości) lub Dotted (z kropką, 1,5× wartości). Na przykład 1/8 z trybem Triplet daje 1/8T.",
+					"appearance": 0,
+					"id": "obj-18",
+					"maxclass": "live.tab",
+					"numinlets": 1,
+					"numoutlets": 3,
+					"outlettype": [
+						"",
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						160.0,
+						400.0,
+						108.0,
+						20.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						702.0,
+						40.0,
+						108.0,
+						20.0
+					],
+					"fontname": "Ableton Sans Small",
+					"fontsize": 8.5,
+					"mode": 0,
+					"multiline": 0,
+					"num_lines_patching": 1,
+					"num_lines_presentation": 1,
+					"spacing_x": 0.0,
+					"spacing_y": 0.0,
+					"rounded": 2.0,
+					"bgcolor": [
+						0.165,
+						0.165,
+						0.165,
+						1.0
+					],
+					"activebgcolor": [
+						0.165,
+						0.165,
+						0.165,
+						1.0
+					],
+					"bgoncolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					],
+					"activebgoncolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					],
+					"textcolor": [
+						0.667,
+						0.667,
+						0.667,
+						1.0
+					],
+					"textoncolor": [
+						0.059,
+						0.059,
+						0.059,
+						1.0
+					],
+					"bordercolor": [
+						0.247,
+						0.247,
+						0.247,
+						1.0
+					],
+					"focusbordercolor": [
+						1.0,
+						0.678431,
+						0.337255,
+						1.0
+					],
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_initial": [
+								0
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "A Rate Mode",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0,
+							"parameter_mmax": 2,
+							"parameter_order": 8,
+							"parameter_shortname": "A Rate Mode",
+							"parameter_type": 2,
+							"parameter_unitstyle": 0,
+							"parameter_enum": [
+								"Straight",
+								"Triplet",
+								"Dotted"
+							]
+						}
+					},
+					"varname": "A Rate Mode"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-19",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						0.0,
+						430.0,
+						110.0,
+						20.0
+					],
+					"text": "prepend aratemode"
+				}
+			},
+			{
+				"box": {
 					"appearance": 0,
 					"fontname": "Ableton Sans Small",
 					"fontsize": 10.0,
 					"annotation_name": "Kształt konturu głosu A",
 					"annotation": "Wybiera kontur przebiegu głosu A: Up, Down, UpDown, DownUp, OutIn lub InOut. Kontur określa kolejność stopni drabiny w kolejnych krokach.",
-					"id": "obj-18",
+					"id": "obj-20",
 					"maxclass": "live.menu",
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -1157,14 +1284,14 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						638.0,
+						714.0,
 						330.0,
 						60.0,
 						20.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						706.0,
+						816.0,
 						40.0,
 						68.0,
 						20.0
@@ -1230,7 +1357,7 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
 							"parameter_mmax": 5,
-							"parameter_order": 8,
+							"parameter_order": 9,
 							"parameter_shortname": "A Shape",
 							"parameter_type": 2,
 							"parameter_unitstyle": 0,
@@ -1249,7 +1376,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-19",
+					"id": "obj-21",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -1272,7 +1399,7 @@
 					"shownumber": 0,
 					"annotation_name": "Przesunięcie fazy głosu A",
 					"annotation": "Ustawia stałe przesunięcie głosu A w krokach wzorca: od 0 do 15. Wartość 0 zaczyna kontur od pierwszego kroku, a większe wartości przesuwają go w przód.",
-					"id": "obj-20",
+					"id": "obj-22",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -1282,14 +1409,14 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						714.0,
-						330.0,
+						30.0,
+						400.0,
 						44.0,
 						44.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						782.0,
+						892.0,
 						28.0,
 						44.0,
 						44.0
@@ -1307,7 +1434,7 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
 							"parameter_mmax": 15,
-							"parameter_order": 9,
+							"parameter_order": 10,
 							"parameter_shortname": "A Phase",
 							"parameter_type": 1,
 							"parameter_unitstyle": 0
@@ -1374,7 +1501,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-21",
+					"id": "obj-23",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -1397,7 +1524,7 @@
 					"shownumber": 0,
 					"annotation_name": "Długość nut głosu A",
 					"annotation": "Ustawia długość nut głosu A jako procent kroku: od 5 do 200%. Wartości powyżej 100% powodują nakładanie się kolejnych nut (legato).",
-					"id": "obj-22",
+					"id": "obj-24",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -1407,14 +1534,14 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						30.0,
+						106.0,
 						400.0,
 						44.0,
 						44.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						830.0,
+						940.0,
 						28.0,
 						44.0,
 						44.0
@@ -1432,7 +1559,7 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 5,
 							"parameter_mmax": 200,
-							"parameter_order": 10,
+							"parameter_order": 11,
 							"parameter_shortname": "A Gate",
 							"parameter_type": 1,
 							"parameter_unitstyle": 0
@@ -1499,7 +1626,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-23",
+					"id": "obj-25",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -1522,7 +1649,7 @@
 					"shownumber": 0,
 					"annotation_name": "Transpozycja oktawowa głosu A",
 					"annotation": "Przesuwa głos A w górę lub w dół o wybraną liczbę oktaw: od -2 do +2. Wartość 0 pozostawia nuty na pierwotnej wysokości.",
-					"id": "obj-24",
+					"id": "obj-26",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -1532,14 +1659,14 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						106.0,
+						182.0,
 						400.0,
 						44.0,
 						44.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						878.0,
+						988.0,
 						28.0,
 						44.0,
 						44.0
@@ -1557,7 +1684,7 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": -2,
 							"parameter_mmax": 2,
-							"parameter_order": 11,
+							"parameter_order": 12,
 							"parameter_shortname": "A Octave",
 							"parameter_type": 1,
 							"parameter_unitstyle": 0
@@ -1624,7 +1751,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-25",
+					"id": "obj-27",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -1646,7 +1773,7 @@
 					"rounded": 2.0,
 					"annotation_name": "Głos B",
 					"annotation": "Włącza lub wyłącza głos B, czyli głos fazowy. Wyłączenie natychmiast zwalnia jego nuty, a ustawienia głosu pozostają zapamiętane.",
-					"id": "obj-26",
+					"id": "obj-28",
 					"maxclass": "live.toggle",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -1655,7 +1782,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						182.0,
+						258.0,
 						400.0,
 						22.0,
 						22.0
@@ -1719,7 +1846,7 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
 							"parameter_mmax": 1,
-							"parameter_order": 12,
+							"parameter_order": 13,
 							"parameter_shortname": "B On",
 							"parameter_type": 2,
 							"parameter_unitstyle": 0,
@@ -1734,7 +1861,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-27",
+					"id": "obj-29",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -1756,8 +1883,8 @@
 					"fontname": "Ableton Sans Small",
 					"fontsize": 10.0,
 					"annotation_name": "Długość kroku głosu B",
-					"annotation": "Wybiera długość kroku głosu B: 1/32, 1/16, 1/8, 1/4 lub 1/2. Głos B może mieć inną długość kroku niż głos A, tworząc polirytmię.",
-					"id": "obj-28",
+					"annotation": "Wybiera podstawową długość kroku głosu B: 1/32, 1/16, 1/8, 1/4 lub 1/2. Wariant rytmiczny ustawia sąsiedni przełącznik B Rate Mode, niezależnie od głosu A.",
+					"id": "obj-30",
 					"maxclass": "live.menu",
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -1768,7 +1895,7 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						258.0,
+						334.0,
 						400.0,
 						60.0,
 						20.0
@@ -1841,7 +1968,7 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
 							"parameter_mmax": 4,
-							"parameter_order": 13,
+							"parameter_order": 14,
 							"parameter_shortname": "B Rate",
 							"parameter_type": 2,
 							"parameter_unitstyle": 0,
@@ -1859,7 +1986,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-29",
+					"id": "obj-31",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -1877,12 +2004,139 @@
 			},
 			{
 				"box": {
+					"annotation_name": "Tryb długości kroku głosu B",
+					"annotation": "Wybiera wariant rytmiczny podstawowej długości kroku głosu B: Straight (prosty), Triplet (triola, 2/3 wartości) lub Dotted (z kropką, 1,5× wartości). Różne tryby głosów A i B tworzą polirytmię.",
+					"appearance": 0,
+					"id": "obj-32",
+					"maxclass": "live.tab",
+					"numinlets": 1,
+					"numoutlets": 3,
+					"outlettype": [
+						"",
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"patching_rect": [
+						160.0,
+						470.0,
+						108.0,
+						20.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						366.0,
+						121.0,
+						108.0,
+						20.0
+					],
+					"fontname": "Ableton Sans Small",
+					"fontsize": 8.5,
+					"mode": 0,
+					"multiline": 0,
+					"num_lines_patching": 1,
+					"num_lines_presentation": 1,
+					"spacing_x": 0.0,
+					"spacing_y": 0.0,
+					"rounded": 2.0,
+					"bgcolor": [
+						0.165,
+						0.165,
+						0.165,
+						1.0
+					],
+					"activebgcolor": [
+						0.165,
+						0.165,
+						0.165,
+						1.0
+					],
+					"bgoncolor": [
+						0.011765,
+						0.764706,
+						0.835294,
+						1.0
+					],
+					"activebgoncolor": [
+						0.011765,
+						0.764706,
+						0.835294,
+						1.0
+					],
+					"textcolor": [
+						0.667,
+						0.667,
+						0.667,
+						1.0
+					],
+					"textoncolor": [
+						0.059,
+						0.059,
+						0.059,
+						1.0
+					],
+					"bordercolor": [
+						0.247,
+						0.247,
+						0.247,
+						1.0
+					],
+					"focusbordercolor": [
+						0.011765,
+						0.764706,
+						0.835294,
+						1.0
+					],
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_initial": [
+								0
+							],
+							"parameter_initial_enable": 1,
+							"parameter_longname": "B Rate Mode",
+							"parameter_modmode": 0,
+							"parameter_mmin": 0,
+							"parameter_mmax": 2,
+							"parameter_order": 15,
+							"parameter_shortname": "B Rate Mode",
+							"parameter_type": 2,
+							"parameter_unitstyle": 0,
+							"parameter_enum": [
+								"Straight",
+								"Triplet",
+								"Dotted"
+							]
+						}
+					},
+					"varname": "B Rate Mode"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-33",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						0.0,
+						430.0,
+						110.0,
+						20.0
+					],
+					"text": "prepend bratemode"
+				}
+			},
+			{
+				"box": {
 					"appearance": 0,
 					"fontname": "Ableton Sans Small",
 					"fontsize": 10.0,
 					"annotation_name": "Kształt konturu głosu B",
 					"annotation": "Wybiera kontur przebiegu głosu B: Up, Down, UpDown, DownUp, OutIn lub InOut. Kontur działa na tej samej drabinie co głos A, ale z własną fazą.",
-					"id": "obj-30",
+					"id": "obj-34",
 					"maxclass": "live.menu",
 					"numinlets": 1,
 					"numoutlets": 3,
@@ -1893,14 +2147,14 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						334.0,
+						486.0,
 						400.0,
 						60.0,
 						20.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						370.0,
+						480.0,
 						121.0,
 						68.0,
 						20.0
@@ -1966,7 +2220,7 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
 							"parameter_mmax": 5,
-							"parameter_order": 14,
+							"parameter_order": 16,
 							"parameter_shortname": "B Shape",
 							"parameter_type": 2,
 							"parameter_unitstyle": 0,
@@ -1985,7 +2239,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-31",
+					"id": "obj-35",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -2008,7 +2262,7 @@
 					"shownumber": 0,
 					"annotation_name": "Początkowa faza głosu B",
 					"annotation": "Ustawia początkową fazę głosu B w krokach wzorca: od 0 do 15. Do tej wartości co Drift Bars taktów dodawany jest dryf fazy.",
-					"id": "obj-32",
+					"id": "obj-36",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -2018,14 +2272,14 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						410.0,
+						562.0,
 						400.0,
 						44.0,
 						44.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						446.0,
+						556.0,
 						109.0,
 						44.0,
 						44.0
@@ -2043,7 +2297,7 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
 							"parameter_mmax": 15,
-							"parameter_order": 15,
+							"parameter_order": 17,
 							"parameter_shortname": "B Phase",
 							"parameter_type": 1,
 							"parameter_unitstyle": 0
@@ -2110,7 +2364,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-33",
+					"id": "obj-37",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -2133,7 +2387,7 @@
 					"shownumber": 0,
 					"annotation_name": "Długość nut głosu B",
 					"annotation": "Ustawia długość nut głosu B jako procent kroku: od 5 do 200%. Wartości powyżej 100% powodują nakładanie się kolejnych nut (legato).",
-					"id": "obj-34",
+					"id": "obj-38",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -2143,14 +2397,14 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						486.0,
+						638.0,
 						400.0,
 						44.0,
 						44.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						494.0,
+						604.0,
 						109.0,
 						44.0,
 						44.0
@@ -2168,7 +2422,7 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 5,
 							"parameter_mmax": 200,
-							"parameter_order": 16,
+							"parameter_order": 18,
 							"parameter_shortname": "B Gate",
 							"parameter_type": 1,
 							"parameter_unitstyle": 0
@@ -2235,7 +2489,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-35",
+					"id": "obj-39",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -2258,7 +2512,7 @@
 					"shownumber": 0,
 					"annotation_name": "Transpozycja oktawowa głosu B",
 					"annotation": "Przesuwa głos B w górę lub w dół o wybraną liczbę oktaw: od -2 do +2. Wartość 0 pozostawia nuty na pierwotnej wysokości.",
-					"id": "obj-36",
+					"id": "obj-40",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -2268,14 +2522,14 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						562.0,
+						714.0,
 						400.0,
 						44.0,
 						44.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						542.0,
+						652.0,
 						109.0,
 						44.0,
 						44.0
@@ -2293,7 +2547,7 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": -2,
 							"parameter_mmax": 2,
-							"parameter_order": 17,
+							"parameter_order": 19,
 							"parameter_shortname": "B Octave",
 							"parameter_type": 1,
 							"parameter_unitstyle": 0
@@ -2360,7 +2614,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-37",
+					"id": "obj-41",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -2383,7 +2637,7 @@
 					"shownumber": 0,
 					"annotation_name": "Bazowe velocity nut",
 					"annotation": "Ustawia podstawowe velocity generowanych nut: od 1 do 127. Do tej wartości dodawany jest Accent, gdy nuta wypada na pierwszym stopniu drabiny.",
-					"id": "obj-38",
+					"id": "obj-42",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -2393,14 +2647,14 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						638.0,
-						400.0,
+						30.0,
+						470.0,
 						44.0,
 						44.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						614.0,
+						724.0,
 						109.0,
 						44.0,
 						44.0
@@ -2418,7 +2672,7 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 1,
 							"parameter_mmax": 127,
-							"parameter_order": 18,
+							"parameter_order": 20,
 							"parameter_shortname": "Velocity",
 							"parameter_type": 1,
 							"parameter_unitstyle": 0
@@ -2485,7 +2739,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-39",
+					"id": "obj-43",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -2508,7 +2762,7 @@
 					"shownumber": 0,
 					"annotation_name": "Akcent pierwszego stopnia",
 					"annotation": "Ustawia wartość dodawaną do velocity, gdy grany jest pierwszy stopień drabiny: od 0 do 40. Wartość 0 wyłącza akcentowanie.",
-					"id": "obj-40",
+					"id": "obj-44",
 					"maxclass": "live.dial",
 					"numinlets": 1,
 					"numoutlets": 2,
@@ -2518,14 +2772,14 @@
 					],
 					"parameter_enable": 1,
 					"patching_rect": [
-						714.0,
-						400.0,
+						106.0,
+						470.0,
 						44.0,
 						44.0
 					],
 					"presentation": 1,
 					"presentation_rect": [
-						668.0,
+						778.0,
 						109.0,
 						44.0,
 						44.0
@@ -2543,7 +2797,7 @@
 							"parameter_modmode": 0,
 							"parameter_mmin": 0,
 							"parameter_mmax": 40,
-							"parameter_order": 19,
+							"parameter_order": 21,
 							"parameter_shortname": "Accent",
 							"parameter_type": 1,
 							"parameter_unitstyle": 0
@@ -2610,7 +2864,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-41",
+					"id": "obj-45",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -2692,7 +2946,7 @@
 					],
 					"parameter_enable": 0,
 					"patching_rect": [
-						650.0,
+						510.0,
 						470.0,
 						60.0,
 						20.0
@@ -2787,7 +3041,7 @@
 					],
 					"parameter_enable": 0,
 					"patching_rect": [
-						650.0,
+						510.0,
 						470.0,
 						60.0,
 						20.0
@@ -2818,7 +3072,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-42",
+					"id": "obj-46",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -2836,7 +3090,7 @@
 			},
 			{
 				"box": {
-					"id": "obj-43",
+					"id": "obj-47",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
@@ -3373,7 +3627,55 @@
 			{
 				"patchline": {
 					"destination": [
+						"obj-43",
+						0
+					],
+					"source": [
 						"obj-42",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"engine_js",
+						0
+					],
+					"source": [
+						"obj-43",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-45",
+						0
+					],
+					"source": [
+						"obj-44",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"engine_js",
+						0
+					],
+					"source": [
+						"obj-45",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-46",
 						0
 					],
 					"source": [
@@ -3385,7 +3687,7 @@
 			{
 				"patchline": {
 					"destination": [
-						"obj-43",
+						"obj-47",
 						0
 					],
 					"source": [
@@ -3401,7 +3703,7 @@
 						0
 					],
 					"source": [
-						"obj-42",
+						"obj-46",
 						0
 					]
 				}
@@ -3413,7 +3715,7 @@
 						0
 					],
 					"source": [
-						"obj-43",
+						"obj-47",
 						0
 					]
 				}

@@ -13,7 +13,7 @@ var S = {
   running: 0, bar: 0, beat: 0, effA: 2, k: 0, nomA: 2,
   start: 2, target: 6, drift: 0, driftSteps: 1, driftBars: 4, evolveBars: 2,
   octaves: 2, agate: 70, bgate: 55, aoct: 0, boct: 0, velocity: 96, accent: 12,
-  aOn: 1, bOn: 1, aRate: "1/8", bRate: "1/16", aShape: "Up", bShape: "UpDown",
+  aOn: 1, bOn: 1, aRate: "1/8", bRate: "1/16", aRateMode: "Straight", bRateMode: "Straight", aShape: "Up", bShape: "UpDown",
   aPhase: 0, bPhase: 0, bPhaseStatic: 0, aLast: -1, bLast: -1, aNote: -1, bNote: -1,
   bpm: 120, beatsPerBar: 4,
   view: "ladder", lad: [], cyc: null, tr: { a: [], b: [] }, pv: { a: [], b: [] }
@@ -137,15 +137,15 @@ function drawModules() {
   // gorny rzad: Process + Voice A
   fillRound(270, 6, 322, 78, 4, C_MODULE);
   strokeRound(270.5, 6.5, 321, 77, 4, C_MOD_EDGE, 1.0);
-  fillRound(596, 6, 343, 78, 4, C_MODULE);
-  strokeRound(596.5, 6.5, 342, 77, 4, C_MOD_EDGE, 1.0);
+  fillRound(596, 6, 453, 78, 4, C_MODULE);
+  strokeRound(596.5, 6.5, 452, 77, 4, C_MOD_EDGE, 1.0);
   // dolny rzad: Voice B + Output + Flow
-  fillRound(270, 89, 322, 70, 4, C_MODULE);
-  strokeRound(270.5, 89.5, 321, 69, 4, C_MOD_EDGE, 1.0);
-  fillRound(596, 89, 126, 70, 4, C_MODULE);
-  strokeRound(596.5, 89.5, 125, 69, 4, C_MOD_EDGE, 1.0);
-  fillRound(728, 89, 211, 70, 4, C_MODULE);
-  strokeRound(728.5, 89.5, 210, 69, 4, C_MOD_EDGE, 1.0);
+  fillRound(270, 89, 432, 70, 4, C_MODULE);
+  strokeRound(270.5, 89.5, 431, 69, 4, C_MOD_EDGE, 1.0);
+  fillRound(706, 89, 126, 70, 4, C_MODULE);
+  strokeRound(706.5, 89.5, 125, 69, 4, C_MOD_EDGE, 1.0);
+  fillRound(838, 89, 211, 70, 4, C_MODULE);
+  strokeRound(838.5, 89.5, 210, 69, 4, C_MOD_EDGE, 1.0);
 }
 
 // ------------------------------------------------------------------ lewy panel: naglowek + widoki
@@ -527,13 +527,14 @@ function drawVoice(cx, row, accent, isA) {
   dialLabel(cx[0], row, "On");
   dialValue(cx[0], row, on ? "On" : "Off", on ? accent : C_MUTED);
   dialLabel(cx[1], row, "Rate");
-  dialLabel(cx[2], row, "Shape");
-  dialLabel(cx[3], row, "Phase");
-  dialValue(cx[3], row, String(isA ? S.aPhase : S.bPhase), accent);
-  dialLabel(cx[4], row, "Gate");
-  dialValue(cx[4], row, (isA ? S.agate : S.bgate) + "%", accent);
-  dialLabel(cx[5], row, "Octave");
-  dialValue(cx[5], row, signed(isA ? S.aoct : S.boct) + " st", accent);
+  dialLabel(cx[2], row, "Mode");
+  dialLabel(cx[3], row, "Shape");
+  dialLabel(cx[4], row, "Phase");
+  dialValue(cx[4], row, String(isA ? S.aPhase : S.bPhase), accent);
+  dialLabel(cx[5], row, "Gate");
+  dialValue(cx[5], row, (isA ? S.agate : S.bgate) + "%", accent);
+  dialLabel(cx[6], row, "Octave");
+  dialValue(cx[6], row, signed(isA ? S.aoct : S.boct) + " st", accent);
 }
 
 function drawOutput(cx, row) {
@@ -548,18 +549,18 @@ function drawControlsText() {
   text(280, R1.header, "Process", C_HEAD, 10.8, F_BOLD);
   text(606, R1.header, "Voice A", C_HEAD, 10.8, F_BOLD);
   text(280, R2.header, "Voice B", C_HEAD, 10.8, F_BOLD);
-  text(606, R2.header, "Output", C_HEAD, 10.8, F_BOLD);
+  text(716, R2.header, "Output", C_HEAD, 10.8, F_BOLD);
 
   drawProcess([298, 351, 404, 457, 510, 563], R1);
-  drawVoice([621, 670, 740, 804, 852, 900], R1, C_ORANGE, true);
-  drawVoice([285, 334, 404, 468, 516, 564], R2, C_CYAN, false);
-  drawOutput([636, 690], R2);
+  drawVoice([621, 670, 756, 850, 914, 962, 1010], R1, C_ORANGE, true);
+  drawVoice([285, 334, 420, 514, 578, 626, 674], R2, C_CYAN, false);
+  drawOutput([746, 800], R2);
 }
 
 // ------------------------------------------------------------------ maly blok opisowy (bez prozy)
 function drawFlow() {
-  text(737, R2.header, "Flow", C_HEAD, 10.8, F_BOLD);
-  var yy = 116.0, x = 737.0, gap = 5.0;
+  text(848, R2.header, "Flow", C_HEAD, 10.8, F_BOLD);
+  var yy = 116.0, x = 848.0, gap = 5.0;
 
   // Chord -> Ladder -> A + B -> Out
   x += text(x, yy, "Chord", C_LABEL, 9.2, F_REG) + gap;
@@ -573,14 +574,14 @@ function drawFlow() {
   text(x, yy, "Out", C_LABEL, 9.2, F_REG);
 
   // A anchor · B phase voice
-  var y2 = 131.0, xx = 737.0;
+  var y2 = 131.0, xx = 848.0;
   xx += text(xx, y2, "A", C_ORANGE, 9.4, F_BOLD) + 4.0;
   xx += text(xx, y2, "anchor", C_LABEL, 9.2, F_REG) + 12.0;
   xx += text(xx, y2, "B", C_CYAN, 9.4, F_BOLD) + 4.0;
   text(xx, y2, "phase voice", C_LABEL, 9.2, F_REG);
 
   // hold chord · gates 5-200%
-  text(737, 146.0, "Hold chord  ·  gates 5–200%", C_MUTED, 9.0, F_REG);
+  text(848, 146.0, "Hold chord  ·  gates 5–200%", C_MUTED, 9.0, F_REG);
 }
 
 // ------------------------------------------------------------------ glowny paint

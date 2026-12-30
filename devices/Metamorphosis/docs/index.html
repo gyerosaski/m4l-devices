@@ -20,7 +20,7 @@
       Wszystkie obliczenia wykonuje model zgodny z silnikiem <code>metamorphosis.js</code>.
     </p>
     <div class="hero-meta">
-      <span class="meta-pill"><i></i>20 parametrów + Device On</span>
+      <span class="meta-pill"><i></i>22 parametry + Device On</span>
       <span class="meta-pill"><i></i>Głosy A / B</span>
       <span class="meta-pill"><i></i>Działa offline</span>
       <span class="meta-pill"><i></i>Model zgodny z silnikiem</span>
@@ -60,7 +60,7 @@
         <h2>Symulator urządzenia</h2>
         <p class="lede">
           Akord na klawiaturze jest zatrzaskiwany — kliknij klawisze, aby go zmienić, i naciśnij <b>Play</b>.
-          Suwaki odpowiadają wszystkim 20 parametrom device'a; te same ustawienia zasilają sekcje niżej.
+          Kontrolki odpowiadają wszystkim 22 parametrom device'a; te same ustawienia zasilają sekcje niżej.
           Dźwięk demo (Web Audio) jest wyłączony domyślnie — urządzenie wysyła wyłącznie MIDI.
         </p>
       </div>
@@ -111,7 +111,7 @@
           <div id="control-deck" class="control-deck"></div>
           <p class="panel-note">
             Zmiana parametru działa od następnego kroku. Wyłączenie głosu natychmiast zwalnia jego nuty,
-            a zmiana <b>Rate</b> w trakcie może przeskoczyć krok — siatka jest liczona od startu procesu.
+            a zmiana <b>Rate</b> lub trybu <b>Mode</b> w trakcie może przeskoczyć krok — siatka jest liczona od startu procesu.
           </p>
         </div>
 
@@ -260,7 +260,7 @@
           <li class="flow-step" style="--fc:var(--cyan)">
             <span class="flow-num">6</span>
             <b>Głosy A / B</b>
-            <p>Niezależne Rate, Gate i Octave. Jeśli ta sama wysokość już brzmi, przed nowym Note On idzie Note Off.</p>
+            <p>Niezależne Rate, Mode, Gate i Octave. Jeśli ta sama wysokość już brzmi, przed nowym Note On idzie Note Off.</p>
           </li>
           <li class="flow-step" style="--fc:var(--silver)">
             <span class="flow-num">7</span>
@@ -307,7 +307,7 @@
           <details class="formula-details">
             <summary>Wzory, których używa kalkulator</summary>
             <div class="code-block">
-              <div><span>beat</span> = k × stepBeats, gdzie stepBeats = Rate w beatach (1/8 → 0,5)</div>
+              <div><span>beat</span> = k × stepBeats, gdzie stepBeats = Rate × tryb (Straight 1, Triplet 2/3, Dotted 3/2)</div>
               <div><span>bar</span> = floor(beat / beatsPerBar + 1e-9)</div>
               <div><span>A(bar)</span> = Start ± floor(bar / Evolve Bars), ograniczone do Target</div>
               <div><span>faza A</span> = A Phase &nbsp;·&nbsp; <span>faza B</span> = B Phase + floor(bar / Drift Bars) × Drift Steps</div>
@@ -535,39 +535,54 @@
         <p class="eyebrow">Rate, Gate, Octave, Velocity</p>
         <h2>Rytm, długość nut i akcent</h2>
         <p class="lede">
-          Głosy A i B mają niezależne <b>Rate</b> (1/32–1/2), <b>Gate</b> (5–200% kroku) i <b>Octave</b>
-          (−2…+2). Gate powyżej 100% wydłuża nuty poza krok, tworząc nakładki. Akcent należy do indeksu
-          <code>0</code> — najniższego aktywnego stopnia drabiny.
+          Głosy A i B mają niezależne <b>Rate</b> (1/32–1/2) z przełącznikiem <b>Mode</b> obok:
+          <b>Straight</b> (1×), <b>Triplet</b> (2/3 wartości) lub <b>Dotted</b> (1,5× wartości). Efektywna etykieta
+          łączy je w <code>1/8T</code> lub <code>1/8.</code>. Niezależne są też <b>Gate</b> (5–200% kroku) i
+          <b>Octave</b> (−2…+2). Akcent należy do indeksu <code>0</code> — najniższego aktywnego stopnia drabiny.
         </p>
       </div>
     </header>
 
     <div class="panel widget" id="rhythm-widget">
       <div class="widget-controls">
-        <label class="ctl acc-orange">
-          <span class="ctl-label" for="rhythm-arate">A Rate</span>
-          <select id="rhythm-arate" data-param="arate">
-            <option value="0">1/32</option>
-            <option value="1">1/16</option>
-            <option value="2" selected>1/8</option>
-            <option value="3">1/4</option>
-            <option value="4">1/2</option>
-          </select>
-        </label>
+        <div class="ctl ctl-rate-pair acc-orange">
+          <span class="ctl-label">A Rate</span>
+          <div class="rate-pair-row">
+            <select id="rhythm-arate" data-param="arate" aria-label="A Rate">
+              <option value="0">1/32</option>
+              <option value="1">1/16</option>
+              <option value="2" selected>1/8</option>
+              <option value="3">1/4</option>
+              <option value="4">1/2</option>
+            </select>
+            <div class="segmented acc-orange" role="radiogroup" aria-label="A Rate Mode">
+              <label><input type="radio" name="rhythm-aratemode" data-param="aratemode" value="0" checked><span>Straight</span></label>
+              <label><input type="radio" name="rhythm-aratemode" data-param="aratemode" value="1"><span>Triplet</span></label>
+              <label><input type="radio" name="rhythm-aratemode" data-param="aratemode" value="2"><span>Dotted</span></label>
+            </div>
+          </div>
+        </div>
         <label class="ctl acc-orange">
           <span class="ctl-head"><span class="ctl-label">A Gate</span><output data-out="agate">70%</output></span>
           <input type="range" data-param="agate" min="5" max="200" step="1" value="70">
         </label>
-        <label class="ctl acc-cyan">
-          <span class="ctl-label" for="rhythm-brate">B Rate</span>
-          <select id="rhythm-brate" data-param="brate">
-            <option value="0">1/32</option>
-            <option value="1" selected>1/16</option>
-            <option value="2">1/8</option>
-            <option value="3">1/4</option>
-            <option value="4">1/2</option>
-          </select>
-        </label>
+        <div class="ctl ctl-rate-pair acc-cyan">
+          <span class="ctl-label">B Rate</span>
+          <div class="rate-pair-row">
+            <select id="rhythm-brate" data-param="brate" aria-label="B Rate">
+              <option value="0">1/32</option>
+              <option value="1" selected>1/16</option>
+              <option value="2">1/8</option>
+              <option value="3">1/4</option>
+              <option value="4">1/2</option>
+            </select>
+            <div class="segmented acc-cyan" role="radiogroup" aria-label="B Rate Mode">
+              <label><input type="radio" name="rhythm-bratemode" data-param="bratemode" value="0" checked><span>Straight</span></label>
+              <label><input type="radio" name="rhythm-bratemode" data-param="bratemode" value="1"><span>Triplet</span></label>
+              <label><input type="radio" name="rhythm-bratemode" data-param="bratemode" value="2"><span>Dotted</span></label>
+            </div>
+          </div>
+        </div>
         <label class="ctl acc-cyan">
           <span class="ctl-head"><span class="ctl-label">B Gate</span><output data-out="bgate">55%</output></span>
           <input type="range" data-param="bgate" min="5" max="200" step="1" value="55">
@@ -663,7 +678,7 @@
     <header class="section-head">
       <span class="section-num">08</span>
       <div>
-        <p class="eyebrow">20 parametrów + Device On</p>
+        <p class="eyebrow">22 parametry + Device On</p>
         <h2>Parametry i Info View</h2>
         <p class="lede">
           Parametry są zapisywane w Secie i presetach Live. <b>Automatyzacja</b> to nazwa
@@ -758,8 +773,8 @@
       </article>
       <article class="panel edge-card">
         <span class="edge-icon">Rate</span>
-        <h3>Zmiana Rate w trakcie</h3>
-        <p>Siatka czasu jest liczona od startu procesu. Zmiana <code>Rate</code> w trakcie gry może więc przeskoczyć krok do przodu lub wydłużyć oczekiwanie na następny. Nie następuje reset fazy ani licznika taktów.</p>
+        <h3>Zmiana Rate lub Mode w trakcie</h3>
+        <p>Siatka czasu jest liczona od startu procesu. Zmiana <code>Rate</code> lub trybu <code>Mode</code> w trakcie gry może więc przeskoczyć krok do przodu lub wydłużyć oczekiwanie na następny. Nie następuje reset fazy ani licznika taktów.</p>
       </article>
       <article class="panel edge-card">
         <span class="edge-icon">A/B</span>

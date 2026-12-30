@@ -4,7 +4,7 @@
 
 **Metamorphosis** to arpeggiator MIDI (Max for Live MIDI Effect) inspirowany procesami addytywnymi i fazowymi Philipa Glassa. Z trzymanego akordu buduje drabinę wysokości, stopniowo dodaje lub odejmuje aktywne nuty i prowadzi dwa niezależne głosy A/B, z których głos B może dryfować fazowo względem A.
 
-**Interaktywna dokumentacja:** [docs/index.html](docs/index.html) — offline strona z symulatorem (klawiatura akordu, wszystkie 20 parametrów, drabina, piano roll, dziennik MIDI, opcjonalny dźwięk demo Web Audio), kalkulatorem kroku, podglądem procesu, konturów, dryfu fazy, rytmu/Gate, scenariuszami i przeszukiwalną tabelą parametrów. Otwórz `docs/index.html` w przeglądarce — nie wymaga serwera ani sieci.
+**Interaktywna dokumentacja:** [docs/index.html](docs/index.html) — offline strona z symulatorem (klawiatura akordu, wszystkie 22 parametry, drabina, piano roll, dziennik MIDI, opcjonalny dźwięk demo Web Audio), kalkulatorem kroku, podglądem procesu, konturów, dryfu fazy, rytmu/Gate, scenariuszami i przeszukiwalną tabelą parametrów. Otwórz `docs/index.html` w przeglądarce — nie wymaga serwera ani sieci.
 
 **Panel Pattern (w samym urządzeniu):** lewy well ma dwie zakładki — `Ladder` (drabina i znaczniki ostatnio zagranych nut A/B) oraz `Pattern` (przebieg generowanych nut w czasie: historia + podgląd, pasmo procesu, dryf fazy, playhead). Szczegóły w sekcji „Panel Pattern”.
 
@@ -64,8 +64,20 @@ Z trzymanych nut budowana jest posortowana, unikalna drabina: dźwięki akordu �
 
 Przykład (`Start 2 → Target 6`, `Evolve 2`): takty 0–1: 2 nuty, 2–3: 3, 4–5: 4, 6–7: 5, 8+: 6. `Accent` trafia w krok, gdy wybrany indeks drabiny = 0 (najniższy aktywny dźwięk).
 
+### Rate i tryb rytmiczny (`Rate` + `Mode`)
+
+Każdy głos ma niezależny dropdown `Rate` z pięcioma wartościami bazowymi (`1/32`, `1/16`, `1/8`, `1/4`, `1/2`) oraz 3-stanowy przełącznik `Mode` obok niego:
+
+| Tryb (`Mode`) | Mnożnik | Przyrostek etykiety | Przykład dla bazy `1/8` | Długość w beatach |
+|---|---:|---|---|---:|
+| `Straight` | 1 | — | `1/8` | 0,5 |
+| `Triplet` | 2/3 | `T` | `1/8T` | 1/3 |
+| `Dotted` | 3/2 | `.` | `1/8.` | 3/4 |
+
+Efektywna długość kroku: `stepBeats = wartość bazowa × mnożnik`. Wszystkie 15 kombinacji: `1/32`, `1/32T`, `1/32.`, `1/16`, `1/16T`, `1/16.`, `1/8`, `1/8T`, `1/8.`, `1/4`, `1/4T`, `1/4.`, `1/2`, `1/2T`, `1/2.`. Przy 120 BPM `1/8` trwa 250 ms, `1/8T` — 166,67 ms, a `1/8.` — 375 ms. `Gate` liczy się jako procent efektywnego kroku, więc dotyczy również triol i wartości z kropką; ta sama długość kroku wyznacza numer taktu i dryf fazy.
+
 ### Dryf fazy
-Dla głosu B: `faza(B) = B Phase + floor(bar / Drift Bars) * Drift Steps` (dla `Drift Bars = 0` dryf wyłączony). Głos B używa tej samej drabiny co A, ale może mieć własny kontur, Rate, Gate i transpozycję oktawową.
+Dla głosu B: `faza(B) = B Phase + floor(bar / Drift Bars) * Drift Steps` (dla `Drift Bars = 0` dryf wyłączony). Głos B używa tej samej drabiny co A, ale może mieć własny kontur, `Rate`, `Mode`, `Gate` i transpozycję oktawową.
 
 Przykład (4 aktywne nuty, A i B: `1/8 Up`, `Drift Bars 1`, `Drift Steps 1`): bar 0 unison, bar 1 B przesunięte o 1 (`57,60,65,53`), bar 2 o 2, bar 3 o 3, bar 4 znów unison (cykl 4 taktów).
 
@@ -84,7 +96,7 @@ Dla `A` aktywnych stopni i kroku `k` (0-based, plus faza):
 Indeks konturu liczy się od globalnego kroku `k`, więc po zmianie liczby aktywnych nut kontur płynnie wpada w nowy cykl (nie resetuje się).
 
 ### Panel Pattern (przebieg w czasie, wewnątrz urządzenia)
-Lewy well (258×146) ma dwie zakładki: `Ladder` (domyślny, drabina i znaczniki A/B) oraz `Pattern` (przebieg generowanych nut). Zakładki to nieparametryczne przyciski `live.text` w nagłówku wella (56×18 i 60×18, polskie Info View); wysyłają `viewladder` / `viewpattern` prosto do jsui — nie dotykają MIDI, fazy ani 20 parametrów. Aktywne podkreślenie (2 px `#d8d8d8`) rysuje jsui.
+Lewy well (258×146) ma dwie zakładki: `Ladder` (domyślny, drabina i znaczniki A/B) oraz `Pattern` (przebieg generowanych nut). Zakładki to nieparametryczne przyciski `live.text` w nagłówku wella (56×18 i 60×18, polskie Info View); wysyłają `viewladder` / `viewpattern` prosto do jsui — nie dotykają MIDI, fazy ani 22 parametrów. Aktywne podkreślenie (2 px `#d8d8d8`) rysuje jsui.
 
 `Pattern` pokazuje okno **2 taktów** wg `beatsPerBar` z Live:
 - **idle:** deterministyczny podgląd od taktu 0 z bieżących parametrów i trzymanego akordu (bez akordu — `Hold a chord`, oba głosy wyłączone — `Voices off`);
@@ -107,7 +119,7 @@ W widoku `Pattern` licznik taktów nie rośnie w nieskończoność: w fazie doj�
 - `K` — długość drabiny, `A* = min(K, Target)` — docelowa efektywna liczba aktywnych stopni;
 - `pre` — pierwszy takt, w którym `min(K, activeCountAtBar(bar)) = A*` (0, gdy już na starcie);
 - `pA`, `pB` — okresy konturów: `p = A*` dla Up/Down/OutIn/InOut, `p = 2·A* − 2` dla UpDown/DownUp (`p = 1` dla `A* = 1`);
-- `D = bpb`, `rA`, `rB` — długości kroków w beatach (w obliczeniach całkowitych: `× 1024`):
+- `D = bpb`, `rA`, `rB` — efektywne długości kroków w beatach (baza × mnożnik trybu; w obliczeniach całkowitych: `× 48 · 1024 = 49152`, dzięki czemu także triole `2/3` i wartości z kropką `3/2` są dokładne):
   - głos A: `LA = (rA·pA) / gcd(rA·pA, D)`,
   - głos B bez efektywnego dryfu (`Drift Bars = 0` lub `Drift Steps % pB = 0`): `LB = (rB·pB) / gcd(rB·pB, D)`,
   - głos B z dryfem: `LB = DriftBars · lcm(rB / gcd(rB, DriftBars·D), pB·rB / gcd(pB·rB, DriftBars·D + DriftSteps·rB))` — dryf kompensuje przesunięcie kroku (`nB + Δ ≡ 0 mod pB`);
@@ -118,15 +130,17 @@ W widoku `Pattern` licznik taktów nie rośnie w nieskończoność: w fazie doj�
 | Start 2→6, Evolve 2, Drift Bars 2 / Steps 1, A 1/8 Up, B 1/8 UpDown, K = 9 | 8 | 60 |
 | Start 4 = Target 4, Drift Bars 1 / Steps 1, 1/16 Up, K = 4 | 0 | 4 |
 | Start 6→2, Evolve 1, Drift Bars 4 / Steps 1, K = 9 | 4 | 8 |
+| Start 5 = Target 5, A `1/8T` Up, K = 5 | 0 | 5 |
+| Start 5 = Target 5, A `1/8.` Up, K = 5 | 0 | 15 |
 
 Pierwsze `pre` taktów to dojście Start→Target (nie należy do cyklu); od taktu `pre` pełny strumień A/B (wysokości, akcenty, gate'y, dryf) powtarza się co `L` taktów. Gdy efektywne `A*` jest ograniczone długością drabiny (`K < Target`), `pre` liczy się do momentu osiągnięcia `A*`, nie nominalnego `Target`. Etykiety są kompaktowane dla dużych wartości (`12.3k`, `1.2M`).
 
 ### Czas
 - Scheduler to `Task` w Max js tykający co **4 ms**; tempo i metrum czytane przez `LiveAPI("live_set")`.
 - Jitter Note On w teście 1/16: około **±6 ms** (prototyp, nie sample-accurate).
-- Zmiana parametrów w trakcie gry działa od następnego kroku; zmiana `Rate` w trakcie może przeskoczyć fazę (siatka liczona od startu procesu).
+- Zmiana parametrów w trakcie gry działa od następnego kroku; zmiana `Rate` lub `Mode` w trakcie może przeskoczyć fazę (siatka liczona od startu procesu).
 
-## Parametry (20 + Device On)
+## Parametry (22 + Device On)
 
 | Grupa | Parametr Live (`parameter_shortname`) | `parameter_longname` (automatyzacja) | Zakres | Domyślnie |
 |---|---|---|---|---:|
@@ -138,12 +152,14 @@ Pierwsze `pre` taktów to dojście Start→Target (nie należy do cyklu); od tak
 | | `Drift Steps` | `Drift Steps` | 1–8 | 1 |
 | Voice A | `A On` | `A On` | Off/On | On |
 | | `A Rate` | `A Rate` | 1/32, 1/16, 1/8, 1/4, 1/2 | 1/8 |
+| | `A Rate Mode` | `A Rate Mode` | Straight, Triplet, Dotted | Straight |
 | | `A Shape` | `A Shape` | Up, Down, UpDown, DownUp, OutIn, InOut | Up |
 | | `A Phase` | `A Phase` | 0–15 | 0 |
 | | `A Gate` | `A Gate` | 5–200% | 70 |
 | | `A Octave` | `A Octave` | −2…+2 | 0 |
 | Voice B | `B On` | `B On` | Off/On | On |
-| | `B Rate` | `B Rate` | 1/32…1/2 | 1/16 |
+| | `B Rate` | `B Rate` | 1/32, 1/16, 1/8, 1/4, 1/2 | 1/16 |
+| | `B Rate Mode` | `B Rate Mode` | Straight, Triplet, Dotted | Straight |
 | | `B Shape` | `B Shape` | jak A | UpDown |
 | | `B Phase` | `B Phase` | 0–15 | 0 |
 | | `B Gate` | `B Gate` | 5–200% | 55 |
@@ -166,13 +182,15 @@ Każda kontrolka ma polski tytuł (`annotation_name`, pogrubiona pierwsza linia)
 | `Drift Bars` | Interwał dryfu fazy | Ustawia, co ile taktów głos B przesuwa fazę o wartość Drift Steps: od 0 do 16. Wartość 0 wyłącza dryf fazy, a 1 przesuwa głos B co takt. |
 | `Drift Steps` | Krok dryfu fazy | Określa, o ile kroków wzorca głos B przesuwa się przy każdym dryfie: od 1 do 8. Większa wartość mocniej rozsuwa głosy A i B. |
 | `A On` | Głos A | Włącza lub wyłącza głos A. Wyłączenie natychmiast zwalnia jego brzmiące nuty, a ustawienia głosu pozostają zapamiętane. |
-| `A Rate` | Długość kroku głosu A | Wybiera długość kroku głosu A: 1/32, 1/16, 1/8, 1/4 lub 1/2. Krótsze wartości dają szybsze arpeggio, a dłuższe — wolniejsze. |
+| `A Rate` | Długość kroku głosu A | Wybiera podstawową długość kroku głosu A: 1/32, 1/16, 1/8, 1/4 lub 1/2. Wariant rytmiczny — prosty, triolowy lub z kropką — ustawia sąsiedni przełącznik A Rate Mode. |
+| `A Rate Mode` | Tryb długości kroku głosu A | Wybiera wariant rytmiczny podstawowej długości kroku głosu A: Straight (prosty), Triplet (triola, 2/3 wartości) lub Dotted (z kropką, 1,5× wartości). Na przykład 1/8 z trybem Triplet daje 1/8T. |
 | `A Shape` | Kształt konturu głosu A | Wybiera kontur przebiegu głosu A: Up, Down, UpDown, DownUp, OutIn lub InOut. Kontur określa kolejność stopni drabiny w kolejnych krokach. |
 | `A Phase` | Przesunięcie fazy głosu A | Ustawia stałe przesunięcie głosu A w krokach wzorca: od 0 do 15. Wartość 0 zaczyna kontur od pierwszego kroku, a większe wartości przesuwają go w przód. |
 | `A Gate` | Długość nut głosu A | Ustawia długość nut głosu A jako procent kroku: od 5 do 200%. Wartości powyżej 100% powodują nakładanie się kolejnych nut (legato). |
 | `A Octave` | Transpozycja oktawowa głosu A | Przesuwa głos A w górę lub w dół o wybraną liczbę oktaw: od -2 do +2. Wartość 0 pozostawia nuty na pierwotnej wysokości. |
 | `B On` | Głos B | Włącza lub wyłącza głos B, czyli głos fazowy. Wyłączenie natychmiast zwalnia jego nuty, a ustawienia głosu pozostają zapamiętane. |
-| `B Rate` | Długość kroku głosu B | Wybiera długość kroku głosu B: 1/32, 1/16, 1/8, 1/4 lub 1/2. Głos B może mieć inną długość kroku niż głos A, tworząc polirytmię. |
+| `B Rate` | Długość kroku głosu B | Wybiera podstawową długość kroku głosu B: 1/32, 1/16, 1/8, 1/4 lub 1/2. Wariant rytmiczny ustawia sąsiedni przełącznik B Rate Mode, niezależnie od głosu A. |
+| `B Rate Mode` | Tryb długości kroku głosu B | Wybiera wariant rytmiczny podstawowej długości kroku głosu B: Straight (prosty), Triplet (triola, 2/3 wartości) lub Dotted (z kropką, 1,5× wartości). Różne tryby głosów A i B tworzą polirytmię. |
 | `B Shape` | Kształt konturu głosu B | Wybiera kontur przebiegu głosu B: Up, Down, UpDown, DownUp, OutIn lub InOut. Kontur działa na tej samej drabinie co głos A, ale z własną fazą. |
 | `B Phase` | Początkowa faza głosu B | Ustawia początkową fazę głosu B w krokach wzorca: od 0 do 15. Do tej wartości co Drift Bars taktów dodawany jest dryf fazy. |
 | `B Gate` | Długość nut głosu B | Ustawia długość nut głosu B jako procent kroku: od 5 do 200%. Wartości powyżej 100% powodują nakładanie się kolejnych nut (legato). |
@@ -184,8 +202,8 @@ Każda kontrolka ma polski tytuł (`annotation_name`, pogrubiona pierwsza linia)
 
 - **Powierzchnie:** baza `#0f0f0f`, pięć modułów charcoal `#343434` (`Process`, `Voice A`, `Voice B`, `Output`, `Flow`) z ramką `#404040`; panel `Ladder` to well `#0f0f0f` z ramką `#242424`. Akcenty: `#ffad56` (Process, Voice A), `#03c3d5` (Voice B), `#d8d8d8` (Output, aktywne stopnie, igła diala), etykiety `#aaaaaa`.
 - **Typografia:** `Ableton Sans Small` (etykiety 9,6 px, menu 10 px) i `Ableton Sans Small Bold` (nagłówki 10,8 px, wartości 10,2 px).
-- **Kontrolki:** 14 `live.dial` w trybie Free (`appearance 0`, `showname 0`, `shownumber 0`, własne kolory łuku/igły), 4 ciemne `live.menu` `#262626` z akcentową strzałką, 2 `live.toggle` 22×22 (A pomarańczowy, B cyjanowy). Etykiety i wartości (`Gate` w `%`, `Octave` w `st`) rysuje `metamorphosis_ui.js`.
-- **Gęstość 944×162:** moduły górnego rzędu `y=6..84`, dolnego `y=89..159`; środki diali `cy=50` i `cy=131` (pitch 81 px), wartości na baseline 76/156 (dolny baseline 6 px nad krawędzią).
+- **Kontrolki:** 14 `live.dial` w trybie Free (`appearance 0`, `showname 0`, `shownumber 0`, własne kolory łuku/igły), 4 ciemne `live.menu` `#262626` z akcentową strzałką, 2 `live.toggle` 22×22 (A pomarańczowy, B cyjanowy) oraz 2 poziome `live.tab` 108×20 (`A Rate Mode`, `B Rate Mode`) z trzema segmentami `Straight | Triplet | Dotted` (aktywny segment w kolorze głosu, ciemny tekst). Etykiety i wartości (`Gate` w `%`, `Octave` w `st`, `Mode` nad przełącznikiem) rysuje `metamorphosis_ui.js`; panel Ladder/Pattern pokazuje złożoną etykietę, np. `1/8T`.
+- **Gęstość 1054×162:** moduły górnego rzędu `y=6..84`, dolnego `y=89..159`; środki diali `cy=50` i `cy=131` (pitch 81 px), wartości na baseline 76/156 (dolny baseline 6 px nad krawędzią). Przełączniki trybu leżą bezpośrednio na prawo od dropdownów `Rate`: Voice A `[702, 40, 108, 20]`, Voice B `[366, 121, 108, 20]`; `Shape`, diale głosu, `Output` i `Flow` są przesunięte o 110 px względem układu 944 px.
 - **Drabina:** jasne bloki = aktywne stopnie, ciemne = nieaktywne; pomarańczowy pasek **pod** blokiem = ostatnio zagrany indeks A, cyjanowy **nad** blokiem = ostatnio zagrany indeks B.
 - **Zakładki `Ladder` / `Pattern`:** dwa nieparametryczne `live.text` (`parameter_enable: 0`) w nagłówku wella — `[18, 10, 56, 18]` i `[78, 10, 60, 18]`; styl neutralny `#1d1d1d` / ramka `#3f3f3f` / tekst `#d8d8d8`, wciśnięcie `#d8d8d8` z ciemnym tekstem; polskie `annotation_name` + `annotation` w Info View. Routing: przycisk → `prepend viewladder` / `prepend viewpattern` → jsui.
 - **Routing zdarzeń:** panel jsui jest **pierwszym boxem** patchera z `background: 1` i `ignoreclick: 1`, więc leży pod kontrolkami; kontrolki nad nim odbierają kliknięcia i pokazują Info View. Jeśli jsui trafi na koniec listy boxów bez `background 1`, kontrolki przestają reagować na mysz mimo poprawnego rysowania.
@@ -201,11 +219,11 @@ python build_device.py
 node test_metamorphosis.js
 ```
 
-`build_device.py` działa z dowolnego katalogu, pisze wyłącznie obok siebie (`Path(__file__).resolve().parent`) i przed zapisem waliduje: unikalne id, poprawność patchline'ów (istnienie boxów i indeksów inlet/outlet), jsui jako pierwszy box z `background 1`/`ignoreclick 1`, 20 parametrów w stałej kolejności, 2 nieparametryczne zakładki widoku z polskim Info View i routingiem do jsui, polskie `annotation_name` + `annotation` na każdej kontrolce, brak `hint`, styl diali/menu/toggle. Chunk `.amxd` to `mmmm` (MIDI Effect); `aaaa` spowodowałoby załadowanie jako Audio Effect za instrumentem.
+`build_device.py` działa z dowolnego katalogu, pisze wyłącznie obok siebie (`Path(__file__).resolve().parent`) i przed zapisem waliduje: unikalne id, poprawność patchline'ów (istnienie boxów i indeksów inlet/outlet), jsui jako pierwszy box z `background 1`/`ignoreclick 1`, 22 parametry w stałej kolejności, 2 nieparametryczne zakładki widoku z polskim Info View i routingiem do jsui, polskie `annotation_name` + `annotation` na każdej kontrolce, brak `hint`, styl diali/menu/toggle/tab oraz zgodność obu `Rate` (5 wartości bazowych) i `Rate Mode` (3 stany, domyślnie Straight, aktywny kolor akcentu głosu, przełącznik 4 px na prawo od dropdownu). Chunk `.amxd` to `mmmm` (MIDI Effect); `aaaa` spowodowałoby załadowanie jako Audio Effect za instrumentem.
 
-Testy `test_metamorphosis.js` uruchamiają prawdziwy `metamorphosis.js` w `vm` Node z podstawionymi `Task`/`LiveAPI`/`outlet`: sprawdzają `activeCountAtBar` (2→6, 6→2, static), `driftAtBar`, wszystkie kontury, `buildLadder`, scheduler 6 taktów głosu A (2→3→4 nuty, akcent), `panic()`, a także `stepInfo`, historię `tr` (format, przycinanie do okna, zgodność z faktycznymi nutami), podgląd `pv` (running/idle, voice off, zmiana parametrów, panic) oraz `sequenceCycle` (przykłady, `K < Target`, głosy off, metrum, losowe konfiguracje z weryfikacją okresowości).
+Testy `test_metamorphosis.js` uruchamiają prawdziwy `metamorphosis.js` w `vm` Node z podstawionymi `Task`/`LiveAPI`/`outlet`: sprawdzają `activeCountAtBar` (2→6, 6→2, static), `driftAtBar`, wszystkie kontury, `buildLadder`, pełną tabelę 15 kombinacji `Rate` × `Mode` (etykiety, długości, clamping), scheduler 6 taktów głosu A (48 nut, 2→3→4 nuty, akcent), niezależny scheduler `1/16T` + `1/8.` z Gate, `panic()`, a także `stepInfo`, historię `tr`, podgląd `pv` (running/idle, triplet/dotted, voice off, zmiana parametrów, panic) i `sequenceCycle` z dokładnymi triolami/kropkami.
 
-`test_metamorphosis_docs.js` (uruchamiany również przez `python tools/test_all.py Metamorphosis`) ładuje `docs/model.js` i porównuje go z prawdziwym silnikiem: wszystkie kombinacje Start/Target/Evolve, Drift Bars/Steps, kontury, drabinę, strumienie zdarzeń MIDI symulatora (zmiany akordu, 220 ms tolerancji, wyłączanie głosów, zmiana Rate, panic, różne tempa i metrum) oraz `stepInfo` z `evaluateStep`, stan Pattern (`lad`, `tr`, `pv`) z symulatorem oraz `sequenceCycle` z modelem (w tym minimalność okresu w przykładach). Model dokumentacji nie zależy od DOM, więc działa też w Node. Strona w `docs/` nie zmienia urządzenia — jej dźwięk jest wyłącznie ilustracją Web Audio (domyślnie wyłączony).
+`test_metamorphosis_docs.js` (uruchamiany również przez `python tools/test_all.py Metamorphosis`) ładuje `docs/model.js` i porównuje go z prawdziwym silnikiem: wszystkie kombinacje Start/Target/Evolve, Drift Bars/Steps, kontury, drabinę, tabelę etykiet i `stepMs` dla 15 kombinacji `Rate` × `Mode`, strumienie zdarzeń MIDI symulatora (zmiany akordu, 220 ms tolerancji, wyłączanie głosów, zmiana `Rate` i `Rate Mode`, panic, różne tempa i metrum), `stepInfo` z `evaluateStep`, stan Pattern (`lad`, `tr`, `pv`), `cyc` i `sequenceCycle` (w tym dokładny okres dla triol i wartości z kropką). Model dokumentacji nie zależy od DOM, więc działa też w Node. Strona w `docs/` nie zmienia urządzenia — jej dźwięk jest wyłącznie ilustracją Web Audio (domyślnie wyłączony).
 
 Audyt stylu (opcjonalnie, jeśli skill jest zainstalowany):
 
@@ -216,7 +234,7 @@ python "$env:USERPROFILE\.config\opencode\skills\max-for-live-design-principles\
 ## Ograniczenia
 
 - Siatka liczona od startu procesu i tempa odczytywanego przy starcie; zmiana tempa w trakcie utworu nie jest płynnie śledzona.
-- Jitter ±6 ms (Task 4 ms) — prototyp, nie sample-accurate.
+- Jitter ±6 ms (Task 4 ms) — prototyp, nie sample-accurate; przy szybkich triolach (np. `1/32T`) 4 ms tick jest proporcjonalnie większym krokiem względem długości nuty.
 - `Evolve` i `Drift Bars` liczą takty wg metrum Live (dla 6/8 `beatsPerBar = 3`).
 - Brak osobnych presetów `.adv`; konfiguracje są parametrami Live zapisywanymi w Secie.
 - Format `.amxd`: legacy `ampf/ptch` (Max 7+), sprawdzony w Live 12.4.17 Suite.

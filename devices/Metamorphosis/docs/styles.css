@@ -163,6 +163,17 @@ h1 span{color:#a9b6c6;font-weight:520}
 .ctl-toggle{justify-content:center}
 .ctl-toggle .switch{font-size:0;gap:0}
 .module-output .ctl output{color:var(--silver)}
+.ctl-segmented{grid-column:span 2}
+.segmented{display:flex;min-width:0;height:26px;border:1px solid #3f3f3f;border-radius:6px;overflow:hidden;background:#262626}
+.segmented label{flex:1 1 0;min-width:0;position:relative;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.segmented input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.segmented span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:0 4px;font-size:9.2px;line-height:1;color:#aaaaaa;white-space:nowrap}
+.segmented label + label span{border-left:1px solid #3f3f3f}
+.segmented input:checked + span{background:var(--acc,var(--orange));color:#0f0f0f;font-weight:700}
+.segmented input:focus-visible + span{outline:2px solid var(--acc,var(--orange));outline-offset:-2px}
+.rate-pair-row{display:flex;align-items:center;gap:6px;min-width:0}
+.rate-pair-row select{flex:0 0 76px;min-width:0}
+.rate-pair-row .segmented{flex:1 1 auto;min-width:0}
 
 .viz-row{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1.24fr);gap:12px;align-items:stretch}
 .ladder-panel,.roll-panel{display:flex;flex-direction:column}
@@ -313,6 +324,11 @@ h1 span{color:#a9b6c6;font-weight:520}
 .widget{padding:16px}
 .widget-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px 18px;align-items:end}
 .widget-controls .ctl{gap:5px}
+.widget-controls .ctl-rate-pair{grid-column:span 2}
+.widget .rate-pair-row{margin-top:5px}
+.widget .rate-pair-row select{margin-top:0;flex:0 0 88px}
+.widget .rate-pair-row .segmented{height:32px}
+.widget .rate-pair-row .segmented span{font-size:11px;padding:0 7px}
 .widget-controls .ctl > .ctl-label{margin-bottom:5px;display:block}
 .widget .ctl-label{font-size:11.5px;color:#aeb9c8}
 .widget .ctl output{font-size:12px;color:var(--acc)}
@@ -483,6 +499,7 @@ h1 span{color:#a9b6c6;font-weight:520}
 @media (max-width:520px){
   .module-controls{grid-template-columns:repeat(3,minmax(0,1fr))}
   .widget-controls{grid-template-columns:1fr}
+  .widget-controls .ctl-rate-pair{grid-column:auto}
   .transport-buttons .btn{flex:1 1 auto}
   .ct-cells{grid-template-columns:repeat(4,minmax(34px,1fr))}
   .seq-16{grid-template-columns:repeat(8,minmax(42px,1fr));min-width:0}

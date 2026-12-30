@@ -19,8 +19,12 @@ HERE = Path(__file__).resolve().parent
 OUT_AMXD = HERE / "Metamorphosis.amxd"
 OUT_MAXPAT = HERE / "Metamorphosis.maxpat"
 
-WIDTH = 944
+WIDTH = 1054
 HEIGHT = 162
+
+BASE_RATE_OPTIONS = ["1/32", "1/16", "1/8", "1/4", "1/2"]
+RATE_MODE_OPTIONS = ["Straight", "Triplet", "Dotted"]
+RATE_MODE_RECT = [108.0, 20.0]
 
 # Info View: annotation_name (polski tytul, <=48 znakow, bez dwukropka) + annotation
 # (polski opis 1-3 zdania, konczy sie kropka, <=300 znakow). To NIE parameter_longname.
@@ -55,7 +59,11 @@ ANNOTATIONS = {
     ),
     "arate": (
         "Długość kroku głosu A",
-        "Wybiera długość kroku głosu A: 1/32, 1/16, 1/8, 1/4 lub 1/2. Krótsze wartości dają szybsze arpeggio, a dłuższe — wolniejsze.",
+        "Wybiera podstawową długość kroku głosu A: 1/32, 1/16, 1/8, 1/4 lub 1/2. Wariant rytmiczny — prosty, triolowy lub z kropką — ustawia sąsiedni przełącznik A Rate Mode.",
+    ),
+    "aratemode": (
+        "Tryb długości kroku głosu A",
+        "Wybiera wariant rytmiczny podstawowej długości kroku głosu A: Straight (prosty), Triplet (triola, 2/3 wartości) lub Dotted (z kropką, 1,5× wartości). Na przykład 1/8 z trybem Triplet daje 1/8T.",
     ),
     "ashape": (
         "Kształt konturu głosu A",
@@ -79,7 +87,11 @@ ANNOTATIONS = {
     ),
     "brate": (
         "Długość kroku głosu B",
-        "Wybiera długość kroku głosu B: 1/32, 1/16, 1/8, 1/4 lub 1/2. Głos B może mieć inną długość kroku niż głos A, tworząc polirytmię.",
+        "Wybiera podstawową długość kroku głosu B: 1/32, 1/16, 1/8, 1/4 lub 1/2. Wariant rytmiczny ustawia sąsiedni przełącznik B Rate Mode, niezależnie od głosu A.",
+    ),
+    "bratemode": (
+        "Tryb długości kroku głosu B",
+        "Wybiera wariant rytmiczny podstawowej długości kroku głosu B: Straight (prosty), Triplet (triola, 2/3 wartości) lub Dotted (z kropką, 1,5× wartości). Różne tryby głosów A i B tworzą polirytmię.",
     ),
     "bshape": (
         "Kształt konturu głosu B",
@@ -126,6 +138,7 @@ C_SILVER = [0.847059, 0.847059, 0.847059, 1.0]   # #d8d8d8
 C_RING = [0.298039, 0.298039, 0.298039, 1.0]     # #4c4c4c
 C_NEEDLE = [0.847059, 0.847059, 0.847059, 1.0]   # #d8d8d8 (natywna igla)
 C_TEXT = [0.847059, 0.847059, 0.847059, 1.0]
+C_LABEL = [0.667, 0.667, 0.667, 1.0]            # #aaaaaa nieaktywne segmenty live.tab
 C_MENU_BG = [0.149, 0.149, 0.149, 1.0]           # #262626
 C_MENU_EDGE = [0.247, 0.247, 0.247, 1.0]         # #3f3f3f
 C_TOG_OFF = [0.165, 0.165, 0.165, 1.0]           # #2a2a2a
@@ -135,8 +148,8 @@ C_DARK = [0.059, 0.059, 0.059, 1.0]              # #0f0f0f
 # Wiersz 1: Process (6 diali) + Voice A (toggle, 2 menu, 3 diale)
 # Wiersz 2: Voice B (toggle, 2 menu, 3 diale) + Output (2 diale) + Flow
 DIAL_R1 = [298, 351, 404, 457, 510, 563]
-DIAL_R2 = [468, 516, 564]
-OUT_R2 = [636, 690]
+DIAL_R2 = [578, 626, 674]
+OUT_R2 = [746, 800]
 CY_R1 = 50      # natywny rytm: wiersz 1 (środek knoba)
 CY_R2 = 131     # wiersz 2; odstęp 81 px, wartość baseline 156 = 6 px nad dołem
 DIAL_W = 44
@@ -264,6 +277,53 @@ class Patcher:
         self.connect(mid, 0, pre_id, 0)
         self.connect(pre_id, 0, "engine_js", 0)
         return mid
+
+    def live_tab(self, jsname, longname, shortname, enum, init, prect, order, accent):
+        """Poziomy przelacznik segmentowy (3 stany) w stylu natywnego live.tab."""
+        title, body = ANNOTATIONS[jsname]
+        tid = self._id()
+        patch_rect = [30.0 + (order % 7) * 130.0, 330.0 + (order // 7) * 70.0,
+                      RATE_MODE_RECT[0], RATE_MODE_RECT[1]]
+        b = {
+            "annotation_name": title,
+            "annotation": body,
+            "appearance": 0,
+            "id": tid,
+            "maxclass": "live.tab",
+            "numinlets": 1,
+            "numoutlets": 3,
+            "outlettype": ["", "", "float"],
+            "parameter_enable": 1,
+            "patching_rect": patch_rect,
+            "presentation": 1,
+            "presentation_rect": [float(v) for v in prect],
+            "fontname": "Ableton Sans Small",
+            "fontsize": 8.5,
+            "mode": 0,
+            "multiline": 0,
+            "num_lines_patching": 1,
+            "num_lines_presentation": 1,
+            "spacing_x": 0.0,
+            "spacing_y": 0.0,
+            "rounded": 2.0,
+            "bgcolor": list(C_TOG_OFF),
+            "activebgcolor": list(C_TOG_OFF),
+            "bgoncolor": list(accent),
+            "activebgoncolor": list(accent),
+            "textcolor": list(C_LABEL),
+            "textoncolor": list(C_DARK),
+            "bordercolor": list(C_MENU_EDGE),
+            "focusbordercolor": list(accent),
+            "saved_attribute_attributes": {
+                "valueof": self._valof(longname, shortname, 0, len(enum) - 1, init, 2, enum, order),
+            },
+            "varname": longname,
+        }
+        self.add_box(b)
+        pre_id = self._prepend(jsname)
+        self.connect(tid, 0, pre_id, 0)
+        self.connect(pre_id, 0, "engine_js", 0)
+        return tid
 
     def live_toggle(self, jsname, longname, shortname, init, prect, order, accent):
         title, body = ANNOTATIONS[jsname]
@@ -394,7 +454,8 @@ def build() -> dict:
     p = Patcher()
     # Panel jsui tworzony jako PIERWSZY box + background:1 = warstwa tla pod kontrolkami.
     # Dzieki temu kontrolki nad nim odbieraja klikniecia i pokazuja Info View.
-    disp = p.jsui("metamorphosis_ui.js", [40.0, 160.0, 944.0, 162.0], [0.0, 0.0, 944.0, 162.0])
+    disp = p.jsui("metamorphosis_ui.js", [40.0, 160.0, float(WIDTH), float(HEIGHT)],
+                  [0.0, 0.0, float(WIDTH), float(HEIGHT)])
 
     # ukryte obiekty pomocnicze (widoczne tylko w edytorze patchera)
     midiin = p.newobj("midiin", [20.0, 220.0, 70.0, 20.0], 0, 1, [""], "midiin_obj")
@@ -405,7 +466,7 @@ def build() -> dict:
     p.connect(thisdev, 0, engine, 0)
     p.connect(engine, 0, midiout, 0)
 
-    # --- kontrolki: kolejnosc = kolejnosc parametrow Live (20)
+    # --- kontrolki: kolejnosc = kolejnosc parametrow Live (22)
     order = 0
 
     # PROCESS — 6 diali (akcent pomaranczowy)
@@ -422,11 +483,13 @@ def build() -> dict:
 
     # VOICE A — On, Rate, Shape, Phase, Gate, Octave (akcent pomaranczowy)
     p.live_toggle("aon", "A On", "A On", 1, [610.0, 39.0, 22.0, 22.0], order, C_ORANGE); order += 1
-    p.live_menu("arate", "A Rate", "A Rate", ["1/32", "1/16", "1/8", "1/4", "1/2"], 2,
+    p.live_menu("arate", "A Rate", "A Rate", BASE_RATE_OPTIONS, 2,
                 [642.0, 40.0, 56.0, 20.0], order, C_ORANGE); order += 1
+    p.live_tab("aratemode", "A Rate Mode", "A Rate Mode", RATE_MODE_OPTIONS, 0,
+               [702.0, 40.0, RATE_MODE_RECT[0], RATE_MODE_RECT[1]], order, C_ORANGE); order += 1
     p.live_menu("ashape", "A Shape", "A Shape", ["Up", "Down", "UpDown", "DownUp", "OutIn", "InOut"], 0,
-                [706.0, 40.0, 68.0, 20.0], order, C_ORANGE); order += 1
-    for cx, (js, ln, sn, mn, mx, init) in zip([804, 852, 900], [
+                [816.0, 40.0, 68.0, 20.0], order, C_ORANGE); order += 1
+    for cx, (js, ln, sn, mn, mx, init) in zip([914, 962, 1010], [
         ("aphase", "A Phase", "A Phase", 0, 15, 0),
         ("agate", "A Gate", "A Gate", 5, 200, 70),
         ("aoct", "A Octave", "A Octave", -2, 2, 0),
@@ -436,10 +499,12 @@ def build() -> dict:
 
     # VOICE B — On, Rate, Shape, Phase, Gate, Octave (akcent cyjanowy)
     p.live_toggle("bon", "B On", "B On", 1, [274.0, 120.0, 22.0, 22.0], order, C_CYAN); order += 1
-    p.live_menu("brate", "B Rate", "B Rate", ["1/32", "1/16", "1/8", "1/4", "1/2"], 1,
+    p.live_menu("brate", "B Rate", "B Rate", BASE_RATE_OPTIONS, 1,
                 [306.0, 121.0, 56.0, 20.0], order, C_CYAN); order += 1
+    p.live_tab("bratemode", "B Rate Mode", "B Rate Mode", RATE_MODE_OPTIONS, 0,
+               [366.0, 121.0, RATE_MODE_RECT[0], RATE_MODE_RECT[1]], order, C_CYAN); order += 1
     p.live_menu("bshape", "B Shape", "B Shape", ["Up", "Down", "UpDown", "DownUp", "OutIn", "InOut"], 2,
-                [370.0, 121.0, 68.0, 20.0], order, C_CYAN); order += 1
+                [480.0, 121.0, 68.0, 20.0], order, C_CYAN); order += 1
     for cx, (js, ln, sn, mn, mx, init) in zip(DIAL_R2, [
         ("bphase", "B Phase", "B Phase", 0, 15, 0),
         ("bgate", "B Gate", "B Gate", 5, 200, 55),
@@ -519,11 +584,11 @@ def pack_amxd(patcher: dict) -> bytes:
     return header + struct.pack("<I", len(payload)) + payload
 
 
-CONTROL_CLASSES = ("live.dial", "live.menu", "live.toggle")
+CONTROL_CLASSES = ("live.dial", "live.menu", "live.toggle", "live.tab")
 EXPECTED_SHORTNAMES = [
     "Octaves", "Start", "Target", "Evolve", "Drift Bars", "Drift Steps",
-    "A On", "A Rate", "A Shape", "A Phase", "A Gate", "A Octave",
-    "B On", "B Rate", "B Shape", "B Phase", "B Gate", "B Octave",
+    "A On", "A Rate", "A Rate Mode", "A Shape", "A Phase", "A Gate", "A Octave",
+    "B On", "B Rate", "B Rate Mode", "B Shape", "B Phase", "B Gate", "B Octave",
     "Velocity", "Accent",
 ]
 PL_CHARS = set("ąćęłńóśźżĄĆĘŁŃÓŚŹŻ")
@@ -567,11 +632,12 @@ def validate(patcher: dict) -> None:
     assert any(b.get("maxclass") == "newobj" and b.get("text") == "midiout" for b in boxes)
     assert any(b.get("maxclass") == "newobj" and b.get("text") == "live.thisdevice" for b in boxes)
 
-    # 20 Live parameters in stable order + Polish Info View annotations + native styling
+    # 22 Live parameters in stable order + Polish Info View annotations + native styling
     controls = [b for b in boxes if b.get("maxclass") in CONTROL_CLASSES]
-    assert len(controls) == 20, f"expected 20 controls, got {len(controls)}"
+    assert len(controls) == 22, f"expected 22 controls, got {len(controls)}"
     shortnames = []
     longnames = []
+    controls_by_short = {}
     for b in controls:
         label = b.get("varname") or b.get("id")
         assert b.get("hint") is None, f"popup hint not allowed on {label}"
@@ -583,6 +649,7 @@ def validate(patcher: dict) -> None:
         vo = b["saved_attribute_attributes"]["valueof"]
         shortnames.append(vo["parameter_shortname"])
         longnames.append(vo["parameter_longname"])
+        controls_by_short[vo["parameter_shortname"]] = b
         assert 0 < len(vo["parameter_longname"]) <= 64 and ": " not in vo["parameter_longname"], f"longname on {label}"
         assert vo["parameter_longname"] != body, f"longname duplicates Info View body on {label}"
         if b["maxclass"] == "live.dial":
@@ -601,14 +668,37 @@ def validate(patcher: dict) -> None:
                       "hltcolor", "hlttextcolor", "focusbordercolor"):
                 assert b.get(k), f"menu {label} missing {k}"
             assert b.get("fontname") == "Ableton Sans Small"
+        elif b["maxclass"] == "live.tab":
+            for k in ("bgcolor", "activebgcolor", "bgoncolor", "activebgoncolor",
+                      "textcolor", "textoncolor", "bordercolor", "focusbordercolor"):
+                assert b.get(k), f"tab {label} missing {k}"
+            assert b.get("appearance") == 0 and b.get("rounded") == 2.0
+            assert b.get("multiline") == 0 and b.get("num_lines_presentation") == 1
+            assert b.get("spacing_x") == 0.0 and b.get("spacing_y") == 0.0
+            assert b.get("fontname") == "Ableton Sans Small"
         elif b["maxclass"] == "live.toggle":
             for k in ("bgcolor", "activebgcolor", "bgoncolor", "activebgoncolor", "bordercolor"):
                 assert b.get(k), f"toggle {label} missing {k}"
     assert shortnames == EXPECTED_SHORTNAMES, f"parameter order changed: {shortnames}"
-    assert len(set(longnames)) == 20, "parameter_longname values must be unique"
+    assert len(set(longnames)) == 22, "parameter_longname values must be unique"
     assert [b["maxclass"] for b in controls].count("live.dial") == 14
     assert [b["maxclass"] for b in controls].count("live.menu") == 4
     assert [b["maxclass"] for b in controls].count("live.toggle") == 2
+    assert [b["maxclass"] for b in controls].count("live.tab") == 2
+
+    # Rate: 5 wartosci bazowych + 3-stanowy tryb (Straight / Triplet / Dotted), oba glosy
+    for prefix, accent, rate_init in (("A", C_ORANGE, [2]), ("B", C_CYAN, [1])):
+        rate_box = controls_by_short[prefix + " Rate"]
+        mode_box = controls_by_short[prefix + " Rate Mode"]
+        rate_vo = rate_box["saved_attribute_attributes"]["valueof"]
+        mode_vo = mode_box["saved_attribute_attributes"]["valueof"]
+        assert rate_box["maxclass"] == "live.menu" and rate_vo["parameter_enum"] == BASE_RATE_OPTIONS
+        assert rate_vo["parameter_initial"] == rate_init
+        assert mode_box["maxclass"] == "live.tab" and mode_vo["parameter_enum"] == RATE_MODE_OPTIONS
+        assert mode_vo["parameter_initial"] == [0]
+        assert mode_box["presentation_rect"][2:] == RATE_MODE_RECT
+        assert mode_box["bgoncolor"] == accent and mode_box["focusbordercolor"] == accent
+        assert mode_box["presentation_rect"][0] == rate_box["presentation_rect"][0] + rate_box["presentation_rect"][2] + 4.0
 
     # przelacznik widoku: 2 nieparametryczne live.text nad jsui + polskie Info View + routing
     view_buttons = [b for b in boxes if b.get("maxclass") == "live.text"]
@@ -629,7 +719,7 @@ def validate(patcher: dict) -> None:
                    for pid in prep_ids for pl in patcher["lines"]), f"view button {b['id']} not wired to {cmd}"
         assert any(pl["patchline"]["source"] == [pid, 0] and pl["patchline"]["destination"] == [first["id"], 0]
                    for pid in prep_ids for pl in patcher["lines"]), f"{cmd} not wired to jsui"
-    print("sanity: patchlines + jsui background + 20 controls + 2 view tabs + Polish Info View annotations + native styling")
+    print("sanity: patchlines + jsui background + 22 controls + 2 view tabs + Polish Info View annotations + native styling")
 
 
 if __name__ == "__main__":

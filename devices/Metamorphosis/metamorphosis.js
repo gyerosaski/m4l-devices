@@ -5,15 +5,20 @@ autowatch = 1;
 inlets = 1;
 outlets = 2;
 
-var RATES = [0.125, 0.25, 0.5, 1.0, 2.0];          // 1/32, 1/16, 1/8, 1/4, 1/2 (w beatach)
-var RATE_LABELS = ["1/32", "1/16", "1/8", "1/4", "1/2"];
+var BASE_RATES = [0.125, 0.25, 0.5, 1.0, 2.0];     // 1/32, 1/16, 1/8, 1/4, 1/2 (w beatach)
+var BASE_RATE_LABELS = ["1/32", "1/16", "1/8", "1/4", "1/2"];
+var RATE_MULTIPLIERS = [1.0, 2.0 / 3.0, 1.5];       // Straight, Triplet, Dotted
+var RATE_MODE_LABELS = ["Straight", "Triplet", "Dotted"];
+var RATE_SUFFIXES = ["", "T", "."];
+var BASE_RATE_MAX = BASE_RATES.length - 1;
+var RATE_MODE_MAX = RATE_MODE_LABELS.length - 1;
 var SHAPE_LABELS = ["Up", "Down", "UpDown", "DownUp", "OutIn", "InOut"];
 
 var P = {
   octaves: 2, startnotes: 2, targetnotes: 6, evolvebars: 2,
   driftbars: 4, driftsteps: 1,
-  aon: 1, arate: 2, ashape: 0, aphase: 0, agate: 70, aoct: 0,
-  bon: 1, brate: 1, bshape: 2, bphase: 0, bgate: 55, boct: 0,
+  aon: 1, arate: 2, aratemode: 0, ashape: 0, aphase: 0, agate: 70, aoct: 0,
+  bon: 1, brate: 1, bratemode: 0, bshape: 2, bphase: 0, bgate: 55, boct: 0,
   velocity: 96, accent: 12
 };
 
@@ -71,13 +76,15 @@ function evolvebars(v) { P.evolvebars = clampInt(v, 1, 16); changed(); }
 function driftbars(v) { P.driftbars = clampInt(v, 0, 16); changed(); }
 function driftsteps(v) { P.driftsteps = clampInt(v, 1, 8); changed(); }
 function aon(v) { var n = v ? 1 : 0; if (!n && P.aon) releaseVoice("A"); P.aon = n; changed(); }
-function arate(v) { P.arate = clampInt(v, 0, 4); changed(); }
+function arate(v) { P.arate = clampInt(v, 0, BASE_RATE_MAX); changed(); }
+function aratemode(v) { P.aratemode = clampInt(v, 0, RATE_MODE_MAX); changed(); }
 function ashape(v) { P.ashape = clampInt(v, 0, 5); changed(); }
 function aphase(v) { P.aphase = clampInt(v, 0, 15); changed(); }
 function agate(v) { P.agate = clamp(Number(v), 5, 200); changed(); }
 function aoct(v) { P.aoct = clampInt(v, -2, 2); changed(); }
 function bon(v) { var n = v ? 1 : 0; if (!n && P.bon) releaseVoice("B"); P.bon = n; changed(); }
-function brate(v) { P.brate = clampInt(v, 0, 4); changed(); }
+function brate(v) { P.brate = clampInt(v, 0, BASE_RATE_MAX); changed(); }
+function bratemode(v) { P.bratemode = clampInt(v, 0, RATE_MODE_MAX); changed(); }
 function bshape(v) { P.bshape = clampInt(v, 0, 5); changed(); }
 function bphase(v) { P.bphase = clampInt(v, 0, 15); changed(); }
 function bgate(v) { P.bgate = clamp(Number(v), 5, 200); changed(); }
@@ -198,8 +205,20 @@ function panic() {
 function reset() { panic(); }
 
 // ------------------------------------------------------------------ helpers
-function stepMs(rateIdx) {
-  return RATES[clampInt(rateIdx, 0, 4)] * 60000.0 / bpm;
+// Efektywna dlugosc kroku = wartosc bazowa * mnoznik trybu (prosty / triola / kropka).
+function rateBeats(rateIdx, modeIdx) {
+  return BASE_RATES[clampInt(rateIdx, 0, BASE_RATE_MAX)] *
+    RATE_MULTIPLIERS[clampInt(modeIdx, 0, RATE_MODE_MAX)];
+}
+
+function rateLabel(rateIdx, modeIdx) {
+  var r = clampInt(rateIdx, 0, BASE_RATE_MAX);
+  var m = clampInt(modeIdx, 0, RATE_MODE_MAX);
+  return BASE_RATE_LABELS[r] + RATE_SUFFIXES[m];
+}
+
+function stepMs(rateIdx, modeIdx) {
+  return rateBeats(rateIdx, modeIdx) * 60000.0 / bpm;
 }
 
 function buildLadder(pitches, octaves) {
@@ -304,17 +323,19 @@ function sequenceCycle() {
     pre = (s < t) ? Math.max(0, (targetEff - s) * e) : Math.max(0, (s - targetEff) * e);
   }
 
-  var SCALE = 1024; // calkowite jednostki beatu (dokladne dla RATES i typowych metrum)
+  // SCALE = 48 * 1024: dokladne calkowite jednostki dla wszystkich baz, trybow
+  // (triola = 2/3, kropka = 3/2) i typowych metrum w krokach 1/1024 beatu.
+  var SCALE = 49152;
   var D = Math.round((beatsPerBar > 0 ? beatsPerBar : 4) * SCALE);
   var L = 1;
 
   if (aOn) {
-    var rA = Math.round(RATES[clampInt(P.arate, 0, 4)] * SCALE);
+    var rA = Math.round(rateBeats(P.arate, P.aratemode) * SCALE);
     var pA = contourPeriod(clampInt(P.ashape, 0, 5), targetEff);
     L = lcmInt(L, (rA * pA) / gcdInt(rA * pA, D));
   }
   if (bOn) {
-    var rB = Math.round(RATES[clampInt(P.brate, 0, 4)] * SCALE);
+    var rB = Math.round(rateBeats(P.brate, P.bratemode) * SCALE);
     var pB = contourPeriod(clampInt(P.bshape, 0, 5), targetEff);
     var db = clampInt(P.driftbars, 0, 16);
     var ds = clampInt(P.driftsteps, 1, 8);
@@ -338,11 +359,12 @@ function sequenceCycle() {
 function stepInfo(voice, k) {
   var isA = (voice === "A");
   var rate = isA ? P.arate : P.brate;
+  var mode = isA ? P.aratemode : P.bratemode;
   var shape = isA ? P.ashape : P.bshape;
   var gate = isA ? P.agate : P.bgate;
   var oct = isA ? P.aoct : P.boct;
 
-  var stepBeats = RATES[clampInt(rate, 0, 4)];
+  var stepBeats = rateBeats(rate, mode);
   var beats = k * stepBeats;
   var bar = Math.floor(beats / beatsPerBar + 1e-9);
 
@@ -358,12 +380,14 @@ function stepInfo(voice, k) {
   var pitch = ladder[idx] + 12 * oct;
   var accentApplied = idx === 0 ? clampInt(P.accent, 0, 40) : 0;
   var vel = clampInt(P.velocity + accentApplied, 1, 127);
-  var dur = stepMs(rate) * clamp(Number(gate), 5, 200) / 100.0;
+  var dur = stepMs(rate, mode) * clamp(Number(gate), 5, 200) / 100.0;
   if (dur < 8) dur = 8;
   var msPerBeat = 60000.0 / bpm;
 
   return {
-    voice: voice, isA: isA, k: k, rateIdx: clampInt(rate, 0, 4),
+    voice: voice, isA: isA, k: k, rateIdx: clampInt(rate, 0, BASE_RATE_MAX),
+    rateMode: clampInt(mode, 0, RATE_MODE_MAX), rateModeLabel: RATE_MODE_LABELS[clampInt(mode, 0, RATE_MODE_MAX)],
+    rateLabel: rateLabel(rate, mode),
     stepBeats: stepBeats, beats: beats, bar: bar,
     ladderLen: ladderLen, nominalA: nominalA, A: A,
     phase: phase, idx: idx, pitch: pitch, playable: pitch >= 0 && pitch <= 127,
@@ -402,7 +426,8 @@ function buildPreviewVoice(voice, k0, horizon, out) {
   var isA = (voice === "A");
   if (isA ? !P.aon : !P.bon) return;
   var rate = isA ? P.arate : P.brate;
-  var stepBeats = RATES[clampInt(rate, 0, 4)];
+  var mode = isA ? P.aratemode : P.bratemode;
+  var stepBeats = rateBeats(rate, mode);
   if (!(stepBeats > 0)) return;
   var k = Math.max(0, Math.round(Number(k0) || 0));
   var guard = 0;
@@ -439,8 +464,8 @@ function tick() {
     else if (emptySince >= 0 && (now - emptySince) > GRACE_MS) { stopFromIdle(); return; }
 
     if (now >= startMs) {
-      var sA = stepMs(P.arate);
-      var sB = stepMs(P.brate);
+      var sA = stepMs(P.arate, P.aratemode);
+      var sB = stepMs(P.brate, P.bratemode);
       // pomin zalegle kroki (np. po zmianie rate lub wlaczeniu glosu w trakcie)
       if (P.aon) { while (startMs + nextA * sA < now - LATE_SKIP_MS) { nextA++; previewDirty = true; } }
       if (P.bon) { while (startMs + nextB * sB < now - LATE_SKIP_MS) { nextB++; previewDirty = true; } }
@@ -557,7 +582,9 @@ function sendDisplay(force) {
     octaves: P.octaves, agate: P.agate, bgate: P.bgate,
     aoct: P.aoct, boct: P.boct, velocity: P.velocity, accent: P.accent,
     aOn: P.aon, bOn: P.bon,
-    aRate: RATE_LABELS[clampInt(P.arate, 0, 4)], bRate: RATE_LABELS[clampInt(P.brate, 0, 4)],
+    aRate: rateLabel(P.arate, P.aratemode), bRate: rateLabel(P.brate, P.bratemode),
+    aRateMode: RATE_MODE_LABELS[clampInt(P.aratemode, 0, RATE_MODE_MAX)],
+    bRateMode: RATE_MODE_LABELS[clampInt(P.bratemode, 0, RATE_MODE_MAX)],
     aShape: SHAPE_LABELS[clampInt(P.ashape, 0, 5)], bShape: SHAPE_LABELS[clampInt(P.bshape, 0, 5)],
     aPhase: P.aphase, bPhase: P.bphase + drift, bPhaseStatic: P.bphase,
     aLast: lastIdxA, bLast: lastIdxB,
