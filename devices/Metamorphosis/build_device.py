@@ -4,10 +4,12 @@ Native-first UI for Live 12:
 - 22 native live.* parameters (14 dials, 4 menus, 2 tabs, 2 toggles) with native
   labels, values and units,
 - no fixed colors on native controls; Process/Output use Live's neutral default theme,
-  Voice A / Voice B use dynamic theme accents (live_lcd_control_fg / _alt),
+  Voice A / Voice B use dynamic theme accents (live_scale_awareness / _alt),
+- LCD chrome/status (active view tab label, Run status) uses live_lcd_control_fg,
 - one read-only v8ui hero (metamorphosis_hero.js) drawing only the Ladder/Pattern
   LCD well with max.getcolor() live theme tokens,
-- flat, non-parameter Ladder/Pattern view buttons,
+- flat, non-parameter Ladder/Pattern view buttons (the active tab gets a persistent
+  frame drawn by the hero; Live's focus border is disabled),
 - English UI text and Polish Info View annotations on every control.
 
 Layout: hero on the left (228x152), three control bands on the right:
@@ -37,8 +39,11 @@ SHAPE_OPTIONS = ["Up", "Down", "UpDown", "DownUp", "OutIn", "InOut",
                  "Trill", "Wave", "Rock", "Pedal", "Fifth", "Block"]
 
 # Dynamic Live theme accents (fallbacks match the Default theme LCD colours).
+# LCD chrome/status (active view tab, Run status) stays on live_lcd_control_fg;
+# Voice A has its own violet hue so orange no longer means both "chrome" and "Voice A".
+CHROME_ACCENT = ("live_lcd_control_fg", [1.0, 0.678431, 0.337255, 1.0])
 ACCENTS = {
-    "A": ("live_lcd_control_fg", [1.0, 0.678431, 0.337255, 1.0]),
+    "A": ("live_scale_awareness", [0.709804, 0.584314, 0.988235, 1.0]),
     "B": ("live_lcd_control_fg_alt", [0.011765, 0.764706, 0.835294, 1.0]),
     # Process/Output stay neutral grey in every theme (not Live's cyan default arc).
     "N": ("live_control_fg_off_zombie", [0.42, 0.42, 0.42, 1.0]),
@@ -509,11 +514,11 @@ class Patcher:
             "bgoncolor": ("live_lcd_bg", LCD_BG_FALLBACK),
             "activebgoncolor": ("live_lcd_bg", LCD_BG_FALLBACK),
             "bordercolor": ("live_lcd_bg", LCD_BG_FALLBACK),
-            "focusbordercolor": ("live_lcd_frame", [0.243, 0.243, 0.243, 1.0]),
+            "focusbordercolor": ("live_lcd_bg", LCD_BG_FALLBACK),
             "textcolor": ("live_lcd_title", [0.71, 0.71, 0.71, 1.0]),
             "activetextcolor": ("live_lcd_title", [0.71, 0.71, 0.71, 1.0]),
             "textoffcolor": ("live_lcd_title", [0.71, 0.71, 0.71, 1.0]),
-            "activetextoncolor": ("live_lcd_control_fg", ACCENTS["A"][1]),
+            "activetextoncolor": (CHROME_ACCENT[0], CHROME_ACCENT[1]),
         }
         b = {
             "annotation": body,
@@ -638,15 +643,21 @@ def build() -> dict:
     #       (y=57 between main row and Voice A, y=109 between Voice A/B) and sit
     #       2 px below Voice B (y=161, 6 px bottom margin);
     #     - colour-coded vertical bars are centred between their two rules:
-    #       y=61..106 (Voice A), y=113..158 (Voice B) — 3 px clear above and below.
+    #       y=61..106 (Voice A), y=113..158 (Voice B) — 3 px clear above and below;
+    #     - a subtle neutral vertical divider splits Process from Output in the
+    #       top row (x=630, between Drift Steps at 623 and Velocity at 638).
     p.live_line("sep_process_voice_a", [248.0, 57.0, 505.0, 1.0], 1,
                 "live_surface_frame", [0.30, 0.30, 0.30, 1.0], 1.0)
     p.live_line("sep_voice_a_b", [248.0, 109.0, 505.0, 1.0], 1,
                 "live_surface_frame", [0.30, 0.30, 0.30, 1.0], 1.0)
     p.live_line("sep_below_voice_b", [248.0, 161.0, 505.0, 1.0], 1,
                 "live_surface_frame", [0.30, 0.30, 0.30, 1.0], 1.0)
+    # Subtle neutral divider between Process (Drift Steps ends at 623) and
+    # Output (Velocity starts at 638), centred in the 15 px gap: 7 px each side.
+    p.live_line("sep_process_output", [630.0, 9.0, 1.0, 45.0], 0,
+                "live_surface_frame", [0.30, 0.30, 0.30, 1.0], 1.0)
     p.live_line("bar_voice_a", [241.0, 61.0, 2.0, 45.0], 0,
-                "live_lcd_control_fg", ACCENTS["A"][1], 2.0)
+                ACCENTS["A"][0], ACCENTS["A"][1], 2.0)
     p.live_line("bar_voice_b", [241.0, 113.0, 2.0, 45.0], 0,
                 "live_lcd_control_fg_alt", ACCENTS["B"][1], 2.0)
 
@@ -884,15 +895,15 @@ def validate(patcher: dict) -> None:
                 f"neutral control {name} must use the neutral grey dynamic arc ({key})"
         bad = [k for k in COLOR_KEYS if k in b and k not in ("dialcolor", "activedialcolor")]
         assert not bad, f"neutral control {name} has unexpected color overrides: {bad}"
-    for prefix, token in (("A", "live_lcd_control_fg"), ("B", "live_lcd_control_fg_alt")):
+    for prefix, token in (("A", "live_scale_awareness"), ("B", "live_lcd_control_fg_alt")):
         for short, key in ((prefix + " On", "bgoncolor"), (prefix + " Rate", "tricolor"),
                            (prefix + " Shape", "tricolor"), (prefix + " Phase", "dialcolor"),
                            (prefix + " Gate", "dialcolor"), (prefix + " Octave", "dialcolor")):
             assert _theme_expr(controls_by_short[short], key) == "themecolor." + token, short
-    for short in ("A Rate Mode", "B Rate Mode"):
+    for short, token in (("A Rate Mode", "live_scale_awareness"), ("B Rate Mode", "live_lcd_control_fg_alt")):
         b = controls_by_short[short]
         assert b["maxclass"] == "live.tab" and b["saved_attribute_attributes"]["valueof"]["parameter_enum"] == RATE_MODE_OPTIONS
-        assert _theme_expr(b, "bgoncolor") in ("themecolor.live_lcd_control_fg", "themecolor.live_lcd_control_fg_alt")
+        assert _theme_expr(b, "bgoncolor") == "themecolor." + token, short
         assert _theme_expr(b, "textoncolor") == "themecolor.live_lcd_bg"
 
     # Rate / Shape enums + defaults preserved.
@@ -969,18 +980,24 @@ def validate(patcher: dict) -> None:
             if key in b and key != "textcolor":
                 assert _theme_expr(b, key).startswith("themecolor."), f"caption fixed color {key}: {b.get('id')}"
 
-    # Visual voice separators: neutral horizontal rules + colour-coded vertical bars.
+    # Visual separators: neutral horizontal rules, colour-coded voice bars and
+    # the neutral Process/Output divider.
     lines = {b.get("varname"): b for b in visible if b.get("maxclass") == "live.line"}
     horizontal = {"sep_process_voice_a", "sep_voice_a_b", "sep_below_voice_b"}
-    assert set(lines) == horizontal | {"bar_voice_a", "bar_voice_b"}, \
-        f"expected 5 voice separators, got {sorted(lines)}"
+    assert set(lines) == horizontal | {"bar_voice_a", "bar_voice_b", "sep_process_output"}, \
+        f"expected 6 separators, got {sorted(lines)}"
     for key in horizontal:
         b = lines[key]
         assert b["orientation"] == 1 and b["presentation_rect"][2] == 505.0, f"bad horizontal separator: {key}"
         assert _theme_expr(b, "linecolor") == "themecolor.live_surface_frame", f"{key} must use neutral theme line"
     assert [lines[k]["presentation_rect"][1] for k in ("sep_process_voice_a", "sep_voice_a_b", "sep_below_voice_b")] \
         == [57.0, 109.0, 161.0], "voice rules must be centred in the row gaps / 2 px below Voice B"
-    for key, y, token in (("bar_voice_a", 61.0, "live_lcd_control_fg"),
+    sep = lines["sep_process_output"]
+    assert sep["orientation"] == 0 and sep["presentation_rect"] == [630.0, 9.0, 1.0, 45.0], \
+        "process/output separator must be a 1x45 vertical line centred in the Drift Steps / Velocity gap"
+    assert _theme_expr(sep, "linecolor") == "themecolor.live_surface_frame" and sep["border"] == 1.0 and sep["ignoreclick"] == 1, \
+        "process/output separator must be neutral, 1 px and click-through"
+    for key, y, token in (("bar_voice_a", 61.0, "live_scale_awareness"),
                           ("bar_voice_b", 113.0, "live_lcd_control_fg_alt")):
         b = lines[key]
         assert b["orientation"] == 0 and b["presentation_rect"][1:] == [y, 2.0, 45.0], f"bad voice bar: {key}"
@@ -989,7 +1006,8 @@ def validate(patcher: dict) -> None:
     for b in lines.values():
         assert _theme_expr(b, "linecolor").startswith("themecolor."), f"separator fixed color: {b.get('varname')}"
 
-    # Flat, non-parameter Ladder/Pattern radio tabs: active label colour (no underline).
+    # Flat, non-parameter Ladder/Pattern radio tabs: active label colour in the
+    # native control + persistent hero-drawn frame; native focus border is off.
     view_buttons = [b for b in boxes if b.get("maxclass") == "live.text"]
     assert len(view_buttons) == 2, f"expected 2 view buttons, got {len(view_buttons)}"
 
@@ -1022,12 +1040,12 @@ def validate(patcher: dict) -> None:
         assert b.get("mode") == 1, f"view button must be a radio-style toggle (mode 1): {bid}"
         assert b.get("text") == spec["text"] and b.get("texton") == spec["text"], f"view button text: {bid}"
         assert b.get("rounded") == 0.0, "view buttons must be flat (rounded: 0), not rounded"
-        for key in ("bgcolor", "activebgcolor", "bgoncolor", "activebgoncolor", "bordercolor"):
+        for key in ("bgcolor", "activebgcolor", "bgoncolor", "activebgoncolor", "bordercolor", "focusbordercolor"):
             assert _theme_expr(b, key) == "themecolor.live_lcd_bg", \
                 f"view button must blend into the hero well ({key}): {bid}"
         assert _theme_expr(b, "textcolor") == "themecolor.live_lcd_title"
         assert _theme_expr(b, "activetextoncolor") == "themecolor.live_lcd_control_fg", \
-            f"active view label must use the LCD accent colour: {bid}"
+            f"active view label must use the LCD chrome accent colour: {bid}"
         assert not any(k in b for k in COLOR_KEYS if not _theme_expr(b, k).startswith("themecolor.")), \
             f"view button has fixed colors: {bid}"
         title = b.get("annotation_name") or ""
@@ -1053,7 +1071,7 @@ def validate(patcher: dict) -> None:
     # Hero JS exists next to the device.
     assert (HERE / HERO_JS).is_file(), f"missing hero script {HERO_JS}"
     print("sanity: v8ui hero + theme colors + 22 native controls + color-coded voices + "
-          "voice separators + flat view buttons + Polish Info View + 3-band layout")
+          "6 separators (incl. Process/Output) + flat view buttons + Polish Info View + 3-band layout")
 
 
 if __name__ == "__main__":

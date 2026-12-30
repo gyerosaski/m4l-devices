@@ -1,6 +1,10 @@
 // Metamorphosis — read-only v8ui hero (Ladder / Pattern view).
 // Draws only the LCD well. Every colour is read from the active Live theme in paint()
 // (max.getcolor("live_...")); fixed values below are fallbacks used outside Live.
+// Colors (all read via max.getcolor in paint()):
+//   Voice A = live_scale_awareness (violet, fallback below)
+//   Voice B = live_lcd_control_fg_alt (cyan)
+//   LCD chrome/status (footer Run dot, bar counter) = live_lcd_control_fg (orange)
 // Inputs: "state <json>" from the engine, "viewladder"/"viewpattern" from the flat
 // view buttons, and a bang from live.colors on theme changes.
 autowatch = 0;
@@ -14,9 +18,18 @@ mgraphics.autofill = 1;
 var HERO_W = 228;
 var HERO_H = 152;
 
-// Header geometry: flat Ladder/Pattern buttons sit above the well header at
-// device [16,14,56,18] / [76,14,56,18]; local x 8..64 / 68..124, y 6..24.
-// The active view is indicated by its native label colour, not by an underline.
+// Active view tab outline: 1 px frame drawn just outside the native live.text
+// rects (device [16,14,56,18] / [76,14,56,18] -> local [8,6,56,18] / [68,6,56,18]).
+// Buttons are painted above the hero, so the frame sits outside their opaque
+// background and is redrawn for S.view on every paint.
+var VIEW_TABS = {
+  ladder: { x: 8.0, y: 6.0, w: 56.0, h: 18.0 },
+  pattern: { x: 68.0, y: 6.0, w: 56.0, h: 18.0 }
+};
+// Shared empty-state baseline: identical in Ladder and Pattern so the placeholder
+// never jumps vertically when switching views.
+var EMPTY_BASELINE = 84.0;
+
 var HEADER_RULE_Y = 30.5;
 
 // Ladder geometry (local px): tiles centered between header and footer rules.
@@ -45,8 +58,9 @@ var S = {
 var FALLBACK = {
   lcd_bg: [0.094, 0.094, 0.094, 1.0],
   lcd_frame: [0.243, 0.243, 0.243, 1.0],
-  lcd_fg: [1.0, 0.678, 0.337, 1.0],
-  lcd_alt: [0.012, 0.765, 0.835, 1.0],
+  lcd_fg: [0.710, 0.584, 0.988, 1.0],      // Voice A: live_scale_awareness
+  lcd_alt: [0.012, 0.765, 0.835, 1.0],     // Voice B: live_lcd_control_fg_alt
+  lcd_accent: [1.0, 0.678, 0.337, 1.0],    // LCD chrome/status: live_lcd_control_fg
   lcd_title: [0.71, 0.71, 0.71, 1.0],
   scale_text: [0.525, 0.525, 0.525, 1.0],
   grid: [0.714, 0.714, 0.714, 0.247]
@@ -75,8 +89,9 @@ function rgba(c, a) {
 function buildPalette() {
   var bg = token("lcd_bg", "lcd_bg");
   var frame = token("lcd_frame", "lcd_frame");
-  var fg = token("lcd_control_fg", "lcd_fg");
+  var fg = token("scale_awareness", "lcd_fg");
   var alt = token("lcd_control_fg_alt", "lcd_alt");
+  var accent = token("lcd_control_fg", "lcd_accent");
   var title = token("lcd_title", "lcd_title");
   var scale = token("display_scale_text", "scale_text");
   var grid = token("spectrum_grid_lines", "grid");
@@ -85,6 +100,7 @@ function buildPalette() {
     frame: frame,
     fg: fg,
     alt: alt,
+    accent: accent,
     title: title,
     scale: scale,
     grid: grid,
@@ -161,6 +177,14 @@ function strokeRound(x, y, w, h, r, c, lw) {
   mgraphics.stroke();
 }
 
+function strokeRect(x, y, w, h, c, lw) {
+  mgraphics.new_path();
+  mgraphics.rectangle(x, y, w, h);
+  setColor(c);
+  mgraphics.set_line_width(lw || 1.0);
+  mgraphics.stroke();
+}
+
 function line(x1, y1, x2, y2, c, lw) {
   mgraphics.new_path();
   mgraphics.move_to(x1, y1);
@@ -215,13 +239,18 @@ function drawWell() {
 }
 
 function drawHeader() {
-  // The header only holds the two native view tabs; the active one uses the accent
-  // label colour via its live.text on-state. No underline is painted here.
+  // Persistent square 1 px frame around the active view tab, just outside the
+  // native button rect. The frame stays outside the opaque live.text background
+  // (which paints above the hero), so its corners are never clipped. The native
+  // label colour shows the same active state; Live's own focus border is bound
+  // to the well background so clicking never adds a second frame.
+  var tab = VIEW_TABS[S.view] || VIEW_TABS.ladder;
+  strokeRect(tab.x - 0.5, tab.y - 0.5, tab.w + 1.0, tab.h + 1.0, COL.frame, 1.0);
   line(10.0, HEADER_RULE_Y, HERO_W - 10.0, HEADER_RULE_Y, COL.edge, 1.0);
 }
 
-function drawWellMessage(msg, baseline) {
-  text(HERO_W / 2.0, baseline, msg, COL.muted, 9.2, F_REG, "center");
+function drawEmptyMessage(msg) {
+  text(HERO_W / 2.0, EMPTY_BASELINE, msg, COL.muted, 9.2, F_REG, "center");
 }
 
 // ------------------------------------------------------------------ Ladder view
@@ -230,11 +259,11 @@ function drawLadderBody() {
   var K = Math.round(Number(S.k)) || 0;
   // Same empty-state language as Pattern: no chord yet, or both voices off.
   if (!(K > 0)) {
-    drawWellMessage("Hold a chord", 84.0);
+    drawEmptyMessage("Hold a chord");
     return;
   }
   if (!S.aOn && !S.bOn) {
-    drawWellMessage("Voices off", 84.0);
+    drawEmptyMessage("Voices off");
     return;
   }
   var slot = (x1 - x0) / K;
@@ -354,8 +383,7 @@ function drawPatternBody() {
   var all = allA.concat(allB);
 
   if (!all.length) {
-    var msg = Number(S.k) > 0 ? "Voices off" : "Hold a chord";
-    text((x0 + x1) / 2.0, (T + B) / 2.0 + 3.0, msg, COL.muted, 9.2, F_REG, "center");
+    drawEmptyMessage(Number(S.k) > 0 ? "Voices off" : "Hold a chord");
     return;
   }
 
@@ -450,14 +478,14 @@ function drawPatternBody() {
 function drawFooter() {
   line(10.0, RULE_Y, HERO_W - 10.0, RULE_Y, COL.edge, 1.0);
   if (S.running) {
-    dot(13.0, FOOT_DOT_Y, 2.6, COL.fg);
+    dot(13.0, FOOT_DOT_Y, 2.6, COL.accent);
     text(20.0, FOOT_Y, "Run", COL.text, 9.2, F_BOLD);
     text(46.0, FOOT_Y, "·  " + S.bpm + " BPM", COL.label, 9.2, F_REG);
     // Sequence bar counter (intro k/pre or bar c/L) replaces the old beat readout.
     var lab = cycleBarLabel(S.bar);
     var fs = 9.2;
     if (textWidth(lab, fs, F_BOLD) > 118) fs = 8.4;
-    text(HERO_W - 10.0, FOOT_Y, lab, COL.fg, fs, F_BOLD, "right");
+    text(HERO_W - 10.0, FOOT_Y, lab, COL.accent, fs, F_BOLD, "right");
   } else {
     dot(13.0, FOOT_DOT_Y, 2.6, COL.dim);
     text(20.0, FOOT_Y, "Idle", COL.label, 9.2, F_BOLD);

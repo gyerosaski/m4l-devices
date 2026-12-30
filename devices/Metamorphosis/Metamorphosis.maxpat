@@ -722,23 +722,23 @@
 							]
 						},
 						"bgoncolor": {
-							"expression": "themecolor.live_lcd_control_fg"
+							"expression": "themecolor.live_scale_awareness"
 						},
 						"activebgoncolor": {
-							"expression": "themecolor.live_lcd_control_fg"
+							"expression": "themecolor.live_scale_awareness"
 						}
 					},
 					"varname": "param_aon",
 					"bgoncolor": [
-						1.0,
-						0.678431,
-						0.337255,
+						0.709804,
+						0.584314,
+						0.988235,
 						1.0
 					],
 					"activebgoncolor": [
-						1.0,
-						0.678431,
-						0.337255,
+						0.709804,
+						0.584314,
+						0.988235,
 						1.0
 					]
 				}
@@ -814,23 +814,23 @@
 							]
 						},
 						"tricolor": {
-							"expression": "themecolor.live_lcd_control_fg"
+							"expression": "themecolor.live_scale_awareness"
 						},
 						"focusbordercolor": {
-							"expression": "themecolor.live_lcd_control_fg"
+							"expression": "themecolor.live_scale_awareness"
 						}
 					},
 					"varname": "param_arate",
 					"tricolor": [
-						1.0,
-						0.678431,
-						0.337255,
+						0.709804,
+						0.584314,
+						0.988235,
 						1.0
 					],
 					"focusbordercolor": [
-						1.0,
-						0.678431,
-						0.337255,
+						0.709804,
+						0.584314,
+						0.988235,
 						1.0
 					]
 				}
@@ -909,13 +909,13 @@
 							]
 						},
 						"bgoncolor": {
-							"expression": "themecolor.live_lcd_control_fg"
+							"expression": "themecolor.live_scale_awareness"
 						},
 						"activebgoncolor": {
-							"expression": "themecolor.live_lcd_control_fg"
+							"expression": "themecolor.live_scale_awareness"
 						},
 						"focusbordercolor": {
-							"expression": "themecolor.live_lcd_control_fg"
+							"expression": "themecolor.live_scale_awareness"
 						},
 						"textoncolor": {
 							"expression": "themecolor.live_lcd_bg"
@@ -925,21 +925,21 @@
 					"spacing_y": 0.0,
 					"varname": "param_aratemode",
 					"bgoncolor": [
-						1.0,
-						0.678431,
-						0.337255,
+						0.709804,
+						0.584314,
+						0.988235,
 						1.0
 					],
 					"activebgoncolor": [
-						1.0,
-						0.678431,
-						0.337255,
+						0.709804,
+						0.584314,
+						0.988235,
 						1.0
 					],
 					"focusbordercolor": [
-						1.0,
-						0.678431,
-						0.337255,
+						0.709804,
+						0.584314,
+						0.988235,
 						1.0
 					],
 					"textoncolor": [
@@ -1028,23 +1028,23 @@
 							]
 						},
 						"tricolor": {
-							"expression": "themecolor.live_lcd_control_fg"
+							"expression": "themecolor.live_scale_awareness"
 						},
 						"focusbordercolor": {
-							"expression": "themecolor.live_lcd_control_fg"
+							"expression": "themecolor.live_scale_awareness"
 						}
 					},
 					"varname": "param_ashape",
 					"tricolor": [
-						1.0,
-						0.678431,
-						0.337255,
+						0.709804,
+						0.584314,
+						0.988235,
 						1.0
 					],
 					"focusbordercolor": [
-						1.0,
-						0.678431,
-						0.337255,
+						0.709804,
+						0.584314,
+						0.988235,
 						1.0
 					]
 				}
@@ -1111,23 +1111,23 @@
 							"parameter_unitstyle": 0.0
 						},
 						"dialcolor": {
-							"expression": "themecolor.live_lcd_control_fg"
+							"expression": "themecolor.live_scale_awareness"
 						},
 						"activedialcolor": {
-							"expression": "themecolor.live_lcd_control_fg"
+							"expression": "themecolor.live_scale_awareness"
 						}
 					},
 					"varname": "param_aphase",
 					"dialcolor": [
-						1.0,
-						0.678431,
-						0.337255,
+						0.709804,
+						0.584314,
+						0.988235,
 						1.0
 					],
 					"activedialcolor": [
-						1.0,
-						0.678431,
-						0.337255,
+						0.709804,
+						0.584314,
+						0.988235,
 						1.0
 					]
 				}
@@ -1194,23 +1194,23 @@
 							"parameter_unitstyle": 5.0
 						},
 						"dialcolor": {
-							"expression": "themecolor.live_lcd_control_fg"
+							"expression": "themecolor.live_scale_awareness"
 						},
 						"activedialcolor": {
-							"expression": "themecolor.live_lcd_control_fg"
+							"expression": "themecolor.live_scale_awareness"
 						}
 					},
 					"varname": "param_agate",
 					"dialcolor": [
-						1.0,
-						0.678431,
-						0.337255,
+						0.709804,
+						0.584314,
+						0.988235,
 						1.0
 					],
 					"activedialcolor": [
-						1.0,
-						0.678431,
-						0.337255,
+						0.709804,
+						0.584314,
+						0.988235,
 						1.0
 					]
 				}
@@ -1277,23 +1277,23 @@
 							"parameter_unitstyle": 0.0
 						},
 						"dialcolor": {
-							"expression": "themecolor.live_lcd_control_fg"
+							"expression": "themecolor.live_scale_awareness"
 						},
 						"activedialcolor": {
-							"expression": "themecolor.live_lcd_control_fg"
+							"expression": "themecolor.live_scale_awareness"
 						}
 					},
 					"varname": "param_aoct",
 					"dialcolor": [
-						1.0,
-						0.678431,
-						0.337255,
+						0.709804,
+						0.584314,
+						0.988235,
 						1.0
 					],
 					"activedialcolor": [
-						1.0,
-						0.678431,
-						0.337255,
+						0.709804,
+						0.584314,
+						0.988235,
 						1.0
 					]
 				}
@@ -2539,14 +2539,51 @@
 			},
 			{
 				"box": {
+					"border": 1.0,
+					"id": "sep_process_output",
+					"ignoreclick": 1,
+					"justification": 1,
+					"linecolor": [
+						0.3,
+						0.3,
+						0.3,
+						1.0
+					],
+					"maxclass": "live.line",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"orientation": 0,
+					"patching_rect": [
+						630.0,
+						608.0,
+						1.0,
+						45.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						630.0,
+						9.0,
+						1.0,
+						45.0
+					],
+					"saved_attribute_attributes": {
+						"linecolor": {
+							"expression": "themecolor.live_surface_frame"
+						}
+					},
+					"varname": "sep_process_output"
+				}
+			},
+			{
+				"box": {
 					"border": 2.0,
 					"id": "bar_voice_a",
 					"ignoreclick": 1,
 					"justification": 1,
 					"linecolor": [
-						1.0,
-						0.678431,
-						0.337255,
+						0.709804,
+						0.584314,
+						0.988235,
 						1.0
 					],
 					"maxclass": "live.line",
@@ -2568,7 +2605,7 @@
 					],
 					"saved_attribute_attributes": {
 						"linecolor": {
-							"expression": "themecolor.live_lcd_control_fg"
+							"expression": "themecolor.live_scale_awareness"
 						}
 					},
 					"varname": "bar_voice_a"
@@ -2678,7 +2715,7 @@
 							"expression": "themecolor.live_lcd_bg"
 						},
 						"focusbordercolor": {
-							"expression": "themecolor.live_lcd_frame"
+							"expression": "themecolor.live_lcd_bg"
 						},
 						"textcolor": {
 							"expression": "themecolor.live_lcd_title"
@@ -2727,9 +2764,9 @@
 						1.0
 					],
 					"focusbordercolor": [
-						0.243,
-						0.243,
-						0.243,
+						0.059,
+						0.059,
+						0.059,
 						1.0
 					],
 					"textcolor": [
@@ -2825,7 +2862,7 @@
 							"expression": "themecolor.live_lcd_bg"
 						},
 						"focusbordercolor": {
-							"expression": "themecolor.live_lcd_frame"
+							"expression": "themecolor.live_lcd_bg"
 						},
 						"textcolor": {
 							"expression": "themecolor.live_lcd_title"
@@ -2874,9 +2911,9 @@
 						1.0
 					],
 					"focusbordercolor": [
-						0.243,
-						0.243,
-						0.243,
+						0.059,
+						0.059,
+						0.059,
 						1.0
 					],
 					"textcolor": [
