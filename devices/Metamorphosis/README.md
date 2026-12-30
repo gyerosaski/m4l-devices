@@ -4,15 +4,25 @@
 
 **Metamorphosis** to arpeggiator MIDI (Max for Live MIDI Effect) inspirowany procesami addytywnymi i fazowymi Philipa Glassa. Z trzymanego akordu buduje drabinę wysokości, stopniowo dodaje lub odejmuje aktywne nuty i prowadzi dwa niezależne głosy A/B, z których głos B może dryfować fazowo względem A.
 
+**Interaktywna dokumentacja:** [docs/index.html](docs/index.html) — offline strona z symulatorem (klawiatura akordu, wszystkie 20 parametrów, drabina, piano roll, dziennik MIDI, opcjonalny dźwięk demo Web Audio), kalkulatorem kroku, podglądem procesu, konturów, dryfu fazy, rytmu/Gate, scenariuszami i przeszukiwalną tabelą parametrów. Otwórz `docs/index.html` w przeglądarce — nie wymaga serwera ani sieci.
+
+**Panel Pattern (w samym urządzeniu):** lewy well ma dwie zakładki — `Ladder` (drabina i znaczniki ostatnio zagranych nut A/B) oraz `Pattern` (przebieg generowanych nut w czasie: historia + podgląd, pasmo procesu, dryf fazy, playhead). Szczegóły w sekcji „Panel Pattern”.
+
 ## Pliki
 
 ```
 Metamorphosis.amxd        # device Max for Live (MIDI Effect, typ mmmm), produkt buildu
 Metamorphosis.maxpat      # ten sam patcher do otwarcia w Max (debug), produkt buildu
 build_device.py           # generator .amxd/.maxpat z kodu + walidacja patchera (Python 3)
-metamorphosis.js          # silnik Max js (ES5): parser MIDI, scheduler, proces addytywny/fazowy, stan UI
-metamorphosis_ui.js       # panel jsui/mgraphics: powierzchnie #0f0f0f/#343434, drabina, znaczniki A/B, etykiety i wartości
-test_metamorphosis.js     # testy headless silnika (Node, bez zależności): logika + scheduler + panic
+metamorphosis.js          # silnik Max js (ES5): parser MIDI, scheduler, proces addytywny/fazowy, stepInfo, historia/podglad Pattern, stan UI
+metamorphosis_ui.js       # panel jsui/mgraphics: powierzchnie #0f0f0f / #343434, drabina Ladder, panel Pattern, znaczniki A/B, etykiety i wartosci
+test_metamorphosis.js     # testy headless silnika (Node, bez zaleznosci): logika + scheduler + panic + stepInfo/trace/preview
+test_metamorphosis_docs.js # test zgodnosci modelu dokumentacji z prawdziwym silnikiem (w tym state Pattern)
+docs/
+  index.html              # interaktywna dokumentacja (offline, bez zależności)
+  styles.css              # wygląd strony w palecie urządzenia
+  model.js                # czysty model: reguły + deterministyczny symulator (UMD)
+  app.js                  # UI symulatora, wizualizacje, dźwięk demo Web Audio
 README.md                 # ten plik
 ```
 
@@ -40,7 +50,7 @@ Wymagania: Ableton Live 12 Suite (Max for Live). Do builda: Python 3; do testów
 - Obsługiwane: Note On/Off (z running status), CC 120 (All Sound Off) i CC 123 (All Notes Off) = natychmiastowy reset/panic.
 - Pierwszy Note On startuje proces po **25 ms** — tyle czasu jest na zebranie wszystkich nut akordu z tego samego ticku.
 - Zmiana akordu (note-off + nowe note-on): proces **nie resetuje się**, nowy akord działa od następnego kroku. Po **220 ms** bez trzymanych nut wszystkie aktywne nuty są zwalniane, a stan czyszczony.
-- Kanał wyjściowy = kanał ostatniego Note On. Nuty wejściowe są konsumowane (urządzenie generuje własne).
+- Kanał wyjściowy = kanał pierwszego Note On, który uruchomił proces (kolejne nuty i późniejsze zmiany akordu go nie zmieniają). Nuty wejściowe są konsumowane (urządzenie generuje własne).
 
 ### Drabina akordu
 Z trzymanych nut budowana jest posortowana, unikalna drabina: dźwięki akordu × `Octaves` (1–3). Przykład: akord `[53, 57, 60, 65, 69, 72]` z `Octaves 2` daje 9 stopni `[53, 57, 60, 65, 69, 72, 77, 81, 84]`. Aktywna część drabiny to zawsze **pierwsze A stopni**.
@@ -72,6 +82,44 @@ Dla `A` aktywnych stopni i kroku `k` (0-based, plus faza):
 | `InOut` | od środka w górę/dół | 1,2,0,3 | 2,3,1,4,0 |
 
 Indeks konturu liczy się od globalnego kroku `k`, więc po zmianie liczby aktywnych nut kontur płynnie wpada w nowy cykl (nie resetuje się).
+
+### Panel Pattern (przebieg w czasie, wewnątrz urządzenia)
+Lewy well (258×146) ma dwie zakładki: `Ladder` (domyślny, drabina i znaczniki A/B) oraz `Pattern` (przebieg generowanych nut). Zakładki to nieparametryczne przyciski `live.text` w nagłówku wella (56×18 i 60×18, polskie Info View); wysyłają `viewladder` / `viewpattern` prosto do jsui — nie dotykają MIDI, fazy ani 20 parametrów. Aktywne podkreślenie (2 px `#d8d8d8`) rysuje jsui.
+
+`Pattern` pokazuje okno **2 taktów** wg `beatsPerBar` z Live:
+- **idle:** deterministyczny podgląd od taktu 0 z bieżących parametrów i trzymanego akordu (bez akordu — `Hold a chord`, oba głosy wyłączone — `Voices off`);
+- **running:** okno `[beat − beatsPerBar, beat + beatsPerBar]` — lewa połowa to historia faktycznie wysłanych nut, prawa to reszta bieżącego taktu i następny takt jako półprzezroczysty ghost; playhead w środku.
+
+Warstwy: bloki nut na osi MIDI pitch (auto-zakres z minimum 12 półtonów jak w docs), szerokość = Gate (`durationBeats`, min. 2 px), pomarańcz A / cyjan B, alpha od velocity, akcent (`idx = 0`) jako jaśniejszy początek; kolejność nut (kontur) wynika z położenia bloków (bez łączenia ich liniami); pasmo efektywnie aktywnych stopni per takt (`effA/K`); dryf B widoczny na wspólnej osi; legenda `A ● B ● drift +n / bars` i `active effA/K`.
+
+Dane w `state <json>` (dotychczasowe pola bez zmian):
+- `lad` — aktualne wysokości drabiny (do pasma aktywnych stopni),
+- `cyc` — `{ pre, len }`: liczba taktów dojścia do `Target` i długość cyklu w taktach (`null` gdy brak akordu lub oba głosy wyłączone); liczone wzorem O(1), bez symulowania taktów,
+- `tr` — historia `{a, b}`: tylko faktycznie wysłane nuty z okna ~2 taktów, przycinana w `sendDisplay`, czyszczona przy starcie/stopie/panic,
+- `pv` — podgląd `{a, b}`: w running od `nextA/nextB` do końca taktu po bieżącym, w idle od `k = 0` na 2 takty; przeliczany tylko po zmianie parametrów/akordu/taktu/`fireStep`.
+
+Format zdarzenia: `[k, beat, pitch, durBeats, velocity, accentFlag, effA, ladderLen]`. Ewaluacja pojedynczego kroku siedzi w czystej funkcji `stepInfo(voice, k)` (te same pola co `docs/model.js: evaluateStep`), z której korzysta zarówno `fireStep`, jak i podgląd. W running `state` jest wysyłany co ~40 ms (płynniejszy playhead), poza grą co 120 ms.
+
+### Cykl sekwencji (okres powtarzania)
+
+W widoku `Pattern` licznik taktów nie rośnie w nieskończoność: w fazie dojścia pokazuje `intro k/pre`, a od taktu `pre` pozycję w cyklu `bar c/L` (reset co `L` taktów). Wartości `pre` i `L` wyznacza `sequenceCycle()` w silniku (i `docs/model.js: sequenceCycle`):
+
+- `K` — długość drabiny, `A* = min(K, Target)` — docelowa efektywna liczba aktywnych stopni;
+- `pre` — pierwszy takt, w którym `min(K, activeCountAtBar(bar)) = A*` (0, gdy już na starcie);
+- `pA`, `pB` — okresy konturów: `p = A*` dla Up/Down/OutIn/InOut, `p = 2·A* − 2` dla UpDown/DownUp (`p = 1` dla `A* = 1`);
+- `D = bpb`, `rA`, `rB` — długości kroków w beatach (w obliczeniach całkowitych: `× 1024`):
+  - głos A: `LA = (rA·pA) / gcd(rA·pA, D)`,
+  - głos B bez efektywnego dryfu (`Drift Bars = 0` lub `Drift Steps % pB = 0`): `LB = (rB·pB) / gcd(rB·pB, D)`,
+  - głos B z dryfem: `LB = DriftBars · lcm(rB / gcd(rB, DriftBars·D), pB·rB / gcd(pB·rB, DriftBars·D + DriftSteps·rB))` — dryf kompensuje przesunięcie kroku (`nB + Δ ≡ 0 mod pB`);
+  - `L = lcm(LA, LB)` dla włączonych głosów.
+
+| Konfiguracja (4/4) | `pre` | `L` |
+|---|---:|---:|
+| Start 2→6, Evolve 2, Drift Bars 2 / Steps 1, A 1/8 Up, B 1/8 UpDown, K = 9 | 8 | 60 |
+| Start 4 = Target 4, Drift Bars 1 / Steps 1, 1/16 Up, K = 4 | 0 | 4 |
+| Start 6→2, Evolve 1, Drift Bars 4 / Steps 1, K = 9 | 4 | 8 |
+
+Pierwsze `pre` taktów to dojście Start→Target (nie należy do cyklu); od taktu `pre` pełny strumień A/B (wysokości, akcenty, gate'y, dryf) powtarza się co `L` taktów. Gdy efektywne `A*` jest ograniczone długością drabiny (`K < Target`), `pre` liczy się do momentu osiągnięcia `A*`, nie nominalnego `Target`. Etykiety są kompaktowane dla dużych wartości (`12.3k`, `1.2M`).
 
 ### Czas
 - Scheduler to `Task` w Max js tykający co **4 ms**; tempo i metrum czytane przez `LiveAPI("live_set")`.
@@ -139,6 +187,7 @@ Każda kontrolka ma polski tytuł (`annotation_name`, pogrubiona pierwsza linia)
 - **Kontrolki:** 14 `live.dial` w trybie Free (`appearance 0`, `showname 0`, `shownumber 0`, własne kolory łuku/igły), 4 ciemne `live.menu` `#262626` z akcentową strzałką, 2 `live.toggle` 22×22 (A pomarańczowy, B cyjanowy). Etykiety i wartości (`Gate` w `%`, `Octave` w `st`) rysuje `metamorphosis_ui.js`.
 - **Gęstość 944×162:** moduły górnego rzędu `y=6..84`, dolnego `y=89..159`; środki diali `cy=50` i `cy=131` (pitch 81 px), wartości na baseline 76/156 (dolny baseline 6 px nad krawędzią).
 - **Drabina:** jasne bloki = aktywne stopnie, ciemne = nieaktywne; pomarańczowy pasek **pod** blokiem = ostatnio zagrany indeks A, cyjanowy **nad** blokiem = ostatnio zagrany indeks B.
+- **Zakładki `Ladder` / `Pattern`:** dwa nieparametryczne `live.text` (`parameter_enable: 0`) w nagłówku wella — `[18, 10, 56, 18]` i `[78, 10, 60, 18]`; styl neutralny `#1d1d1d` / ramka `#3f3f3f` / tekst `#d8d8d8`, wciśnięcie `#d8d8d8` z ciemnym tekstem; polskie `annotation_name` + `annotation` w Info View. Routing: przycisk → `prepend viewladder` / `prepend viewpattern` → jsui.
 - **Routing zdarzeń:** panel jsui jest **pierwszym boxem** patchera z `background: 1` i `ignoreclick: 1`, więc leży pod kontrolkami; kontrolki nad nim odbierają kliknięcia i pokazują Info View. Jeśli jsui trafi na koniec listy boxów bez `background 1`, kontrolki przestają reagować na mysz mimo poprawnego rysowania.
 
 ## Build, testy i audyt
@@ -152,9 +201,11 @@ python build_device.py
 node test_metamorphosis.js
 ```
 
-`build_device.py` działa z dowolnego katalogu, pisze wyłącznie obok siebie (`Path(__file__).resolve().parent`) i przed zapisem waliduje: unikalne id, poprawność patchline'ów (istnienie boxów i indeksów inlet/outlet), jsui jako pierwszy box z `background 1`/`ignoreclick 1`, 20 parametrów w stałej kolejności, polskie `annotation_name` + `annotation` na każdej kontrolce, brak `hint`, styl diali/menu/toggle. Chunk `.amxd` to `mmmm` (MIDI Effect); `aaaa` spowodowałoby załadowanie jako Audio Effect za instrumentem.
+`build_device.py` działa z dowolnego katalogu, pisze wyłącznie obok siebie (`Path(__file__).resolve().parent`) i przed zapisem waliduje: unikalne id, poprawność patchline'ów (istnienie boxów i indeksów inlet/outlet), jsui jako pierwszy box z `background 1`/`ignoreclick 1`, 20 parametrów w stałej kolejności, 2 nieparametryczne zakładki widoku z polskim Info View i routingiem do jsui, polskie `annotation_name` + `annotation` na każdej kontrolce, brak `hint`, styl diali/menu/toggle. Chunk `.amxd` to `mmmm` (MIDI Effect); `aaaa` spowodowałoby załadowanie jako Audio Effect za instrumentem.
 
-Testy `test_metamorphosis.js` uruchamiają prawdziwy `metamorphosis.js` w `vm` Node z podstawionymi `Task`/`LiveAPI`/`outlet`: sprawdzają `activeCountAtBar` (2→6, 6→2, static), `driftAtBar`, wszystkie kontury, `buildLadder`, scheduler 6 taktów głosu A (48 nut, 2→3→4 nuty, akcent) oraz `panic()`.
+Testy `test_metamorphosis.js` uruchamiają prawdziwy `metamorphosis.js` w `vm` Node z podstawionymi `Task`/`LiveAPI`/`outlet`: sprawdzają `activeCountAtBar` (2→6, 6→2, static), `driftAtBar`, wszystkie kontury, `buildLadder`, scheduler 6 taktów głosu A (2→3→4 nuty, akcent), `panic()`, a także `stepInfo`, historię `tr` (format, przycinanie do okna, zgodność z faktycznymi nutami), podgląd `pv` (running/idle, voice off, zmiana parametrów, panic) oraz `sequenceCycle` (przykłady, `K < Target`, głosy off, metrum, losowe konfiguracje z weryfikacją okresowości).
+
+`test_metamorphosis_docs.js` (uruchamiany również przez `python tools/test_all.py Metamorphosis`) ładuje `docs/model.js` i porównuje go z prawdziwym silnikiem: wszystkie kombinacje Start/Target/Evolve, Drift Bars/Steps, kontury, drabinę, strumienie zdarzeń MIDI symulatora (zmiany akordu, 220 ms tolerancji, wyłączanie głosów, zmiana Rate, panic, różne tempa i metrum) oraz `stepInfo` z `evaluateStep`, stan Pattern (`lad`, `tr`, `pv`) z symulatorem oraz `sequenceCycle` z modelem (w tym minimalność okresu w przykładach). Model dokumentacji nie zależy od DOM, więc działa też w Node. Strona w `docs/` nie zmienia urządzenia — jej dźwięk jest wyłącznie ilustracją Web Audio (domyślnie wyłączony).
 
 Audyt stylu (opcjonalnie, jeśli skill jest zainstalowany):
 

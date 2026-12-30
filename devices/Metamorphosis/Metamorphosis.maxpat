@@ -2625,6 +2625,232 @@
 					],
 					"text": "prepend accent"
 				}
+			},
+			{
+				"box": {
+					"annotation": "Pokazuje drabinę akordu z aktywnymi stopniami i znacznikami ostatnio zagranych nut głosów A i B.",
+					"annotation_name": "Widok drabiny",
+					"appearance": 0,
+					"activebgcolor": [
+						0.114,
+						0.114,
+						0.114,
+						1.0
+					],
+					"activebgoncolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"activetextcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"activetextoncolor": [
+						0.059,
+						0.059,
+						0.059,
+						1.0
+					],
+					"bgcolor": [
+						0.114,
+						0.114,
+						0.114,
+						1.0
+					],
+					"bgoncolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"bordercolor": [
+						0.247,
+						0.247,
+						0.247,
+						1.0
+					],
+					"focusbordercolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"fontname": "Ableton Sans Small",
+					"fontsize": 9.0,
+					"id": "view_ladder",
+					"maxclass": "live.text",
+					"mode": 0,
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						""
+					],
+					"parameter_enable": 0,
+					"patching_rect": [
+						650.0,
+						470.0,
+						60.0,
+						20.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						18.0,
+						10.0,
+						56.0,
+						18.0
+					],
+					"rounded": 0.0,
+					"text": "Ladder",
+					"textcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"textoffcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"texton": "Ladder"
+				}
+			},
+			{
+				"box": {
+					"annotation": "Pokazuje przebieg generowanych nut w czasie: historię i podgląd nadchodzących kroków głosów A i B, wysokości i długości nut, aktywne stopnie procesu oraz fazę głosu B.",
+					"annotation_name": "Widok przebiegu",
+					"appearance": 0,
+					"activebgcolor": [
+						0.114,
+						0.114,
+						0.114,
+						1.0
+					],
+					"activebgoncolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"activetextcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"activetextoncolor": [
+						0.059,
+						0.059,
+						0.059,
+						1.0
+					],
+					"bgcolor": [
+						0.114,
+						0.114,
+						0.114,
+						1.0
+					],
+					"bgoncolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"bordercolor": [
+						0.247,
+						0.247,
+						0.247,
+						1.0
+					],
+					"focusbordercolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"fontname": "Ableton Sans Small",
+					"fontsize": 9.0,
+					"id": "view_pattern",
+					"maxclass": "live.text",
+					"mode": 0,
+					"numinlets": 1,
+					"numoutlets": 2,
+					"outlettype": [
+						"",
+						""
+					],
+					"parameter_enable": 0,
+					"patching_rect": [
+						650.0,
+						470.0,
+						60.0,
+						20.0
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						78.0,
+						10.0,
+						60.0,
+						18.0
+					],
+					"rounded": 0.0,
+					"text": "Pattern",
+					"textcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"textoffcolor": [
+						0.847059,
+						0.847059,
+						0.847059,
+						1.0
+					],
+					"texton": "Pattern"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-42",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						0.0,
+						430.0,
+						110.0,
+						20.0
+					],
+					"text": "prepend viewladder"
+				}
+			},
+			{
+				"box": {
+					"id": "obj-43",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"outlettype": [
+						""
+					],
+					"patching_rect": [
+						0.0,
+						430.0,
+						110.0,
+						20.0
+					],
+					"text": "prepend viewpattern"
+				}
 			}
 		],
 		"lines": [
@@ -3140,6 +3366,54 @@
 					],
 					"source": [
 						"obj-41",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-42",
+						0
+					],
+					"source": [
+						"view_ladder",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-43",
+						0
+					],
+					"source": [
+						"view_pattern",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-42",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"destination": [
+						"obj-1",
+						0
+					],
+					"source": [
+						"obj-43",
 						0
 					]
 				}

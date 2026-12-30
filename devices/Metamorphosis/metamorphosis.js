@@ -36,6 +36,13 @@ var lastNoteA = -1, lastNoteB = -1;
 var lastDisplayMs = 0;
 var lastDisplayKey = "";
 
+// Panel Pattern: historia faktycznie zagranych krokow + deterministyczny podglad.
+// Format zdarzenia: [k, beat, pitch, durBeats, velocity, accentFlag, effA, ladderLen]
+var HISTORY_BARS = 2;
+var traceA = [], traceB = [];
+var previewA = [], previewB = [];
+var previewDirty = true, previewRunning = -1, previewBar = -1;
+
 var midiStatus = 0;
 var midiData = [];
 
@@ -79,6 +86,7 @@ function velocity(v) { P.velocity = clampInt(v, 1, 127); changed(); }
 function accent(v) { P.accent = clampInt(v, 0, 40); changed(); }
 
 function changed() {
+  previewDirty = true;
   sendDisplay(true);
 }
 
@@ -139,6 +147,7 @@ function noteOn(pitch, vel, ch) {
   }
   held[pitch] = true;
   emptySince = -1;
+  previewDirty = true;
   sendDisplay(true);
 }
 
@@ -146,6 +155,7 @@ function noteOff(pitch) {
   if (held[pitch]) {
     delete held[pitch];
     if (heldCount() === 0) { emptySince = nowMs(); }
+    previewDirty = true;
     sendDisplay(true);
   }
 }
@@ -160,6 +170,7 @@ function startProcess(now) {
   emptySince = -1;
   lastIdxA = -1; lastIdxB = -1; lastNoteA = -1; lastNoteB = -1;
   lastDisplayKey = "";
+  resetTrace();
   ensureTask();
   sendDisplay(true);
 }
@@ -169,6 +180,7 @@ function stopFromIdle() {
   running = false;
   emptySince = -1;
   lastIdxA = -1; lastIdxB = -1; lastNoteA = -1; lastNoteB = -1;
+  resetTrace();
   sendDisplay(true);
 }
 
@@ -180,6 +192,7 @@ function panic() {
   nextA = 0; nextB = 0;
   lastIdxA = -1; lastIdxB = -1; lastNoteA = -1; lastNoteB = -1;
   midiStatus = 0; midiData = [];
+  resetTrace();
   sendDisplay(true);
 }
 function reset() { panic(); }
@@ -253,6 +266,164 @@ function contourIndex(shape, stepIndex, A) {
   return r;
 }
 
+// Okres sekwencji indeksow konturu (dlugosc cyklu w krokach) — zgodny z docs/model.js.
+function contourPeriod(shape, A) {
+  A = Math.max(1, Math.round(Number(A) || 1));
+  if (A <= 1) return 1;
+  if (shape === 2 || shape === 3) return 2 * A - 2;
+  return A;
+}
+
+function gcdInt(a, b) {
+  a = Math.abs(Math.round(a));
+  b = Math.abs(Math.round(b));
+  while (b) { var t = b; b = a % b; a = t; }
+  return a || 1;
+}
+
+function lcmInt(a, b) {
+  a = Math.abs(Math.round(a));
+  b = Math.abs(Math.round(b));
+  if (!a || !b) return 0;
+  return (a / gcdInt(a, b)) * b;
+}
+
+// Okres powtarzania calej sekwencji po dojsciu do Target (bez symulowania taktow).
+// Zwraca { pre, len } (takt dojscia + dlugosc cyklu w taktach) lub null.
+function sequenceCycle() {
+  var K = buildLadder(chordPitches(), P.octaves).length;
+  var aOn = !!P.aon, bOn = !!P.bon;
+  if (!K || (!aOn && !bOn)) return null;
+
+  var s = clampInt(P.startnotes, 1, 12);
+  var t = clampInt(P.targetnotes, 1, 12);
+  var e = Math.max(1, clampInt(P.evolvebars, 1, 16));
+  var targetEff = Math.min(K, t);
+  var pre = 0;
+  if (Math.min(K, s) !== targetEff) {
+    pre = (s < t) ? Math.max(0, (targetEff - s) * e) : Math.max(0, (s - targetEff) * e);
+  }
+
+  var SCALE = 1024; // calkowite jednostki beatu (dokladne dla RATES i typowych metrum)
+  var D = Math.round((beatsPerBar > 0 ? beatsPerBar : 4) * SCALE);
+  var L = 1;
+
+  if (aOn) {
+    var rA = Math.round(RATES[clampInt(P.arate, 0, 4)] * SCALE);
+    var pA = contourPeriod(clampInt(P.ashape, 0, 5), targetEff);
+    L = lcmInt(L, (rA * pA) / gcdInt(rA * pA, D));
+  }
+  if (bOn) {
+    var rB = Math.round(RATES[clampInt(P.brate, 0, 4)] * SCALE);
+    var pB = contourPeriod(clampInt(P.bshape, 0, 5), targetEff);
+    var db = clampInt(P.driftbars, 0, 16);
+    var ds = clampInt(P.driftsteps, 1, 8);
+    var LB;
+    if (db === 0 || (ds % pB) === 0) {
+      LB = (rB * pB) / gcdInt(rB * pB, D);
+    } else {
+      // Dryf kompensuje przesuniecie kroku: nB + (L/db)*ds = 0 (mod pB)
+      var a1 = rB / gcdInt(rB, db * D);
+      var c = db * D + ds * rB;
+      var a2 = (pB * rB) / gcdInt(pB * rB, c);
+      LB = db * lcmInt(a1, a2);
+    }
+    L = lcmInt(L, LB);
+  }
+  return { pre: pre, len: L };
+}
+
+// ------------------------------------------------------------------ ewaluacja kroku (wspolna dla schedulera i podgladu)
+// Zwraca te same pola co docs/model.js evaluateStep; null gdy drabina jest pusta.
+function stepInfo(voice, k) {
+  var isA = (voice === "A");
+  var rate = isA ? P.arate : P.brate;
+  var shape = isA ? P.ashape : P.bshape;
+  var gate = isA ? P.agate : P.bgate;
+  var oct = isA ? P.aoct : P.boct;
+
+  var stepBeats = RATES[clampInt(rate, 0, 4)];
+  var beats = k * stepBeats;
+  var bar = Math.floor(beats / beatsPerBar + 1e-9);
+
+  var ladder = buildLadder(chordPitches(), P.octaves);
+  if (!ladder.length) return null;
+  var ladderLen = ladder.length;
+  var nominalA = activeCountAtBar(bar);
+  var A = Math.min(ladderLen, nominalA);
+  if (A < 1) A = 1;
+
+  var phase = isA ? P.aphase : (P.bphase + driftAtBar(bar));
+  var idx = contourIndex(shape, k + phase, A);
+  var pitch = ladder[idx] + 12 * oct;
+  var accentApplied = idx === 0 ? clampInt(P.accent, 0, 40) : 0;
+  var vel = clampInt(P.velocity + accentApplied, 1, 127);
+  var dur = stepMs(rate) * clamp(Number(gate), 5, 200) / 100.0;
+  if (dur < 8) dur = 8;
+  var msPerBeat = 60000.0 / bpm;
+
+  return {
+    voice: voice, isA: isA, k: k, rateIdx: clampInt(rate, 0, 4),
+    stepBeats: stepBeats, beats: beats, bar: bar,
+    ladderLen: ladderLen, nominalA: nominalA, A: A,
+    phase: phase, idx: idx, pitch: pitch, playable: pitch >= 0 && pitch <= 127,
+    velocity: vel, accentApplied: accentApplied,
+    durationMs: dur, durationBeats: dur / msPerBeat
+  };
+}
+
+function round4(v) { return Math.round(v * 10000) / 10000; }
+
+function compactEvent(info) {
+  return [
+    info.k, round4(info.beats), info.pitch, round4(info.durationBeats),
+    info.velocity, info.idx === 0 ? 1 : 0, info.A, info.ladderLen
+  ];
+}
+
+function resetTrace() {
+  traceA = [];
+  traceB = [];
+  previewA = [];
+  previewB = [];
+  previewDirty = true;
+  previewRunning = -1;
+  previewBar = -1;
+}
+
+function trimTrace(list, windowStartBeat) {
+  var i = 0;
+  while (i < list.length && (list[i][1] + list[i][3]) < windowStartBeat - 0.001) i++;
+  if (i > 0) list.splice(0, i);
+  while (list.length > 192) list.shift();
+}
+
+function buildPreviewVoice(voice, k0, horizon, out) {
+  var isA = (voice === "A");
+  if (isA ? !P.aon : !P.bon) return;
+  var rate = isA ? P.arate : P.brate;
+  var stepBeats = RATES[clampInt(rate, 0, 4)];
+  if (!(stepBeats > 0)) return;
+  var k = Math.max(0, Math.round(Number(k0) || 0));
+  var guard = 0;
+  while (k * stepBeats < horizon - 1e-9 && guard++ < 1024) {
+    var info = stepInfo(voice, k);
+    if (info && info.playable) out.push(compactEvent(info));
+    k++;
+  }
+}
+
+function rebuildPreview(barNow) {
+  previewA = [];
+  previewB = [];
+  var horizon = running ? (barNow + 2) * beatsPerBar : (HISTORY_BARS * beatsPerBar);
+  buildPreviewVoice("A", running ? nextA : 0, horizon, previewA);
+  buildPreviewVoice("B", running ? nextB : 0, horizon, previewB);
+  previewDirty = false;
+  previewRunning = running ? 1 : 0;
+  previewBar = barNow;
+}
+
 // ------------------------------------------------------------------ scheduler
 function ensureTask() {
   if (tickTask) return;
@@ -271,8 +442,8 @@ function tick() {
       var sA = stepMs(P.arate);
       var sB = stepMs(P.brate);
       // pomin zalegle kroki (np. po zmianie rate lub wlaczeniu glosu w trakcie)
-      if (P.aon) { while (startMs + nextA * sA < now - LATE_SKIP_MS) nextA++; }
-      if (P.bon) { while (startMs + nextB * sB < now - LATE_SKIP_MS) nextB++; }
+      if (P.aon) { while (startMs + nextA * sA < now - LATE_SKIP_MS) { nextA++; previewDirty = true; } }
+      if (P.bon) { while (startMs + nextB * sB < now - LATE_SKIP_MS) { nextB++; previewDirty = true; } }
 
       var guard = 0;
       while (running && guard++ < 64) {
@@ -280,8 +451,15 @@ function tick() {
         var dueB = P.bon ? startMs + nextB * sB : Infinity;
         var due = Math.min(dueA, dueB);
         if (due > now + 0.5) break;
-        if (dueA <= dueB) { fireStep("A", nextA, now); nextA++; }
-        else { fireStep("B", nextB, now); nextB++; }
+        if (dueA <= dueB) {
+          nextA++;
+          previewDirty = true;
+          fireStep("A", nextA - 1, now);
+        } else {
+          nextB++;
+          previewDirty = true;
+          fireStep("B", nextB - 1, now);
+        }
       }
     }
   }
@@ -295,37 +473,19 @@ function tick() {
     }
     active = keep;
   }
-  // odswiezanie displayu (bar / aktywna liczba nut)
-  if (now - lastDisplayMs > 120) sendDisplay(false);
+  // odswiezanie displayu (bar / aktywna liczba nut / playhead)
+  var dispEvery = running ? 40 : 120;
+  if (now - lastDisplayMs > dispEvery) sendDisplay(false);
 }
 
 function fireStep(voice, k, now) {
-  var isA = (voice === "A");
-  var rate = isA ? P.arate : P.brate;
-  var shape = isA ? P.ashape : P.bshape;
-  var gate = isA ? P.agate : P.bgate;
-  var oct = isA ? P.aoct : P.boct;
-
-  var stepBeats = RATES[clampInt(rate, 0, 4)];
-  var beats = k * stepBeats;                              // pozycja kroku od poczatku procesu
-  var bar = Math.floor(beats / beatsPerBar + 1e-9);
-
-  var ladder = buildLadder(chordPitches(), P.octaves);
-  if (!ladder.length) return;
-  var A = Math.min(ladder.length, activeCountAtBar(bar));
-  if (A < 1) A = 1;
-
-  var phase = isA ? P.aphase : (P.bphase + driftAtBar(bar));
-  var idx = contourIndex(shape, k + phase, A);
-  var pitch = ladder[idx] + 12 * oct;
-  if (pitch < 0 || pitch > 127) return;
-
-  var vel = clampInt(P.velocity + (idx === 0 ? P.accent : 0), 1, 127);
-  var dur = stepMs(rate) * clamp(Number(gate), 5, 200) / 100.0;
-  if (dur < 8) dur = 8;
-
-  if (isA) { lastIdxA = idx; lastNoteA = pitch; } else { lastIdxB = idx; lastNoteB = pitch; }
-  hammer(voice, pitch, vel, now, now + dur);
+  var info = stepInfo(voice, k);
+  if (!info || !info.playable) return;
+  if (info.isA) { lastIdxA = info.idx; lastNoteA = info.pitch; }
+  else { lastIdxB = info.idx; lastNoteB = info.pitch; }
+  (info.isA ? traceA : traceB).push(compactEvent(info));
+  previewDirty = true;
+  hammer(voice, info.pitch, info.velocity, now, now + info.durationMs);
   sendDisplay(true);
 }
 
@@ -369,12 +529,23 @@ function sendRaw(bytes) {
 function sendDisplay(force) {
   var now = nowMs();
   var beat = running ? Math.max(0, (now - startMs) * bpm / 60000.0) : 0;
-  var bar = running ? Math.floor(beat / beatsPerBar) : 0;
+  var bar = running ? Math.floor(beat / beatsPerBar + 1e-9) : 0;
   var ladder = buildLadder(chordPitches(), P.octaves);
   var k = ladder.length;
   var nomA = activeCountAtBar(bar);
   var effA = k ? Math.min(k, nomA) : nomA;
   var drift = driftAtBar(bar);
+
+  // historia: tylko zdarzenia, ktorych koniec wpada w okno [beat - bpb, ...]
+  if (running) {
+    var winStart = beat - beatsPerBar;
+    trimTrace(traceA, winStart);
+    trimTrace(traceB, winStart);
+  }
+  if (previewDirty || previewRunning !== (running ? 1 : 0) || previewBar !== bar) {
+    rebuildPreview(bar);
+  }
+
   var state = {
     running: running ? 1 : 0,
     bar: bar,
@@ -392,7 +563,11 @@ function sendDisplay(force) {
     aLast: lastIdxA, bLast: lastIdxB,
     aNote: lastNoteA, bNote: lastNoteB,
     bpm: Math.round(bpm * 10) / 10,
-    beatsPerBar: beatsPerBar
+    beatsPerBar: beatsPerBar,
+    lad: ladder,
+    cyc: sequenceCycle(),
+    tr: { a: traceA, b: traceB },
+    pv: { a: previewA, b: previewB }
   };
   var key = JSON.stringify(state);
   if (!force && key === lastDisplayKey && (now - lastDisplayMs) < 250) return;
@@ -411,5 +586,6 @@ function loadbang() {
 // live.thisdevice → bang
 function bang() {
   readSong();
+  previewDirty = true;
   sendDisplay(true);
 }

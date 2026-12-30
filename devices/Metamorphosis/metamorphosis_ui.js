@@ -15,7 +15,8 @@ var S = {
   octaves: 2, agate: 70, bgate: 55, aoct: 0, boct: 0, velocity: 96, accent: 12,
   aOn: 1, bOn: 1, aRate: "1/8", bRate: "1/16", aShape: "Up", bShape: "UpDown",
   aPhase: 0, bPhase: 0, bPhaseStatic: 0, aLast: -1, bLast: -1, aNote: -1, bNote: -1,
-  bpm: 120, beatsPerBar: 4
+  bpm: 120, beatsPerBar: 4,
+  view: "ladder", lad: [], cyc: null, tr: { a: [], b: [] }, pv: { a: [], b: [] }
 };
 
 // --- paleta Live 12 (natywne tokeny) ---
@@ -38,6 +39,8 @@ var C_DIM      = [0.439, 0.439, 0.439, 1.0];   // #707070 wylaczone
 var C_ORANGE   = [1.000, 0.678, 0.337, 1.0];   // #ffad56
 var C_CYAN     = [0.012, 0.765, 0.835, 1.0];   // #03c3d5
 var C_SILVER   = [0.847, 0.847, 0.847, 1.0];   // #d8d8d8
+var C_GRID_BAR = [0.180, 0.180, 0.180, 1.0];   // #2e2e2e linia taktu w Pattern
+var C_GRID_BEAT = [0.105, 0.105, 0.105, 1.0];  // #1b1b1b linia beatu / C w Pattern
 
 var F_REG  = "Ableton Sans Small";
 var F_BOLD = "Ableton Sans Small Bold";
@@ -63,6 +66,12 @@ function text(x, y, s, c, size, face, align) {
   mgraphics.move_to(px, y);
   mgraphics.show_text(s);
   return w;
+}
+
+function textWidth(s, size, face) {
+  mgraphics.select_font_face(face || F_REG);
+  mgraphics.set_font_size(size);
+  return mgraphics.text_measure(s)[0];
 }
 
 function roundPath(x, y, w, h, r) {
@@ -139,19 +148,51 @@ function drawModules() {
   strokeRound(728.5, 89.5, 210, 69, 4, C_MOD_EDGE, 1.0);
 }
 
-// ------------------------------------------------------------------ lewy panel: wizualizacja
-function drawLadderPanel() {
+// ------------------------------------------------------------------ lewy panel: naglowek + widoki
+function fmtCycleNum(n) {
+  n = Math.max(0, Math.round(Number(n) || 0));
+  if (n >= 1000000) return (Math.round(n / 100000) / 10) + "M";
+  if (n >= 10000) return (Math.round(n / 100) / 10) + "k";
+  return String(n);
+}
+
+// Etykieta taktu: faza dojscia "intro k/pre", potem pozycja w cyklu "bar c/L".
+function cycleBarLabel(absBar) {
+  var b = Math.round(Number(absBar) || 0);
+  var cyc = S.cyc;
+  if (!cyc || typeof cyc !== "object") return "bar " + b;
+  var pre = Math.max(0, Math.round(Number(cyc.pre) || 0));
+  var len = Math.round(Number(cyc.len) || 0);
+  if (!(len > 0)) return "bar " + b;
+  if (b < pre) return "intro " + fmtCycleNum(b + 1) + "/" + fmtCycleNum(pre);
+  var c = (((b - pre) % len) + len) % len + 1;
+  return "bar " + fmtCycleNum(c) + "/" + fmtCycleNum(len);
+}
+
+function drawWellHeader() {
   // well #0f0f0f z ramka #242424 (jak natywne wizualizatory)
   fillRound(8, 8, 258, 146, 4, C_WELL);
   strokeRound(8.5, 8.5, 257, 145, 4, C_WELL_EDGE, 1.0);
 
-  // naglowek panelu + status
-  text(20, 24.5, "Ladder", C_HEAD, 10.8, F_BOLD);
-  if (S.running) text(254, 24.5, "bar " + S.bar, C_ORANGE, 10.2, F_BOLD, "right");
+  var isPattern = S.view === "pattern";
+  // status w naglowku; zakladki Ladder / Pattern to natywne live.text nad jsui
+  if (S.running) {
+    var lab = cycleBarLabel(S.bar);
+    var fs = 10.2;
+    if (textWidth(lab, fs, F_BOLD) > 110) fs = 9.0;
+    text(254, 24.5, lab, C_ORANGE, fs, F_BOLD, "right");
+  }
+  else if (isPattern && Number(S.k) > 0) text(254, 24.5, "preview", C_LABEL, 9.6, F_REG, "right");
   else text(254, 24.5, "idle", C_DIM, 9.6, F_REG, "right");
 
+  // podkreslenie aktywnej zakladki (Ladder x 18..74, Pattern x 78..138)
+  if (isPattern) fillRound(78, 28.5, 60, 2, 1, C_SILVER);
+  else fillRound(18, 28.5, 56, 2, 1, C_SILVER);
+}
+
+function drawLadderBody() {
   // drabina akordu
-  var x0 = 20, x1 = 254, y = 35, bh = 21;
+  var x0 = 20, x1 = 254, y = 37, bh = 21;
   var K = Math.round(Number(S.k)) || 0;
   if (K > 0) {
     var slot = (x1 - x0) / K;
@@ -214,8 +255,10 @@ function drawLadderPanel() {
     text(xx, y4, "off", C_DIM, 9.8, F_REG);
   }
 
-  // stopka statusu
   line(18, 138.5, 256, 138.5, C_WELL_EDGE, 1.0);
+}
+
+function drawLadderFooter() {
   if (S.running) {
     dot(22.0, 146.5, 2.6, C_ORANGE);
     text(29.0, 150.0, "Run", C_TEXT, 9.5, F_BOLD);
@@ -228,6 +271,229 @@ function drawLadderPanel() {
     text(29.0, 150.0, "Idle", C_LABEL, 9.5, F_BOLD);
     text(55.0, 150.0, "·  hold a chord to start", C_MUTED, 9.5, F_REG);
   }
+}
+
+// ------------------------------------------------------------------ panel Pattern: przebieg A/B
+function rgba(c, a) { return [c[0], c[1], c[2], a]; }
+
+function collectEvents(list, xStart, xEnd) {
+  var out = [];
+  if (!list || !list.length) return out;
+  for (var i = 0; i < list.length; i++) {
+    var e = list[i];
+    if (!e || e.length < 8) continue;
+    var b = Number(e[1]), p = Number(e[2]), d = Number(e[3]);
+    if (!isFinite(b) || !isFinite(p) || !isFinite(d)) continue;
+    if (b >= xEnd - 1e-6) continue;
+    if (b + d < xStart - 1e-6) continue;
+    out.push(e);
+  }
+  // kolejnosc chronologiczna (k rosnie, wiec wystarczy stabilny sort po beat)
+  out.sort(function (p, q) { return Number(p[1]) - Number(q[1]); });
+  return out;
+}
+
+function activeCountForBar(bar) {
+  var s = Math.round(Number(S.start) || 0), t = Math.round(Number(S.target) || 0);
+  var e = Math.round(Number(S.evolveBars) || 0);
+  if (s < 1) s = 1;
+  if (t < 1) t = 1;
+  if (e < 1) e = 1;
+  if (s === t) return s;
+  var b = Math.max(0, bar);
+  if (s < t) return Math.min(t, s + Math.floor(b / e));
+  return Math.max(t, s - Math.floor(b / e));
+}
+
+function barBandInfo(bn, histA, histB) {
+  var all = histA.concat(histB);
+  var bpb = Number(S.beatsPerBar) || 4;
+  for (var i = 0; i < all.length; i++) {
+    var bar = Math.floor(Number(all[i][1]) / bpb + 1e-9);
+    if (bar === bn) {
+      var a = Math.round(Number(all[i][6])), kk = Math.round(Number(all[i][7]));
+      if (a >= 1 && kk >= 1) return { A: a, K: kk };
+    }
+  }
+  var kk2 = S.lad && S.lad.length ? S.lad.length : Math.round(Number(S.k) || 0);
+  return { A: activeCountForBar(bn), K: kk2 };
+}
+
+function drawPatternNotes(events, color, ghost, xStart, xEnd, xOf, yOf, nh, cx0, cx1) {
+  for (var i = 0; i < events.length; i++) {
+    var e = events[i];
+    var beat = Number(e[1]), pitch = Number(e[2]);
+    var dur = Number(e[3]); if (!isFinite(dur)) dur = 0;
+    var vel = Number(e[4]) || 0;
+    var accent = Number(e[5]) ? 1 : 0;
+    var xa = xOf(Math.max(beat, xStart));
+    var xb = xOf(Math.min(beat + dur, xEnd));
+    if (xa < cx0) xa = cx0;
+    if (xb > cx1) xb = cx1;
+    if (xb < xa + 1.4) xb = Math.min(cx1, xa + 1.4);
+    var nw = Math.max(1.5, xb - xa);
+    var ny = yOf(pitch) - nh / 2.0;
+    var a = ghost ? (0.20 + 0.22 * (vel / 127.0)) : (0.55 + 0.42 * (vel / 127.0));
+    if (a > 0.97) a = 0.97;
+    fillRound(xa, ny, nw, nh, Math.min(2.0, nh / 2.0), rgba(color, a));
+    if (accent) {
+      var aw = Math.min(2.4, nw);
+      fillRound(xa, ny, aw, nh, Math.min(1.4, Math.min(aw, nh) / 2.0), rgba(color, ghost ? 0.62 : 1.0));
+    }
+  }
+}
+
+function drawPatternPlayhead(beatNow, xStart, xEnd, xOf, T, B) {
+  if (beatNow < xStart - 1e-6 || beatNow > xEnd + 1e-6) return;
+  var px = xOf(beatNow);
+  line(px, T - 1.5, px, B + 1.5, rgba(C_SILVER, 0.88), 1.4);
+  mgraphics.new_path();
+  mgraphics.move_to(px - 3.4, T - 2.8);
+  mgraphics.line_to(px + 3.4, T - 2.8);
+  mgraphics.line_to(px, T + 1.4);
+  mgraphics.close_path();
+  setColor(C_SILVER);
+  mgraphics.fill();
+}
+
+function drawPatternLegend() {
+  var y = 136.5, xx = 20.0;
+  dot(xx + 2.0, y - 3.1, 2.0, S.aOn ? C_ORANGE : C_DIM); xx += 7.0;
+  xx += text(xx, y, "A", S.aOn ? C_ORANGE : C_DIM, 9.2, F_BOLD) + 8.0;
+  dot(xx + 2.0, y - 3.1, 2.0, S.bOn ? C_CYAN : C_DIM); xx += 7.0;
+  xx += text(xx, y, "B", S.bOn ? C_CYAN : C_DIM, 9.2, F_BOLD) + 10.0;
+  var db = Math.round(Number(S.driftBars) || 0);
+  if (db > 0) {
+    var dtxt = "drift +" + Math.round(Number(S.drift) || 0) + " / " + db + (db === 1 ? " bar" : " bars");
+    text(xx, y, dtxt, C_CYAN, 9.2, F_REG);
+  } else {
+    text(xx, y, "drift off", C_DIM, 9.2, F_REG);
+  }
+  var kk = Math.round(Number(S.k) || 0);
+  if (kk > 0) text(254, y, "active " + Math.round(Number(S.effA) || 0) + "/" + kk, C_MUTED, 9.2, F_REG, "right");
+  line(18, 140.0, 256, 140.0, C_WELL_EDGE, 1.0);
+}
+
+function drawPatternBody() {
+  var x0 = 20, x1 = 254, T = 35, B = 127.5;
+  var plotW = x1 - x0, plotH = B - T;
+  var bpb = Number(S.beatsPerBar);
+  if (!(bpb > 0)) bpb = 4;
+  var running = !!S.running;
+  var beatNow = running ? (Number(S.beat) || 0) : 0;
+  var xStart = running ? (beatNow - bpb) : 0;
+  var xEnd = running ? (beatNow + bpb) : (2 * bpb);
+  var xOf = function (beat) { return x0 + ((beat - xStart) / (xEnd - xStart)) * plotW; };
+
+  var histA = collectEvents(S.tr && S.tr.a, xStart, xEnd);
+  var histB = collectEvents(S.tr && S.tr.b, xStart, xEnd);
+  var prevA = collectEvents(S.pv && S.pv.a, xStart, xEnd);
+  var prevB = collectEvents(S.pv && S.pv.b, xStart, xEnd);
+  var allA = histA.concat(prevA);
+  var allB = histB.concat(prevB);
+  var all = allA.concat(allB);
+
+  if (!all.length) {
+    var msg = Number(S.k) > 0 ? "Voices off" : "Hold a chord";
+    text((x0 + x1) / 2.0, (T + B) / 2.0 + 3.0, msg, C_MUTED, 9.6, F_REG, "center");
+    drawPatternLegend();
+    return;
+  }
+
+  // zakres wysokosci nut (jak w docs: min. 12 poltonow)
+  var minP = 127, maxP = 0;
+  for (var i = 0; i < all.length; i++) {
+    var pp = Number(all[i][2]);
+    if (pp < minP) minP = pp;
+    if (pp > maxP) maxP = pp;
+  }
+  if (minP > maxP) { minP = 60; maxP = 72; }
+  if (maxP - minP < 11) {
+    var mid = (minP + maxP) / 2.0;
+    minP = Math.floor(mid - 6);
+    maxP = Math.ceil(mid + 6);
+  } else { minP -= 1; maxP += 1; }
+  minP = Math.max(0, minP); maxP = Math.min(127, maxP);
+  if (maxP <= minP) { minP = 48; maxP = 84; }
+  var range = maxP - minP;
+  var yOf = function (p) { return T + ((maxP - p) / range) * plotH; };
+  var rowH = plotH / (range + 1);
+  var nh = Math.max(2.0, Math.min(8.0, rowH * 0.84));
+
+  // pasmo aktywnych stopni per takt (tlo)
+  var lad = S.lad;
+  if (lad && lad.length) {
+    var barFirst = Math.max(0, Math.floor(xStart / bpb + 1e-9));
+    var barLast = Math.floor((xEnd - 1e-9) / bpb);
+    for (var bn = barFirst; bn <= barLast; bn++) {
+      var info = barBandInfo(bn, histA, histB);
+      var eff = Math.min(info.A, info.K, lad.length);
+      if (eff < 1) continue;
+      var hiP = Number(lad[eff - 1]), loP = Number(lad[0]);
+      if (!isFinite(hiP) || !isFinite(loP)) continue;
+      var yHi = Math.max(T, Math.min(B, yOf(hiP)));
+      var yLo = Math.max(T, Math.min(B, yOf(loP)));
+      var top = Math.min(yHi, yLo), bot = Math.max(yHi, yLo);
+      var bx1 = Math.max(x0, xOf(Math.max(bn * bpb, xStart)));
+      var bx2 = Math.min(x1, xOf(Math.min((bn + 1) * bpb, xEnd)));
+      if (bx2 > bx1 + 0.5 && bot > top + 0.5) {
+        mgraphics.new_path();
+        setColor(rgba(C_SILVER, 0.045));
+        mgraphics.rectangle(bx1, top, bx2 - bx1, bot - top);
+        mgraphics.fill();
+        line(bx1, yHi, bx2, yHi, rgba(C_SILVER, 0.20), 1.0);
+      }
+    }
+  }
+
+  // cienkie poziome linie C
+  var pc0 = Math.ceil(minP / 12) * 12;
+  for (var pc = pc0; pc <= maxP; pc += 12) {
+    line(x0, yOf(pc), x1, yOf(pc), C_GRID_BEAT, 1.0);
+  }
+
+  // siatka pionowa: takty i beaty
+  var firstBeat = Math.max(0, Math.ceil(xStart - 1e-9));
+  var lastBeat = Math.floor(xEnd + 1e-9);
+  for (var eb = firstBeat; eb <= lastBeat; eb++) {
+    var gx = xOf(eb);
+    if (gx < x0 - 0.5 || gx > x1 + 0.5) continue;
+    var barF = eb / bpb;
+    var isBar = Math.abs(barF - Math.round(barF)) < 1e-6;
+    line(gx, T, gx, B, isBar ? C_GRID_BAR : C_GRID_BEAT, 1.0);
+  }
+
+  // nuty: ghost podgladu pod spodem, historia na wierzchu
+  drawPatternNotes(prevA, C_ORANGE, true, xStart, xEnd, xOf, yOf, nh, x0, x1);
+  drawPatternNotes(prevB, C_CYAN, true, xStart, xEnd, xOf, yOf, nh, x0, x1);
+  drawPatternNotes(histA, C_ORANGE, false, xStart, xEnd, xOf, yOf, nh, x0, x1);
+  drawPatternNotes(histB, C_CYAN, false, xStart, xEnd, xOf, yOf, nh, x0, x1);
+
+  // podpisy taktow nad nutami (z tlem wella, zeby nie ginely pod gestymi nutami)
+  var maxBarLabel = Math.floor(xEnd / bpb + 1e-9);
+  for (var lb = 0; lb <= maxBarLabel; lb++) {
+    var lx = xOf(lb * bpb);
+    if (lx < x0 - 0.5 || lx > x1 - 4) continue;
+    var lab = cycleBarLabel(lb);
+    var lw = textWidth(lab, 9.2, F_REG);
+    if (lx + lw + 12.0 > x1) continue;
+    mgraphics.new_path();
+    setColor(rgba(C_WELL, 0.80));
+    mgraphics.rectangle(lx + 2.0, T + 1.0, lw + 8.0, 11.5);
+    mgraphics.fill();
+    text(lx + 4.0, T + 9.5, lab, C_MUTED, 9.2, F_REG);
+  }
+
+  if (running) drawPatternPlayhead(beatNow, xStart, xEnd, xOf, T, B);
+
+  drawPatternLegend();
+}
+
+function drawLadderPanel() {
+  drawWellHeader();
+  if (S.view === "pattern") drawPatternBody();
+  else drawLadderBody();
+  drawLadderFooter();
 }
 
 // ------------------------------------------------------------------ etykiety i wartosci kontrolek
@@ -343,4 +609,15 @@ function handleState(s) {
 
 function msg_state(s) { handleState(s); }
 function state(s) { handleState(s); }
+
+// przelacznik widoku (nieparametryczne live.text Ladder / Pattern)
+function setView(v) {
+  S.view = (v === "pattern") ? "pattern" : "ladder";
+  mgraphics.redraw();
+}
+function viewladder() { setView("ladder"); }
+function viewpattern() { setView("pattern"); }
+function msg_viewladder() { setView("ladder"); }
+function msg_viewpattern() { setView("pattern"); }
+
 function loadbang() { mgraphics.redraw(); }

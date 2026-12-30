@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Metamorphosis — interaktywna dokumentacja</title>
+<meta name="description" content="Interaktywna dokumentacja urządzenia Metamorphosis (Max for Live): symulator, drabina akordu, proces addytywny, kontury, dryf fazy, scenariusze i parametry.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#symulator">Przejdź do symulatora</a>
+
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Metamorphosis · MIDI Effect · Max for Live</p>
+    <h1>Metamorphosis <span>— arpeggiator, który zmienia się takt po takcie</span></h1>
+    <p class="lede">
+      Interaktywna dokumentacja urządzenia. Sprawdź, jak z trzymanego akordu powstaje drabina,
+      jak działa proces addytywny i fazowy oraz czym różnią się głosy A i B.
+      Wszystkie obliczenia wykonuje model zgodny z silnikiem <code>metamorphosis.js</code>.
+    </p>
+    <div class="hero-meta">
+      <span class="meta-pill"><i></i>20 parametrów + Device On</span>
+      <span class="meta-pill"><i></i>Głosy A / B</span>
+      <span class="meta-pill"><i></i>Działa offline</span>
+      <span class="meta-pill"><i></i>Model zgodny z silnikiem</span>
+    </div>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="#symulator">Otwórz symulator</a>
+      <a class="btn" href="#scenariusze">Zobacz scenariusze</a>
+      <a class="btn btn-ghost" href="../README.md">README device'a</a>
+    </div>
+  </div>
+</header>
+
+<div class="toc-wrap">
+<nav class="toc" aria-label="Spis sekcji">
+  <div class="wrap toc-inner">
+    <a href="#symulator"><b>01</b> Symulator</a>
+    <a href="#przeplyw"><b>02</b> Przepływ i krok</a>
+    <a href="#proces"><b>03</b> Proces</a>
+    <a href="#kontury"><b>04</b> Kontury</a>
+    <a href="#dryf"><b>05</b> Dryf fazy</a>
+    <a href="#rytm"><b>06</b> Rytm i Gate</a>
+    <a href="#scenariusze"><b>07</b> Scenariusze</a>
+    <a href="#parametry"><b>08</b> Parametry</a>
+    <a href="#zachowanie"><b>09</b> Ograniczenia</a>
+  </div>
+</nav>
+</div>
+
+<main>
+<!-- ============================================================ 01 SYMULATOR -->
+<section id="symulator" class="section">
+  <div class="wrap">
+    <header class="section-head">
+      <span class="section-num">01</span>
+      <div>
+        <p class="eyebrow">Zagraj i zobacz</p>
+        <h2>Symulator urządzenia</h2>
+        <p class="lede">
+          Akord na klawiaturze jest zatrzaskiwany — kliknij klawisze, aby go zmienić, i naciśnij <b>Play</b>.
+          Suwaki odpowiadają wszystkim 20 parametrom device'a; te same ustawienia zasilają sekcje niżej.
+          Dźwięk demo (Web Audio) jest wyłączony domyślnie — urządzenie wysyła wyłącznie MIDI.
+        </p>
+      </div>
+    </header>
+
+    <div class="sim-layout">
+      <div class="sim-main">
+        <div class="panel transport" role="group" aria-label="Transport symulatora">
+          <div class="transport-buttons">
+            <button id="btn-play" class="btn btn-primary btn-play" type="button" aria-pressed="false">▶ Play</button>
+            <button id="btn-reset" class="btn" type="button">Reset</button>
+            <button id="btn-panic" class="btn btn-danger" type="button" title="MIDI CC 123 — All Notes Off">CC123 · Panic</button>
+            <button id="btn-defaults" class="btn" type="button">Domyślne</button>
+          </div>
+          <div class="transport-settings">
+            <label class="inline-control" for="tempo">
+              <span>Tempo</span>
+              <input id="tempo" type="range" min="60" max="200" step="1" value="120">
+              <output id="tempo-out" for="tempo">120 BPM</output>
+            </label>
+            <label class="inline-control" for="meter">
+              <span>Metrum</span>
+              <select id="meter">
+                <option value="4/4" selected>4/4</option>
+                <option value="3/4">3/4</option>
+                <option value="6/8">6/8</option>
+                <option value="5/4">5/4</option>
+                <option value="7/8">7/8</option>
+                <option value="5/8">5/8</option>
+              </select>
+            </label>
+            <span class="settings-sep" aria-hidden="true"></span>
+            <label class="switch" for="chk-audio">
+              <input id="chk-audio" type="checkbox">
+              <span class="track"></span>
+              <span>Dźwięk demo</span>
+            </label>
+            <label class="inline-control" for="audio-vol">
+              <span class="sr-only">Głośność dźwięku demo</span>
+              <input id="audio-vol" type="range" min="0" max="100" step="1" value="55">
+            </label>
+            <span id="audio-state" class="hint">Web Audio: wyłączone</span>
+          </div>
+          <p id="song-note" class="notice notice-inline" hidden></p>
+        </div>
+
+        <div class="panel deck-panel">
+          <div id="control-deck" class="control-deck"></div>
+          <p class="panel-note">
+            Zmiana parametru działa od następnego kroku. Wyłączenie głosu natychmiast zwalnia jego nuty,
+            a zmiana <b>Rate</b> w trakcie może przeskoczyć krok — siatka jest liczona od startu procesu.
+          </p>
+        </div>
+
+        <div class="viz-row">
+          <section class="panel ladder-panel" aria-labelledby="ladder-title">
+            <div class="panel-head-inline">
+              <h3 id="ladder-title">Drabina akordu</h3>
+              <span id="ladder-status" class="status-badge">idle</span>
+            </div>
+            <div class="ladder-scroll">
+              <div id="ladder-track" class="ladder-track" aria-label="Stopnie drabiny akordu"></div>
+            </div>
+            <div class="ladder-meta">
+              <div id="ladder-summary" class="ladder-summary"></div>
+              <div id="ladder-a" class="voice-line voice-a"></div>
+              <div id="ladder-b" class="voice-line voice-b"></div>
+              <div id="ladder-preview" class="hint" hidden></div>
+            </div>
+            <div class="legend">
+              <span><i class="lg lg-active"></i>aktywny stopień</span>
+              <span><i class="lg lg-idle"></i>nieaktywny</span>
+              <span><i class="lg lg-a"></i>A: ostatnio zagrany</span>
+              <span><i class="lg lg-b"></i>B: ostatnio zagrany</span>
+            </div>
+          </section>
+
+          <section class="panel roll-panel" aria-labelledby="roll-title">
+            <div class="panel-head-inline">
+              <h3 id="roll-title">Piano roll A / B</h3>
+              <span id="roll-caption" class="hint"></span>
+            </div>
+            <canvas id="roll-canvas" class="roll-canvas" role="img" aria-label="Oś czasu zagranych nut A i B"></canvas>
+            <div class="legend">
+              <span><i class="lg lg-a-block"></i>głos A</span>
+              <span><i class="lg lg-b-block"></i>głos B</span>
+              <span>szerokość = Gate (długość nuty), wysokość = MIDI</span>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel plan-panel" aria-labelledby="plan-title">
+          <div class="panel-head-inline">
+            <h3 id="plan-title">Plan taktów</h3>
+            <span id="sim-plan-caption" class="hint"></span>
+          </div>
+          <div id="sim-plan" class="seg-timeline seg-timeline-sm"></div>
+        </section>
+
+        <div class="status-strip" aria-label="Stan symulatora">
+          <span>Stan <b id="st-run">idle</b></span>
+          <span>Takt <b id="st-bar">—</b></span>
+          <span>Beat <b id="st-beat">—</b></span>
+          <span>Aktywne <b id="st-active">—</b></span>
+          <span>Dryf B <b id="st-drift">—</b></span>
+          <span>Tempo <b id="st-tempo">120 BPM</b></span>
+        </div>
+      </div>
+
+      <aside class="sim-side">
+        <section class="panel chord-panel" aria-labelledby="chord-title">
+          <div class="panel-head-inline">
+            <h3 id="chord-title">Akord wejściowy</h3>
+            <span class="hint">klik = zatrzask</span>
+          </div>
+          <div class="chord-presets" role="group" aria-label="Gotowe akordy">
+            <button class="chip-btn" type="button" data-chord="fmaj">F–A–C ×2</button>
+            <button class="chip-btn" type="button" data-chord="cmaj7">C–E–G–B</button>
+            <button class="chip-btn" type="button" data-chord="am7">A–C–E–G</button>
+            <button class="chip-btn" type="button" data-chord="cm9">C m9</button>
+            <button class="chip-btn chip-btn-ghost" type="button" data-chord="clear">Wyczyść</button>
+          </div>
+          <div id="piano" class="piano" role="group" aria-label="Klawiatura MIDI C3–C5"></div>
+          <div id="held-readout" class="held-readout"></div>
+          <p class="hint">
+            Zakres C3–C5 (MIDI 48–72, C4 = 60). Akord jest zatrzaskiwany: klikasz, aby dodać lub usunąć nutę.
+            Podczas gry usunięcie wszystkich nut uruchamia 220 ms tolerancji, a dodanie nowej nuty w tym czasie
+            kontynuuje proces bez resetu.
+          </p>
+        </section>
+
+        <section class="panel log-panel" aria-labelledby="log-title">
+          <div class="panel-head-inline">
+            <h3 id="log-title">Dziennik MIDI</h3>
+            <div class="log-tools">
+              <label for="log-filter" class="sr-only">Filtruj głos</label>
+              <select id="log-filter">
+                <option value="all">A + B</option>
+                <option value="A">tylko A</option>
+                <option value="B">tylko B</option>
+              </select>
+              <button id="log-clear" class="btn btn-xs" type="button">Wyczyść</button>
+            </div>
+          </div>
+          <div id="midi-log" class="midi-log" tabindex="0" aria-label="Wiadomości MIDI wysyłane przez symulator"></div>
+          <p class="hint">Czas liczony od startu procesu (po 25 ms zbierania akordu).</p>
+        </section>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 02 PRZEPLYW -->
+<section id="przeplyw" class="section section-alt">
+  <div class="wrap">
+    <header class="section-head">
+      <span class="section-num">02</span>
+      <div>
+        <p class="eyebrow">Od akordu do MIDI</p>
+        <h2>Przepływ sygnału i kalkulator kroku</h2>
+        <p class="lede">
+          Każdy krok przebiega tę samą drogę: akord trafia do drabiny, liczba aktywnych stopni zależy tylko od
+          numeru taktu, a kontur i faza wybierają jeden indeks. Poniżej możesz podstawić konkretne wartości
+          i prześledzić całe obliczenie.
+        </p>
+      </div>
+    </header>
+
+    <div class="panel flow-panel">
+      <div class="flow-scroll">
+        <ol class="flow">
+          <li class="flow-step" style="--fc:var(--orange)">
+            <span class="flow-num">1</span>
+            <b>MIDI In</b>
+            <p>Note On/Off z running status. Nuty wejściowe są zużywane — na wyjście trafiają tylko nuty wygenerowane przez device.</p>
+          </li>
+          <li class="flow-step" style="--fc:var(--orange)">
+            <span class="flow-num">2</span>
+            <b>Zbieranie akordu</b>
+            <p>Pierwszy Note On startuje proces. Przez <b>25 ms</b> device zbiera pozostałe nuty z tego samego ticku.</p>
+          </li>
+          <li class="flow-step" style="--fc:var(--silver)">
+            <span class="flow-num">3</span>
+            <b>Drabina</b>
+            <p>Posortowane, unikalne wysokości: akord × <b>Octaves</b> (1–3), ograniczone do MIDI 0–127.</p>
+          </li>
+          <li class="flow-step" style="--fc:var(--orange)">
+            <span class="flow-num">4</span>
+            <b>Liczba aktywna A(bar)</b>
+            <p>Od <b>Start</b> do <b>Target</b> o jeden stopień co <b>Evolve Bars</b>. Aktywna jest zawsze pierwsza część drabiny.</p>
+          </li>
+          <li class="flow-step" style="--fc:var(--orange)">
+            <span class="flow-num">5</span>
+            <b>Kontur i faza</b>
+            <p><b>Shape</b> wybiera indeks w aktywnej części. Faza A jest stała, a fazę B powiększa dryf.</p>
+          </li>
+          <li class="flow-step" style="--fc:var(--cyan)">
+            <span class="flow-num">6</span>
+            <b>Głosy A / B</b>
+            <p>Niezależne Rate, Gate i Octave. Jeśli ta sama wysokość już brzmi, przed nowym Note On idzie Note Off.</p>
+          </li>
+          <li class="flow-step" style="--fc:var(--silver)">
+            <span class="flow-num">7</span>
+            <b>MIDI Out</b>
+            <p>Note On/Off na kanale wyjściowym. Gdy A i B wypadają w tym samym momencie, scheduler wysyła najpierw A.</p>
+          </li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="panel calc-panel" id="calc-panel">
+      <div class="calc-head">
+        <div>
+          <h3>Kalkulator kroku</h3>
+          <p class="hint">
+            Korzysta z bieżących ustawień symulatora, zatrzaskiwanego akordu i tempa/metrum.
+            <b>k</b> to globalny numer kroku wybranego głosu od startu procesu (A i B liczą własne kroki).
+          </p>
+        </div>
+        <div class="calc-controls">
+          <div class="seg-control" role="group" aria-label="Głos w kalkulatorze">
+            <button id="calc-voice-a" class="seg-btn is-active" type="button" aria-pressed="true">Głos A</button>
+            <button id="calc-voice-b" class="seg-btn" type="button" aria-pressed="false">Głos B</button>
+          </div>
+          <label class="inline-control" for="calc-k">
+            <span>k</span>
+            <input id="calc-k" type="range" min="0" max="255" step="1" value="0">
+            <output id="calc-k-out" for="calc-k">0</output>
+          </label>
+          <button id="calc-prev" class="btn btn-sm" type="button" aria-label="Poprzedni krok">− krok</button>
+          <button id="calc-next" class="btn btn-sm" type="button" aria-label="Następny krok">+ krok</button>
+        </div>
+      </div>
+
+      <div id="calc-warning" class="notice" hidden></div>
+
+      <div class="calc-grid">
+        <div>
+          <div id="calc-formula" class="calc-formula" aria-live="polite"></div>
+        </div>
+        <div class="calc-side">
+          <h4>Drabina akordu i wybrany stopień</h4>
+          <div id="calc-ladder" class="calc-ladder"></div>
+          <details class="formula-details">
+            <summary>Wzory, których używa kalkulator</summary>
+            <div class="code-block">
+              <div><span>beat</span> = k × stepBeats, gdzie stepBeats = Rate w beatach (1/8 → 0,5)</div>
+              <div><span>bar</span> = floor(beat / beatsPerBar + 1e-9)</div>
+              <div><span>A(bar)</span> = Start ± floor(bar / Evolve Bars), ograniczone do Target</div>
+              <div><span>faza A</span> = A Phase &nbsp;·&nbsp; <span>faza B</span> = B Phase + floor(bar / Drift Bars) × Drift Steps</div>
+              <div><span>idx</span> = contourIndex(Shape, k + faza, min(długość drabiny, A(bar)))</div>
+              <div><span>pitch</span> = drabina[idx] + 12 × Octave</div>
+              <div><span>velocity</span> = Velocity + (idx = 0 ? Accent : 0), ograniczone do 1–127</div>
+              <div><span>czas</span> = max(8 ms, stepMs × Gate / 100%)</div>
+            </div>
+          </details>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 03 PROCES -->
+<section id="proces" class="section">
+  <div class="wrap">
+    <header class="section-head">
+      <span class="section-num">03</span>
+      <div>
+        <p class="eyebrow">Additive / subtractive process</p>
+        <h2>Proces: od Start do Target</h2>
+        <p class="lede">
+          Liczba aktywnych stopni zależy wyłącznie od numeru taktu liczonego od startu procesu, a nie od pozycji
+          transportu w Live. Przy <code>Start &lt; Target</code> nuty są dodawane, przy <code>Start &gt; Target</code>
+          odejmowane, a przy równych wartościach nic się nie zmienia.
+        </p>
+      </div>
+    </header>
+
+    <div class="panel widget" id="process-widget">
+      <div class="widget-controls">
+        <label class="ctl">
+          <span class="ctl-head"><span class="ctl-label">Start</span><output data-out="startnotes">2</output></span>
+          <input type="range" data-param="startnotes" min="1" max="12" step="1" value="2" aria-label="Start — początkowa liczba nut">
+        </label>
+        <label class="ctl">
+          <span class="ctl-head"><span class="ctl-label">Target</span><output data-out="targetnotes">6</output></span>
+          <input type="range" data-param="targetnotes" min="1" max="12" step="1" value="6" aria-label="Target — docelowa liczba nut">
+        </label>
+        <label class="ctl">
+          <span class="ctl-head"><span class="ctl-label">Evolve Bars</span><output data-out="evolvebars">2</output></span>
+          <input type="range" data-param="evolvebars" min="1" max="16" step="1" value="2" aria-label="Evolve Bars — tempo zmian drabiny">
+        </label>
+        <label class="ctl">
+          <span class="ctl-head"><span class="ctl-label">Takt do podglądu</span><output id="pw-bar-out">0</output></span>
+          <input id="pw-bar" type="range" min="0" max="200" step="1" value="0" aria-label="Takt do podglądu procesu">
+        </label>
+      </div>
+
+      <div class="widget-body">
+        <div>
+          <div id="pw-formula" class="formula-box"></div>
+          <div id="pw-stats" class="chips"></div>
+        </div>
+        <div>
+          <h4>Przebieg w czasie</h4>
+          <div id="pw-timeline" class="seg-timeline"></div>
+          <p class="hint">
+            Segmenty są proporcjonalne do liczby taktów. Ostatni segment trwa do końca procesu.
+            Podświetlony segment zawiera takt wybrany suwakiem.
+          </p>
+        </div>
+      </div>
+
+      <div class="widget-foot">
+        <p class="hint">
+          <b>Uwaga:</b> A(bar) w formule to liczba aktywnych stopni, a nie głos A. Jeśli A(bar) przekracza długość
+          drabiny (akord × Octaves), efektywnie aktywnych jest tylko <code>min(długość drabiny, A(bar))</code> stopni.
+          Suwaki zmieniają parametry symulatora.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 04 KONTURY -->
+<section id="kontury" class="section section-alt">
+  <div class="wrap">
+    <header class="section-head">
+      <span class="section-num">04</span>
+      <div>
+        <p class="eyebrow">Sześć kształtów</p>
+        <h2>Kontury: kolejność stopni drabiny</h2>
+        <p class="lede">
+          Kontur nie zmienia liczby aktywnych nut — wybiera tylko, który indeks z zakresu
+          <code>0 … A−1</code> zagra w danym kroku. Indeks jest liczony od globalnego kroku
+          <code>k + faza</code>, więc po zmianie liczby aktywnych stopni kontur nie resetuje się,
+          tylko płynnie wpada w nowy cykl.
+        </p>
+      </div>
+    </header>
+
+    <div class="panel widget" id="contour-widget">
+      <div class="shape-tabs" id="ct-shape-tabs" role="group" aria-label="Kształt konturu">
+        <button class="shape-tab is-active" type="button" data-cshape="0" aria-pressed="true">Up</button>
+        <button class="shape-tab" type="button" data-cshape="1" aria-pressed="false">Down</button>
+        <button class="shape-tab" type="button" data-cshape="2" aria-pressed="false">UpDown</button>
+        <button class="shape-tab" type="button" data-cshape="3" aria-pressed="false">DownUp</button>
+        <button class="shape-tab" type="button" data-cshape="4" aria-pressed="false">OutIn</button>
+        <button class="shape-tab" type="button" data-cshape="5" aria-pressed="false">InOut</button>
+      </div>
+
+      <div class="widget-controls">
+        <label class="ctl">
+          <span class="ctl-head"><span class="ctl-label">Aktywne stopnie (A)</span><output id="ct-a-out">4</output></span>
+          <input id="ct-a" type="range" min="1" max="12" step="1" value="4">
+        </label>
+        <label class="ctl">
+          <span class="ctl-head"><span class="ctl-label">Faza</span><output id="ct-phase-out">0</output></span>
+          <input id="ct-phase" type="range" min="0" max="15" step="1" value="0">
+        </label>
+        <label class="ctl">
+          <span class="ctl-head"><span class="ctl-label">Krok początkowy k</span><output id="ct-k0-out">0</output></span>
+          <input id="ct-k0" type="range" min="0" max="31" step="1" value="0">
+        </label>
+        <div class="apply-group">
+          <button id="ct-apply-a" class="btn btn-sm btn-orange" type="button">Ustaw dla głosu A</button>
+          <button id="ct-apply-b" class="btn btn-sm btn-cyan" type="button">Ustaw dla głosu B</button>
+        </div>
+      </div>
+
+      <div id="ct-meta" class="chips"></div>
+
+      <h4>Sekwencja 16 kroków od wybranego k</h4>
+      <div id="ct-seq" class="seq seq-16" aria-label="Sekwencja indeksów konturu"></div>
+
+      <h4>Wszystkie kontury dla tego samego A, fazy i kroku początkowego</h4>
+      <div id="ct-matrix" class="ct-matrix"></div>
+
+      <div class="widget-foot">
+        <p class="hint">
+          Pola z indeksem <b>0</b> są akcentowane: w urządzeniu <code>idx = 0</code> to najniższy aktywny stopień
+          drabiny, więc dostaje <code>Velocity + Accent</code>. Przyciski „Ustaw dla głosu A/B” zmieniają
+          <code>A Shape</code> / <code>B Shape</code> w symulatorze.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 05 DRYF -->
+<section id="dryf" class="section">
+  <div class="wrap">
+    <header class="section-head">
+      <span class="section-num">05</span>
+      <div>
+        <p class="eyebrow">Głos B względem A</p>
+        <h2>Dryf fazy</h2>
+        <p class="lede">
+          Głos B używa tej samej drabiny i tej samej liczby aktywnych stopni co A, ale ma własną fazę.
+          Co <b>Drift Bars</b> taktów faza B rośnie o <b>Drift Steps</b> kroków wzorca. Wartość
+          <code>Drift Bars = 0</code> wyłącza dryf.
+        </p>
+      </div>
+    </header>
+
+    <div class="panel widget" id="drift-widget">
+      <div class="widget-controls">
+        <label class="ctl">
+          <span class="ctl-head"><span class="ctl-label">Aktywne stopnie (A)</span><output id="drift-a-out">4</output></span>
+          <input id="drift-a" type="range" min="1" max="12" step="1" value="4">
+        </label>
+        <label class="ctl">
+          <span class="ctl-label" for="drift-shape">Kształt B</span>
+          <select id="drift-shape" data-param="bshape">
+            <option value="0">Up</option>
+            <option value="1">Down</option>
+            <option value="2" selected>UpDown</option>
+            <option value="3">DownUp</option>
+            <option value="4">OutIn</option>
+            <option value="5">InOut</option>
+          </select>
+        </label>
+        <label class="ctl">
+          <span class="ctl-head"><span class="ctl-label">Drift Bars</span><output data-out="driftbars">4</output></span>
+          <input type="range" data-param="driftbars" min="0" max="16" step="1" value="4">
+        </label>
+        <label class="ctl">
+          <span class="ctl-head"><span class="ctl-label">Drift Steps</span><output data-out="driftsteps">1</output></span>
+          <input type="range" data-param="driftsteps" min="1" max="8" step="1" value="1">
+        </label>
+        <label class="ctl">
+          <span class="ctl-head"><span class="ctl-label">Faza B (start)</span><output data-out="bphase">0</output></span>
+          <input type="range" data-param="bphase" min="0" max="15" step="1" value="0">
+        </label>
+      </div>
+
+      <div id="drift-cards" class="chips"></div>
+
+      <div class="table-wrap">
+        <table class="data-table drift-table">
+          <thead>
+            <tr>
+              <th>Takt</th>
+              <th>Dodany dryf</th>
+              <th>Faza B = B Phase + dryf</th>
+              <th>Kolejne indeksy konturu B (8 kroków)</th>
+            </tr>
+          </thead>
+          <tbody id="drift-table"></tbody>
+        </table>
+      </div>
+
+      <div class="widget-foot">
+        <p class="hint">
+          Tabela to podgląd przy stałej liczbie aktywnych stopni <b>A</b> (suwak wyżej). Kolumna indeksów pokazuje
+          pierwsze 8 kroków konturu dla fazy efektywnej danego taktu — to ilustracja obrotu wzorca, a nie
+          rzeczywiste wyrównanie do taktu. W urządzeniu faza jest dodawana do globalnego <code>k</code>, a dryf
+          liczy się z taktu wyznaczonego przez siatkę głosu B. Kształt B, Drift Bars, Drift Steps i Faza B są
+          wspólne z symulatorem.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 06 RYTM -->
+<section id="rytm" class="section section-alt">
+  <div class="wrap">
+    <header class="section-head">
+      <span class="section-num">06</span>
+      <div>
+        <p class="eyebrow">Rate, Gate, Octave, Velocity</p>
+        <h2>Rytm, długość nut i akcent</h2>
+        <p class="lede">
+          Głosy A i B mają niezależne <b>Rate</b> (1/32–1/2), <b>Gate</b> (5–200% kroku) i <b>Octave</b>
+          (−2…+2). Gate powyżej 100% wydłuża nuty poza krok, tworząc nakładki. Akcent należy do indeksu
+          <code>0</code> — najniższego aktywnego stopnia drabiny.
+        </p>
+      </div>
+    </header>
+
+    <div class="panel widget" id="rhythm-widget">
+      <div class="widget-controls">
+        <label class="ctl acc-orange">
+          <span class="ctl-label" for="rhythm-arate">A Rate</span>
+          <select id="rhythm-arate" data-param="arate">
+            <option value="0">1/32</option>
+            <option value="1">1/16</option>
+            <option value="2" selected>1/8</option>
+            <option value="3">1/4</option>
+            <option value="4">1/2</option>
+          </select>
+        </label>
+        <label class="ctl acc-orange">
+          <span class="ctl-head"><span class="ctl-label">A Gate</span><output data-out="agate">70%</output></span>
+          <input type="range" data-param="agate" min="5" max="200" step="1" value="70">
+        </label>
+        <label class="ctl acc-cyan">
+          <span class="ctl-label" for="rhythm-brate">B Rate</span>
+          <select id="rhythm-brate" data-param="brate">
+            <option value="0">1/32</option>
+            <option value="1" selected>1/16</option>
+            <option value="2">1/8</option>
+            <option value="3">1/4</option>
+            <option value="4">1/2</option>
+          </select>
+        </label>
+        <label class="ctl acc-cyan">
+          <span class="ctl-head"><span class="ctl-label">B Gate</span><output data-out="bgate">55%</output></span>
+          <input type="range" data-param="bgate" min="5" max="200" step="1" value="55">
+        </label>
+        <label class="ctl">
+          <span class="ctl-head"><span class="ctl-label">Aktywne stopnie w podglądzie</span><output id="rhythm-a-out">4</output></span>
+          <input id="rhythm-a" type="range" min="1" max="12" step="1" value="4">
+        </label>
+      </div>
+
+      <div id="rhythm-stats" class="chips"></div>
+      <div class="canvas-wrap">
+        <canvas id="rhythm-canvas" class="rhythm-canvas" role="img" aria-label="Podgląd dwóch taktów: nuty głosu A i B z długością Gate"></canvas>
+      </div>
+      <div id="rhythm-empty" class="notice" hidden>Brak akordu — zaznacz nuty na klawiaturze w symulatorze, aby zobaczyć podgląd.</div>
+
+      <div class="widget-foot">
+        <p class="hint">
+          Podgląd liczy 2 takty od kroku 0 z bieżącymi ustawieniami symulatora, akordem i metrum, przy stałej
+          liczbie aktywnych stopni ustawionej wyżej. Słupek w lewej części każdej nuty to jej początek; długość
+          wynika z <code>Gate</code>. Dźwięki poza zakresem MIDI 0–127 nie są rysowane, bo urządzenie ich nie wysyła.
+          Domyślny minimalny czas nuty to 8 ms.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 07 SCENARIUSZE -->
+<section id="scenariusze" class="section">
+  <div class="wrap">
+    <header class="section-head">
+      <span class="section-num">07</span>
+      <div>
+        <p class="eyebrow">Szybki start</p>
+        <h2>Scenariusze</h2>
+        <p class="lede">
+          Trzy konfiguracje z README. Każda wczytuje parametry i akord do symulatora, uruchamia proces od taktu 0
+          i przewija stronę do widoku urządzenia. Tempo i metrum pozostają takie, jak ustawiono w transporcie.
+        </p>
+      </div>
+    </header>
+
+    <div class="scenario-grid">
+      <article class="panel scenario-card">
+        <span class="scenario-tag tag-orange">Additive + phase</span>
+        <h3>Drabina rośnie, B dryfuje</h3>
+        <p>Dwa głosy w ósemkach: A gra rosnąco, B faluje (UpDown) i co dwa takty przesuwa się o jeden krok.</p>
+        <ul class="check-list">
+          <li><code>Octaves 2</code>, <code>Start 2 → Target 6</code>, <code>Evolve 2</code></li>
+          <li><code>Drift Bars 2</code>, <code>Drift Steps 1</code></li>
+          <li>A: <code>1/8 Up</code>, B: <code>1/8 UpDown</code></li>
+          <li>Gate 70% / 55%, Velocity 96, Accent 12</li>
+        </ul>
+        <p class="scenario-out">9 stopni drabiny (F–A–C × 2 oktawy). Liczba aktywnych rośnie 2→3→4→5→6 co dwa takty.</p>
+        <button class="btn btn-primary" type="button" data-scenario="additive">Wczytaj i uruchom</button>
+      </article>
+
+      <article class="panel scenario-card">
+        <span class="scenario-tag tag-cyan">Kanon fazowy</span>
+        <h3>Unison, potem obrót o krok</h3>
+        <p>Stała liczba czterech aktywnych nut. Głos B co takt przesuwa się o jeden krok względem A.</p>
+        <ul class="check-list">
+          <li><code>Octaves 1</code>, <code>Start 4 = Target 4</code>, <code>Evolve 1</code></li>
+          <li><code>Drift Bars 1</code>, <code>Drift Steps 1</code></li>
+          <li>A i B: <code>1/16 Up</code>, faza 0</li>
+          <li>Gate 70% / 55%, Velocity 96, Accent 12</li>
+        </ul>
+        <p class="scenario-out">Takt 0: unison. Kolejne takty obracają B o 1 krok; przy 4 stopniach faza wraca do unison po 4 taktach.</p>
+        <button class="btn btn-primary" type="button" data-scenario="canon">Wczytaj i uruchom</button>
+      </article>
+
+      <article class="panel scenario-card">
+        <span class="scenario-tag tag-silver">Subtrakcja</span>
+        <h3>Od sześciu nut do dwóch</h3>
+        <p>Proces odejmuje po jednym aktywnym stopniu co takt. A schodzi w dół, B gra OutIn w szesnastkach.</p>
+        <ul class="check-list">
+          <li><code>Octaves 2</code>, <code>Start 6 → Target 2</code>, <code>Evolve 1</code></li>
+          <li><code>Drift Bars 4</code>, <code>Drift Steps 1</code></li>
+          <li>A: <code>1/8 Down</code>, B: <code>1/16 OutIn</code></li>
+          <li>Gate 70% / 55%, Velocity 96, Accent 12</li>
+        </ul>
+        <p class="scenario-out">Liczba aktywnych nut: 6→5→4→3→2 co takt, a od taktu 4 zostaje na 2.</p>
+        <button class="btn btn-primary" type="button" data-scenario="subtract">Wczytaj i uruchom</button>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 08 PARAMETRY -->
+<section id="parametry" class="section section-alt">
+  <div class="wrap">
+    <header class="section-head">
+      <span class="section-num">08</span>
+      <div>
+        <p class="eyebrow">20 parametrów + Device On</p>
+        <h2>Parametry i Info View</h2>
+        <p class="lede">
+          Parametry są zapisywane w Secie i presetach Live. <b>Automatyzacja</b> to nazwa
+          <code>parameter_longname</code> widoczna na listach automatyzacji; <code>parameter_shortname</code>
+          pozostaje stabilny dla LOM/API. Opisy pochodzą z polskiego Info View urządzenia.
+        </p>
+      </div>
+    </header>
+
+    <div class="panel table-panel">
+      <div class="table-tools">
+        <label class="search-box" for="param-search">
+          <span class="sr-only">Szukaj parametru</span>
+          <input id="param-search" type="search" placeholder="Szukaj nazwy, grupy lub opisu…" autocomplete="off">
+        </label>
+        <label class="inline-control" for="param-group-filter">
+          <span>Grupa</span>
+          <select id="param-group-filter">
+            <option value="">Wszystkie</option>
+            <option value="process">Process</option>
+            <option value="voiceA">Voice A</option>
+            <option value="voiceB">Voice B</option>
+            <option value="output">Output</option>
+          </select>
+        </label>
+        <span id="param-count" class="hint"></span>
+      </div>
+      <div class="table-wrap">
+        <table class="data-table param-table">
+          <thead>
+            <tr>
+              <th>Parametr</th>
+              <th>Grupa</th>
+              <th>Automatyzacja</th>
+              <th>Zakres</th>
+              <th>Domyślnie</th>
+              <th>Opis (Info View)</th>
+            </tr>
+          </thead>
+          <tbody id="param-rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 09 ZACHOWANIE -->
+<section id="zachowanie" class="section">
+  <div class="wrap">
+    <header class="section-head">
+      <span class="section-num">09</span>
+      <div>
+        <p class="eyebrow">Zdarzenia brzegowe</p>
+        <h2>Zachowanie, wyjątki i ograniczenia</h2>
+        <p class="lede">
+          Te reguły wynikają wprost z <code>metamorphosis.js</code>. Warto je znać, bo różnią urządzenie od
+          typowego arpeggiatora sterowanego transportem Live.
+        </p>
+      </div>
+    </header>
+
+    <div class="edge-grid">
+      <article class="panel edge-card">
+        <span class="edge-icon">25 ms</span>
+        <h3>Start procesu i zbieranie akordu</h3>
+        <p>Pierwszy Note On, gdy proces nie działa, startuje go po 25 ms — tyle czasu jest na zebranie nut z tego samego ticku. Kanał wyjściowy to kanał tego pierwszego Note On. Licznik taktów zaczyna się od 0 w momencie startu procesu, niezależnie od pozycji transportu Live.</p>
+      </article>
+      <article class="panel edge-card">
+        <span class="edge-icon">akord</span>
+        <h3>Zmiana akordu w trakcie</h3>
+        <p>Note Off i nowe Note On nie resetują fazy ani licznika taktów. Nowy akord obowiązuje od następnego kroku, a liczba aktywnych stopni wynika z bieżącego taktu. Drabina jest liczona na nowo z aktualnie trzymanych nut.</p>
+      </article>
+      <article class="panel edge-card">
+        <span class="edge-icon">220 ms</span>
+        <h3>Puszczenie wszystkich nut</h3>
+        <p>Po ostatnim Note Off proces czeka 220 ms. Krótsza przerwa nie resetuje: nowa nuta w tym czasie kontynuuje proces. Po przekroczeniu 220 ms wszystkie aktywne nuty dostają Note Off, a stan jest czyszczony; kolejny akord startuje od taktu 0.</p>
+      </article>
+      <article class="panel edge-card">
+        <span class="edge-icon">CC 120 / 123</span>
+        <h3>Panic</h3>
+        <p>CC 120 (All Sound Off) i CC 123 (All Notes Off) działają jak natychmiastowy reset: zwalniają wszystkie aktywne nuty, czyszczą akord, fazę, licznik taktów i bufory MIDI. W symulatorze odpowiada za to przycisk „CC123 · Panic”.</p>
+      </article>
+      <article class="panel edge-card">
+        <span class="edge-icon">4 ms</span>
+        <h3>Scheduler</h3>
+        <p>Silnik używa <code>Task</code> z interwałem 4 ms. Kroki starsze niż 20 ms są pomijane, żeby nie było serii zaległych nut. Gdy A i B wypadają w tym samym ticku, najpierw idzie A. Jitter w teście 1/16 to około ±6 ms — to prototyp, nie sample-accurate.</p>
+      </article>
+      <article class="panel edge-card">
+        <span class="edge-icon">Live</span>
+        <h3>Tempo i metrum</h3>
+        <p>Tempo i metrum są czytane z <code>live_set</code> przy starcie procesu (oraz przy bangs z <code>live.thisdevice</code>). Zmiana tempa w trakcie utworu nie jest płynnie śledzona. W symulatorze zmiana tempa/metrum obowiązuje od następnego startu procesu; w międzyczasie pokazujemy odpowiednią notkę.</p>
+      </article>
+      <article class="panel edge-card">
+        <span class="edge-icon">Rate</span>
+        <h3>Zmiana Rate w trakcie</h3>
+        <p>Siatka czasu jest liczona od startu procesu. Zmiana <code>Rate</code> w trakcie gry może więc przeskoczyć krok do przodu lub wydłużyć oczekiwanie na następny. Nie następuje reset fazy ani licznika taktów.</p>
+      </article>
+      <article class="panel edge-card">
+        <span class="edge-icon">A/B</span>
+        <h3>Wyłączanie głosu</h3>
+        <p><code>A On = Off</code> lub <code>B On = Off</code> natychmiast wysyła Note Off dla brzmiących nut tego głosu; ustawienia pozostają zapamiętane. Po ponownym włączeniu zaległe kroki są pomijane, a głos wraca przy bieżącej pozycji.</p>
+      </article>
+      <article class="panel edge-card">
+        <span class="edge-icon">0–127</span>
+        <h3>Zakresy, długości i kolizje</h3>
+        <p>Wartości parametrów są ograniczane do swoich zakresów. Nuta po transpozycji poza MIDI 0–127 nie jest wysyłana. Minimalny czas nuty to 8 ms, a <code>Gate</code> powyżej 100% może nakładać kolejne nuty. Jeśli ta sama wysokość już brzmi, urządzenie najpierw wysyła dla niej Note Off, a potem nowy Note On.</p>
+      </article>
+      <article class="panel edge-card">
+        <span class="edge-icon">demo</span>
+        <h3>Dźwięk w tej dokumentacji</h3>
+        <p>Metamorphosis jest efektem MIDI i nie zawiera syntezatora. Dźwięk w symulatorze to wyłącznie ilustracja Web Audio (osobne barwy A i B), włączana świadomie i domyślnie wyłączona. Nie jest częścią urządzenia ani jego testów.</p>
+      </article>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <div>
+      <b>Metamorphosis</b> · interaktywna dokumentacja · MIDI Effect (Max for Live, format <code>mmmm</code>)
+      <p class="hint">Strona działa lokalnie, bez sieci i zewnętrznych bibliotek. Model: <code>docs/model.js</code>; test zgodności: <code>test_metamorphosis_docs.js</code>.</p>
+    </div>
+    <div class="footer-links">
+      <a href="../README.md">README device'a</a>
+      <a href="../metamorphosis.js">metamorphosis.js</a>
+      <a href="../metamorphosis_ui.js">metamorphosis_ui.js</a>
+      <a href="../build_device.py">build_device.py</a>
+    </div>
+  </div>
+</footer>
+
+<noscript>
+  <div class="wrap"><p class="notice">Ta dokumentacja wymaga JavaScriptu do działania symulatora i interaktywnych sekcji.</p></div>
+</noscript>
+
+<script src="model.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

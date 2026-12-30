@@ -107,6 +107,18 @@ ANNOTATIONS = {
     ),
 }
 
+# Info View dla nieparametrycznego przelacznika widoku lewego wella (live.text).
+VIEW_ANNOTATIONS = {
+    "viewladder": (
+        "Widok drabiny",
+        "Pokazuje drabinę akordu z aktywnymi stopniami i znacznikami ostatnio zagranych nut głosów A i B.",
+    ),
+    "viewpattern": (
+        "Widok przebiegu",
+        "Pokazuje przebieg generowanych nut w czasie: historię i podgląd nadchodzących kroków głosów A i B, wysokości i długości nut, aktywne stopnie procesu oraz fazę głosu B.",
+    ),
+}
+
 # --------------------------------------------------------------------------- paleta Drift
 C_ORANGE = [1.0, 0.678431, 0.337255, 1.0]       # #ffad56
 C_CYAN = [0.011765, 0.764706, 0.835294, 1.0]     # #03c3d5
@@ -290,6 +302,42 @@ class Patcher:
         self.connect(pre_id, 0, "engine_js", 0)
         return tid
 
+    def view_button(self, bid, text, prect, annotation_key):
+        """Nieparametryczny przycisk widoku (live.text): natywny wyglad + polskie Info View."""
+        title, body = VIEW_ANNOTATIONS[annotation_key]
+        b = {
+            "annotation": body,
+            "annotation_name": title,
+            "appearance": 0,
+            "activebgcolor": [0.114, 0.114, 0.114, 1.0],   # #1d1d1d
+            "activebgoncolor": list(C_SILVER),
+            "activetextcolor": list(C_TEXT),
+            "activetextoncolor": list(C_DARK),
+            "bgcolor": [0.114, 0.114, 0.114, 1.0],         # #1d1d1d
+            "bgoncolor": list(C_SILVER),
+            "bordercolor": list(C_MENU_EDGE),              # #3f3f3f
+            "focusbordercolor": list(C_SILVER),
+            "fontname": "Ableton Sans Small",
+            "fontsize": 9.0,
+            "id": bid,
+            "maxclass": "live.text",
+            "mode": 0,
+            "numinlets": 1,
+            "numoutlets": 2,
+            "outlettype": ["", ""],
+            "parameter_enable": 0,
+            "patching_rect": [300.0 + (self.n % 6) * 70.0, 470.0, 60.0, 20.0],
+            "presentation": 1,
+            "presentation_rect": [float(v) for v in prect],
+            "rounded": 0.0,
+            "text": text,
+            "textcolor": list(C_TEXT),
+            "textoffcolor": list(C_TEXT),
+            "texton": text,
+        }
+        self.add_box(b)
+        return bid
+
     def _prepend(self, name):
         pid = self._id()
         self.add_box({
@@ -407,6 +455,16 @@ def build() -> dict:
     ]):
         p.live_dial(js, ln, sn, mn, mx, init, 1, dial_rect(cx, CY_R2), order, C_SILVER)
         order += 1
+
+    # --- przelacznik widoku lewego wella: Ladder / Pattern (nieparametryczne live.text)
+    p.view_button("view_ladder", "Ladder", [18.0, 10.0, 56.0, 18.0], "viewladder")
+    p.view_button("view_pattern", "Pattern", [78.0, 10.0, 60.0, 18.0], "viewpattern")
+    prep_ladder = p._prepend("viewladder")
+    prep_pattern = p._prepend("viewpattern")
+    p.connect("view_ladder", 0, prep_ladder, 0)
+    p.connect("view_pattern", 0, prep_pattern, 0)
+    p.connect(prep_ladder, 0, disp, 0)
+    p.connect(prep_pattern, 0, disp, 0)
 
     # --- podpiecie panelu jsui (utworzony jako pierwszy box = warstwa tla)
     p.connect(engine, 1, disp, 0)
@@ -551,7 +609,27 @@ def validate(patcher: dict) -> None:
     assert [b["maxclass"] for b in controls].count("live.dial") == 14
     assert [b["maxclass"] for b in controls].count("live.menu") == 4
     assert [b["maxclass"] for b in controls].count("live.toggle") == 2
-    print("sanity: patchlines + jsui background + 20 controls + Polish Info View annotations + native styling")
+
+    # przelacznik widoku: 2 nieparametryczne live.text nad jsui + polskie Info View + routing
+    view_buttons = [b for b in boxes if b.get("maxclass") == "live.text"]
+    assert len(view_buttons) == 2, f"expected 2 view buttons, got {len(view_buttons)}"
+    for b, want_text, cmd in zip(view_buttons, ("Ladder", "Pattern"), ("prepend viewladder", "prepend viewpattern")):
+        assert b.get("parameter_enable") == 0, f"view button must be non-parameter: {b.get('id')}"
+        assert b.get("text") == want_text and b.get("texton") == want_text, f"view button text: {b.get('id')}"
+        assert b.get("presentation") == 1 and b.get("hint") is None, f"view button style: {b.get('id')}"
+        title = b.get("annotation_name") or ""
+        body = b.get("annotation") or ""
+        assert 2 <= len(title) <= 48 and not title.rstrip().endswith((":", ".")), f"bad annotation_name on {b.get('id')}"
+        assert 40 <= len(body) <= 300 and body.rstrip().endswith(".") and "\n" not in body, \
+            f"bad annotation on {b.get('id')}"
+        assert any(ch in body for ch in PL_CHARS), f"annotation on {b.get('id')} must be Polish"
+        prep_ids = [x["id"] for x in boxes if x.get("maxclass") == "newobj" and x.get("text") == cmd]
+        assert prep_ids, f"missing helper {cmd}"
+        assert any(pl["patchline"]["source"] == [b["id"], 0] and pl["patchline"]["destination"] == [pid, 0]
+                   for pid in prep_ids for pl in patcher["lines"]), f"view button {b['id']} not wired to {cmd}"
+        assert any(pl["patchline"]["source"] == [pid, 0] and pl["patchline"]["destination"] == [first["id"], 0]
+                   for pid in prep_ids for pl in patcher["lines"]), f"{cmd} not wired to jsui"
+    print("sanity: patchlines + jsui background + 20 controls + 2 view tabs + Polish Info View annotations + native styling")
 
 
 if __name__ == "__main__":

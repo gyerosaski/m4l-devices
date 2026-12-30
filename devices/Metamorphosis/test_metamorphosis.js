@@ -151,5 +151,263 @@ test('panic releases notes and clears state', () => {
   eq([last.running, last.k], [0, 0]);
 });
 
+// --- 3. Pattern: stepInfo, trace (historia), preview (podglad)
+function round4(v) { return Math.round(v * 10000) / 10000; }
+function lastState(display) { return JSON.parse(display[display.length - 1][1]); }
+function compactOf(info) {
+  return [info.k, round4(info.beats), info.pitch, round4(info.durationBeats),
+    info.velocity, info.idx === 0 ? 1 : 0, info.A, info.ladderLen];
+}
+function runTicks(sb, from, to) {
+  let t = from;
+  sb.nowMs = function () { return t; };
+  for (t = from; t <= to; t += 4) sb.tick();
+}
+test('stepInfo: pure step evaluation (A/B, contour, process, gate, accent, drift)', () => {
+  const { sb } = loadEngine();
+  setParams(sb, { octaves: 2, startnotes: 2, targetnotes: 6, evolvebars: 2, driftbars: 4, driftsteps: 1,
+    aon: 1, arate: 2, ashape: 0, aphase: 0, agate: 70, aoct: 0,
+    bon: 1, brate: 1, bshape: 2, bphase: 0, bgate: 55, boct: 0, velocity: 96, accent: 12 });
+  let fakeNow = 0; sb.nowMs = function () { return fakeNow; };
+  eq(sb.stepInfo('A', 0), null, 'no chord -> null');
+  sb.noteOn(60, 100, 0); sb.noteOn(64, 100, 0); // ladder [60,64,72,76], Start 2 -> Target 6
+  const a0 = sb.stepInfo('A', 0);
+  eq([a0.idx, a0.pitch, a0.velocity, a0.accentApplied, a0.A, a0.ladderLen, a0.bar, a0.beats],
+    [0, 60, 108, 12, 2, 4, 0, 0]);
+  eq([a0.durationMs, Math.round(a0.durationBeats * 1000) / 1000], [175, 0.35]);
+  const a1 = sb.stepInfo('A', 1);
+  eq([a1.idx, a1.pitch, a1.velocity, a1.accentApplied], [1, 64, 96, 0]);
+  // global k continues contour; bar 2 -> A grows to 3, idx = 16 mod 3 = 1 -> 64
+  const a16 = sb.stepInfo('A', 16);
+  eq([a16.bar, a16.A, a16.idx, a16.pitch], [2, 3, 1, 64]);
+  // voice B: 1/16 UpDown, drift +1 after 4 bars (phase 1 -> step 65, A=4 -> UpDown idx 1)
+  const b0 = sb.stepInfo('B', 0);
+  eq([b0.stepBeats, b0.idx, b0.pitch, b0.A], [0.25, 0, 60, 2]);
+  eq([sb.stepInfo('B', 1).idx, sb.stepInfo('B', 2).idx, sb.stepInfo('B', 3).idx], [1, 0, 1]);
+  const b64 = sb.stepInfo('B', 64); // beat 16 -> bar 4
+  eq([b64.bar, b64.A, b64.phase, b64.idx], [4, 4, 1, sb.contourIndex(2, 65, 4)]);
+});
+test('Pattern state: trace = actually fired steps, trimmed to the window; preview = upcoming steps', () => {
+  const { sb, midi, display } = loadEngine();
+  setParams(sb, { octaves: 2, startnotes: 2, targetnotes: 6, evolvebars: 2, driftbars: 2, driftsteps: 1,
+    aon: 1, arate: 2, ashape: 0, aphase: 0, agate: 70, aoct: 0,
+    bon: 1, brate: 2, bshape: 2, bphase: 0, bgate: 55, boct: 0, velocity: 96, accent: 12 });
+  sb.nowMs = function () { return 0; };
+  [53, 57, 60, 65, 69, 72].forEach(p => sb.noteOn(p, 100, 0));
+  runTicks(sb, 0, 20000); // 10 bars at 120 BPM (4/4)
+  const st = lastState(display);
+  eq([st.running, st.bar, st.beatsPerBar, st.k], [1, 9, 4, 9]);
+  eq(st.lad, [53, 57, 60, 65, 69, 72, 77, 81, 84]);
+  eq([sb.nextA, sb.nextB], [80, 80]);
+  // total notes fired = nextA + nextB (all playable)
+  const ons = midi.filter(m => m.length === 3 && (m[0] & 0xF0) === 0x90 && m[2] > 0).length;
+  eq(ons, sb.nextA + sb.nextB);
+  // trace: exactly events inside the window [beat - beatsPerBar, ...], same fields as stepInfo
+  const winStart = st.beat - st.beatsPerBar;
+  function expectedTrace(voice, nextK) {
+    const out = [];
+    for (let k = 0; k < nextK; k++) {
+      const info = sb.stepInfo(voice, k);
+      if (info && info.playable && info.beats + info.durationBeats >= winStart - 0.001) out.push(compactOf(info));
+    }
+    return out;
+  }
+  const exA = expectedTrace('A', sb.nextA), exB = expectedTrace('B', sb.nextB);
+  assert(exA.length >= 6 && exA.length < 16, 'A trace is trimmed history, got ' + exA.length);
+  eq(st.tr.a, exA, 'A trace mismatch');
+  eq(st.tr.b, exB, 'B trace mismatch');
+  // preview: starts at the next scheduler step and runs to the end of the next bar
+  function expectedPreview(voice, nextK) {
+    const out = [];
+    const first = sb.stepInfo(voice, nextK);
+    if (!first) return out;
+    const horizon = (st.bar + 2) * st.beatsPerBar;
+    for (let k = nextK; k * first.stepBeats < horizon - 1e-9; k++) {
+      const info = sb.stepInfo(voice, k);
+      if (info && info.playable) out.push(compactOf(info));
+    }
+    return out;
+  }
+  eq(st.pv.a, expectedPreview('A', sb.nextA), 'A preview mismatch');
+  eq(st.pv.b, expectedPreview('B', sb.nextB), 'B preview mismatch');
+  eq([st.pv.a[0][0], st.pv.b[0][0]], [sb.nextA, sb.nextB], 'preview starts at next k (no duplicate ghost)');
+  assert(st.pv.a.length > 0 && st.pv.b.length > 0);
+});
+test('Pattern state: panic clears trace/preview; voice off hides its steps; param change refreshes preview', () => {
+  const { sb, display } = loadEngine();
+  setParams(sb, { octaves: 1, startnotes: 2, targetnotes: 2, evolvebars: 1,
+    aon: 0, arate: 2, ashape: 0, agate: 70,
+    bon: 1, brate: 1, bshape: 2, bphase: 0, bgate: 55, velocity: 96, accent: 12 });
+  sb.nowMs = function () { return 0; };
+  sb.noteOn(60, 100, 0); sb.noteOn(67, 100, 0); // ladder [60,67]
+  runTicks(sb, 0, 800);
+  let st = lastState(display);
+  eq([st.running, st.tr.a.length, st.pv.a.length], [1, 0, 0], 'voice A off -> no A history/preview');
+  assert(st.pv.b.length > 0 && st.tr.b.length > 0, 'voice B active');
+  const before = st.pv.b[0][2];
+  sb.bshape(1); // Down: at k=7, A=2 -> idx 0 (60); UpDown before was idx 1 (67)
+  st = lastState(display);
+  eq([before, st.pv.b.length > 0 ? st.pv.b[0][2] : -1], [67, 60], 'param change rebuilds preview immediately');
+  sb.aon(1);
+  st = lastState(display);
+  assert(st.pv.a.length > 0, 'enabling voice A restores its preview');
+  sb.panic();
+  st = lastState(display);
+  eq([st.running, st.tr.a.length, st.tr.b.length, st.pv.a.length, st.pv.b.length, st.k],
+     [0, 0, 0, 0, 0, 0]);
+});
+test('Pattern idle preview: deterministic 2 bars from held chord when not running', () => {
+  const { sb, display } = loadEngine();
+  setParams(sb, { octaves: 1, startnotes: 2, targetnotes: 2, evolvebars: 1, driftbars: 0, driftsteps: 1,
+    aon: 1, arate: 2, ashape: 0, aphase: 0, agate: 70, aoct: 0,
+    bon: 1, brate: 1, bshape: 2, bphase: 0, bgate: 55, boct: 0, velocity: 96, accent: 12 });
+  sb.held[60] = true; sb.held[64] = true;
+  sb.ashape(0); // setter marks preview dirty and forces state while still not running
+  const st = lastState(display);
+  eq([st.running, st.k, st.bar], [0, 2, 0]);
+  eq(st.tr.a.length + st.tr.b.length, 0, 'idle has no history');
+  eq(st.pv.a.length, 16, 'A 1/8 over 2 bars -> 16 steps');
+  eq(st.pv.a.slice(0, 4).map(e => e[2]), [60, 64, 60, 64]);
+  eq([st.pv.b.length, st.pv.b[0][2], st.pv.b[1][2], st.pv.b[0][0], st.pv.b[st.pv.b.length - 1][0]],
+     [32, 60, 64, 0, 31], 'B 1/16 over 2 bars -> 32 steps, horizon excludes beat 8');
+});
+
+// --- 4. cykl powtarzania calej sekwencji
+function cycleOf(params, chord, bpb) {
+  const { sb } = loadEngine();
+  setParams(sb, params);
+  sb.nowMs = function () { return 0; };
+  chord.forEach(p => sb.noteOn(p, 100, 0));
+  if (bpb != null) sb.beatsPerBar = bpb;
+  return sb.sequenceCycle();
+}
+test('sequenceCycle: curated scenarios (prelude + cycle bars)', () => {
+  // Additive + phase: K=9, A*=6, pA=6, pB=10, drift 2/1, 4/4 -> 8 intro + 60 bars
+  eq(cycleOf({ octaves: 2, startnotes: 2, targetnotes: 6, evolvebars: 2, driftbars: 2, driftsteps: 1,
+    aon: 1, arate: 2, ashape: 0, bon: 1, brate: 2, bshape: 2 },
+    [53, 57, 60, 65, 69, 72]), { pre: 8, len: 60 });
+  // Canon: K=4, A*=4, 1/16 Up, drift 1/1 -> cycle 4 bars from bar 0
+  eq(cycleOf({ octaves: 1, startnotes: 4, targetnotes: 4, evolvebars: 1, driftbars: 1, driftsteps: 1,
+    aon: 1, arate: 1, ashape: 0, bon: 1, brate: 1, bshape: 0 },
+    [53, 57, 60, 65]), { pre: 0, len: 4 });
+  // Subtractive: K=9, A*=2, 6->2 every bar, drift 4/1 -> 4 intro + 8 bars
+  eq(cycleOf({ octaves: 2, startnotes: 6, targetnotes: 2, evolvebars: 1, driftbars: 4, driftsteps: 1,
+    aon: 1, arate: 2, ashape: 1, bon: 1, brate: 1, bshape: 4 },
+    [53, 57, 60, 65, 69, 72]), { pre: 4, len: 8 });
+  // K < Target: effective A reaches 4 at bar 4 (not 8); A only, Up4, 1/8 -> 1 bar cycle
+  eq(cycleOf({ octaves: 2, startnotes: 2, targetnotes: 6, evolvebars: 2, driftbars: 0, driftsteps: 1,
+    aon: 1, arate: 2, ashape: 0, bon: 0, brate: 1, bshape: 0 },
+    [60, 64]), { pre: 4, len: 1 });
+  // A only: drift params must not affect the period
+  eq(cycleOf({ octaves: 2, startnotes: 2, targetnotes: 6, evolvebars: 2, driftbars: 1, driftsteps: 3,
+    aon: 1, arate: 2, ashape: 0, bon: 0, brate: 1, bshape: 2 },
+    [53, 57, 60, 65, 69, 72]), { pre: 8, len: 3 });
+  // B only: UpDown2, 1/16, drift off -> 1 bar cycle
+  eq(cycleOf({ octaves: 1, startnotes: 2, targetnotes: 2, evolvebars: 1, driftbars: 0, driftsteps: 1,
+    aon: 0, arate: 2, ashape: 0, bon: 1, brate: 1, bshape: 2 },
+    [60, 64]), { pre: 0, len: 1 });
+  // DriftSteps divisible by pB: drift has no effect mod pB -> canon cycle 1 bar
+  eq(cycleOf({ octaves: 1, startnotes: 4, targetnotes: 4, evolvebars: 1, driftbars: 1, driftsteps: 4,
+    aon: 1, arate: 1, ashape: 0, bon: 1, brate: 1, bshape: 0 },
+    [53, 57, 60, 65]), { pre: 0, len: 1 });
+  // Both voices off / no chord -> null
+  eq(cycleOf({ aon: 0, bon: 0 }, [60, 64]), null);
+  const { sb } = loadEngine();
+  eq(sb.sequenceCycle(), null, 'no chord -> null');
+  // Meter changes the bar grid: 6/8 (bpb=3) for A only Up6, 1/8: 3L/0.5 divisible by 6 -> L=1
+  eq(cycleOf({ octaves: 2, startnotes: 2, targetnotes: 6, evolvebars: 2,
+    aon: 1, arate: 2, ashape: 0, bon: 0 }, [53, 57, 60, 65, 69, 72], 3), { pre: 8, len: 1 });
+  // 7/8 (bpb=3.5): D=3584; rA*pA=1024*? use Up6 1/8 (512*6=3072): gcd(3072,3584)=512 -> L=6
+  eq(cycleOf({ octaves: 2, startnotes: 2, targetnotes: 6, evolvebars: 2,
+    aon: 1, arate: 2, ashape: 0, bon: 0 }, [53, 57, 60, 65, 69, 72], 3.5), { pre: 8, len: 6 });
+});
+test('contourPeriod: matches contourIndex periodicity for all shapes and A', () => {
+  const { sb } = loadEngine();
+  for (let shape = 0; shape < 6; shape++) {
+    for (let A = 1; A <= 12; A++) {
+      const period = sb.contourPeriod(shape, A);
+      for (let k = 0; k < 40; k++) eq(sb.contourIndex(shape, k + period, A), sb.contourIndex(shape, k, A));
+    }
+  }
+});
+test('state carries cyc and recalculates on param/voice/chord changes', () => {
+  const { sb, display } = loadEngine();
+  setParams(sb, { octaves: 2, startnotes: 2, targetnotes: 6, evolvebars: 2, driftbars: 2, driftsteps: 1,
+    aon: 1, arate: 2, ashape: 0, aphase: 0, agate: 70, aoct: 0,
+    bon: 1, brate: 2, bshape: 2, bphase: 0, bgate: 55, boct: 0, velocity: 96, accent: 12 });
+  sb.nowMs = function () { return 0; };
+  [53, 57, 60, 65, 69, 72].forEach(p => sb.noteOn(p, 100, 0));
+  let st = lastState(display);
+  eq(st.cyc, { pre: 8, len: 60 });
+  sb.evolvebars(1);
+  st = lastState(display);
+  eq(st.cyc, { pre: 4, len: 60 }, 'prelude shortens, cycle keeps lcm(3, 20)');
+  sb.aon(0);
+  st = lastState(display);
+  eq(st.cyc, { pre: 4, len: 20 }, 'B only');
+  sb.bon(0);
+  st = lastState(display);
+  eq(st.cyc, null, 'both voices off -> no cycle');
+  sb.bon(1); sb.aon(1);
+  sb.panic();
+  st = lastState(display);
+  eq(st.cyc, null, 'panic clears chord -> no cycle');
+});
+test('sequenceCycle: random configs match brute-force minimality', () => {
+  const { sb } = loadEngine();
+  sb.nowMs = function () { return 0; };
+  let seed = 424242;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x80000000; };
+  const int = (lo, hi) => lo + Math.floor(rnd() * (hi - lo + 1));
+  const meters = [2.5, 3, 3.5, 4];
+  let checked = 0;
+  for (let i = 0; i < 80; i++) {
+    const P = {
+      octaves: int(1, 3), startnotes: int(1, 8), targetnotes: int(1, 8), evolvebars: int(1, 3),
+      driftbars: int(0, 3), driftsteps: int(1, 4),
+      aon: rnd() < 0.8 ? 1 : 0, arate: int(0, 2), ashape: int(0, 4), aphase: int(0, 5),
+      bon: rnd() < 0.8 ? 1 : 0, brate: int(0, 2), bshape: int(0, 4), bphase: int(0, 5)
+    };
+    if (!P.aon && !P.bon) continue;
+    const chord = [int(55, 60), int(62, 67), int(68, 72)];
+    const bpb = meters[int(0, meters.length - 1)];
+    const chordK = sb.buildLadder(chord, P.octaves).length;
+    // Set params; chord via held mutation (no need to start process) -> read sequenceCycle directly.
+    setParams(sb, P);
+    sb.held = {};
+    chord.forEach(p => { sb.held[p] = true; });
+    sb.beatsPerBar = bpb;
+    const cyc = sb.sequenceCycle();
+    assert(cyc, 'expected cycle');
+    const A = Math.min(chordK, P.targetnotes);
+    // Verify formula at L: compare contour indices at k and k+n for every active voice over >= 4 cycles.
+    for (const voice of ['A', 'B']) {
+      if (voice === 'A' && !P.aon) continue;
+      if (voice === 'B' && !P.bon) continue;
+      const rateIdx = voice === 'A' ? P.arate : P.brate;
+      const shape = voice === 'A' ? P.ashape : P.bshape;
+      const r = sb.RATES ? sb.RATES[rateIdx] : [0.125, 0.25, 0.5, 1, 2][rateIdx];
+      const T = cyc.len * bpb;
+      const n = Math.round(T / r);
+      assert(Math.abs(T / r - n) < 1e-7, 'period must align with step grid');
+      const k0 = Math.ceil((cyc.pre * bpb) / r - 1e-9);
+      const span = 4 * n + 4 * sb.contourPeriod(shape, A) + 8;
+      for (let k = k0; k < k0 + span; k++) {
+        const b1 = Math.floor((k * r) / bpb + 1e-9);
+        const b2 = Math.floor(((k + n) * r) / bpb + 1e-9);
+        assert.strictEqual(Math.min(chordK, sb.activeCountAtBar(b1)), Math.min(chordK, sb.activeCountAtBar(b2)),
+          'effective active count must repeat');
+        const ph1 = voice === 'A' ? P.aphase : P.bphase + sb.driftAtBar(b1);
+        const ph2 = voice === 'A' ? P.aphase : P.bphase + sb.driftAtBar(b2);
+        assert.strictEqual(sb.contourIndex(shape, k + ph1, A), sb.contourIndex(shape, k + n + ph2, A),
+          `contour not periodic at k=${k}, voice ${voice}`);
+      }
+    }
+    checked++;
+  }
+  assert(checked >= 60, 'enough random configs, got ' + checked);
+  sb.panic();
+});
+
 console.log('\n' + passed + ' passed, ' + failures.length + ' failed');
 if (failures.length) { failures.forEach(f => console.log(' - ' + f)); process.exit(1); }
