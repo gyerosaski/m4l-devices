@@ -4,8 +4,10 @@ Native-first UI for Live 12:
 - 22 native live.* parameters (14 dials, 4 menus, 2 tabs, 2 toggles) with native
   labels, values and units,
 - no fixed colors on native controls; Process/Output use Live's neutral default theme,
-  Voice A / Voice B use dynamic theme accents (live_scale_awareness / _alt),
-- LCD chrome/status (active view tab label, Run status) uses live_lcd_control_fg,
+  Voice A / Voice B use dynamic theme accents (live_lcd_control_fg / _alt),
+- LCD chrome/status that would collide with Voice A yellow (active view tab
+  label, Run status, bar counter) uses neutral LCD greys instead
+  (live_lcd_title / live_lcd_control_fg_zombie),
 - one read-only v8ui hero (metamorphosis_hero.js) drawing only the Ladder/Pattern
   LCD well with max.getcolor() live theme tokens,
 - flat, non-parameter Ladder/Pattern view buttons (the active tab gets a persistent
@@ -39,11 +41,13 @@ SHAPE_OPTIONS = ["Up", "Down", "UpDown", "DownUp", "OutIn", "InOut",
                  "Trill", "Wave", "Rock", "Pedal", "Fifth", "Block"]
 
 # Dynamic Live theme accents (fallbacks match the Default theme LCD colours).
-# LCD chrome/status (active view tab, Run status) stays on live_lcd_control_fg;
-# Voice A has its own violet hue so orange no longer means both "chrome" and "Voice A".
-CHROME_ACCENT = ("live_lcd_control_fg", [1.0, 0.678431, 0.337255, 1.0])
+# Voice A is Live's yellow/orange LCD accent (live_lcd_control_fg); Voice B is
+# cyan (live_lcd_control_fg_alt). Where that yellow would collide with chrome or
+# status, neutral LCD greys are used instead: live_lcd_title (bright) and
+# live_lcd_control_fg_zombie (dim) for the view tab; live_lcd_title for footer
+# status in the hero.
 ACCENTS = {
-    "A": ("live_scale_awareness", [0.709804, 0.584314, 0.988235, 1.0]),
+    "A": ("live_lcd_control_fg", [1.0, 0.678431, 0.337255, 1.0]),
     "B": ("live_lcd_control_fg_alt", [0.011765, 0.764706, 0.835294, 1.0]),
     # Process/Output stay neutral grey in every theme (not Live's cyan default arc).
     "N": ("live_control_fg_off_zombie", [0.42, 0.42, 0.42, 1.0]),
@@ -515,10 +519,12 @@ class Patcher:
             "activebgoncolor": ("live_lcd_bg", LCD_BG_FALLBACK),
             "bordercolor": ("live_lcd_bg", LCD_BG_FALLBACK),
             "focusbordercolor": ("live_lcd_bg", LCD_BG_FALLBACK),
-            "textcolor": ("live_lcd_title", [0.71, 0.71, 0.71, 1.0]),
-            "activetextcolor": ("live_lcd_title", [0.71, 0.71, 0.71, 1.0]),
-            "textoffcolor": ("live_lcd_title", [0.71, 0.71, 0.71, 1.0]),
-            "activetextoncolor": (CHROME_ACCENT[0], CHROME_ACCENT[1]),
+            # Neutral greys instead of yellow (which belongs to Voice A):
+            # dim LCD zombie grey when off, bright LCD title when on + hero frame.
+            "textcolor": ("live_lcd_control_fg_zombie", [0.549, 0.549, 0.549, 1.0]),
+            "activetextcolor": ("live_lcd_control_fg_zombie", [0.549, 0.549, 0.549, 1.0]),
+            "textoffcolor": ("live_lcd_control_fg_zombie", [0.549, 0.549, 0.549, 1.0]),
+            "activetextoncolor": ("live_lcd_title", [0.71, 0.71, 0.71, 1.0]),
         }
         b = {
             "annotation": body,
@@ -662,9 +668,10 @@ def build() -> dict:
                 "live_lcd_control_fg_alt", ACCENTS["B"][1], 2.0)
 
     # 5) Flat, non-parameter Ladder / Pattern radio tabs in the hero header.
-    #    They are live.text toggles (mode 1): the active one turns its label to the
-    #    LCD accent colour (no underline in the hero); clicking the active tab again
-    #    restores its on-state instead of leaving both tabs off.
+    #    They are live.text toggles (mode 1): the active one turns its label to
+    #    the neutral bright LCD title and gets a hero-drawn frame; the inactive
+    #    one stays dim neutral. Clicking the active tab again restores its
+    #    on-state instead of leaving both tabs off.
     p.view_button("view_ladder", "Ladder", [16.0, 14.0, 56.0, 18.0], "viewladder")
     p.view_button("view_pattern", "Pattern", [76.0, 14.0, 56.0, 18.0], "viewpattern")
     prep_ladder = p.prepend("viewladder")
@@ -693,7 +700,7 @@ def build() -> dict:
     p.connect(sel_pattern, 1, prep_pattern, 0)
     p.connect(prep_ladder, 0, hero, 0)
     p.connect(prep_pattern, 0, hero, 0)
-    # Initial radio state on device load: Ladder on (accent label), Pattern off.
+    # Initial radio state on device load: Ladder on (bright label + frame), Pattern off.
     # live.thisdevice bang -> delay 30 waits until the live.text boxes/colours exist
     # (loadbang does not fire in an M4L device; verified in Live 12.4.17).
     init_delay = p.newobj("delay 30", [1180.0, 630.0, 70.0, 20.0], 1, 1, [""], "view_init_delay")
@@ -895,12 +902,12 @@ def validate(patcher: dict) -> None:
                 f"neutral control {name} must use the neutral grey dynamic arc ({key})"
         bad = [k for k in COLOR_KEYS if k in b and k not in ("dialcolor", "activedialcolor")]
         assert not bad, f"neutral control {name} has unexpected color overrides: {bad}"
-    for prefix, token in (("A", "live_scale_awareness"), ("B", "live_lcd_control_fg_alt")):
+    for prefix, token in (("A", "live_lcd_control_fg"), ("B", "live_lcd_control_fg_alt")):
         for short, key in ((prefix + " On", "bgoncolor"), (prefix + " Rate", "tricolor"),
                            (prefix + " Shape", "tricolor"), (prefix + " Phase", "dialcolor"),
                            (prefix + " Gate", "dialcolor"), (prefix + " Octave", "dialcolor")):
             assert _theme_expr(controls_by_short[short], key) == "themecolor." + token, short
-    for short, token in (("A Rate Mode", "live_scale_awareness"), ("B Rate Mode", "live_lcd_control_fg_alt")):
+    for short, token in (("A Rate Mode", "live_lcd_control_fg"), ("B Rate Mode", "live_lcd_control_fg_alt")):
         b = controls_by_short[short]
         assert b["maxclass"] == "live.tab" and b["saved_attribute_attributes"]["valueof"]["parameter_enum"] == RATE_MODE_OPTIONS
         assert _theme_expr(b, "bgoncolor") == "themecolor." + token, short
@@ -997,7 +1004,7 @@ def validate(patcher: dict) -> None:
         "process/output separator must be a 1x45 vertical line centred in the Drift Steps / Velocity gap"
     assert _theme_expr(sep, "linecolor") == "themecolor.live_surface_frame" and sep["border"] == 1.0 and sep["ignoreclick"] == 1, \
         "process/output separator must be neutral, 1 px and click-through"
-    for key, y, token in (("bar_voice_a", 61.0, "live_scale_awareness"),
+    for key, y, token in (("bar_voice_a", 61.0, "live_lcd_control_fg"),
                           ("bar_voice_b", 113.0, "live_lcd_control_fg_alt")):
         b = lines[key]
         assert b["orientation"] == 0 and b["presentation_rect"][1:] == [y, 2.0, 45.0], f"bad voice bar: {key}"
@@ -1043,9 +1050,13 @@ def validate(patcher: dict) -> None:
         for key in ("bgcolor", "activebgcolor", "bgoncolor", "activebgoncolor", "bordercolor", "focusbordercolor"):
             assert _theme_expr(b, key) == "themecolor.live_lcd_bg", \
                 f"view button must blend into the hero well ({key}): {bid}"
-        assert _theme_expr(b, "textcolor") == "themecolor.live_lcd_title"
-        assert _theme_expr(b, "activetextoncolor") == "themecolor.live_lcd_control_fg", \
-            f"active view label must use the LCD chrome accent colour: {bid}"
+        for key in ("textcolor", "activetextcolor", "textoffcolor"):
+            assert _theme_expr(b, key) == "themecolor.live_lcd_control_fg_zombie", \
+                f"inactive view label must use the dim neutral LCD grey ({key}): {bid}"
+        assert _theme_expr(b, "activetextoncolor") == "themecolor.live_lcd_title", \
+            f"active view label must use the bright neutral LCD title, not Voice A yellow: {bid}"
+        assert _theme_expr(b, "activetextoncolor") != "themecolor.live_lcd_control_fg", \
+            f"active view label must not collide with Voice A yellow: {bid}"
         assert not any(k in b for k in COLOR_KEYS if not _theme_expr(b, k).startswith("themecolor.")), \
             f"view button has fixed colors: {bid}"
         title = b.get("annotation_name") or ""

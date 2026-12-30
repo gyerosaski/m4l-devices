@@ -2,9 +2,10 @@
 // Draws only the LCD well. Every colour is read from the active Live theme in paint()
 // (max.getcolor("live_...")); fixed values below are fallbacks used outside Live.
 // Colors (all read via max.getcolor in paint()):
-//   Voice A = live_scale_awareness (violet, fallback below)
+//   Voice A = live_lcd_control_fg (yellow, fallback below)
 //   Voice B = live_lcd_control_fg_alt (cyan)
-//   LCD chrome/status (footer Run dot, bar counter) = live_lcd_control_fg (orange)
+//   LCD chrome/status (footer Run dot, bar counter) = live_lcd_title (neutral grey),
+//   so the chrome grey never collides with Voice A yellow.
 // Inputs: "state <json>" from the engine, "viewladder"/"viewpattern" from the flat
 // view buttons, and a bang from live.colors on theme changes.
 autowatch = 0;
@@ -53,15 +54,18 @@ var S = {
   view: "ladder", lad: [], cyc: null, tr: { a: [], b: [] }, pv: { a: [], b: [] }
 };
 
+// Last non-zero ladder length seen while the process runs: keeps the ladder
+// visible if a state frame momentarily lacks k/lad during playback.
+var lastLadderK = 0;
+
 // Fallbacks are used only when max.getcolor is unavailable (outside Live).
 // Inside Live every token resolves from the active Live theme in paint().
 var FALLBACK = {
   lcd_bg: [0.094, 0.094, 0.094, 1.0],
   lcd_frame: [0.243, 0.243, 0.243, 1.0],
-  lcd_fg: [0.710, 0.584, 0.988, 1.0],      // Voice A: live_scale_awareness
+  lcd_fg: [1.0, 0.678, 0.337, 1.0],       // Voice A: live_lcd_control_fg (yellow)
   lcd_alt: [0.012, 0.765, 0.835, 1.0],     // Voice B: live_lcd_control_fg_alt
-  lcd_accent: [1.0, 0.678, 0.337, 1.0],    // LCD chrome/status: live_lcd_control_fg
-  lcd_title: [0.71, 0.71, 0.71, 1.0],
+  lcd_title: [0.71, 0.71, 0.71, 1.0],      // neutral chrome/status grey: live_lcd_title
   scale_text: [0.525, 0.525, 0.525, 1.0],
   grid: [0.714, 0.714, 0.714, 0.247]
 };
@@ -89,9 +93,8 @@ function rgba(c, a) {
 function buildPalette() {
   var bg = token("lcd_bg", "lcd_bg");
   var frame = token("lcd_frame", "lcd_frame");
-  var fg = token("scale_awareness", "lcd_fg");
+  var fg = token("lcd_control_fg", "lcd_fg");
   var alt = token("lcd_control_fg_alt", "lcd_alt");
-  var accent = token("lcd_control_fg", "lcd_accent");
   var title = token("lcd_title", "lcd_title");
   var scale = token("display_scale_text", "scale_text");
   var grid = token("spectrum_grid_lines", "grid");
@@ -100,7 +103,6 @@ function buildPalette() {
     frame: frame,
     fg: fg,
     alt: alt,
-    accent: accent,
     title: title,
     scale: scale,
     grid: grid,
@@ -257,6 +259,9 @@ function drawEmptyMessage(msg) {
 function drawLadderBody() {
   var x0 = LAD.x0, x1 = LAD.x1, y = LAD.blockY, bh = LAD.blockH;
   var K = Math.round(Number(S.k)) || 0;
+  if (!(K > 0) && S.lad && S.lad.length) K = S.lad.length;
+  if (K > 0) lastLadderK = K;
+  else if (S.running && lastLadderK > 0) K = lastLadderK;
   // Same empty-state language as Pattern: no chord yet, or both voices off.
   if (!(K > 0)) {
     drawEmptyMessage("Hold a chord");
@@ -383,7 +388,8 @@ function drawPatternBody() {
   var all = allA.concat(allB);
 
   if (!all.length) {
-    drawEmptyMessage(Number(S.k) > 0 ? "Voices off" : "Hold a chord");
+    var kNow = Math.round(Number(S.k)) || (S.lad && S.lad.length ? S.lad.length : 0);
+    drawEmptyMessage(kNow > 0 ? "Voices off" : "Hold a chord");
     return;
   }
 
@@ -478,14 +484,15 @@ function drawPatternBody() {
 function drawFooter() {
   line(10.0, RULE_Y, HERO_W - 10.0, RULE_Y, COL.edge, 1.0);
   if (S.running) {
-    dot(13.0, FOOT_DOT_Y, 2.6, COL.accent);
+    // Chrome/status stays neutral grey so it never collides with Voice A yellow.
+    dot(13.0, FOOT_DOT_Y, 2.6, COL.title);
     text(20.0, FOOT_Y, "Run", COL.text, 9.2, F_BOLD);
     text(46.0, FOOT_Y, "·  " + S.bpm + " BPM", COL.label, 9.2, F_REG);
     // Sequence bar counter (intro k/pre or bar c/L) replaces the old beat readout.
     var lab = cycleBarLabel(S.bar);
     var fs = 9.2;
     if (textWidth(lab, fs, F_BOLD) > 118) fs = 8.4;
-    text(HERO_W - 10.0, FOOT_Y, lab, COL.accent, fs, F_BOLD, "right");
+    text(HERO_W - 10.0, FOOT_Y, lab, COL.title, fs, F_BOLD, "right");
   } else {
     dot(13.0, FOOT_DOT_Y, 2.6, COL.dim);
     text(20.0, FOOT_Y, "Idle", COL.label, 9.2, F_BOLD);
