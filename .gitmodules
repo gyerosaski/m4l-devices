@@ -1,0 +1,12 @@
+[submodule "devices/CueSampler"]
+	path = devices/CueSampler
+	url = ../CueSampler.git
+	branch = main
+[submodule "devices/Metamorphosis"]
+	path = devices/Metamorphosis
+	url = ../Metamorphosis.git
+	branch = main
+[submodule "devices/ReMixturTrautonium"]
+	path = devices/ReMixturTrautonium
+	url = ../ReMixturTrautonium.git
+	branch = main

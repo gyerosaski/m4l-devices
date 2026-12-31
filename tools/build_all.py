@@ -23,6 +23,7 @@ def main(argv: list[str]) -> int:
         scripts = [s for s in scripts if s.parent.name.lower() in wanted]
     if not scripts:
         print(f"No devices found in {DEVICES_DIR}" + (f" matching {wanted}" if wanted else ""))
+        print("If this is a fresh clone, initialize submodules first: git submodule update --init --recursive")
         return 1
 
     failed: list[str] = []

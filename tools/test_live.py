@@ -52,6 +52,7 @@ def main(argv: list[str]) -> int:
         checks = [c for c in checks if c.parents[2].name.lower() in {w.lower() for w in wanted}]
     if not checks:
         print("No in-Live checks found" + (f" for {wanted}" if wanted else ""))
+        print("If this is a fresh clone, initialize submodules first: git submodule update --init --recursive")
         return 1
 
     env = dict(os.environ)

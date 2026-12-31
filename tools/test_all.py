@@ -29,6 +29,7 @@ def main(argv: list[str]) -> int:
         tests = [t for t in tests if t.parent.name.lower() in wanted]
     if not tests:
         print(f"No tests found in {DEVICES_DIR}" + (f" matching {wanted}" if wanted else ""))
+        print("If this is a fresh clone, initialize submodules first: git submodule update --init --recursive")
         return 1
 
     failed: list[str] = []
