@@ -24,22 +24,34 @@ def main(argv: list[str]) -> int:
         print("ERROR: node not found in PATH")
         return 1
 
-    tests = sorted(DEVICES_DIR.glob("*/test_*.js"))
+    shared_tests = sorted((ROOT / "shared").glob("**/test_*.js")) if (ROOT / "shared").is_dir() else []
+    device_tests = sorted(DEVICES_DIR.glob("*/test_*.js"))
     if wanted:
-        tests = [t for t in tests if t.parent.name.lower() in wanted]
+        device_tests = [t for t in device_tests if t.parent.name.lower() in wanted]
+    tests = shared_tests + device_tests
     if not tests:
-        print(f"No tests found in {DEVICES_DIR}" + (f" matching {wanted}" if wanted else ""))
+        print(f"No tests found in {DEVICES_DIR} or shared/" + (f" matching {wanted}" if wanted else ""))
         print("If this is a fresh clone, initialize submodules first: git submodule update --init --recursive")
         return 1
 
     failed: list[str] = []
+    sync_script = ROOT / "tools" / "sync_live_ui.py"
+    if sync_script.is_file():
+        print("==> tools/sync_live_ui.py --check", flush=True)
+        result = subprocess.run([sys.executable, str(sync_script), "--check"], cwd=str(ROOT))
+        if result.returncode != 0:
+            failed.append("tools/sync_live_ui.py --check")
     for test in tests:
-        print(f"==> {test.relative_to(ROOT)}", flush=True)
+        try:
+            label = str(test.relative_to(ROOT))
+        except ValueError:
+            label = test.name
+        print(f"==> {label}", flush=True)
         result = subprocess.run([node, str(test)], cwd=str(test.parent))
         if result.returncode != 0:
-            failed.append(str(test.relative_to(ROOT)))
+            failed.append(label)
 
-    print(f"\nPassed {len(tests) - len(failed)}/{len(tests)} test file(s).")
+    print(f"\nPassed {len(tests) - len([f for f in failed if f != 'tools/sync_live_ui.py --check'])}/{len(tests)} test file(s)")
     if failed:
         print("FAILED: " + ", ".join(failed))
         return 1

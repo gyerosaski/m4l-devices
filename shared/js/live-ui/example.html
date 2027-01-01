@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live UI — minimalny przykład</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="live-ui.css">
+<style>
+  html, body { margin: 0; background: #07090d; color: #e9edf5; font: 14px/1.5 system-ui, sans-serif; }
+  .wrap { max-width: 760px; margin: 24px auto; padding: 0 16px; }
+  .arena { width: 100%; display: flex; justify-content: center; }
+  #rolls { margin-top: 12px; padding: 12px; border: 1px solid rgba(255,255,255,.12); border-radius: 10px; color: rgba(233,237,245,.6); }
+</style>
+</head><body>
+<div class="wrap">
+  <h1>Live UI — przykład</h1>
+  <div class="arena" id="arena"><div class="live-ui-viewport" id="deviceViewport"><div id="device"></div></div></div>
+  <div id="rolls">Wzorcowy element szerokości (tu: piano roll) — panel skaluje się do jego szerokości.</div>
+</div>
+<script src="live-ui-theme.js"></script>
+<script src="live-ui-draw.js"></script>
+<script src="live-ui-display.js"></script>
+<script src="live-ui-device.js"></script>
+<script>
+(function () {
+  var UI = window.LiveUI;
+  var W = 420, H = 168;
+  var CUTOFF = { rect: [8, 8, 48, 47], label: 'Cutoff', accent: 'A', min: 0, max: 100, def: 50 };
+  var RESO = { rect: [71, 8, 48, 47], label: 'Reso', accent: 'A', min: 0, max: 100, def: 35 };
+  var MODE = { rect: [132, 25, 80, 20], options: ['Lowpass', 'Highpass', 'Bandpass'], accent: 'A' };
+  var SYNC = { rect: [226, 23, 22, 22], accent: 'A' };
+  var params = { cutoff: 50, reso: 35, mode: 0, sync: 1 };
+  var lcd = { x: 264, y: 8, w: 148, h: 152 };
+  var lcdViews = [{ id: 'main', label: 'Main', rect: [8, 6, 48, 18], ariaLabel: 'Widok główny' }];
+
+  function renderPanel(ctx, p) {
+    UI.fillRectColor(ctx, 0, 0, W, H, UI.rgb(UI.COLORS.bg));
+    UI.drawSeparator(ctx, [256, 8, 2, 47]);
+    UI.drawDial(ctx, CUTOFF, p.cutoff, { colors: UI.COLORS });
+    UI.drawDial(ctx, RESO, p.reso, { colors: UI.COLORS });
+    UI.drawComment(ctx, [132, 11, 80, 14], 'Mode', { size: 9.5, weight: 400, pad: 4.5, baseline: 11 });
+    UI.drawMenu(ctx, MODE.rect, { text: MODE.options[p.mode], accent: MODE.accent });
+    UI.drawToggle(ctx, SYNC.rect, !!p.sync, SYNC.accent);
+    UI.drawComment(ctx, [226, 50, 40, 14], 'Sync', { size: 9.5, weight: 400, pad: 4.5, baseline: 11 });
+  }
+
+  function renderLcd(ctx, state) {
+    var C = UI.lcdPalette();
+    UI.drawWell(ctx, lcd.w, lcd.h, C);
+    UI.drawTabFrame(ctx, { x: lcdViews[0].rect[0], y: lcdViews[0].rect[1], w: lcdViews[0].rect[2], h: lcdViews[0].rect[3] }, C);
+    UI.line(ctx, 10, 30.5, lcd.w - 10, 30.5, UI.rgb(C.edge), 1);
+    UI.text(ctx, 'Main', lcdViews[0].rect[0] + lcdViews[0].rect[2] / 2, 18.4, UI.rgb(C.title), 9.6, 400, 'center');
+    UI.text(ctx, 'Cutoff ' + state.cutoff + ' / Reso ' + state.reso, lcd.w / 2, 84, C.muted, 9.2, 400, 'center');
+    UI.drawLcdFooter(ctx, {
+      width: lcd.w, ruleY: 131.5,
+      dot: { x: 13, y: 140.5, r: 2.6, color: UI.rgb(C.title) },
+      items: [{ text: 'Run', x: 20, y: 142.5, color: UI.rgb(C.title), size: 9.2, weight: 500 }]
+    }, C);
+  }
+
+  var device = new UI.Device({
+    el: document.getElementById('device'),
+    viewport: document.getElementById('deviceViewport'),
+    arena: document.getElementById('arena'),
+    width: W, height: H,
+    lcd: [lcd.x, lcd.y, lcd.w, lcd.h], lcdZoneId: 'lcd',
+    params: params,
+    controls: {
+      dials: [
+        { key: 'cutoff', rect: CUTOFF.rect, label: CUTOFF.label, accent: 'A', min: 0, max: 100, def: 50 },
+        { key: 'reso', rect: RESO.rect, label: RESO.label, accent: 'A', min: 0, max: 100, def: 35 }
+      ],
+      menus: [{ key: 'mode', rect: MODE.rect, options: MODE.options, accent: 'A', def: 0, label: 'Mode' }],
+      tabs: [],
+      toggles: [{ key: 'sync', rect: SYNC.rect, accent: 'A', def: 1, label: 'Sync' }]
+    },
+    zones: [{ id: 'lcd', region: [lcd.x, lcd.y, lcd.w, lcd.h] }],
+    lcdViews: lcdViews, initialLcdView: 'main',
+    fitTo: '#rolls',
+    renderPanel: renderPanel,
+    renderLcd: function (ctx, state) {
+      var s = {};
+      if (state) for (var k in state) if (Object.prototype.hasOwnProperty.call(state, k)) s[k] = state[k];
+      s.cutoff = params.cutoff; s.reso = params.reso;
+      renderLcd(ctx, s);
+    },
+    formatValue: function (key, val) {
+      if (key === 'sync') return val ? 'On' : 'Off';
+      if (key === 'mode') return MODE.options[val];
+      return String(val) + ' %';
+    },
+    infoForControl: function (key) {
+      return { kicker: 'Info View', title: key, body: 'Przykładowy opis parametru.' };
+    },
+    infoForView: function (id) { return { kicker: 'Widok', title: 'LCD', body: 'Przykładowy widok LCD.' }; },
+    fonts: ['400 10px "Roboto"', '600 10px "Roboto"', '700 10px "Roboto"'],
+    onParamChange: function (key, val) {
+      params[key] = val;
+      device.drawLcd({});
+    }
+  });
+  device.drawLcd({});
+  window.demoDevice = device;
+}());
+</script>
+</body></html>

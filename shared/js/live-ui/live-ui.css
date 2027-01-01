@@ -1,0 +1,94 @@
+/* Live UI — współdzielone style repliki urządzenia, popovera i tooltipa.
+   Klasa .live-ui-device renderuje panel na kanwie; kontrolki DOM są przezroczyste. */
+
+.live-ui-viewport {
+  position: relative; overflow: hidden; background: #343434; border-radius: 0; max-width: 100%;
+}
+.live-ui-viewport[data-focus] {
+  box-shadow: 0 0 0 1.5px rgba(123, 156, 255, .65), 0 0 34px rgba(123, 156, 255, .22);
+}
+.live-ui-device {
+  position: relative; background: #343434; color: #d8d8d8; transform-origin: 0 0;
+  font-family: "Roboto", "Segoe UI", Arial, sans-serif; line-height: 1; user-select: none; overflow: hidden;
+}
+.live-ui-panel-canvas { position: absolute; left: 0; top: 0; display: block; z-index: 0; pointer-events: none; }
+
+.live-ui-zone { position: absolute; z-index: 1; background: transparent; cursor: zoom-in; }
+.live-ui-zone.is-hot { box-shadow: inset 0 0 0 1.5px rgba(123, 156, 255, .8); }
+
+.live-ui-lcd-layer { position: absolute; z-index: 2; cursor: zoom-in; }
+.live-ui-lcd-canvas { position: absolute; left: 0; top: 0; display: block; cursor: zoom-in; border-radius: 4px; }
+.live-ui-lcd-layer.is-hot .live-ui-lcd-canvas { outline: 1.5px solid rgba(123, 156, 255, .85); outline-offset: -1px; }
+.live-ui-lcd-tab {
+  position: absolute; z-index: 3; padding: 0; border: 0; border-radius: 0; background: transparent;
+  color: transparent; cursor: pointer; font-size: 0;
+}
+.live-ui-lcd-tab:focus-visible { outline: 1.5px solid #7b9cff; outline-offset: -1px; }
+
+.live-ui-caption { position: absolute; z-index: 2; display: block; background: transparent; cursor: zoom-in; }
+
+.live-ui-ctl {
+  position: absolute; z-index: 3; margin: 0; padding: 0; border: 0; background: transparent;
+  color: transparent; font: inherit;
+}
+.live-ui-ctl.is-coach {
+  z-index: 7; box-shadow: 0 0 0 1.5px rgba(123, 156, 255, .95), 0 0 16px rgba(123, 156, 255, .38);
+  background: rgba(123, 156, 255, .09); border-radius: 4px;
+}
+.live-ui-dial { border-radius: 4px; cursor: ns-resize; touch-action: none; }
+.live-ui-dial:focus-visible, .live-ui-menu-btn:focus-visible, .live-ui-seg-btn:focus-visible, .live-ui-toggle-ctl:focus-visible {
+  outline: 1.5px solid #7b9cff; outline-offset: -1px;
+}
+.live-ui-menu-btn {
+  position: relative; display: block; width: 100%; height: 100%; padding: 0; border: 0;
+  background: transparent; color: transparent; cursor: pointer;
+}
+.live-ui-menu-btn:focus-visible { outline-offset: -2px; }
+.live-ui-seg-ctl { display: block; }
+.live-ui-seg-btn {
+  position: absolute; top: 0; height: 100%; padding: 0; border: 0; background: transparent;
+  color: transparent; cursor: pointer;
+}
+.live-ui-seg-btn:focus-visible { outline-offset: -2px; }
+.live-ui-toggle-ctl { padding: 0; border: 0; background: transparent; color: transparent; cursor: pointer; }
+
+/* portaled menu */
+.live-ui-popover {
+  position: fixed; z-index: 2200; display: flex; flex-direction: column; padding: 4px; border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, .16); background: #10141c; box-shadow: 0 18px 48px rgba(0, 0, 0, .65);
+  max-height: 310px; overflow-y: auto; font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+.live-ui-popover-opt {
+  display: block; width: 100%; text-align: left; padding: 7px 9px; border: 0; border-radius: 6px;
+  background: transparent; color: rgba(233, 237, 245, .82); font: 500 12.5px/1.25 "Inter", "Segoe UI", system-ui, sans-serif;
+  cursor: pointer; white-space: nowrap;
+}
+.live-ui-popover-opt:hover, .live-ui-popover-opt:focus-visible { background: rgba(123, 156, 255, .14); color: #fff; outline: none; }
+.live-ui-popover-opt.is-selected { background: rgba(123, 156, 255, .2); color: #fff; font-weight: 600; }
+.live-ui-popover.live-ui-accent-A .live-ui-popover-opt.is-selected { background: rgba(245, 173, 85, .18); }
+.live-ui-popover.live-ui-accent-B .live-ui-popover-opt.is-selected { background: rgba(3, 195, 213, .18); }
+
+/* tooltip (Info View / podpowiedzi) */
+.live-ui-tooltip {
+  position: fixed; z-index: 3000; left: 0; top: 0; max-width: min(340px, calc(100vw - 16px)); padding: 13px 15px;
+  border-radius: 12px; background: #0c0e14; border: 1px solid rgba(123, 156, 255, .5);
+  box-shadow: 0 16px 46px rgba(0, 0, 0, .72), 0 0 26px rgba(123, 156, 255, .14);
+  opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .18s ease, visibility .18s ease;
+  --live-ui-accent: #7b9cff; --live-ui-text-2: rgba(233, 237, 245, .82); --live-ui-text-3: rgba(233, 237, 245, .56);
+  --live-ui-mono: "Space Mono", "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif; text-align: left; line-height: 1.5;
+}
+.live-ui-tooltip.is-on { opacity: 1; visibility: visible; }
+.live-ui-tooltip::before {
+  content: ''; position: absolute; width: 10px; height: 10px; background: #0c0e14;
+  border: 1px solid rgba(123, 156, 255, .5); transform: rotate(45deg);
+}
+.live-ui-tooltip[data-side="top"]::before { top: -6px; left: calc(var(--caret, 24px) - 6px); border-right: 0; border-bottom: 0; }
+.live-ui-tooltip[data-side="bottom"]::before { bottom: -6px; left: calc(var(--caret, 24px) - 6px); border-top: 0; border-left: 0; }
+.live-ui-tooltip[data-side="left"]::before { left: -6px; top: calc(var(--caret, 24px) - 6px); border-top: 0; border-right: 0; }
+.live-ui-tooltip[data-side="right"]::before { right: -6px; top: calc(var(--caret, 24px) - 6px); border-bottom: 0; border-left: 0; }
+.live-ui-tooltip .tip-kicker { margin-bottom: 6px; color: var(--live-ui-accent); font: 600 9.5px/1.3 var(--live-ui-mono); letter-spacing: .08em; text-transform: uppercase; }
+.live-ui-tooltip h3 { margin: 0 0 6px; color: #f5f7fc; font-size: 15px; line-height: 1.25; font-weight: 650; }
+.live-ui-tooltip p { margin: 0; color: var(--live-ui-text-2); font-size: 12.8px; line-height: 1.55; }
+.live-ui-tooltip .tip-meta { margin-top: 8px; color: var(--live-ui-text-3); font: 10.5px/1.45 var(--live-ui-mono); }
+.live-ui-tooltip .tip-hint { margin-top: 8px; padding-top: 7px; border-top: 1px solid rgba(255, 255, 255, .08); color: #b8c7ff; font-size: 11.5px; line-height: 1.45; }

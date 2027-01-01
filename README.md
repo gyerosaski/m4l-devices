@@ -22,10 +22,21 @@ m4l-devices/                          # hub: README, narzędzia, wskaźniki subm
 │     ├─ ThemeTile.amxd / .maxpat     # produkt buildu
 │     ├─ screenshots/                 # dark.png, light.png, infoview.png (dowód z Live 12.4.17)
 │     └─ README.md
-└─ tools/
-   ├─ build_all.py                    # buduje wszystkie devices/*/build_device.py
-   ├─ test_all.py                     # uruchamia wszystkie devices/*/test_*.js
-   └─ test_live.py                    # uruchamia devices/*/tests/live/*-check.js w działającym Live
+├─ shared/
+│  └─ js/
+│     └─ live-ui/                      # wspólny UI kit dokumentacji (canvas/LCD/kontrolki DOM/zoom/font)
+│        ├─ live-ui-theme.js           # paleta natywnych kontrolek Live 12 + LCD
+│        ├─ live-ui-draw.js            # prymitywy Canvas 2D + drawDial/drawMenu/drawTab/drawToggle/...
+│        ├─ live-ui-display.js         # LCD: well, siatka, nuty, playhead, stopka
+│        ├─ live-ui-device.js          # LiveUI.Device (skalowanie, zoom, overlay, tooltip) + Tooltip
+│        ├─ live-ui.css, fonts.css, fonts/  # style repliki + osadzony Roboto (Apache 2.0)
+│        ├─ example.html, README.md    # minimalny przykład i API
+│        └─ test_live_ui.js            # testy jednostkowe pakietu (Node)
+├─ tools/
+│  ├─ build_all.py                    # buduje wszystkie devices/*/build_device.py
+│  ├─ test_all.py                     # shared/**/test_*.js + sync_live_ui --check + devices/*/test_*.js
+│  ├─ sync_live_ui.py                 # kopiuje shared/js/live-ui do docs/vendor/live-ui w device'ach (+ --check)
+│  └─ test_live.py                    # uruchamia devices/*/tests/live/*-check.js w działającym Live
 ```
 
 Każde repozytorium device'a ma w katalogu głównym swoją zawartość (`<Nazwa>.amxd`,
@@ -61,10 +72,28 @@ Testy w Live korzystają z forka harnessu:
 (patrz `docs/windows.md` w forku). Dev buildy: `python devices\CueSampler\build_device.py --dev`
 (`CueSampler YYYY.MM.DD.N.amxd`, ignorowane w repo CueSamplera).
 
-Przyszłe wspólne moduły (jeśli będą potrzebne) trafiają do `shared/python/` lub
-`shared/js/`. Pamiętaj: pliki `node.script`/`jsui` ładowane przez Live **muszą leżeć
-w tym samym folderze co `.amxd`** — więc device ma być samowystarczalny, a wspólny kod
-albo się importuje/dołącza przy buildzie, albo jest duplikowany świadomie.
+Wspólne moduły trafiają do `shared/python/` lub `shared/js/`. Pamiętaj: pliki
+`node.script`/`jsui` ładowane przez Live **muszą leżeć w tym samym folderze co `.amxd`** —
+więc device ma być samowystarczalny, a wspólny kod albo się importuje/dołącza przy buildzie,
+albo jest duplikowany świadomie.
+
+### `shared/js/live-ui/` — wspólny UI kit interaktywnej dokumentacji
+
+Pakiet do replik paneli urządzeń Live 12 na Canvas 2D (paleta, `drawDial`, `drawMenu`,
+`drawTab`, `drawToggle`, LCD: well/siatka/nuty/playhead/stopka, `LiveUI.Device` z
+przezroczystymi kontrolkami DOM, zoomem, skalowaniem do szerokości wzorca i tooltipami
+oraz `LiveUI.Tooltip`). Szczegóły API i przykład: [`shared/js/live-ui/README.md`](shared/js/live-ui/README.md).
+Device'y są osobnymi repo, więc ich dokumentacja dostaje **vendored kopię** w
+`docs/vendor/live-ui/` (działa offline i na GitHub Pages):
+
+```powershell
+python tools\sync_live_ui.py Metamorphosis   # shared/js/live-ui → devices/Metamorphosis/docs/vendor/live-ui
+python tools\sync_live_ui.py --check         # kontrola rozjazdu (uruchamiana też przez tools/test_all.py)
+```
+
+Nowy konsument: dopisz wpis w `CONSUMERS` w `tools/sync_live_ui.py`, zsynchronizuj i dołącz
+`vendor/live-ui/fonts.css`, `live-ui.css` oraz skrypty `live-ui-theme/draw/display/device.js`
+w `docs/index.html`. W vendored kopii nie edytuj plików — zmieniaj `shared/js/live-ui/` i synchronizuj.
 
 ## Devices
 
